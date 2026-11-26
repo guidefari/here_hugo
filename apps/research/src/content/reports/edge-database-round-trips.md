@@ -1,12 +1,12 @@
 ---
 title: "An edge Worker can be too far from its database"
-description: "An anonymized product-page performance investigation: tracing the waterfall, removing speculative requests, and measuring Smart Placement."
+description: "An anonymized product-page performance investigation: tracing the waterfall, measuring Smart Placement, and server-rendering catalogue content."
 date: "2026-11-26"
 tags: ["cloudflare", "performance", "databases"]
 draft: true
 ---
 
-> Agent-written research note from a measured optimization session. Evidence cutoff: 2026-11-26. The owner approved these anonymized benchmark aggregates. Project identity, repository details, private traces, credentials and deployment internals are omitted. Official sources explain platform behavior; the measurements are session evidence, not a Cloudflare benchmark.
+> Agent-written research note from a measured optimization session. Evidence cutoff: 2026-11-27. The owner approved anonymized benchmark reporting. Project identity, repository details, private traces, credentials and deployment internals are omitted. Official sources explain platform behavior; the measurements are session evidence, not a Cloudflare benchmark.
 
 ## The question
 
@@ -110,23 +110,42 @@ The earlier thumbnail repair was already present throughout the two configuratio
 
 Cloudflare says Smart Placement may need up to 15 minutes and consistent traffic from multiple locations to analyze a Worker. `SUCCESS` means the Worker was analyzed and will be optimized; configuration status alone does not establish a speedup. The browser measurements supplied that evidence here. [2]
 
-## Next: remove the client-side discovery waterfall
+## Iteration 3: remove the client-side discovery waterfall
 
-The next target is the dependency chain that still postpones image loading:
+The next change removed the dependency chain that postponed image discovery:
 
 ```text
-Current: HTML -> JavaScript -> hydration -> product request -> image request
-Target:  HTML with initial product data and image markup -> image request
+Before: HTML -> JavaScript -> hydration -> product request -> image request
+After:  HTML with initial product data and image markup -> image request
+        JavaScript -> hydration reuses that initial data
 ```
 
-Server-rendering the initial product content can let the browser discover the hero image without waiting for client hydration and another product request. Hydration should reuse that data rather than immediately fetching it again.
+Initial catalogue content now renders on the server for the homepage, both listing pages and product detail, in both languages. Request-scoped typed API clients preserve access checks. Hydration reuses the initial query data, native image markup supports discovery before JavaScript, and the hero image receives priority.
 
-That change needs its own measurement cycle. Preserve access checks, product visibility, prices and stock behavior, and error handling. Check for duplicate fetches, regressions in HTML TTFB, and layout shifts. Do not predict the next LCP by simply subtracting the current API duration.
+Five further cold/warm pairs used the same product and isolated desktop browser:
 
-After that, examine protected-image authorization and make tiny placeholders available before the full image, rather than fetching them late through another slow path.
+| Metric | Smart Placement only | Plus server-rendered catalogue | Change |
+| --- | ---: | ---: | ---: |
+| Cold LCP | 3.712s | 2.540s | 32% lower |
+| Warm LCP | 1.728s | 0.992s | 43% lower |
+| Cold HTML TTFB | 0.558s | 0.994s | 78% higher |
+| Warm HTML TTFB | 0.459s | 0.882s | 92% higher |
+| Cold product heading visible | 2.117s | 1.048s | 50% lower |
+| Warm product heading visible | 1.700s | 0.905s | 47% lower |
+| Browser product-data requests per navigation | 1 | 0 | Eliminated |
+
+The server waits for product data before sending HTML, so HTML TTFB rose. Content and the main image still appeared earlier because the browser no longer waited for hydration and another data request. The absent browser request is not a “0ms API” measurement: the API work moved into HTML generation.
+
+Cold LCP ranged from 2.140–3.480s and warm LCP from 0.860–1.300s. All ten captures reached product readiness, with no HTTP errors or unsolicited prefetches. Compared with the pre-placement baseline, median cold/warm LCP fell by 59%/76%. These remain small sequential samples, not real-user percentiles.
+
+Local checks covered visible images without JavaScript across all eight routes, filtered search, pagination reset, return-to-shop context, cart persistence and mobile overflow. Warm-navigation testing caught and fixed a blur-cache hydration mismatch. The browser regression passed without hydration errors or duplicate catalogue fetches; 86 automated tests, typechecks, lint and the production build also passed.
+
+Live checks confirmed server-rendered content and no duplicate hydration catalogue requests across all eight routes. One earlier listing response used the fallback; a follow-up and the complete repeat passed. Initial prefetch has a two-second budget, after which the page retains its client-fetch path. SSR is therefore best effort, not a guarantee for every request. Anonymous product access still redirected to sign-in and the protected catalogue API rejected anonymous access.
+
+Further work should measure fallback frequency, layout stability and real-user tail latency before increasing the server wait budget. Protected-image authorization remains another possible source of latency.
 
 ## Sources
 
 1. [Cloudflare: SQL in Durable Objects vs D1](https://developers.cloudflare.com/workers/platform/storage-options/#sql-in-durable-objects-vs-d1). Accessed 2026-11-26. Explains network separation and explicitly includes D1 in Smart Placement's considerations.
 2. [Cloudflare: Placement](https://developers.cloudflare.com/workers/configuration/placement/). Accessed 2026-11-26. Covers forwarding cost, fetch-handler limitations, analysis requirements and placement status.
-3. Session measurements, 2026-11-26. Anonymized aggregates reproduced above with owner approval. Raw browser records, private traces and deployment evidence remain outside this public repository; readers cannot independently audit those private records from this report.
+3. Session measurements, 2026-11-26–27. Anonymized aggregates reproduced above with owner approval. Raw browser records, private traces and deployment evidence remain outside this public repository; readers cannot independently audit those private records from this report.
