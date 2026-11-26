@@ -144,6 +144,35 @@ Live checks confirmed server-rendered content and no duplicate hydration catalog
 
 Further work should measure fallback frequency, layout stability and real-user tail latency before increasing the server wait budget. Protected-image authorization remains another possible source of latency.
 
+## Iteration 4: stop fetching placeholders nobody sees
+
+A wider page sweep found another request-budget problem. A 24-card listing made 33 image requests on desktop and 27 in a mobile-sized viewport. Twenty-four were tiny blur placeholders fetched after hydration, including placeholders for offscreen cards. In the observed listing captures, those placeholders arrived after the first full image.
+
+The fix keeps placeholders for visible images that are still loading:
+
+```text
+Before: every mounted card -> placeholder request
+After:  visible + full image pending -> placeholder request
+        full image ready -> cancel any pending placeholder request
+```
+
+Browser tests proved that offscreen and already-cached images skip the request, slow visible images still get a placeholder, switching artwork works, and full-image completion cancels a pending placeholder fetch. The existing no-JavaScript, hydration, navigation and cart checks also passed.
+
+Two paced cold/warm pairs per viewport confirmed the listing's request reduction after deployment:
+
+| Image request events per navigation | Before | After |
+| --- | ---: | ---: |
+| Cold desktop | 33 | 11–12 |
+| Warm desktop | 33 | 9 |
+| Cold mobile-sized viewport | 27 | 4 |
+| Warm mobile-sized viewport | 27 | 3 |
+
+Warm navigations made no placeholder requests; cold navigations made two or three on desktop and one in the mobile-sized viewport. Pending placeholders could be cancelled when the full image arrived. Request events include browser-cache hits and cancellations, so these counts are not counts of completed origin fetches.
+
+This was a request-budget win, not a demonstrated LCP improvement. Desktop cold LCP was 1.992s before and 2.000s after; mobile-sized cold LCP was 1.906s before and 2.074s after. The small sequential samples and changing HTML TTFB do not establish a paint-time benefit or equivalence. There were no HTTP errors, duplicate catalogue fetches or meaningful layout shifts in these captures. The viewport comparison used desktop hardware without CPU or network throttling, not a physical-phone test.
+
+An earlier rapid benchmark sweep hit session rate limiting and sent one navigation to sign-in. Subsequent measurements spaced navigations apart; two complete cold/warm pairs per page and viewport had no HTTP errors. This does not prove normal browsing has an authentication defect, nor that reducing placeholder requests alone resolves burst-related sign-in redirects. Authentication rules were not changed.
+
 ## Sources
 
 1. [Cloudflare: SQL in Durable Objects vs D1](https://developers.cloudflare.com/workers/platform/storage-options/#sql-in-durable-objects-vs-d1). Accessed 2026-11-26. Explains network separation and explicitly includes D1 in Smart Placement's considerations.
