@@ -173,6 +173,41 @@ This was a request-budget win, not a demonstrated LCP improvement. Desktop cold 
 
 An earlier rapid benchmark sweep hit session rate limiting and sent one navigation to sign-in. Subsequent measurements spaced navigations apart; two complete cold/warm pairs per page and viewport had no HTTP errors. This does not prove normal browsing has an authentication defect, nor that reducing placeholder requests alone resolves burst-related sign-in redirects. Authentication rules were not changed.
 
+## Iteration 5: collapse the access-check waterfall
+
+The protected API proxy checked public-access settings, then called the public HTTP session endpoint, before forwarding an image request. Each image therefore added two access-check HTTP round trips and spent part of the public session endpoint's rate-limit budget.
+
+The replacement uses one request-scoped access-context lookup:
+
+```text
+Before: web -> settings HTTP -> session HTTP -> image API
+After:  web -> access context HTTP -> image API
+              settings + native session verification
+```
+
+The native API already verifies sessions directly for protected account routes. Reusing that verification avoids the public session endpoint's HTTP quota without increasing its threshold or changing login/reset limits. The response contains only access settings and minimal user fields, uses `private, no-store`, and does not cache session validity between requests.
+
+A local Cloudflare/D1 runtime test deliberately exhausted the public session-read quota. Valid sessions still passed the new access lookup, those lookups did not change the quota records, and sign-in throttling remained active. Revoked, expired and malformed sessions were rejected immediately. A settings-read failure still treated the site as private without preventing a separately valid session from being recognized.
+
+The release also gained an explicit API-before-web dependency: declaration order alone did not guarantee apply order. The guarded release and unchanged verification reapply completed, and live checks passed across all eight localized browsing routes. Anonymous catalogue and image requests remained unauthorized, product pages redirected to sign-in, and sign-in pages stayed accessible.
+
+Fresh measurements bracketed this deployment using the same 24-card listing and two paced cold/warm pairs per viewport:
+
+| Metric | Before access-context lookup | After |
+| --- | ---: | ---: |
+| Cold desktop LCP | 2.302s | 1.418s |
+| Warm desktop LCP | 1.124s | 0.812s |
+| Cold mobile-sized LCP | 2.206s | 1.360s |
+| Warm mobile-sized LCP | 1.158s | 0.776s |
+| Cold desktop HTML TTFB | 0.984s | 0.734s |
+| Cold mobile-sized HTML TTFB | 0.989s | 0.713s |
+| Cold desktop LCP-image TTFB | 1.197s | 0.623s |
+| Cold mobile-sized LCP-image TTFB | 1.115s | 0.608s |
+
+The direction was consistent in this small sample: fewer proxy round trips accompanied earlier HTML and image responses. Image TTFB includes proxy, authorization, image handling and network time; it is not native handler or database execution time. Warm image responses came from the browser cache, not a zero-cost authorization service.
+
+All sixteen pre/post captures reached listing readiness, with no HTTP errors, duplicate browser catalogue fetches or unsolicited prefetches. Layout-shift measurements stayed negligible. This is a sequential lab comparison on desktop hardware without CPU or network throttling, not a physical-phone benchmark or real-user percentile result. The earlier product-detail measurements and this listing comparison must not be combined into one percentage reduction.
+
 ## Sources
 
 1. [Cloudflare: SQL in Durable Objects vs D1](https://developers.cloudflare.com/workers/platform/storage-options/#sql-in-durable-objects-vs-d1). Accessed 2026-11-26. Explains network separation and explicitly includes D1 in Smart Placement's considerations.
