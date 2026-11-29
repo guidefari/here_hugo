@@ -2,7 +2,7 @@
 title: "On Speed at all cost"
 date: 2024-11-07T19:26:29+02:00
 description: Working theory, observations, and stuff I've read
-tags: [strategy]
+tags: [strategy, wip]
 images: ['https://og.guidefari.com/og-image?title=Speed+At+All+Cost']
 ---
 

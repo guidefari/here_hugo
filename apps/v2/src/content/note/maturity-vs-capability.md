@@ -1,7 +1,7 @@
 ---
 title: "Accelerate notes cont. : Maturity vs Capabilities model"
 date: 2024-12-24T12:52:28+02:00
-tags: [book, leadership, devops]
+tags: [book, leadership, devops, wip]
 images: ['https://og.guidefari.com/og-image?title=Maturity+vs+Capability']
 ---
 
@@ -56,4 +56,3 @@ A few examples of the capabilities:
 
 
 > The most innovative companies and highest-performing organizations are always striving to be better and never consider themselves “mature” or “done” with their improvement or transformation journey
-

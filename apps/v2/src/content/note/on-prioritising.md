@@ -2,7 +2,7 @@
 title: "On Prioritising"
 date: 2023-10-24T20:56:20+02:00
 description: Some heuristics on how to pick the highest value thing to work on when embedded in a product team.
-tags: [process, product, playbook]
+tags: [process, product, playbook, wip]
 images: ['https://og.guidefari.com/og-image?title=On+Prioritising+Your+Work']
 ---
 

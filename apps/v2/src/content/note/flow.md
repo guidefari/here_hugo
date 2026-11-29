@@ -2,7 +2,7 @@
 title: "Flow state"
 date: 2023-04-07T09:10:16+02:00
 description: Steps I take to preserve and make time for flow state
-tags: [process]
+tags: [process, wip]
 images: ['https://og.guidefari.com/og-image?title=Flow%20state']
 ---
 

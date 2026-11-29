@@ -2,7 +2,7 @@
 title: "Implementing Lean Software Development"
 date: 2023-10-03T08:18:18+02:00
 description: Book Notes
-tags: [process]
+tags: [process, wip]
 images: ['https://og.guidefari.com/og-image?title=Implementing+Lean']
 ---
 
