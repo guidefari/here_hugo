@@ -13,13 +13,13 @@ Judging by how much I've written on [this topic in the past](/tags/wip), it's cl
 
 ## How this started
 
-This started with wanting to limit the number of LLM sessions I had running. I had so many OpenCode tabs open that I kept losing track of what I was working on and which session had the thing I wanted to pick up again.
+This started with wanting to limit the number of LLM sessions I had running. I had so many agent tabs open that I kept losing track of what I was working on and which session had the thing I wanted to pick up again.
 
 I even started building semantic search tools for my sessions. I'd remember working on something related to a problem, then have to go looking for the conversation. I was building tooling to help me keep doing more things than I could keep track of.
 
-Sometimes I'd rediscover something I'd been working on two or three days earlier and think, "Oh fuck, I forgot about this." It had felt important two or three days earlier, and I felt bad that I'd forgotten about it.
+Sometimes I'd rediscover something I'd been working on two or three days earlier and think, "Oh fuck, I forgot about this." It had felt important two or three days earlier, and I'd feel bad that I'd forgotten about it.
 
-So I started wondering what would happen if I stuck to one session at a time. I'd spend less time searching for work I'd already started. As I thought about it, I wanted to try the same limit on whatever I was taking on, whether or not an LLM was involved.
+So I started wondering "what would happen if I stuck to one session at a time?" I'd spend less time searching for work I'd already started. As I thought about it, I wanted to try the same limit on whatever I was taking on, whether or not an LLM was involved.
 
 ## Why do WIP limits exist in the first place
 
