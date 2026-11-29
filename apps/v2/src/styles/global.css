@@ -663,6 +663,8 @@
     --tw-prose-links: var(--color-highlight);
     --tw-prose-bold: var(--color-white);
     --tw-prose-quotes: var(--text);
+    --tw-prose-bullets: var(--text);
+    --tw-prose-counters: var(--text);
     --tw-prose-th-borders: var(--color-gray-200);
     --tw-prose-td-borders: var(--color-gray-200);
     --tw-prose-invert-body: var(--text);
@@ -670,6 +672,8 @@
     --tw-prose-invert-links: var(--color-highlight);
     --tw-prose-invert-bold: var(--color-white);
     --tw-prose-invert-quotes: var(--text);
+    --tw-prose-invert-bullets: var(--text);
+    --tw-prose-invert-counters: var(--text);
     --tw-prose-code: var(--color-codeText);
 
     & a {
