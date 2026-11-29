@@ -1,6 +1,5 @@
 import * as Alchemy from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
-import { retain } from "alchemy/RemovalPolicy";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Command from "alchemy/Command";
 import * as Namespace from "alchemy/Namespace";
@@ -13,7 +12,6 @@ import { existingStateStore } from "./infra/state-store.ts";
 const zoneDomain = "guidefari.com";
 const mediaDomain = `media.${zoneDomain}`;
 const ogDomain = `og.${zoneDomain}`;
-const gpuDomain = `gpu.${zoneDomain}`;
 const researchDomain = `research.${zoneDomain}`;
 const compatibilityDate = "2026-07-11";
 
@@ -82,43 +80,6 @@ export default Alchemy.Stack(
         },
       },
     });
-
-    const gpuBuild = yield* Command.Build("GpuBuild", {
-      cwd: "apps/gpu",
-      command: "bun run build",
-      outdir: "dist",
-      memo: {
-        include: [
-          "src/**",
-          "public/**",
-          "index.html",
-          "vite.config.ts",
-          "package.json",
-          "../../packages/theme/**",
-          "../../packages/telemetry/**",
-        ],
-      },
-    });
-    const gpuBuildHash = Output.map(gpuBuild.hash, ({ output }) => {
-      if (output === undefined) {
-        throw new Error("GPU build did not produce an output hash");
-      }
-      return output;
-    });
-
-    const gpu = yield* Cloudflare.Worker("Gpu", {
-      name: `here-hugo-${stack.stage}-gpu`,
-      main: "apps/gpu/src/site-worker.ts",
-      domain: isProduction ? gpuDomain : undefined,
-      workersDev: !isProduction,
-      compatibility: { date: compatibilityDate },
-      assets: {
-        directory: gpuBuild.outdir,
-        hash: gpuBuildHash,
-        notFoundHandling: "single-page-application",
-        runWorkerFirst: true,
-      },
-    }).pipe(retain());
 
     const researchBuild = yield* Command.Build("ResearchBuild", {
       cwd: "apps/research",
@@ -196,7 +157,7 @@ export default Alchemy.Stack(
     });
 
     return {
-      gpuUrl: isProduction ? `https://${researchDomain}/gpu/` : Output.map(gpu.url, (url) => `${url}/gpu/`),
+      gpuUrl: isProduction ? `https://${researchDomain}/gpu/` : Output.map(research.url, (url) => `${url}/gpu/`),
       researchUrl: research.url,
       ogImageUrl: ogImage.url,
       mediaUrl: isProduction ? `https://${mediaDomain}` : undefined,

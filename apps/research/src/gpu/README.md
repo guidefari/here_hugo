@@ -9,7 +9,7 @@ Old `gpu.guidefari.com` links permanently redirect to the matching Research URL,
 preserving scene paths and query parameters.
 Its light and dark palettes come from `packages/theme`, shared with the main site.
 
-`apps/gpu` is the source of truth for the work previously developed in
+`apps/research/src/gpu` is the source of truth for the work previously developed in
 `effect-art-studio`, migrated through commit `3077a7d`. Keep new work here.
 
 ## Scenes
@@ -31,7 +31,7 @@ The app is a URL-routed collection of independent visual scenes, browsable
 from a landing page. The source is organized by responsibility:
 
 ```text
-src/
+src/gpu/
 ├── canvas/         Renderer-independent geometry, shapes, and frames
 ├── route.ts        AppRoute union + routers (Home, one per scene, NotFound)
 ├── app.ts          Top-level Model/Message/update/view — composes scenes
@@ -92,26 +92,23 @@ one instanced GPU draw.
 
 ```bash
 bun install
-bun dev
+bun run dev:research
 ```
 
-Portless serves the development app at `https://gpu.localhost/gpu/`.
-The Research development server proxies `/gpu/` to that app. A local preview
-can set `GPU_PROXY_TARGET` to a separately running GPU preview server.
+Run these commands from the repository root. Portless serves the lab at
+`https://research.localhost/gpu/`. Research builds and serves every scene,
+including the segmentation worker, WASM and model assets, without a GPU proxy or
+service binding. Its entry lazy-loads the Foldkit GPU runtime for `/gpu/` and the
+Effect UI reader for other paths. The reader does not load GPU code or styles.
 
-In production, the Research Worker forwards `/gpu/*` through a service binding
-to the existing GPU Worker. The GPU Worker strips the public prefix for its
-asset binding and serves its app shell for scene documents. Its public legacy
-domain redirects instead. Both Workers and their assets remain independently
-built; no GPU runtime or WebGPU code is bundled into the research reader.
+The old deployed GPU Worker remains only for legacy-domain redirects. It is no
+longer built or used by Research.
 
 ## Checks
 
 ```bash
-bun run typecheck
-bun run lint
-bun run test
-bun run build
+bun run --cwd apps/research lint:gpu
+bun run --cwd apps/research verify
 ```
 
 ## Near-term direction

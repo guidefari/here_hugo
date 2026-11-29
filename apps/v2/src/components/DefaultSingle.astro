@@ -13,7 +13,7 @@ const { entry } = Astro.props;
 const { Content } = await render(entry._entry);
 
 const series = entry.data?.full_width ? null : await getSeriesForEntry(entry);
-const gpuPlaygroundUrl = import.meta.env.DEV ? "https://gpu.localhost/gpu/" : "https://research.guidefari.com/gpu/";
+const gpuPlaygroundUrl = import.meta.env.DEV ? "https://research.localhost/gpu/" : "https://research.guidefari.com/gpu/";
 const activeWritingHref = writingTree.children.find((child) => child.href === `/${entry.section}/`)?.href ?? "";
 const activeWritingLabel = sectionMeta[entry.section]?.label ?? entry.section;
 ---

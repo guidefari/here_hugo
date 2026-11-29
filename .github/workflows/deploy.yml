@@ -39,11 +39,7 @@ jobs:
 
       - run: bun run --cwd apps/research verify
 
-      - run: bun run --cwd apps/gpu lint
-
-      - run: bun run --cwd apps/gpu typecheck
-
-      - run: bun run --cwd apps/gpu test
+      - run: bun run --cwd apps/research lint:gpu
 
       - run: bun run --cwd packages/telemetry test
 
@@ -65,3 +61,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: bun alchemy deploy --stage prod --yes
+
+      - name: Verify Research and GPU routes
+        if: ${{ inputs.plan_only != true }}
+        run: bun run verify:research-hosting

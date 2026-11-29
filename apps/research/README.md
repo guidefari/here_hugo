@@ -36,6 +36,11 @@ Effect UI, DevTools and UI Kit use the same pinned snapshot. Development starts
 a read-only Effect UI inspector on loopback port 43990. Dispatch, WebMCP and
 hot-state preservation are disabled; the inspector is excluded from production.
 
+`bun run --cwd apps/research lint:gpu` retains the experiments' existing lint
+rules. `bun run verify:research-hosting` checks the deployed document routes
+without following redirects and confirms they share one app entry. Deployment
+runs that check after publishing.
+
 ## Add a report
 
 Copy `src/content/reports/example.md` to a descriptive filename. Keep `draft: true`
@@ -78,7 +83,7 @@ makes the central mechanism clear. See `AGENTS.md` for the authoring workflow.
 
 The production domain is declared on the `Research` Worker in `alchemy.run.ts`.
 Review the Alchemy plan before deploying. The root stack also owns the main blog,
-GPU app, media, and Discord crossposting, so a whole-stack deploy may update them.
+media, and Discord crossposting, so a whole-stack deploy may update them.
 
 ## Wheel atlas media
 

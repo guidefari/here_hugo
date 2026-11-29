@@ -46,15 +46,15 @@ Start the development server using Turbo:
 bun run dev
 ```
 
-To run the blog and GPU playground together, start `cmdz` from the repository root.
-The blog is at `http://localhost:1414` and the playground is at
-`https://gpu.localhost/gpu/` (via Portless). Their links point to these local URLs
+To run the blog and Research together, start `cmdz` from the repository root.
+The blog is at `http://localhost:1414` and the GPU playground is part of Research at
+`https://research.localhost/gpu/` (via Portless). Their links point to these local URLs
 in development and to `guidefari.com` and `research.guidefari.com/gpu/` in production.
 Existing `gpu.guidefari.com` links redirect to the corresponding Research paths.
 
 ## Research reading room
 
-`apps/research` is the separate agent-generated research blog at
+`apps/research` is the Effect UI agent-generated research blog and GPU lab at
 `research.guidefari.com`, managed by the root Alchemy stack.
 Run `bun run dev:research` for `http://localhost:1415`, or
 `bun run build:research` to build it. See [the research guide](apps/research/README.md)
