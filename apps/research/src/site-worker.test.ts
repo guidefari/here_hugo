@@ -8,7 +8,7 @@ const environment = {
 describe("Research hosting", () => {
   test("GPU scenes use the Research bundle and models stay under their GPU asset path", async () => {
     const scene = await research.fetch(new Request("https://research.guidefari.com/gpu/scenes/noise-beams?seed=12"), environment);
-    expect(await scene.text()).toBe("Research: /index.html");
+    expect(await scene.text()).toBe("Research: /");
     const model = await research.fetch(new Request("https://research.guidefari.com/gpu/models/selfie_segmenter.tflite"), environment);
     expect(await model.text()).toBe("Research: /gpu/models/selfie_segmenter.tflite");
   });

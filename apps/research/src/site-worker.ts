@@ -14,7 +14,7 @@ export default {
       return Response.redirect(url, 308);
     }
     if (url.pathname === "/gpu/" || url.pathname.startsWith("/gpu/scenes/")) {
-      url.pathname = "/index.html";
+      url.pathname = "/";
       return environment.ASSETS.fetch(new Request(url, request));
     }
     return environment.ASSETS.fetch(request);
