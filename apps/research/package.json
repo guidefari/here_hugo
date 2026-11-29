@@ -15,18 +15,18 @@
     "@astrojs/rss": "4.0.18",
     "@here/theme": "workspace:*",
     "@here/telemetry": "workspace:*",
-    "effect": "4.0.0-rc.116",
-    "foldkit": "^0.163.0"
+    "effect": "4.1.7",
+    "foldkit": "0.171.0"
   },
   "devDependencies": {
     "@astrojs/markdown-remark": "7.2.0",
-    "@foldkit/devtools": "^0.163.0",
-    "@foldkit/vite-plugin": "^0.24.0",
+    "@foldkit/devtools": "0.171.0",
+    "@foldkit/vite-plugin": "0.29.1",
     "@types/bun": "1.4.2",
     "happy-dom": "^20.10.4",
     "shiki": "4.2.0",
     "typescript": "^6.0.3",
     "vite": "^8.0.16",
-    "vitest": "^4.1.9"
+    "vitest": "5.1.2"
   }
 }

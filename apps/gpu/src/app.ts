@@ -1,4 +1,4 @@
-import { Effect, Match, Predicate, Schema } from 'effect'
+import { Effect, Match, Option, Predicate, Schema } from 'effect'
 import { Command, Runtime, Subscription, Update } from 'foldkit'
 import { Document, Html, HtmlBuilder } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'
@@ -315,7 +315,7 @@ const themeSubscriptions = Subscription.lift(Theme.subscriptions)<
   Model,
   Message
 >({
-  toChildModel: model => model.theme,
+  read: model => Option.some(model.theme),
   toParentMessage: message => Message.GotThemeMessage({ message }),
 })
 
@@ -323,7 +323,7 @@ const randomDotsSubscriptions = Subscription.lift(RandomDots.subscriptions)<
   Model,
   Message
 >({
-  toChildModel: randomDotsModel,
+  read: model => Option.some(randomDotsModel(model)),
   toParentMessage: message => Message.GotRandomDotsMessage({ message }),
   when: model => Predicate.isTagged('RandomDotsPage')(model.page),
 })
@@ -332,7 +332,7 @@ const noiseBeamsSubscriptions = Subscription.lift(NoiseBeams.subscriptions)<
   Model,
   Message
 >({
-  toChildModel: noiseBeamsModel,
+  read: model => Option.some(noiseBeamsModel(model)),
   toParentMessage: message => Message.GotNoiseBeamsMessage({ message }),
   when: model => Predicate.isTagged('NoiseBeamsPage')(model.page),
 })
@@ -341,12 +341,12 @@ const mirrorSubscriptions = Subscription.lift(MosaicMirror.subscriptions)<
   Model,
   Message
 >({
-  toChildModel: model => {
+  read: model => {
     if (!Predicate.isTagged('MosaicMirrorPage')(model.page)) {
       throw new Error('Mirror subscriptions evaluated while inactive')
     }
 
-    return model.page.model
+    return Option.some(model.page.model)
   },
   toParentMessage: message => Message.GotMosaicMirrorMessage({ message }),
   when: model => Predicate.isTagged('MosaicMirrorPage')(model.page),

@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
+import { STATE_STORE_VERSION } from "@alchemy.run/cloudflare/StateStore/Api";
 import { Effect } from "effect";
-import * as FetchHttpClient from "effect/unstable/http/FetchHttpClient";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import { connectExistingStateStore } from "./state-store.ts";
 
@@ -40,7 +41,7 @@ const withStore = <A, E, R>(
     Effect.sync(() => {
       const requests: { method: string; path: string }[] = [];
       const defaults: Readonly<Record<string, unknown>> = {
-        "/version": { version: 7 },
+        "/version": { version: STATE_STORE_VERSION },
         "/state/stacks": ["here-hugo"],
         [`${scope}/resources`]: ["Site/Worker"],
         [`${scope}/resources/Site%2FWorker`]: resource,
@@ -121,8 +122,8 @@ for (const status of [401, 403, 404, 500]) {
 
 for (const [label, overrides] of Object.entries({
   "unknown version": { "/version": { text: "invalid JSON" } },
-  "older version": { "/version": { value: { version: 6 } } },
-  "newer version": { "/version": { value: { version: 8 } } },
+  "older version": { "/version": { value: { version: STATE_STORE_VERSION - 1 } } },
+  "newer version": { "/version": { value: { version: STATE_STORE_VERSION + 1 } } },
   "rejected bearer token": { "/state/stacks": { status: 401 } },
   "missing stack": { "/state/stacks": { value: ["another-stack"] } },
   "empty production state": { [`${scope}/resources`]: { value: [] } },

@@ -1,9 +1,7 @@
 import { currentProfileName } from "alchemy/Auth/Profile";
-import { CloudflareApiLive } from "alchemy/Cloudflare";
-import {
-  STATE_STORE_VERSION,
-  loginWithCloudflare,
-} from "alchemy/Cloudflare/StateStore";
+import { CloudflareApiLive } from "@alchemy.run/cloudflare";
+import { STATE_STORE_VERSION } from "@alchemy.run/cloudflare/StateStore/Api";
+import { loginWithCloudflare } from "@alchemy.run/cloudflare/StateStore/State";
 import {
   makeHttpStateStore,
   type HttpStateStoreCredentials,

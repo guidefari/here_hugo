@@ -15,22 +15,22 @@
   "dependencies": {
     "@here/theme": "workspace:*",
     "@here/telemetry": "workspace:*",
-    "@effect/platform-browser": "4.0.0-rc.116",
-    "@foldkit/ui": "^0.163.0",
+    "@effect/platform-browser": "4.1.7",
+    "@foldkit/ui": "0.171.0",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@mediapipe/tasks-vision": "^1.2.0",
     "@tailwindcss/vite": "^4.3.1",
-    "effect": "4.0.0-rc.116",
-    "foldkit": "^0.163.0",
+    "effect": "4.1.7",
+    "foldkit": "0.171.0",
     "tailwindcss": "^4.3.1",
     "typegpu": "^0.12.3"
   },
   "devDependencies": {
-    "@foldkit/devtools": "^0.163.0",
+    "@foldkit/devtools": "0.171.0",
     "@foldkit/devtools-mcp": "^0.22.0",
     "@foldkit/oxlint-plugin": "^0.15.0",
-    "@foldkit/vite-plugin": "^0.24.0",
+    "@foldkit/vite-plugin": "0.29.1",
     "@oxlint/plugins": "1.78.0",
     "@trivago/prettier-plugin-sort-imports": "^6.0.2",
     "@webgpu/types": "^0.1.72",
@@ -40,6 +40,6 @@
     "typescript": "^6.0.3",
     "unplugin-typegpu": "^0.12.2",
     "vite": "^8.0.16",
-    "vitest": "^4.1.9"
+    "vitest": "5.1.2"
   }
 }

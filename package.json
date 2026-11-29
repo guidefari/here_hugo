@@ -10,9 +10,9 @@
     "packages/*"
   ],
   "overrides": {
-    "@effect/platform-node-shared": "4.0.0-rc.116",
-    "@effect/sql-d1": "4.0.0-rc.116",
-    "@effect/sql-sqlite-do": "4.0.0-rc.116"
+    "@effect/platform-node-shared": "4.1.7",
+    "@effect/sql-d1": "4.1.7",
+    "@effect/sql-sqlite-do": "4.1.7"
   },
   "scripts": {
     "build": "cd apps/v2 && bun run build",
@@ -45,17 +45,15 @@
   },
   "homepage": "https://github.com/guidefari/here_hugo#readme",
   "dependencies": {
-    "@effect/platform-bun": "4.0.0-rc.116",
-    "@effect/platform-node": "4.0.0-rc.116",
-    "alchemy": "2.0.0-beta.79",
-    "effect": "4.0.0-rc.116"
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/platform-bun": "4.1.7",
+    "@effect/platform-node": "4.1.7",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.1.7"
   },
   "devDependencies": {
-    "@effect/vitest": "4.0.0-rc.116",
+    "@effect/vitest": "4.1.7",
     "@types/bun": "1.4.2",
-    "vitest": "4.1.0"
-  },
-  "patchedDependencies": {
-    "alchemy@2.0.0-beta.79": "patches/alchemy@2.0.0-beta.79.patch"
+    "vitest": "5.1.2"
   }
 }

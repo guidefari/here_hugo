@@ -5,7 +5,7 @@ import { Message, TickedFrame } from './message'
 import { Model } from './model'
 
 export const subscriptions = Subscription.make<Model, Message>()(_entry => ({
-  randomDotsFrame: Subscription.animationFrame({
+  randomDotsFrame: Subscription.animationFrameEntry({
     isActive: Predicate.isTagged('DrawingDots'),
     toMessage: deltaTimeMs => TickedFrame({ deltaTimeMs }),
   }),

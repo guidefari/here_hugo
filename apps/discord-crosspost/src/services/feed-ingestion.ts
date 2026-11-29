@@ -2,7 +2,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Result from "effect/Result";
-import * as HttpClient from "effect/unstable/http/HttpClient";
+import * as HttpClient from "effect/http/HttpClient";
 import type { FeedFormatUnsupported, FeedUnreachable, MediaEntryRejected } from "../domain/errors";
 import { FeedFormatUnsupported as Unsupported, FeedUnreachable as Unreachable } from "../domain/errors";
 import { decodeAtom, decodeJsonFeed, decodeRss } from "../domain/feed-decoders";

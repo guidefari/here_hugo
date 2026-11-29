@@ -1,9 +1,9 @@
-import { Subscription } from 'foldkit'
+import { Dom, Subscription } from 'foldkit'
 
 import { ChangedSystemColorScheme, Message } from './message'
 import type { Model } from './model'
 
-const colorSchemeChanges = Subscription.fromEvent({
+const colorSchemeChanges = Dom.streamFromEvent({
   target: () => window.matchMedia('(prefers-color-scheme: dark)'),
   type: 'change',
   mapEvent: event =>
@@ -13,5 +13,5 @@ const colorSchemeChanges = Subscription.fromEvent({
 })
 
 export const subscriptions = Subscription.make<Model, Message>()(() => ({
-  colorSchemeChanges: Subscription.persistent(colorSchemeChanges),
+  colorSchemeChanges: Subscription.persistentEntry(colorSchemeChanges),
 }))

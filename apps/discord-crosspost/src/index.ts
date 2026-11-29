@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as FetchHttpClient from "effect/unstable/http/FetchHttpClient";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as DeliveryLedger from "./adapters/delivery-ledger";
 import * as DiscordPublisher from "./adapters/discord-publisher";
 import * as QuarantineStore from "./adapters/quarantine-store";
