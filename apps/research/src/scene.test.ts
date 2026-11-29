@@ -1,95 +1,57 @@
-import { Option, Schema } from "effect";
-import { Navigation, Scene, Url } from "foldkit";
-import { describe, expect, test } from "vitest";
-import generated from "../.generated/reports.json";
-import { ChangedUrl, ClickedLink, CompletedFocusTarget, Flags, FocusTarget, init, update, view } from "./app";
-
-const flags = Schema.decodeUnknownSync(Flags)({ reports: generated });
-const url = (path: string) => Option.getOrThrow(Url.fromString(`https://research.test${path}`));
-const modelAt = (path: string) => init(flags, url(path)).model;
+import { HtmlLocator as L } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
+import { describe, test } from "vitest";
+import { arrive, runScene } from "./scene-fixture";
 
 describe("research reader", () => {
-  test("the library links to the GPU app and hands same-origin navigation to its separate runtime", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/")),
-      Scene.expect(Scene.role("link", { name: "The GPU lab" })).toHaveAttr("href", "/gpu/"),
-    );
-    const next = update(modelAt("/"), ClickedLink({
-      request: Navigation.UrlRequest.Internal({ url: url("/gpu/scenes/image-mosaic") }),
-    }));
-    expect(next.commands).toMatchObject([{
-      name: "LoadExternal",
-      args: { href: "https://research.test/gpu/scenes/image-mosaic" },
-    }]);
-  });
+  test("GPU links bypass client-side Research routing", () => runScene("/", (s) => {
+    s.expect(L.role("link", { name: "The GPU lab" })).toHaveAttribute("href", "/gpu/");
+    s.expect(L.role("link", { name: "The GPU lab" })).toHaveAttribute("target", "_top");
+  }));
 
-  test("lists the main reports and filters by title without promoting source notes", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/")),
-      Scene.inside(Scene.role("banner"),
-        Scene.expect(Scene.role("link", { name: "Skip to content" })).toHaveAttr("href", "#main-content")),
-      Scene.expect(Scene.role("status")).toHaveText("6 of 6 reports"),
-      Scene.expect(Scene.role("link", { name: "How does an Android emulator stream into a terminal?" })).toHaveAttr("href", "/reports/android-emulator-stream/"),
-      Scene.type(Scene.label("Find a report"), "sops"),
-      Scene.expect(Scene.role("status")).toHaveText("1 of 6 reports"),
-      Scene.expect(Scene.role("link", { name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist(),
-    );
-  });
+  test("lists main reports and filters without promoting source notes", () => runScene("/", (s) => {
+    s.expect(L.role("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
+    s.expect(L.role("status")).toHaveText("6 of 6 reports");
+    s.expect(L.role("link", { name: "How does an Android emulator stream into a terminal?" })).toHaveAttribute("href", "/reports/android-emulator-stream/");
+    s.type(L.label("Find a report"), "sops");
+    s.expect(L.role("status")).toHaveText("1 of 6 reports");
+    s.expect(L.role("link", { name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist();
+  }));
 
-  test("renders a deep-linked report and moves to its supporting note through URL changes", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/reports/cloudflare-npm/")),
-      Scene.expect(Scene.role("heading", { level: 1, name: "Cloudflare can challenge npm beyond delivery" })).toExist(),
-      Scene.expect(Scene.text("Supporting research (23 notes)")).toExist(),
-      Scene.Subscription.emit(ChangedUrl({ url: url("/reports/cloudflare-npm/sources/jsr-architecture/") })),
-      Scene.Command.resolve(FocusTarget, CompletedFocusTarget()),
-      Scene.expect(Scene.role("link", { name: "Part of: Cloudflare can challenge npm beyond delivery" })).toHaveAttr("href", "/reports/cloudflare-npm/"),
-    );
-  });
+  test("deep-links reports and their supporting notes", () => runScene("/reports/cloudflare-npm/", (s) => {
+    s.expect(L.role("heading", { level: 1, name: "Cloudflare can challenge npm beyond delivery" })).toExist();
+    s.expect(Locator.text("Supporting research (23 notes)")).toExist();
+    arrive(s, "/reports/cloudflare-npm/sources/jsr-architecture/");
+    s.expect(L.role("link", { name: "Part of: Cloudflare can challenge npm beyond delivery" })).toHaveAttribute("href", "/reports/cloudflare-npm/");
+  }));
 
-  test("never exposes drafts through a guessed direct URL", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/reports/example/")),
-      Scene.expect(Scene.role("heading", { level: 1, name: "Not on this shelf." })).toExist(),
-    );
-  });
+  test("never exposes drafts through guessed URLs", () => runScene("/reports/example/", (s) => {
+    s.expect(L.role("heading", { level: 1, name: "Not on this shelf." })).toExist();
+  }));
 
-  test("opens the reading map, selects a chapter, and closes the compact map", () => {
-    const map = (chapter: string) => ({ name: `Reading map, chapter ${chapter}` });
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/reports/sops/")),
-      Scene.expect(Scene.role("button", map("1 of 9: Overview"))).toHaveAttr("aria-expanded", "false"),
-      Scene.click(Scene.role("button", map("1 of 9: Overview"))),
-      Scene.expect(Scene.role("button", map("1 of 9: Overview"))).toHaveAttr("aria-expanded", "true"),
-      Scene.Subscription.emit(ChangedUrl({ url: url("/reports/sops/#why-keep-an-encrypted-file-in-git") })),
-      Scene.Command.resolve(FocusTarget, CompletedFocusTarget()),
-      Scene.expect(Scene.role("button", map("4 of 9: Why keep an encrypted file in Git?"))).toHaveAttr("aria-expanded", "false"),
-      Scene.expect(Scene.role("link", { name: "Why keep an encrypted file in Git?" })).toHaveAttr("aria-current", "step"),
-      Scene.expect(Scene.text("Chapter 4 of 9")).toExist(),
-      Scene.expect(Scene.role("link", { name: "Next chapter: Two ways deployment tools can consume it" })).toHaveAttr("href", "#two-ways-deployment-tools-can-consume-it"),
-      Scene.expect(Scene.role("link", { name: "Previous chapter: SOPS and age do different jobs" })).toHaveAttr("href", "#sops-and-age-do-different-jobs"),
-    );
-  });
+  test("reading map expands, selects a chapter, and collapses", () => runScene("/reports/sops/", (s) => {
+    const first = L.role("button", { name: "Reading map, chapter 1 of 9: Overview" });
+    s.expect(first).toHaveAttribute("aria-expanded", "false");
+    s.click(first).expect(first).toHaveAttribute("aria-expanded", "true");
+    arrive(s, "/reports/sops/#why-keep-an-encrypted-file-in-git");
+    s.expect(L.role("button", { name: "Reading map, chapter 4 of 9: Why keep an encrypted file in Git?" })).toHaveAttribute("aria-expanded", "false");
+    s.expect(L.role("link", { name: "Why keep an encrypted file in Git?" })).toHaveAttribute("aria-current", "step");
+    s.expect(Locator.text("Chapter 4 of 9")).toExist();
+    s.expect(L.role("link", { name: "Next chapter: Two ways deployment tools can consume it" })).toHaveAttribute("href", "#two-ways-deployment-tools-can-consume-it");
+    s.expect(L.role("link", { name: "Previous chapter: SOPS and age do different jobs" })).toHaveAttribute("href", "#sops-and-age-do-different-jobs");
+  }));
 
-  test("keeps the full report introduction on the overview and a compact title on later chapters", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/reports/sops/")),
-      Scene.expect(Scene.selector(".report-header.is-full")).toExist(),
-      Scene.Subscription.emit(ChangedUrl({ url: url("/reports/sops/#what-sops-does-not-protect") })),
-      Scene.Command.resolve(FocusTarget, CompletedFocusTarget()),
-      Scene.expect(Scene.selector(".report-header.is-compact")).toExist(),
-      Scene.expect(Scene.role("heading", { level: 1, name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist(),
-      Scene.expect(Scene.text("Generated with AI assistance. Claims may be incomplete or out of date. Check the linked sources before relying on them.")).toExist(),
-    );
-  });
+  test("later chapters keep a compact title and the source warning", () => runScene("/reports/sops/", (s) => {
+    s.expect(Locator.attr("class", "report-header is-full")).toExist();
+    arrive(s, "/reports/sops/#what-sops-does-not-protect");
+    s.expect(Locator.attr("class", "report-header is-compact")).toExist();
+    s.expect(L.role("heading", { level: 1, name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist();
+    s.expect(Locator.text("Generated with AI assistance. Claims may be incomplete or out of date. Check the linked sources before relying on them.")).toExist();
+  }));
 
-  test("resolves an existing subsection link to its chapter, including on browser back", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/reports/sops/#flux-in-a-kubernetes-cluster")),
-      Scene.expect(Scene.role("link", { name: "Two ways deployment tools can consume it" })).toHaveAttr("aria-current", "step"),
-      Scene.Subscription.emit(ChangedUrl({ url: url("/reports/sops/#reading-overview") })),
-      Scene.Command.resolve(FocusTarget, CompletedFocusTarget()),
-      Scene.expect(Scene.role("link", { name: "Overview" })).toHaveAttr("aria-current", "step"),
-    );
-  });
+  test("subsection links select their chapter, including on browser back", () => runScene("/reports/sops/#flux-in-a-kubernetes-cluster", (s) => {
+    s.expect(L.role("link", { name: "Two ways deployment tools can consume it" })).toHaveAttribute("aria-current", "step");
+    arrive(s, "/reports/sops/#reading-overview");
+    s.expect(L.role("link", { name: "Overview" })).toHaveAttribute("aria-current", "step");
+  }));
 });

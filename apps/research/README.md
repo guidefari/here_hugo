@@ -1,6 +1,6 @@
 # Research
 
-A Foldkit reading app at `research.guidefari.com`, managed by the root
+An Effect UI reading app at `research.guidefari.com`, managed by the root
 Alchemy stack. It shares the main blog's palette, not its content or navigation.
 
 ```sh
@@ -10,13 +10,14 @@ bun run build:research
 
 Development runs at `http://localhost:1415`.
 
-`bun run verify` checks the content compiler, Foldkit scenes, types, and production
+`bun run verify` checks the content compiler, Effect UI scenes and runtime routing,
+GPU experiments, types, and production
 build. The build compiles the approved Markdown into a browser content bundle and
 generates RSS. The Markdown compiler retains heading anchors, citations, Shiki
 highlighting, and embedded HTML figures without an Astro application runtime.
 
-The Foldkit model owns the current URL and library filter. Direct report links,
-browser back/forward, and contents anchors work through Foldkit navigation.
+The Effect UI model owns the current URL and library filter. Direct report links,
+browser back/forward, and contents anchors work through its browser router.
 Major headings become short chapters with previous/next links. The reading map
 stays beside the text on wide screens and collapses into a sticky button on
 narrow screens. Existing subsection links select their containing chapter.
@@ -25,14 +26,15 @@ Cloudflare serves the app shell for deep links. There is no backend or database.
 Only committed, reviewed Markdown enters the trusted HTML rendering boundary.
 
 The GPU lab lives at `/gpu/`, with its scene links under `/gpu/scenes/`.
-The Research Worker forwards those requests through the existing GPU Worker's
-service binding; reports and the wheel atlas still use Research's own assets.
-The reader and GPU app perform a full document navigation when crossing this
-boundary so each keeps its own Foldkit runtime.
+Its source and assets are included in the Research build. There is no GPU proxy,
+service binding, or second development server. The shared entry lazy-loads
+Research's Effect UI runtime or the experiments' existing Foldkit runtime for the
+requested path. Crossing that boundary performs a full document navigation, so
+styles and rendering lifecycles remain separate.
 
-During development, `/gpu/` proxies to `https://gpu.localhost`. Start the GPU
-app separately with `bun run dev:gpu`. `GPU_PROXY_TARGET` can point the Research
-development or preview server at another local GPU server.
+Effect UI, DevTools and UI Kit use the same pinned snapshot. Development starts
+a read-only Effect UI inspector on loopback port 43990. Dispatch, WebMCP and
+hot-state preservation are disabled; the inspector is excluded from production.
 
 ## Add a report
 

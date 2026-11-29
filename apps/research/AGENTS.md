@@ -1,8 +1,11 @@
 # Research authoring
 
-- This is a Foldkit application. Keep init/update/view pure, express side effects
-  as Commands, and keep runtime boot in `src/entry.ts`. Follow the conventions in
-  `apps/gpu/AGENTS.md` at the repository root when changing Foldkit code.
+- Research uses Effect UI. Keep init/update/view pure, express side effects as
+  Commands or Mounts, and keep runtime boot in `src/research-entry.ts`.
+- GPU experiments under `src/gpu/` retain their Foldkit runtime and rendering
+  code. The shared entry loads only the runtime for the requested path.
+- Keep Effect UI, DevTools and UI Kit pinned to the same snapshot. The
+  development inspector is loopback-only, with dispatch and WebMCP disabled.
 
 - Use the repository's `research` skill for primary-source investigation.
 - Load `show-me` when writing or substantially updating reports. Include a small

@@ -1,5 +1,6 @@
 import * as Alchemy from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
+import { retain } from "alchemy/RemovalPolicy";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Command from "alchemy/Command";
 import * as Namespace from "alchemy/Namespace";
@@ -117,7 +118,7 @@ export default Alchemy.Stack(
         notFoundHandling: "single-page-application",
         runWorkerFirst: true,
       },
-    });
+    }).pipe(retain());
 
     const researchBuild = yield* Command.Build("ResearchBuild", {
       cwd: "apps/research",
@@ -150,7 +151,6 @@ export default Alchemy.Stack(
       domain: isProduction ? researchDomain : undefined,
       workersDev: !isProduction,
       compatibility: { date: compatibilityDate },
-      env: { GPU: gpu },
       assets: {
         directory: researchBuild.outdir,
         hash: researchBuildHash,

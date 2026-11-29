@@ -1,5 +1,6 @@
 import { Array, String } from "effect";
-import type { HtmlBuilder } from "foldkit/html";
+import { Html } from "@effect/ui/html";
+import type { HtmlBuilder } from "../ui-types";
 import { ChangedFoundationsQuery, ClickedClearFoundationsQuery, foundationsQueryId } from "../app";
 import type { Message } from "../app";
 import { normalizeQuery, searchMap } from "./map";
@@ -11,17 +12,15 @@ const kindLabels = { Module: "Module", Breadth: "Breadth", Route: "Project route
 export function searchView(query: string, h: HtmlBuilder<Message>) {
   const matches = searchMap(query);
   const searching = String.isNonEmpty(normalizeQuery(query));
-  return h.search([h.Class("fm-search")], [
-    h.label([h.For(foundationsQueryId)], ["Find a concept"]),
-    h.input([
-      h.Id(foundationsQueryId), h.Type("search"), h.Value(query), h.Autocomplete("off"),
-      h.Spellcheck(false), h.AriaDescribedBy("fm-search-hint"),
-      h.OnInput((value) => ChangedFoundationsQuery({ value })),
-    ]),
-    h.p([h.Id("fm-search-hint"), h.Class("fm-search-hint")], ["Searches module questions, topics, experiments, breadth areas, and project routes. Try TLS, invariant, or cache."]),
-    h.p([h.Role("status"), h.Class("fm-search-status")], [searching ? statusText(matches, query) : ""]),
-    searching ? resultsView(matches, h) : h.empty,
-  ]);
+  return h.search.class("fm-search").children(
+    h.label.attr("for", foundationsQueryId).children("Find a concept"),
+    h.input.attr("id", foundationsQueryId).ref(Html.ref(foundationsQueryId, "input")).attr("type", "search")
+      .value(query).attr("autocomplete", "off").attr("spellcheck", "false").attr("aria-describedby", "fm-search-hint")
+      .on("input", ({ value }) => ChangedFoundationsQuery({ value })),
+    h.p.attr("id", "fm-search-hint").class("fm-search-hint").children("Searches module questions, topics, experiments, breadth areas, and project routes. Try TLS, invariant, or cache."),
+    h.p.attr("role", "status").class("fm-search-status").children(searching ? statusText(matches, query) : ""),
+    searching ? resultsView(matches, h) : null,
+  );
 }
 
 function statusText(matches: ReadonlyArray<SearchMatch>, query: string): string {
@@ -31,19 +30,19 @@ function statusText(matches: ReadonlyArray<SearchMatch>, query: string): string 
 
 function resultsView(matches: ReadonlyArray<SearchMatch>, h: HtmlBuilder<Message>) {
   return Array.match(matches, {
-    onEmpty: () => h.div([h.Class("fm-search-empty")], [
-      h.p([], ["Nothing on the map mentions that. The map is a study design, not a full index of computer science."]),
-      h.button([h.Type("button"), h.Class("fm-button"), h.OnClick(ClickedClearFoundationsQuery())], ["Clear search"]),
-    ]),
-    onNonEmpty: (found) => h.div([], [
-      h.ul([h.Class("fm-results")], found.slice(0, visibleResults).map((match) => h.keyed("li")(`${match.kind}-${match.id}`, [], [
-        h.a([h.Href(match.href)], [match.label]),
-        h.span([h.Class("fm-result-kind")], [kindLabels[match.kind]]),
-        h.p([], [match.snippet]),
-      ]))),
+    onEmpty: () => h.div.class("fm-search-empty").children(
+      h.p.children("Nothing on the map mentions that. The map is a study design, not a full index of computer science."),
+      h.button.attr("type", "button").class("fm-button").on("click", ClickedClearFoundationsQuery()).children("Clear search"),
+    ),
+    onNonEmpty: (found) => h.div.children(
+      h.ul.class("fm-results").children(found.slice(0, visibleResults).map((match) => h.li.key(`${match.kind}-${match.id}`).children(
+        h.a.attr("href", match.href).children(match.label),
+        h.span.class("fm-result-kind").children(kindLabels[match.kind]),
+        h.p.children(match.snippet),
+      ))),
       found.length > visibleResults
-        ? h.p([h.Class("fm-search-more")], [`Showing ${visibleResults} of ${found.length}. Matching modules and breadth areas are marked on the map.`])
-        : h.empty,
-    ]),
+        ? h.p.class("fm-search-more").children(`Showing ${visibleResults} of ${found.length}. Matching modules and breadth areas are marked on the map.`)
+        : null,
+    ),
   });
 }

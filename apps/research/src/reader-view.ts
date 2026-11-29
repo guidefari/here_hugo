@@ -1,59 +1,57 @@
-import { Html, HtmlBuilder } from "foldkit/html";
+import type { Html, HtmlBuilder } from "./ui-types";
+import { Html as HtmlView } from "@effect/ui/html";
 import { ClickedContents, Message, Model } from "./app";
 import { Report } from "./report";
 import { readingPosition } from "./reader";
+import { RenderReportMarkup } from "./report-markup";
 
 export type HeaderVariant = "Full" | "Compact";
 type Chapter = Report["chapters"][number];
 
 export function readerView(model: Model, report: Report, header: (variant: HeaderVariant) => Html, h: HtmlBuilder<Message>) {
   const { index, chapter, previous, next } = readingPosition(report, model.anchor);
-  if (!chapter) { return h.div([], [header("Full"), h.div([h.Class("prose"), h.InnerHTML(report.html)])]); }
-  return h.div([h.Class("reader-layout")], [
+  if (!chapter) {
+    return h.div.key(report.id).children(header("Full"), h.div.class("prose").onMount(RenderReportMarkup({ html: report.html })));
+  }
+  return h.div.class("reader-layout").children(
     contentsView(report, index, chapter, model.contents === "Expanded", h),
-    h.div([h.Class("reader-main")], [
+    h.div.class("reader-main").children(
       header(index === 0 ? "Full" : "Compact"),
-      h.section([h.Class("chapter"), h.AriaLabel("Current chapter")], [
+      h.section.class("chapter").attr("aria-label", "Current chapter").children(
         progressView(report, index, h),
-        ...report.chapters.map((entry) => h.keyed("div")(entry.slug, [
-          h.Class("prose chapter-content"), h.Hidden(entry.slug !== chapter.slug),
-          ...(entry.slug === "reading-overview" ? [h.Id("reading-overview")] : []),
-          h.Tabindex(-1), h.InnerHTML(report.html.slice(entry.start, entry.end)),
-        ])),
+        report.chapters.map((entry) => h.div.key(`${report.id}:${entry.slug}`).class("prose chapter-content")
+          .ref(HtmlView.ref(entry.slug === chapter.slug ? model.anchor || "reading-overview" : entry.slug, "div"))
+          .attr("hidden", entry.slug !== chapter.slug ? "" : undefined)
+          .attr("id", entry.slug === "reading-overview" ? "reading-overview" : undefined)
+          .attr("tabindex", "-1").onMount(RenderReportMarkup({ html: report.html.slice(entry.start, entry.end) }))),
         paginationView(previous, next, h),
-      ]),
-    ]),
-  ]);
+      ),
+    ),
+  );
 }
 
 function contentsView(report: Report, index: number, chapter: Chapter, expanded: boolean, h: HtmlBuilder<Message>) {
-  return h.nav([h.Class(`contents ${expanded ? "is-expanded" : ""}`), h.AriaLabel("On this page")], [
-    h.h2([h.Class("contents-title")], ["Reading map"]),
-    h.button([
-      h.Type("button"), h.Class("contents-toggle"), h.OnClick(ClickedContents()),
-      h.AriaExpanded(expanded), h.AriaControls("chapter-map"),
-      h.AriaLabel(`Reading map, chapter ${index + 1} of ${report.chapters.length}: ${chapter.title}`),
-    ], [
-      h.span([h.Class("contents-toggle-count")], [`${index + 1} / ${report.chapters.length}`]),
-      h.span([h.Class("contents-toggle-title")], [chapter.title]),
-      h.span([h.Class("contents-toggle-action")], ["Reading map"]),
-    ]),
-    h.ol([h.Id("chapter-map")], report.chapters.map((entry) => h.keyed("li")(entry.slug, [], [
-      h.a([
-        h.Href(`#${entry.slug}`),
-        h.AriaCurrent(entry.slug === chapter.slug ? "step" : "false"),
-      ], [entry.title]),
-    ]))),
-  ]);
+  return h.nav.class(`contents ${expanded ? "is-expanded" : ""}`).attr("aria-label", "On this page").children(
+    h.h2.class("contents-title").children("Reading map"),
+    h.button.attr("type", "button").class("contents-toggle").on("click", ClickedContents())
+      .attr("aria-expanded", String(expanded)).attr("aria-controls", "chapter-map")
+      .attr("aria-label", `Reading map, chapter ${index + 1} of ${report.chapters.length}: ${chapter.title}`).children(
+        h.span.class("contents-toggle-count").children(`${index + 1} / ${report.chapters.length}`),
+        h.span.class("contents-toggle-title").children(chapter.title),
+        h.span.class("contents-toggle-action").children("Reading map"),
+      ),
+    h.ol.attr("id", "chapter-map").children(report.chapters.map((entry) => h.li.key(entry.slug).children(
+      h.a.attr("href", `#${entry.slug}`).attr("aria-current", entry.slug === chapter.slug ? "step" : "false").children(entry.title),
+    ))),
+  );
 }
 
 function progressView(report: Report, index: number, h: HtmlBuilder<Message>) {
-  return h.div([h.Class("chapter-progress")], [
-    h.p([], [`Chapter ${index + 1} of ${report.chapters.length}`]),
-    h.ol([h.AriaHidden(true)], report.chapters.map((entry, position) => h.keyed("li")(entry.slug, [
-      h.Class(progressState(position, index)),
-    ]))),
-  ]);
+  return h.div.class("chapter-progress").children(
+    h.p.children(`Chapter ${index + 1} of ${report.chapters.length}`),
+    h.ol.attr("aria-hidden", "true").children(report.chapters.map((entry, position) =>
+      h.li.key(entry.slug).class(progressState(position, index)))),
+  );
 }
 
 function progressState(position: number, current: number) {
@@ -63,16 +61,14 @@ function progressState(position: number, current: number) {
 }
 
 function paginationView(previous: Chapter | undefined, next: Chapter | undefined, h: HtmlBuilder<Message>) {
-  return h.nav([h.Class("chapter-pagination"), h.AriaLabel("Chapter navigation")], [
-    previous
-      ? h.a([h.Href(`#${previous.slug}`), h.Class("chapter-previous"), h.AriaLabel(`Previous chapter: ${previous.title}`)], [
-        h.span([], ["← Previous"]), h.strong([], [previous.title]),
-      ])
-      : h.span([]),
-    next
-      ? h.a([h.Href(`#${next.slug}`), h.Class("chapter-next"), h.AriaLabel(`Next chapter: ${next.title}`)], [
-        h.span([], ["Next chapter →"]), h.strong([], [next.title]),
-      ])
-      : h.a([h.Href("/"), h.Class("chapter-next")], [h.span([], ["Finished"]), h.strong([], ["Back to the library"])]),
-  ]);
+  return h.nav.class("chapter-pagination").attr("aria-label", "Chapter navigation").children(
+    previous ? h.a.attr("href", `#${previous.slug}`).class("chapter-previous").attr("aria-label", `Previous chapter: ${previous.title}`).children(
+      h.span.children("← Previous"), h.strong.children(previous.title),
+    ) : h.span,
+    next ? h.a.attr("href", `#${next.slug}`).class("chapter-next").attr("aria-label", `Next chapter: ${next.title}`).children(
+      h.span.children("Next chapter →"), h.strong.children(next.title),
+    ) : h.a.attr("href", "/").class("chapter-next").children(
+      h.span.children("Finished"), h.strong.children("Back to the library"),
+    ),
+  );
 }

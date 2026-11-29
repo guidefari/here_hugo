@@ -4,7 +4,6 @@ type Service = {
 
 type Environment = {
   readonly ASSETS: Service;
-  readonly GPU: Service;
 };
 
 export default {
@@ -14,8 +13,9 @@ export default {
       url.pathname = "/gpu/";
       return Response.redirect(url, 308);
     }
-    if (url.pathname.startsWith("/gpu/")) {
-      return environment.GPU.fetch(request);
+    if (url.pathname === "/gpu/" || url.pathname.startsWith("/gpu/scenes/")) {
+      url.pathname = "/index.html";
+      return environment.ASSETS.fetch(new Request(url, request));
     }
     return environment.ASSETS.fetch(request);
   },

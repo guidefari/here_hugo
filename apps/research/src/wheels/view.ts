@@ -1,5 +1,6 @@
 import { Option } from "effect";
-import type { Document, HtmlBuilder } from "foldkit/html";
+import { Html } from "@effect/ui/html";
+import type { Document, HtmlBuilder } from "../ui-types";
 import type { Message, Model } from "../app";
 import { findWheel } from "./catalogue";
 import { chartView } from "./chart";
@@ -13,29 +14,29 @@ export function wheelAtlasView(model: Model, h: HtmlBuilder<Message>): Document 
   const isOverview = path === "/wheels";
   return {
     title: `${Option.match(selected, { onNone: () => "The wheel atlas", onSome: (wheel) => `BMW ${wheel.name}` })} | Guide Fari Research`,
-    body: h.div([h.Class(`wheel-atlas${isOverview ? " is-overview" : ""}`)], [
-      h.a([h.Class("skip-link"), h.Href("#main-content")], ["Skip to the wheel"]),
-      h.header([h.Class("atlas-bar")], [
-        h.a([h.Href("/"), h.Class("atlas-brand")], ["GF ", h.span([], ["Research"])]),
-        h.p([h.Class("atlas-name")], ["BMW wheel atlas"]),
-        h.nav([h.AriaLabel("Atlas")], [
-          h.a([h.Href("/wheels/"), h.AriaCurrent(isOverview ? "page" : "false")], ["Overview"]),
-          h.button([h.Type("button"), h.Class("atlas-link-button"), h.Popovertarget(sourcesPanelId)], ["Sources and notes"]),
-        ]),
-      ]),
+    body: h.div.class(`wheel-atlas${isOverview ? " is-overview" : ""}`).children(
+      h.a.class("skip-link").attr("href", "#main-content").children("Skip to the wheel"),
+      h.header.class("atlas-bar").children(
+        h.a.attr("href", "/").class("atlas-brand").children("GF ", h.span.children("Research")),
+        h.p.class("atlas-name").children("BMW wheel atlas"),
+        h.nav.attr("aria-label", "Atlas").children(
+          h.a.attr("href", "/wheels/").attr("aria-current", isOverview ? "page" : "false").children("Overview"),
+          h.button.attr("type", "button").class("atlas-link-button").attr("popovertarget", sourcesPanelId).children("Sources and notes"),
+        ),
+      ),
       chartView(selected, h),
       Option.match(selected, {
         onNone: () => isOverview ? overviewStage(h) : missingStage(h),
         onSome: (wheel) => wheelStage(wheel, model.wheelView, model.wheelPhoto, h),
       }),
-      sourcesPanel(selected, h),
-    ]),
+      sourcesPanel(selected, model.sourcesOpen, h),
+    ),
   };
 }
 
 function missingStage(h: HtmlBuilder<Message>) {
-  return h.main([h.Id("main-content"), h.Class("atlas-stage is-missing"), h.Tabindex(-1)], [
-    h.h1([h.Id("atlas-title"), h.Tabindex(-1)], ["Style not found."]),
-    h.a([h.Href("/wheels/"), h.Class("atlas-button")], ["← Back to the overview"]),
-  ]);
+  return h.main.attr("id", "main-content").ref(Html.ref("main-content", "main")).class("atlas-stage is-missing").attr("tabindex", "-1").children(
+    h.h1.attr("id", "atlas-title").ref(Html.ref("atlas-title", "h1")).attr("tabindex", "-1").children("Style not found."),
+    h.a.attr("href", "/wheels/").class("atlas-button").children("← Back to the overview"),
+  );
 }

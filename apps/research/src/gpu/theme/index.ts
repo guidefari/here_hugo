@@ -1,0 +1,36 @@
+import type { Flags } from './flags'
+
+export { Flags, flags } from './flags'
+
+export {
+  ChangedSystemColorScheme,
+  CompletedStoreThemePreference,
+  Message,
+  SelectedThemePreference,
+} from './message'
+
+export { ColorScheme, Model, ThemePreference } from './model'
+
+export {
+  Color,
+  Palette,
+  colorToCss,
+  colorToCssWithAlpha,
+  colorToUnitRgb,
+  darkPalette,
+  lightPalette,
+  paletteFor,
+  paletteStyle,
+  resolveColorScheme,
+  resolvePalette,
+} from './palette'
+
+export { subscriptions } from './subscriptions'
+
+export { StoreThemePreference, update } from './update'
+
+export { view } from './view'
+
+export const init = (flags: Flags) => ({
+  model: flags,
+})

@@ -1,5 +1,5 @@
 import { Array, Option, Record, Schema } from "effect";
-import { Struct } from "foldkit";
+import { UiStruct } from "@effect/ui";
 import reference from "./reference.json";
 import mediaByCell from "./media.json";
 import { wheelAsset } from "./assets";
@@ -61,7 +61,7 @@ export interface Wheel {
 const chart = Schema.decodeUnknownSync(Schema.Array(ChartCell))(reference);
 const media = Record.map(
   Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Array(Media)))(mediaByCell),
-  (photos) => photos.map((photo) => Struct.modifyFields(photo, { src: () => wheelAsset(photo.src) })),
+  (photos) => photos.map((photo) => UiStruct.evolve(photo, { src: wheelAsset(photo.src) })),
 );
 
 export const chartSheet = {

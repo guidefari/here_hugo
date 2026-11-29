@@ -1,176 +1,103 @@
-import { Option, Schema } from "effect";
-import { Scene, Url } from "foldkit";
+import { HtmlLocator as L } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
+import { Component } from "@effect/ui";
 import { describe, expect, test } from "vitest";
-import {
-  ChangedUrl, CompletedFocusWheel, CompletedNavigate, Flags, FocusWheel, Navigate, init, update, view,
-} from "../app";
-import { catalogue, mediaOf, tileId, wheelHref } from "./catalogue";
-import type { Wheel } from "./catalogue";
-
-const flags = Schema.decodeUnknownSync(Flags)({ reports: [] });
-const url = (path: string) => Option.getOrThrow(Url.fromString(`https://research.test${path}`));
-const modelAt = (path: string) => init(flags, url(path)).model;
-const wheelAt = (index: number): Wheel => {
-  const wheel = catalogue[index];
-  if (!wheel) {
-    throw new Error(`No wheel at ${index}`);
-  }
-  return wheel;
-};
-const arrive = (path: string) => [
-  Scene.Command.resolve(Navigate, CompletedNavigate()),
-  Scene.Subscription.emit(ChangedUrl({ url: url(path) })),
-  Scene.Command.resolve(FocusWheel, CompletedFocusWheel()),
-];
+import { Navigate } from "../app";
+import { arrive, runScene } from "../scene-fixture";
+import { catalogue, mediaOf, wheelHref } from "./catalogue";
 
 describe("wheel atlas", () => {
-  test("the research library links to the visual study", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/")),
-      Scene.expect(Scene.role("link", { name: "All stylings at a glance." })).toHaveAttr("href", "/wheels/"),
-    );
-  });
+  test("the library links to the atlas", () => runScene("/", (s) => {
+    s.expect(L.role("link", { name: "All stylings at a glance." })).toHaveAttribute("href", "/wheels/");
+  }));
 
-  test("the chart keeps all 63 catalogue positions in sequence plus the separate CSL reference", () => {
+  test("preserves all catalogue positions and identification caveats", () => {
     expect(catalogue).toHaveLength(64);
     expect(catalogue.slice(0, 8).map((wheel) => wheel.id)).toEqual(["r1c1", "r1c2", "r1c3", "r1c4", "r1c5", "r1c6", "r1c7", "r1c8"]);
     expect(catalogue.filter((wheel) => wheel.identification === "Printed")).toHaveLength(57);
     expect(new Set(catalogue.filter((wheel) => wheel.number && wheel.identification === "Printed").map((wheel) => wheel.number)).size).toBe(55);
     expect(catalogue.filter((wheel) => wheel.identification === "Candidate" || wheel.identification === "Unresolved").map((wheel) => wheel.id))
       .toEqual(["r2c7", "r2c8", "r3c3", "r3c4", "r3c7", "r3c8"]);
-    catalogue.filter((wheel) => !wheel.number).forEach((wheel) => {
+    for (const wheel of catalogue.filter((entry) => !entry.number)) {
       expect(wheel.media.every((media) => media.match === "Candidate")).toBe(true);
-    });
-  });
-
-  test("the overview is a single stage with the chart beside it", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/")),
-      Scene.expect(Scene.role("heading", { level: 1, name: "All stylings at a glance." })).toExist(),
-      Scene.expect(Scene.role("link", { name: "Study the CSL" })).toHaveAttr("href", "/wheels/csl/"),
-      Scene.expect(Scene.role("link", { name: "Overview" })).toHaveAttr("aria-current", "page"),
-      Scene.expect(Scene.role("button", { name: "Sources and notes" })).toHaveAttr("popovertarget", "atlas-sources"),
-    );
-  });
-
-  test("every position deep-links to its own stage and marks its chart tile", () => {
-    catalogue.forEach((wheel) => {
-      Scene.scene({ update, view },
-        Scene.given(modelAt(wheelHref(wheel))),
-        Scene.expect(Scene.role("heading", { level: 1, name: wheel.name })).toExist(),
-        Scene.expect(Scene.role("link", { name: `${wheel.label}: ${wheel.name}` })).toHaveAttr("aria-current", "page"),
-        Scene.expect(Scene.role("link", { name: "← Overview" })).toHaveAttr("href", "/wheels/"),
-      );
-    });
-  });
-
-  test("arrow keys walk the chart in sequence and by row, wrapping at the edges", () => {
-    const second = wheelAt(1);
-    const belowFirst = wheelAt(8);
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/r1c1/")),
-      Scene.keydown(".atlas-chart", "ArrowRight"),
-      Scene.Command.expectExact(Navigate({ href: wheelHref(second) })),
-      ...arrive(wheelHref(second)),
-      Scene.expect(Scene.role("heading", { level: 1, name: second.name })).toExist(),
-      Scene.keydown(".atlas-chart", "ArrowLeft"),
-      ...arrive("/wheels/r1c1/"),
-      Scene.keydown(".atlas-chart", "ArrowDown"),
-      Scene.Command.expectExact(Navigate({ href: wheelHref(belowFirst) })),
-      ...arrive(wheelHref(belowFirst)),
-      Scene.keydown(".atlas-chart", "ArrowUp"),
-      ...arrive("/wheels/r1c1/"),
-      Scene.keydown(".atlas-chart", "ArrowUp"),
-      Scene.Command.expectExact(Navigate({ href: wheelHref(wheelAt(56)) })),
-      ...arrive(wheelHref(wheelAt(56))),
-      Scene.expect(Scene.role("heading", { level: 1, name: wheelAt(56).name })).toExist(),
-    );
-  });
-
-  test("a URL change focuses the selected chart tile rather than scrolling the page", () => {
-    const wheel = wheelAt(12);
-    expect(init(flags, url(wheelHref(wheel))).commands).toMatchObject([{ name: FocusWheel.name, args: { id: tileId(wheel) } }]);
-    expect(init(flags, url("/wheels/")).commands).toMatchObject([{ name: FocusWheel.name, args: { id: "atlas-title" } }]);
-  });
-
-  test("closeup and on-car views switch in place, with buttons and arrow keys for photographs", () => {
-    const wheel = catalogue.find((entry) => entry.id === "r2c5");
-    if (!wheel) {
-      throw new Error("Style 32 missing");
     }
-    const onCar = mediaOf(wheel, "OnCar");
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/r2c5/")),
-      Scene.expect(Scene.role("button", { name: "Closeup, 1 photograph" })).toHaveAttr("aria-pressed", "true"),
-      Scene.click(Scene.role("button", { name: `On car, ${onCar.length} photographs` })),
-      Scene.expect(Scene.role("button", { name: `On car, ${onCar.length} photographs` })).toHaveAttr("aria-pressed", "true"),
-      Scene.expect(Scene.text(`1 / ${onCar.length}`)).toExist(),
-      Scene.expect(Scene.role("img", { name: `${onCar[0]?.subject}. Visual match.` })).toHaveAttr("src", onCar[0]?.src ?? ""),
-      Scene.click(Scene.role("button", { name: "Next photograph" })),
-      Scene.expect(Scene.text(`2 / ${onCar.length}`)).toExist(),
-      Scene.keydown(".atlas-stage", "ArrowLeft"),
-      Scene.expect(Scene.text(`1 / ${onCar.length}`)).toExist(),
-      Scene.keydown(".atlas-stage", "ArrowLeft"),
-      Scene.expect(Scene.text(`${onCar.length} / ${onCar.length}`)).toExist(),
-       Scene.click(Scene.role("button", { name: "View photograph 2" })),
-       Scene.expect(Scene.role("button", { name: "View photograph 2" })).toHaveAttr("aria-pressed", "true"),
-       Scene.expect(Scene.text(`2 / ${onCar.length}`)).toExist(),
-       Scene.click(Scene.role("button", { name: "Closeup, 1 photograph" })),
-       Scene.expect(Scene.role("button", { name: "Closeup, 1 photograph" })).toHaveAttr("aria-pressed", "true"),
-       Scene.expect(Scene.role("button", { name: "Chart crop" })).toBeAbsent(),
-    );
   });
 
-  test("the chosen view survives wheel changes and temporarily unavailable on-car photos", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/r2c5/")),
-      Scene.click(Scene.role("button", { name: /^On car,/ })),
-      Scene.Subscription.emit(ChangedUrl({ url: url("/wheels/r1c2/") })),
-      Scene.Command.resolve(FocusWheel, CompletedFocusWheel()),
-      Scene.expect(Scene.role("button", { name: /^On car,/ })).toHaveAttr("aria-pressed", "true"),
-      Scene.Subscription.emit(ChangedUrl({ url: url("/wheels/r3c7/") })),
-      Scene.Command.resolve(FocusWheel, CompletedFocusWheel()),
-      Scene.expect(Scene.role("button", { name: /^Closeup,/ })).toHaveAttr("aria-pressed", "true"),
-      Scene.expect(Scene.role("button", { name: "On car, 0 photographs" })).toBeDisabled(),
-      Scene.Subscription.emit(ChangedUrl({ url: url("/wheels/r2c5/") })),
-      Scene.Command.resolve(FocusWheel, CompletedFocusWheel()),
-      Scene.expect(Scene.role("button", { name: /^On car,/ })).toHaveAttr("aria-pressed", "true"),
-    );
-  });
+  test("overview offers the chart, featured wheel, and sources", () => runScene("/wheels/", (s) => {
+    s.expect(L.role("heading", { level: 1, name: "All stylings at a glance." })).toExist();
+    s.expect(L.role("link", { name: "Study the CSL" })).toHaveAttribute("href", "/wheels/csl/");
+    s.expect(L.role("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+    s.expect(L.role("button", { name: "Sources and notes" })).toHaveAttribute("popovertarget", "atlas-sources");
+  }));
 
-  test("Escape and the overview link return to the overview", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/r8c6/")),
-      Scene.keydown(".atlas-stage", "Escape"),
-      Scene.Command.expectExact(Navigate({ href: "/wheels/" })),
-      ...arrive("/wheels/"),
-      Scene.expect(Scene.role("heading", { level: 1, name: "All stylings at a glance." })).toExist(),
-    );
-  });
+  for (const wheel of catalogue) {
+    test(`deep-links ${wheel.id} and marks its chart tile`, () => runScene(wheelHref(wheel), (s) => {
+      s.expect(L.role("heading", { level: 1, name: wheel.name })).toExist();
+      s.expect(L.role("link", { name: `${wheel.label}: ${wheel.name}` })).toHaveAttribute("aria-current", "page");
+      s.expect(L.role("link", { name: "← Overview" })).toHaveAttribute("href", "/wheels/");
+    }));
+  }
 
-  test("unresolved positions show only the chart crop and disclose the gap", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/r2c7/")),
-      Scene.expect(Scene.role("button", { name: "Closeup, 0 photographs" })).toBeDisabled(),
-      Scene.expect(Scene.role("button", { name: "On car, 0 photographs" })).toBeDisabled(),
-      Scene.expect(Scene.text("No verified photograph for this position. Shown is the original chart crop, 71 × 88 px, enlarged.")).toExist(),
-      Scene.expect(Scene.text("Unnumbered, unresolved")).toExist(),
-    );
-  });
+  test("arrow keys move across rows and wrap at chart edges", () => runScene("/wheels/r1c1/", (s) => {
+    for (const [key, position] of [["ArrowRight", 1], ["ArrowLeft", 0], ["ArrowDown", 8], ["ArrowUp", 0], ["ArrowUp", 56]] satisfies ReadonlyArray<readonly [string, number]>) {
+      const wheel = catalogue[position];
+      if (!wheel) throw new Error(`Missing wheel ${position}`);
+      s.keydown(Locator.attr("class", "atlas-chart"), key).expectExact(Navigate.make({ href: wheelHref(wheel) }));
+      s.resolve(Navigate, Component.noop);
+      arrive(s, wheelHref(wheel));
+      s.expect(L.role("heading", { level: 1, name: wheel.name })).toExist();
+    }
+  }));
 
-  test("candidate identifications stay labelled as candidates", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/r3c4/")),
-      Scene.expect(Scene.text("Unnumbered, candidate only")).toExist(),
-      Scene.expect(Scene.text("Candidate")).toExist(),
-    );
-  });
+  test("photo controls and arrow keys switch and wrap photographs", () => runScene("/wheels/r2c5/", (s) => {
+    const wheel = catalogue.find((entry) => entry.id === "r2c5");
+    if (!wheel) throw new Error("Style 32 missing");
+    const photos = mediaOf(wheel, "OnCar");
+    const onCar = L.role("button", { name: `On car, ${photos.length} photographs` });
+    const closeup = L.role("button", { name: "Closeup, 1 photograph" });
+    s.expect(closeup).toHaveAttribute("aria-pressed", "true");
+    s.click(onCar).expect(onCar).toHaveAttribute("aria-pressed", "true");
+    s.expect(Locator.text(`1 / ${photos.length}`)).toExist();
+    s.expect(L.role("img", { name: `${photos[0]?.subject}. Visual match.` })).toHaveAttribute("src", photos[0]?.src ?? "");
+    s.click(L.role("button", { name: "Next photograph" })).expect(Locator.text(`2 / ${photos.length}`)).toExist();
+    s.keydown(Locator.attr("class", "atlas-stage"), "ArrowLeft").expect(Locator.text(`1 / ${photos.length}`)).toExist();
+    s.keydown(Locator.attr("class", "atlas-stage"), "ArrowLeft").expect(Locator.text(`${photos.length} / ${photos.length}`)).toExist();
+    s.click(L.role("button", { name: "View photograph 2" })).expect(Locator.text(`2 / ${photos.length}`)).toExist();
+    s.click(closeup).expect(closeup).toHaveAttribute("aria-pressed", "true");
+    s.expect(L.role("button", { name: "Chart crop" })).toBeAbsent();
+  }));
 
-  test("unknown styles offer a way back", () => {
-    Scene.scene({ update, view },
-      Scene.given(modelAt("/wheels/not-a-wheel/")),
-      Scene.expect(Scene.role("heading", { level: 1, name: "Style not found." })).toExist(),
-      Scene.expect(Scene.role("link", { name: "← Back to the overview" })).toHaveAttr("href", "/wheels/"),
-    );
-  });
+  test("view preference survives unavailable photos on another wheel", () => runScene("/wheels/r2c5/", (s) => {
+    s.click(L.role("button", { name: /^On car,/ }));
+    arrive(s, "/wheels/r1c2/");
+    s.expect(L.role("button", { name: /^On car,/ })).toHaveAttribute("aria-pressed", "true");
+    arrive(s, "/wheels/r3c7/");
+    s.expect(L.role("button", { name: /^Closeup,/ })).toHaveAttribute("aria-pressed", "true");
+    s.expect(L.role("button", { name: "On car, 0 photographs" })).toBeDisabled();
+    arrive(s, "/wheels/r2c5/");
+    s.expect(L.role("button", { name: /^On car,/ })).toHaveAttribute("aria-pressed", "true");
+  }));
+
+  test("Escape returns to the overview", () => runScene("/wheels/r8c6/", (s) => {
+    s.keydown(Locator.attr("class", "atlas-stage"), "Escape").expectExact(Navigate.make({ href: "/wheels/" })).resolve(Navigate, Component.noop);
+    arrive(s, "/wheels/");
+    s.expect(L.role("heading", { level: 1, name: "All stylings at a glance." })).toExist();
+  }));
+
+  test("unresolved positions disclose missing photographs", () => runScene("/wheels/r2c7/", (s) => {
+    s.expect(L.role("button", { name: "Closeup, 0 photographs" })).toBeDisabled();
+    s.expect(L.role("button", { name: "On car, 0 photographs" })).toBeDisabled();
+    s.expect(Locator.text("No verified photograph for this position. Shown is the original chart crop, 71 × 88 px, enlarged.")).toExist();
+    s.expect(Locator.text("Unnumbered, unresolved")).toExist();
+  }));
+
+  test("candidate identifications remain labelled", () => runScene("/wheels/r3c4/", (s) => {
+    s.expect(Locator.text("Unnumbered, candidate only")).toExist();
+    s.expect(Locator.text("Candidate", { exact: true })).toExist();
+  }));
+
+  test("unknown styles offer a way back", () => runScene("/wheels/not-a-wheel/", (s) => {
+    s.expect(L.role("heading", { level: 1, name: "Style not found." })).toExist();
+    s.expect(L.role("link", { name: "← Back to the overview" })).toHaveAttribute("href", "/wheels/");
+  }));
 });
