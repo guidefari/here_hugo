@@ -11,10 +11,11 @@ describe("research reader", () => {
 
   test("lists main reports and filters without promoting source notes", () => runScene("/", (s) => {
     s.expect(L.role("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
-    s.expect(L.role("status")).toHaveText("6 of 6 reports");
+    s.expect(L.role("status")).toHaveText("7 of 7 reports");
+    s.expect(L.role("link", { name: "An edge Worker can be too far from its database" })).toHaveAttribute("href", "/reports/edge-database-round-trips/");
     s.expect(L.role("link", { name: "How does an Android emulator stream into a terminal?" })).toHaveAttribute("href", "/reports/android-emulator-stream/");
     s.type(L.label("Find a report"), "sops");
-    s.expect(L.role("status")).toHaveText("1 of 6 reports");
+    s.expect(L.role("status")).toHaveText("1 of 7 reports");
     s.expect(L.role("link", { name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist();
   }));
 

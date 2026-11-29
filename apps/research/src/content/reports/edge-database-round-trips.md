@@ -3,7 +3,7 @@ title: "An edge Worker can be too far from its database"
 description: "An anonymized product-page performance investigation: tracing the waterfall, measuring Smart Placement, and server-rendering catalogue content."
 date: "2026-11-26"
 tags: ["cloudflare", "performance", "databases"]
-draft: true
+draft: false
 ---
 
 > Agent-written research note from a measured optimization session. Evidence cutoff: 2026-11-27. The owner approved anonymized benchmark reporting. Project identity, repository details, private traces, credentials and deployment internals are omitted. Official sources explain platform behavior; the measurements are session evidence, not a Cloudflare benchmark.
