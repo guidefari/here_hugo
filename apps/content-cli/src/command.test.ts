@@ -26,7 +26,7 @@ title: {{title}}
 date: {{date}}
 path: {{path}}
 url: {{urlEncodedTitle}}
-tags: [note]
+tags: []
 ---
 `;
 
@@ -190,7 +190,7 @@ describe("content:new", () => {
           Effect.promise(async () => {
             expect(relativePath).toBe("note/my_yaml-title.md");
             const content = await readFile(join(fixture.roots.contentRoot, relativePath), "utf8");
-            expect(content).toBe(`---\ntitle: "My Yaml Title"\ndate: ${formatLocalRfc3339(new Date(fixedTime))}\npath: note/my_yaml-title.md\nurl: My%20Yaml%20Title\ntags: [note]\n---\n`);
+            expect(content).toBe(`---\ntitle: "My Yaml Title"\ndate: ${formatLocalRfc3339(new Date(fixedTime))}\npath: note/my_yaml-title.md\nurl: My%20Yaml%20Title\ntags: []\n---\n`);
           }),
         ),
       ),

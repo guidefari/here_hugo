@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,7 +14,7 @@ const makeFixture = Effect.tryPromise({
   try: async () => {
     const root = await mkdtemp(join(tmpdir(), "here-tag-lint-"));
     await mkdir(join(root, "content"));
-    await writeFile(join(root, "content-tags.json"), JSON.stringify({ allowedTags: ["note", "graphics"] }));
+    await writeFile(join(root, "content-tags.json"), JSON.stringify({ allowedTags: ["graphics"] }));
     await writeFile(join(root, "content-cli.config.json"), JSON.stringify({
       contentRoot: "content",
       archetypes: Object.fromEntries([
@@ -45,8 +45,20 @@ const errorTag = (exit: Exit.Exit<unknown, { readonly _tag: string }>) =>
   Exit.isFailure(exit) ? Option.getOrUndefined(Cause.findErrorOption(exit.cause))?._tag : undefined;
 
 describe("content tag lint", () => {
+  it.effect("rejects the generic note tag while preserving notes and topic tags", () =>
+    Effect.gen(function* () {
+      const source = yield* Effect.promise(() =>
+        readFile(new URL("../../../content-tags.json", import.meta.url), "utf8"),
+      );
+      const allowedTags = yield* parseAllowedTags(JSON.parse(source));
+      expect(inspectTags("note/entry.md", { tags: ["note", "notes", "effect"] }, allowedTags)).toEqual([
+        { relativePath: "note/entry.md", kind: "unknown-tag", tag: "note" },
+      ]);
+    }),
+  );
+
   it.effect("checks an allowed label in a real Markdown file", () =>
-    withFixture((root) => writeMarkdown(root, "note/ok.md", "---\ntags: [note]\n---\n").pipe(
+    withFixture((root) => writeMarkdown(root, "note/ok.md", "---\ntags: [graphics]\n---\n").pipe(
       Effect.flatMap(() => lint(root)),
       Effect.tap((report) => Effect.sync(() => expect(report).toEqual({ filesChecked: 1, findings: [] }))),
     )),
@@ -54,7 +66,7 @@ describe("content tag lint", () => {
 
   it.effect("reports all unknown labels in stable file and tag order", () =>
     withFixture((root) => Effect.gen(function* () {
-      yield* writeMarkdown(root, "z.md", "---\ntags: [Other, note, last]\n---\n");
+      yield* writeMarkdown(root, "z.md", "---\ntags: [Other, graphics, last]\n---\n");
       yield* writeMarkdown(root, "a/first.md", "---\ntags: [unknown]\n---\n");
       const report = yield* lint(root);
       expect(report.filesChecked).toBe(2);
@@ -71,8 +83,8 @@ describe("content tag lint", () => {
     withFixture((root) => Effect.gen(function* () {
       yield* writeMarkdown(root, "a.md", "---\ntitle: No tags\n---\n");
       yield* writeMarkdown(root, "b.md", "---\r\ntags: []\r\n---\r\n");
-      yield* writeMarkdown(root, "c.md", "---\ntags: note\n---\n");
-      yield* writeMarkdown(root, "d.md", "---\ntags: [note, 3]\n---\n");
+      yield* writeMarkdown(root, "c.md", "---\ntags: graphics\n---\n");
+      yield* writeMarkdown(root, "d.md", "---\ntags: [graphics, 3]\n---\n");
       yield* writeMarkdown(root, "e.md", "---\ntags: [broken\n---\n");
       yield* writeMarkdown(root, "f.md", "No frontmatter");
       const report = yield* lint(root);
@@ -97,8 +109,8 @@ describe("content tag lint", () => {
   it.effect("rejects duplicate, empty and invalid catalog entries", () =>
     Effect.gen(function* () {
       for (const input of [
-        { allowedTags: ["note", "note"] }, { allowedTags: [] },
-        { allowedTags: ["note", ""] }, { allowedTags: ["note", 1] },
+        { allowedTags: ["graphics", "graphics"] }, { allowedTags: [] },
+        { allowedTags: ["graphics", ""] }, { allowedTags: ["graphics", 1] },
       ]) {
         const result = yield* parseAllowedTags(input).pipe(Effect.exit);
         expect(errorTag(result)).toBe("InvalidTagCatalog");
@@ -117,6 +129,6 @@ describe("content tag lint", () => {
   );
 
   it("only inspects the optional tags field", () => {
-    expect(inspectTags("file.md", { tags: ["note"], unrelated: 42 }, new Set(["note"]))).toEqual([]);
+    expect(inspectTags("file.md", { tags: ["graphics"], unrelated: 42 }, new Set(["graphics"]))).toEqual([]);
   });
 });

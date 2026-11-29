@@ -2,7 +2,7 @@
 title: "Effect-TS DB Patterns"
 date: 2026-09-02T00:00:00+02:00
 description: Survey of how DB access is structured across my Effect-TS apps
-tags: [note, effect, typescript, database]
+tags: [effect, typescript, database]
 images: ["https://og.guidefari.com/og-image?title=Effect-TS%20DB%20Patterns"]
 ---
 

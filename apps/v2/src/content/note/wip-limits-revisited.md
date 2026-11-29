@@ -2,7 +2,7 @@
 title: "WIP Limits, Revisited"
 date: 2026-11-29
 description: ""
-tags: [note, process, wip]
+tags: [process, wip]
 images: ["https://og.guidefari.com/og-image?title=WIP%20Limits%2C%20Revisited"]
 ---
 

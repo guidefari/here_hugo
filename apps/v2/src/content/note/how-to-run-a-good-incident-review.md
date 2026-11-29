@@ -2,7 +2,7 @@
 title: "How to run a good incident review"
 date: 2026-10-12
 description: "A reading stub on incident reviews, learning without blame, and turning findings into useful reliability work."
-tags: [note, process, reliability]
+tags: [process, reliability]
 images: ['https://og.guidefari.com/og-image?title=How%20to%20run%20a%20good%20incident%20review']
 ---
 
