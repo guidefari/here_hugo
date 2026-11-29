@@ -33,6 +33,8 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
+      - run: bun run content:lint-tags
+
       - run: bun run state:test
 
       - run: bun run --cwd apps/research verify
