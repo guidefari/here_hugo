@@ -2,7 +2,7 @@
 title: "Notes: Managing Client Relationships"
 date: 2022-07-18T07:22:14+02:00
 description:  Goldman Sachs managing director and Law School adjunct professor Jim Donovan shares his insights on the skills necessary to manage and cultivate client relationships. Donovan is responsible for advising many of the largest corporate and individual clients of Goldman Sachs. (University of Virginia School of Law, Nov. 6, 2015)
-tags: [notes, consulting, leadership]
+tags: [consulting, leadership]
 images: ['https://og.guidefari.com/og-image?title=Notes%3A%20Managing%20Client%20Relationships']
 ---
 

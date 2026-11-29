@@ -6,7 +6,7 @@ media_type: podcast
 media_url: https://open.spotify.com/episode/6wl1qdbkRFYMdZmvYQB5O6
 creator: Hanselminutes
 images: ['https://media.guidefari.com/media-covers/climbing-the-engineering-ladder.jpg']
-tags: [podcast, notes, strategy, engineering, career]
+tags: [podcast, strategy, engineering, career]
 ---
 
 

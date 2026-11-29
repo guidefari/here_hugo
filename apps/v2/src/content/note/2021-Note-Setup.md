@@ -3,7 +3,7 @@ title: "2021 Note Setup"
 date: 2021-12-11T18:44:56+02:00
 description: Obsidian, icloud Notes, Hugo, Git
 tldr: evolving the way I capture my ideas, with the goal of simplifying it further.
-tags: [obsidian, notes, git, hugo, second-brain]
+tags: [obsidian, git, hugo, second-brain]
 ---
 
 - evolving from this ['old'](/the-way-my-notes-are-setup/) setup.

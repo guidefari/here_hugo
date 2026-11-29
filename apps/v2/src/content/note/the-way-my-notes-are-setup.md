@@ -1,6 +1,6 @@
 ---
 date: "2020-10-28"
-tags: ["log", 'notes']
+tags: ["log"]
 title: "The way my notes are setup"
 summary: "A combination of Obsidian, Simplenote & Dropbox."
 ---

@@ -2,7 +2,7 @@
 title: "Mutation Testing in Javascript"
 date: 2021-10-20T14:01:15+02:00
 description: introductory research into mutation testing
-tags: [testing, notes]
+tags: [testing]
 ---
 * this was research as per [Ryan](https://github.com/rollingryan)’s suggestions
 - [x] look at how it’s done in frontend 

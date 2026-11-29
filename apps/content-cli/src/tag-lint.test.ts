@@ -45,14 +45,16 @@ const errorTag = (exit: Exit.Exit<unknown, { readonly _tag: string }>) =>
   Exit.isFailure(exit) ? Option.getOrUndefined(Cause.findErrorOption(exit.cause))?._tag : undefined;
 
 describe("content tag lint", () => {
-  it.effect("rejects the generic note tag while preserving notes and topic tags", () =>
+  it.effect("rejects generic note tags while preserving topic tags", () =>
     Effect.gen(function* () {
       const source = yield* Effect.promise(() =>
         readFile(new URL("../../../content-tags.json", import.meta.url), "utf8"),
       );
       const allowedTags = yield* parseAllowedTags(JSON.parse(source));
-      expect(inspectTags("note/entry.md", { tags: ["note", "notes", "effect"] }, allowedTags)).toEqual([
+      expect(inspectTags("note/entry.md", { tags: ["note", "notes", "Notes", "effect"] }, allowedTags)).toEqual([
         { relativePath: "note/entry.md", kind: "unknown-tag", tag: "note" },
+        { relativePath: "note/entry.md", kind: "unknown-tag", tag: "notes" },
+        { relativePath: "note/entry.md", kind: "unknown-tag", tag: "Notes" },
       ]);
     }),
   );

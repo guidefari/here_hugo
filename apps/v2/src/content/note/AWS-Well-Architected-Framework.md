@@ -2,7 +2,7 @@
 title: "AWS Well Architected Framework"
 date: 2022-02-14T09:30:16+02:00
 description: Some notes from the Well-Architected Framework whitepaper
-tags: [notes, aws, backend, cloud]
+tags: [aws, backend, cloud]
 ---
 
 - **[Home Page](https://aws.amazon.com/architecture/well-architected/)**

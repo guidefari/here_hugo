@@ -1,6 +1,6 @@
 ---
 date: "2021-02-10"
-tags: ["notes", "oop"]
+tags: ["oop"]
 title: "OOP basics"
 description: "A summary of some object orientation notes"
 ---

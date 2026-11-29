@@ -2,7 +2,7 @@
 title: "Nestjs Rest Api Notes"
 date: 2021-10-25T09:38:44+02:00
 description: Notes from a nest js crash course
-tags: [backend, node, notes]
+tags: [backend, node]
 ---
 
 <div class="relative w-full my-6 overflow-hidden border rounded-sm border-text/20 bg-black" style="aspect-ratio: 16 / 9;"><iframe class="absolute inset-0 w-full h-full" src="https://www.youtube.com/embed/wqhNoDE6pb4" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>

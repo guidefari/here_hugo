@@ -2,7 +2,7 @@
 title: "Book Notes: Developer Hegemony"
 date: 2022-02-27T13:20:51+02:00
 description: "highlights, quotes, & other interesting bits from Developer Hegemony"
-tags: [book, notes, strategy]
+tags: [book, strategy]
 ---
 
 # Where to find the book

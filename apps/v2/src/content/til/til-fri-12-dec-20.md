@@ -1,6 +1,6 @@
 ---
 date: "2020-12-12"
-tags: ["TIL", "notes"]
+tags: ["TIL"]
 title: "TIL(Friday 12 Dec 2020)"
 summary: "Some notes from Andy"
 ---

@@ -2,7 +2,7 @@
 title: "Book Notes: Team Topologies"
 date: 2022-10-17T07:18:01+02:00
 description: "highlights, quotes, & other interesting bits from Team Topologies"
-tags: [book, notes, leadership, process, playbook, systems theory]
+tags: [book, leadership, process, playbook, systems theory]
 images: ['https://og.guidefari.com/og-image?title=Book%20Notes%3A%20Team%20Topologies']
 ---
 

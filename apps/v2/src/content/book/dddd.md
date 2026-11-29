@@ -3,7 +3,7 @@ title: "Book Notes: Domain Driven Design Distilled"
 date: 2022-02-17T09:06:17+02:00
 description: "highlights, quotes, & other interesting bits from Domain Driven Design Distilled and Implementing DDD by Vaughn Vernon"
 tldr: very early draft, structuring a note I'd like to start filling up at some point 🙂
-tags: [book, notes, backend, ddd]
+tags: [book, backend, ddd]
 ---
 
 - [Book](https://www.goodreads.com/book/show/28602719-domain-driven-design-distilled)

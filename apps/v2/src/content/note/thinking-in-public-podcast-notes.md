@@ -1,6 +1,6 @@
 ---
 date: "2020-11-08"
-tags: ["notes"]
+tags: []
 title: "How to grow your influence by thinking in public"
 description: "Some notes & annotations from the Hundreds Of Ways podcast episode with Tom Critchlow"
 ---

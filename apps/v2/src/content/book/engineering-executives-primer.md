@@ -3,7 +3,7 @@ title: "Will Larson's The Engineering Executive's Primer"
 date: 2026-11-03
 description: "Highlights, quotes, and other interesting bits from The Engineering Executive's Primer"
 draft: true
-tags: [book, notes, leadership, management]
+tags: [book, leadership, management]
 images: ["https://og.guidefari.com/og-image?title=The+Engineering+Executive%27s+Primer"]
 ---
 

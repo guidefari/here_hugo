@@ -2,7 +2,7 @@
 title: "Book Notes: Make Time"
 date: 2021-12-26T10:10:28+02:00
 description: "highlights, quotes, & other interesting bits from Make Time"
-tags: [book, notes]
+tags: [book]
 ---
 
 # how time works

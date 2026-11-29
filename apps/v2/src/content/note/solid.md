@@ -1,6 +1,6 @@
 ---
 date: "2021-02-14"
-tags: ["notes", "oop"]
+tags: ["oop"]
 title: "SOLID principles"
 summary: "A summary of SOLID principles - for Object Oriented design"
 ---

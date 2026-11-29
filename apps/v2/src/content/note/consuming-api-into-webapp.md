@@ -1,6 +1,6 @@
 ---
 date: "2021-04-25"
-tags: [typescript, notes, api]
+tags: [typescript, api]
 title: "Consuming an API in your web app"
 description: "Some notes on a pattern I've seen when writing code that relies on data from an API"
 ---

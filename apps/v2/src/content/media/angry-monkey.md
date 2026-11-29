@@ -6,7 +6,7 @@ media_type: article
 media_url: 
 creator: UBK Happy Fun Time Hour
 images: ['https://media.guidefari.com/media-covers/angry-monkey-ubk.jpg']
-tags: [podcast, notes, journal]
+tags: [podcast, journal]
 ---
 
 

@@ -2,7 +2,7 @@
 title: "Survivorship Bias"
 date: 2021-12-28T15:57:32+02:00
 description: 
-tags: [psychology, notes]
+tags: [psychology]
 ---
 
 [article](https://nesslabs.com/survivorship-bias)

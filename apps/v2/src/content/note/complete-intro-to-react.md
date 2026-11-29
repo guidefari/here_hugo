@@ -1,6 +1,6 @@
 ---
 date: "2020-10-15"
-tags: ["TIL", "Notes"]
+tags: ["TIL"]
 title: "Complete intro to react - notes"
 description: 'Notes from Frontend Masters course titled above, the course is presented by Brian Holt.'
 ---

@@ -2,7 +2,7 @@
 title: "Book Notes: Spotify Teardown"
 date: 2021-12-27T12:23:42+02:00
 description: "highlights, quotes, & other interesting bits from Spotify Teardown"
-tags: [book, notes, platform, music, backend, product, ux, spotify, architecture, research]
+tags: [book, platform, music, backend, product, ux, spotify, architecture, research]
 ---
 
 ## intro

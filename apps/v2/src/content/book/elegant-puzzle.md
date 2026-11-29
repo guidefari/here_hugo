@@ -2,7 +2,7 @@
 title: "Will Larson's An Elegant Puzzle"
 date: 2024-08-17T11:43:42+02:00
 description: "highlights, quotes, & other interesting bits from An Elegant Puzzle - Systems of engineering management"
-tags: [book, notes, leadership, management, culture]
+tags: [book, leadership, management, culture]
 images:
   ["https://og.guidefari.com/og-image?title=An+Elegant+Puzzle"]
 ---
