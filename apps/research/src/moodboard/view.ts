@@ -4,6 +4,7 @@ import { PressedCoverArrow } from "../app";
 import type { Message } from "../app";
 import { covers, paletteCss, selectedCover } from "./covers";
 import type { Cover } from "./covers";
+import { compassChipView } from "../compass/view";
 import "./styles.css";
 
 export function moodboardView(anchor: string, h: HtmlBuilder<Message>) {
@@ -21,7 +22,7 @@ export function moodboardView(anchor: string, h: HtmlBuilder<Message>) {
     .children(
       h.header.class("room-header").children(
         h.h1.children("Judging books by their covers ", h.span.children("(jk jk)")),
-        h.a.attr("href", "/").class("room-exit").children("Library ↗"),
+        compassChipView(h),
       ),
       coverDock(cover, previous, next, h),
       h.section.class("room-stage").attr("aria-label", "Focused cover").children(

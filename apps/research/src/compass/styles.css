@@ -1,0 +1,101 @@
+.compass-bar { display: flex; align-items: center; gap: 1rem 2rem; padding-block: 1.1rem; border-block-end: 1px solid var(--theme-border-strong); }
+
+.compass-mark { display: inline-flex; align-items: center; gap: 0.6rem; min-block-size: 2.5rem; color: var(--theme-white); text-decoration: none; }
+.compass-mark-glyph { display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border: 1.5px solid currentColor; border-radius: 50%; font: 600 0.7rem/1 var(--font-mono); letter-spacing: -0.03em; transition: rotate 300ms cubic-bezier(.3, 1.6, .5, 1); }
+.compass-mark-word { font: italic 400 1.3rem/1 var(--font-display); letter-spacing: -0.01em; }
+.compass-mark:hover .compass-mark-glyph { rotate: -14deg; }
+
+.compass-rooms { flex: 1; min-inline-size: 0; }
+.compass-rooms ol { display: flex; flex-wrap: wrap; gap: 0.25rem 1.4rem; margin: 0; padding: 0; list-style: none; }
+.compass-rooms a { display: inline-flex; align-items: baseline; gap: 0.3rem; min-block-size: 2.25rem; padding-block: 0.4rem; color: var(--theme-text); font-size: 0.85rem; font-weight: 500; text-decoration: none; text-underline-offset: 0.5em; text-decoration-thickness: 2px; }
+.compass-rooms a:hover { color: var(--theme-white); }
+.compass-rooms a:is([aria-current="page"], [aria-current="true"]) { color: var(--theme-white); text-decoration-line: underline; text-decoration-color: var(--theme-highlight); }
+.compass-number { font: 500 0.62rem/1 var(--font-mono); color: var(--theme-muted); letter-spacing: 0.02em; }
+
+.compass-trigger { display: inline-flex; align-items: center; gap: 0.65rem; flex: none; margin-inline-start: auto; min-block-size: 2.4rem; padding: 0.3rem 0.4rem 0.3rem 0.95rem; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; background: transparent; color: inherit; font: 550 0.82rem/1 var(--font-sans); cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
+.compass-trigger:hover { background: color-mix(in srgb, currentColor 9%, transparent); border-color: currentColor; }
+.compass-trigger kbd { border-color: color-mix(in srgb, currentColor 35%, transparent); }
+
+.compass-chip { display: inline-flex; align-items: center; gap: 0.9rem; color: inherit; }
+.compass-chip .compass-mark { color: inherit; }
+.compass-chip .compass-trigger { margin-inline-start: 0; }
+
+.compass-keys { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; margin: 0; font-size: 0.75rem; }
+.compass-keys div { display: flex; align-items: center; gap: 0.45rem; }
+.compass-keys dt { display: flex; gap: 0.2rem; }
+.compass-keys dd { margin: 0; color: var(--theme-muted-strong); }
+
+.compass-index { inline-size: min(100% - 2rem, 60rem); max-inline-size: none; max-block-size: min(100dvh - 3rem, 48rem); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--theme-border-strong); border-radius: 1.1rem; background: var(--theme-bg); color: var(--theme-text); box-shadow: 0 2rem 6rem rgb(0 0 0 / 0.45); font-family: var(--font-sans); }
+.compass-index::backdrop { background: color-mix(in srgb, var(--theme-panel-sunken) 72%, transparent); backdrop-filter: blur(8px) saturate(0.7); }
+.compass-index :is(a, button, input):focus-visible { outline: 2px solid var(--theme-highlight); outline-offset: 2px; }
+
+.ix { display: grid; gap: 1.5rem; padding: clamp(1.25rem, 4vw, 2.5rem); }
+.ix-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kicker close" "title close"; align-items: start; gap: 0.35rem 1rem; }
+.ix-kicker { grid-area: kicker; margin: 0; font: 500 0.68rem/1.4 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--theme-muted-strong); }
+.ix-head h2 { grid-area: title; margin: 0; font: 400 clamp(2.25rem, 6vw, 3.5rem)/0.95 var(--font-display); letter-spacing: -0.015em; color: var(--theme-white); }
+.ix-close { grid-area: close; min-block-size: 2.25rem; padding-inline: 0.8rem; border: 1px solid var(--theme-border-strong); border-radius: 999px; background: transparent; color: var(--theme-text); font: 500 0.7rem/1 var(--font-mono); cursor: pointer; }
+.ix-close:hover { border-color: var(--theme-text); }
+
+.ix-search label { margin: 0 0 0.45rem; font-size: 0.78rem; color: var(--theme-muted-strong); }
+.ix-search input { margin: 0; padding: 0.95rem 1.1rem; border-radius: 0.7rem; font-size: 1.15rem; background: var(--theme-panel); }
+.ix-search input:focus-visible { outline-offset: 0; }
+
+.ix-section h3 { margin: 0 0 0.6rem; font: 500 0.66rem/1.4 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--theme-muted-strong); }
+.ix-section :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
+.ix-overview { display: grid; gap: 1.75rem; }
+
+.ix-rooms { display: grid; gap: 0.15rem; }
+.ix-room { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; grid-template-areas: "number name key" "number kicker key"; align-items: center; column-gap: 0.75rem; padding: 0.6rem 0.7rem; border-radius: 0.6rem; color: var(--theme-text); text-decoration: none; }
+.ix-room:hover { background: var(--theme-panel); }
+.ix-room[aria-current="true"] { box-shadow: inset 2px 0 0 var(--theme-highlight); background: var(--theme-panel); }
+.ix-room-number { grid-area: number; font: italic 400 1.9rem/1 var(--font-display); color: var(--theme-muted); }
+.ix-room:hover .ix-room-number, .ix-room[aria-current="true"] .ix-room-number { color: var(--theme-highlight); }
+.ix-room-name { grid-area: name; font-weight: 600; color: var(--theme-white); }
+.ix-room-kicker { grid-area: kicker; font-size: 0.75rem; color: var(--theme-muted-strong); }
+.ix-room-key { grid-area: key; display: flex; gap: 0.2rem; }
+
+.ix-reports a, .ix-elsewhere a { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; padding: 0.5rem 0.6rem; border-radius: 0.45rem; color: var(--theme-text); text-decoration: none; font-size: 0.88rem; line-height: 1.4; }
+.ix-elsewhere a { display: block; }
+.ix-reports a:hover, .ix-elsewhere a:hover { background: var(--theme-panel); color: var(--theme-white); }
+.ix-reports a[aria-current="page"] { color: var(--theme-white); box-shadow: inset 2px 0 0 var(--theme-highlight); }
+.ix-date { font: 400 0.7rem/1.9 var(--font-mono); color: var(--theme-muted-strong); white-space: nowrap; }
+
+.ix-count { margin: 0 0 0.6rem; font: 400 0.72rem/1.4 var(--font-mono); color: var(--theme-muted-strong); }
+.ix-results ol { display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; }
+.ix-results a { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); grid-template-areas: "kind title" ". detail"; gap: 0.15rem 0.75rem; padding: 0.7rem 0.75rem; border-radius: 0.55rem; color: var(--theme-text); text-decoration: none; }
+.ix-results a:hover, .ix-results li:first-child a { background: var(--theme-panel); }
+.ix-results li:first-child a { box-shadow: inset 2px 0 0 var(--theme-highlight); }
+.ix-kind { grid-area: kind; align-self: center; justify-self: start; padding: 0.15rem 0.4rem; border: 1px solid var(--theme-border-strong); border-radius: 0.3rem; font: 500 0.58rem/1.3 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--theme-muted-strong); }
+.ix-kind.is-room { border-color: var(--theme-highlight); color: var(--theme-highlight); }
+.ix-results .ix-title { grid-area: title; font-weight: 600; color: var(--theme-white); }
+.ix-detail { grid-area: detail; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.78rem; color: var(--theme-muted-strong); }
+.ix-empty { margin: 0; padding-block: 1rem; font-size: 0.9rem; }
+
+@media (min-width: 46rem) {
+  .ix-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-areas: "rooms reports" "elsewhere reports"; align-items: start; column-gap: 2.5rem; }
+  .ix-overview > :nth-child(1) { grid-area: rooms; }
+  .ix-overview > :nth-child(2) { grid-area: reports; }
+  .ix-overview > :nth-child(3) { grid-area: elsewhere; }
+}
+
+@media (max-width: 52rem) {
+  .compass-bar .compass-rooms { display: none; }
+}
+
+@media (max-width: 30rem) {
+  .compass-chip .compass-mark-word { display: none; }
+  .ix-reports a { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .compass-index[open] { animation: ix-in 220ms cubic-bezier(.2, .9, .3, 1); }
+  .compass-index[open]::backdrop { animation: ix-fade 220ms ease; }
+}
+@keyframes ix-in { from { opacity: 0; translate: 0 0.75rem; scale: 0.985; } }
+@keyframes ix-fade { from { opacity: 0; } }
+
+@media print { .compass-index { display: none; } }
+
+@media (max-width: 40rem) {
+  .ix-room-key, .home-hint, .room-tile-key, .site-footer .compass-keys { display: none; }
+}

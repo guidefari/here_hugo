@@ -1,6 +1,6 @@
 import { Command, Component, Head, Renderer, Router, Subscription, UiSchema } from "@effect/ui";
-import { Html, HtmlCommand } from "@effect/ui/html";
-import { Effect, Option, Schema, Stream } from "effect";
+import { Html, HtmlCommand, HtmlKeyboard, HtmlSubscription } from "@effect/ui/html";
+import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { Report } from "./report";
 import { view } from "./view";
 import { selectedCover } from "./moodboard/covers";
@@ -8,6 +8,8 @@ import { findWheel, tileId } from "./wheels/catalogue";
 import { detailHeadingId, isFoundationsPath, selectionFromPath } from "./foundations/map";
 import { foundationsTitle } from "./foundations/view";
 import { locationHref } from "./routes";
+import { rooms } from "./rooms";
+import { indexEntries } from "./compass/entries";
 
 export const foundationsQueryId = "foundations-query";
 export const WheelView = Schema.Literals(["Auto", "Closeup", "OnCar"]);
@@ -28,6 +30,8 @@ export const ResearchAppModel = Schema.Struct({
   wheelPhoto: Schema.Number,
   foundationsQuery: Schema.String,
   sourcesOpen: Schema.Boolean,
+  indexOpen: Schema.Boolean,
+  indexQuery: Schema.String,
 });
 export const Model = ResearchAppModel;
 export type Model = typeof ResearchAppModel.Type;
@@ -44,6 +48,11 @@ export const ResearchAppMessage = UiSchema.TaggedEnum({
   ClickedWheelPhoto: { index: Schema.Number },
   PressedWheelPhotoKey: { index: Schema.Number },
   ToggledSources: { open: Schema.Boolean },
+  OpenedIndex: {},
+  ClosedIndex: {},
+  ChangedIndexQuery: { value: Schema.String },
+  PressedIndexEnter: {},
+  PressedRoomKey: { href: Schema.String, reload: Schema.Boolean },
 });
 export const Message = ResearchAppMessage;
 export type Message = typeof ResearchAppMessage.Type;
@@ -51,7 +60,7 @@ export const {
   ChangedLocation, ChangedQuery, ClickedContents,
   ChangedFoundationsQuery, ClickedClearFoundationsQuery,
   PressedCoverArrow, PressedWheelKey, ClickedWheelView, ClickedWheelPhoto, PressedWheelPhotoKey,
-  ToggledSources,
+  ToggledSources, OpenedIndex, ClosedIndex, ChangedIndexQuery, PressedIndexEnter, PressedRoomKey,
 } = ResearchAppMessage;
 
 export class Navigate extends Command.Service<Navigate>()("Navigate", {
@@ -62,6 +71,23 @@ export class Navigate extends Command.Service<Navigate>()("Navigate", {
     return ({ href }) => router.navigate(href);
   }));
 }
+
+export class Visit extends Command.Service<Visit>()("Visit", {
+  args: { href: Schema.String },
+}) {
+  static readonly layer = this.toLayer(Effect.succeed(({ href }) => Effect.sync(() => window.location.assign(href))));
+}
+
+const goTo = (href: string, reload: boolean) => reload ? Visit.make({ href }) : Navigate.make({ href });
+
+const indexShortcuts = HtmlSubscription.keySequences([
+  { key: "/", message: OpenedIndex() },
+  { key: "k", mod: true, whileTyping: true, message: OpenedIndex() },
+  ...rooms.map((room): HtmlKeyboard.Sequence<Message> => ({
+    keys: ["g", room.key],
+    message: PressedRoomKey({ href: room.href, reload: room.reload }),
+  })),
+], { preventDefault: true });
 
 const focusCommand = (url: URL) => {
   if (isWheelPath(url.pathname)) {
@@ -100,6 +126,8 @@ export const ResearchAppNoDeps = Html.component({
       wheelPhoto: 0,
       foundationsQuery: "",
       sourcesOpen: false,
+      indexOpen: url.hash === "#index",
+      indexQuery: "",
     }).run(focusCommand(url));
   },
   update: {
@@ -113,6 +141,8 @@ export const ResearchAppNoDeps = Html.component({
         wheelView: isWheelPath($.model.path) && isWheelPath(url.pathname) ? $.model.wheelView : "Auto",
         wheelPhoto: 0,
         sourcesOpen: false,
+        indexOpen: url.hash === "#index",
+        indexQuery: "",
       }).run(focusCommand(url));
     },
     ChangedQuery: ($, { value }) => $.evolve({ query: value }),
@@ -129,8 +159,17 @@ export const ResearchAppNoDeps = Html.component({
     ClickedWheelPhoto: ($, { index }) => $.evolve({ wheelPhoto: index }),
     PressedWheelPhotoKey: ($, { index }) => $.evolve({ wheelPhoto: index }),
     ToggledSources: ($, { open }) => $.evolve({ sourcesOpen: open }),
+    OpenedIndex: ($) => $.evolve({ indexOpen: true, indexQuery: "" }),
+    ClosedIndex: ($) => $.evolve({ indexOpen: false }),
+    ChangedIndexQuery: ($, { value }) => $.evolve({ indexQuery: value }),
+    PressedIndexEnter: ($) => {
+      const [first] = indexEntries($.model.reports, $.model.indexQuery);
+      return first ? $.evolve({ indexOpen: false }).run(goTo(first.href, first.reload)) : $.evolve({});
+    },
+    PressedRoomKey: ($, { href, reload }) => $.evolve({ indexOpen: false }).run(goTo(href, reload)),
   },
   subscriptions: () => [
+    indexShortcuts,
     Subscription.make(
       "location",
       Stream.unwrap(Router.Router.use((router) => Effect.succeed(
@@ -142,7 +181,7 @@ export const ResearchAppNoDeps = Html.component({
   view: (h, model) => view(model, h).body,
 });
 
-export const ResearchApp = ResearchAppNoDeps.pipe(Component.provide(Navigate.layer));
+export const ResearchApp = ResearchAppNoDeps.pipe(Component.provide(Layer.mergeAll(Navigate.layer, Visit.layer)));
 
 function isWheelPath(path: string): boolean {
   return path === "/wheels" || path.startsWith("/wheels/");

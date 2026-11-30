@@ -6,6 +6,7 @@ import { findWheel } from "./catalogue";
 import { chartView } from "./chart";
 import { sourcesPanel } from "./sources";
 import { overviewStage, sourcesPanelId, wheelStage } from "./stage";
+import { indexTriggerView, markView } from "../compass/view";
 import "./styles.css";
 
 export function wheelAtlasView(model: Model, h: HtmlBuilder<Message>): Document {
@@ -17,11 +18,12 @@ export function wheelAtlasView(model: Model, h: HtmlBuilder<Message>): Document 
     body: h.div.class(`wheel-atlas${isOverview ? " is-overview" : ""}`).children(
       h.a.class("skip-link").attr("href", "#main-content").children("Skip to the wheel"),
       h.header.class("atlas-bar").children(
-        h.a.attr("href", "/").class("atlas-brand").children("GF ", h.span.children("Research")),
+        markView(h),
         h.p.class("atlas-name").children("BMW wheel atlas"),
         h.nav.attr("aria-label", "Atlas").children(
           h.a.attr("href", "/wheels/").attr("aria-current", isOverview ? "page" : "false").children("Overview"),
           h.button.attr("type", "button").class("atlas-link-button").attr("popovertarget", sourcesPanelId).children("Sources and notes"),
+          indexTriggerView(h),
         ),
       ),
       chartView(selected, h),
