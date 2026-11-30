@@ -94,9 +94,9 @@ describe('application view', () => {
         'page',
       ),
       expect(role('group', { name: 'Color theme' })).toExist(),
-      expect(role('link', { name: 'Research library' })).toHaveAttr(
+      expect(role('link', { name: 'Research index' })).toHaveAttr(
         'href',
-        'http://localhost:1415/',
+        '/#index',
       ),
       expect(role('button', { name: 'System' })).toHaveAttr(
         'aria-pressed',

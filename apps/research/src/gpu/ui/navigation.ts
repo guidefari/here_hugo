@@ -49,7 +49,7 @@ const blogUrl = import.meta.env.DEV
   ? 'http://localhost:1414/webgpu-webgl-typegpu-threejs-shaders/'
   : 'https://guidefari.com/webgpu-webgl-typegpu-threejs-shaders/'
 
-const researchUrl = import.meta.env.DEV ? 'http://localhost:1415/' : '/'
+const researchIndexUrl = '/#index'
 
 const navigationLinkView = <Message>(
   item: NavigationItem,
@@ -111,13 +111,13 @@ export const navigationView = <Message>(
                 [
                   h.a(
                     [
-                      h.Href(researchUrl),
-                      h.AriaLabel('Research library'),
+                      h.Href(researchIndexUrl),
+                      h.AriaLabel('Research index'),
                       h.Class(
                         `block whitespace-nowrap py-2 type-label ${segmentedItem(false)}`,
                       ),
                     ],
-                    ['Research ↗'],
+                    ['Index ↗'],
                   ),
                 ],
               ),
