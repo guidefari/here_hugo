@@ -26,17 +26,40 @@ The clip contains 150 frames at 1080 × 2400. As raw 24-bit RGB, that is about *
 
 ## Where does the codec fit?
 
-```text
-VIDEO
-Linux   Android capture → H.264 → FFmpeg → RGB → Go
-                              changed PNG bands ↓
-Mac                                        Rex pane
-
-INPUT
-Mac                     Rex pane: click or drag
-                                              ↓
-Linux   Android ← ADB input ← Go maps coordinates
-```
+<figure class="diagram">
+<p class="diagram-title">Two loops across two machines</p>
+<div class="d-scroll" tabindex="0" role="group" aria-label="Video and input paths between the Linux host and the Mac, scrolls sideways on small screens">
+<svg class="d-svg" style="--d-min:36rem" viewBox="0 0 720 360" role="img" aria-labelledby="android-loops-title android-loops-desc">
+<title id="android-loops-title">Video and input paths between the Linux host and the Mac</title>
+<desc id="android-loops-desc">On Linux, Android captures the screen, H.264 encodes it, FFmpeg decodes it to RGB and the Go program reads it. Go sends changed PNG bands to the Rex pane on the Mac. Clicks and drags in the Rex pane return to Go, which maps coordinates and sends ADB input to Android.</desc>
+<defs><marker id="android-loops-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<rect class="zone" x="12" y="12" width="696" height="222" rx="14"/>
+<rect class="zone is-dashed" x="12" y="262" width="696" height="86" rx="14"/>
+<text class="t-kicker" x="28" y="34">Linux host</text><text class="t-kicker" x="28" y="284">Mac</text>
+<rect class="n" x="32" y="50" width="110" height="164" rx="10"/><rect class="n is-accent" x="560" y="50" width="110" height="164" rx="10"/>
+<rect class="n" x="180" y="62" width="96" height="44" rx="10"/><rect class="n" x="304" y="62" width="104" height="44" rx="10"/><rect class="n" x="436" y="62" width="84" height="44" rx="10"/>
+<rect class="n" x="300" y="150" width="140" height="44" rx="10"/>
+<rect class="n is-accent" x="440" y="280" width="230" height="52" rx="10"/>
+<g text-anchor="middle">
+<text class="t" x="87" y="124">Android</text><text class="t-sub" x="87" y="143">capture</text><text class="t" x="615" y="124">Go</text><text class="t-sub" x="615" y="143">bridge</text>
+<text class="t" x="228" y="89">H.264</text><text class="t" x="356" y="88">FFmpeg</text><text class="t" x="478" y="88">RGB</text>
+<text class="t" x="370" y="177">ADB input</text>
+<text class="t" x="555" y="311">Rex pane</text>
+</g>
+<text class="t-kicker" x="180" y="54">video →</text><text class="t-kicker" x="300" y="142">← input</text>
+<g marker-end="url(#android-loops-arrow)">
+<path class="e is-accent" d="M142 84 H176"/><path class="e is-accent" d="M276 84 H300"/><path class="e is-accent" d="M408 84 H432"/><path class="e is-accent" d="M520 84 H556"/>
+<path class="e is-accent" d="M590 214 V276"/>
+<path class="e" d="M650 280 V218"/>
+<path class="e" d="M560 172 H444"/><path class="e" d="M300 172 H146"/>
+</g>
+<text class="t-edge" x="502" y="164" text-anchor="middle">maps coordinates</text>
+<text class="t-edge" x="582" y="250" text-anchor="end">changed PNG bands</text>
+<text class="t-edge" x="658" y="250">clicks</text>
+</svg>
+</div>
+<figcaption>H.264 never crosses to the Mac. FFmpeg decodes it on Linux, and only changed PNG bands travel to the Rex pane. Input goes back the other way as coordinates that Go maps for ADB.</figcaption>
+</figure>
 
 **In the remote split, H.264 does not cross to the Mac.** FFmpeg decodes and scales it on Linux, using the host GPU for decoding in this prototype. The Go program compares horizontal bands against the prior image, encodes changed bands as PNGs, and publishes them with the [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/). Rex carries those terminal updates to its Mac client. The GPU helps decode the video, but it does not make terminal image updates free.
 
