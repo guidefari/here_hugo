@@ -1,7 +1,10 @@
 import { HtmlLocator as L } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { describe, test } from "vitest";
+import reports from "../.generated/reports.json";
 import { arrive, runScene } from "./scene-fixture";
+
+const mainReportCount = reports.filter((report) => !report.parent).length;
 
 describe("research reader", () => {
   test("GPU links bypass client-side Research routing", () => runScene("/", (s) => {
@@ -11,11 +14,11 @@ describe("research reader", () => {
 
   test("lists main reports and filters without promoting source notes", () => runScene("/", (s) => {
     s.expect(L.role("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
-    s.expect(L.role("status")).toHaveText("7 of 7 reports");
+    s.expect(L.role("status")).toHaveText(`${mainReportCount} of ${mainReportCount} reports`);
     s.expect(L.role("link", { name: "An edge Worker can be too far from its database" })).toHaveAttribute("href", "/reports/edge-database-round-trips/");
     s.expect(L.role("link", { name: "How does an Android emulator stream into a terminal?" })).toHaveAttribute("href", "/reports/android-emulator-stream/");
     s.type(L.label("Find a report"), "sops");
-    s.expect(L.role("status")).toHaveText("1 of 7 reports");
+    s.expect(L.role("status")).toHaveText(`1 of ${mainReportCount} reports`);
     s.expect(L.role("link", { name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist();
   }));
 
