@@ -124,3 +124,32 @@
 }
 .d-stack small { display: block; margin-block-start: 0.2rem; font-size: 0.75rem; color: var(--theme-muted-strong); }
 .d-stack .d-edge:empty { min-block-size: 1.25rem; }
+
+.d-scroll { overflow-x: auto; overscroll-behavior-x: contain; margin-inline: calc(-1 * clamp(0.75rem, 3vw, 1.5rem)); padding-inline: clamp(0.75rem, 3vw, 1.5rem); }
+.d-scroll:focus-visible { outline: 2px solid var(--theme-highlight); outline-offset: -2px; }
+.d-svg { display: block; inline-size: 100%; min-inline-size: var(--d-min, 0); max-inline-size: var(--d-max, 44rem); block-size: auto; margin-inline: auto; overflow: visible; font-family: var(--font-sans); font-size: 15px; }
+.d-svg text { fill: var(--theme-text); }
+.d-svg .t { fill: var(--theme-white); font-weight: 600; }
+.d-svg .t-sub { fill: var(--theme-muted-strong); font-size: 12.5px; }
+.d-svg .t-mono { font-family: var(--font-mono); font-size: 12px; }
+.d-svg .t-edge { font-family: var(--font-mono); font-size: 11.5px; fill: var(--theme-muted-strong); paint-order: stroke; stroke: var(--theme-bg); stroke-width: 5px; stroke-linejoin: round; }
+.d-svg .t-kicker { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; fill: var(--theme-muted-strong); }
+.d-svg .t-accent { fill: var(--theme-highlight); }
+.d-svg .t-big { font-family: var(--font-display); font-size: 26px; font-weight: 400; fill: var(--theme-white); }
+.d-svg .n { fill: var(--theme-panel); stroke: var(--theme-border-strong); stroke-width: 1.25; }
+.d-svg .n.is-accent { stroke: var(--theme-highlight); stroke-width: 1.75; }
+.d-svg .n.is-ghost { fill: none; stroke-dasharray: 4 4; }
+.d-svg .n.is-solid { fill: var(--theme-highlight); stroke: none; }
+.d-svg .n.is-solid + text, .d-svg .t-on-solid { fill: var(--theme-onHighlight); }
+.d-svg .zone { fill: color-mix(in srgb, var(--theme-text) 4%, transparent); stroke: var(--theme-border-strong); stroke-width: 1; }
+.d-svg .zone.is-dashed { fill: none; stroke-dasharray: 6 5; }
+.d-svg .e { fill: none; stroke: var(--theme-muted-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.d-svg .e.is-accent { stroke: var(--theme-highlight); stroke-width: 2; }
+.d-svg .e.is-dashed { stroke-dasharray: 5 5; }
+.d-svg .e.is-faint { stroke: var(--theme-border-strong); }
+.d-svg .e.is-cut { stroke: var(--theme-muted); stroke-dasharray: 2 5; }
+.d-svg .life { stroke: var(--theme-border-strong); stroke-width: 1.25; stroke-dasharray: 3 5; }
+.d-svg .tick { fill: var(--theme-highlight); }
+.d-svg .bar { fill: var(--theme-highlight); }
+.d-svg .bar.is-muted { fill: var(--theme-muted); }
+.d-svg marker path { fill: context-stroke; stroke: none; }
