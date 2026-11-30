@@ -101,3 +101,20 @@ describe("computer science foundations map", () => {
     }));
   }
 });
+
+describe("foundations diagrams", () => {
+  test("a module's connections graph links both directions", () => runScene("/foundations/networking/", (s) => {
+    s.expect(Locator.text("3 modules help first; 3 build on Networking. Preparation, not a gate.")).toExist();
+    s.expect(Locator.inside(Locator.attr("aria-label", "Helps first"), L.role("link", { name: "08 Operating systems" }))).toHaveAttribute("href", "/foundations/operating-systems/");
+    s.expect(Locator.inside(Locator.attr("aria-label", "Builds on it"), L.role("link", { name: "13 Security" }))).toHaveAttribute("href", "/foundations/security/");
+  }));
+
+  test("detail pages trade the hero for a trail back to the map", () => runScene("/foundations/networking/", (s) => {
+    s.expect(L.role("link", { name: "A computer science foundations map" })).toHaveAttribute("href", "/foundations/");
+    s.expect(Locator.text("State and communication")).toExist();
+  }));
+
+  test("a route draws its path across the strands", () => runScene("/foundations/routes/slow-query/", (s) => {
+    s.expect(L.role("img", { name: /Why is this query slow\? The route crosses \d of the four strands in 4 steps\./ })).toExist();
+  }));
+});

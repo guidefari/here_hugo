@@ -5,10 +5,12 @@ import type { Message } from "../app";
 import { breadth, routes } from "./curriculum";
 import type { BreadthArea, Module, ProjectRoute } from "./curriculum";
 import {
-  breadthHref, buildsOn, detailHeadingId, findModule, foundationsHref, helpfulFirst, moduleHref, moduleLabel,
+  breadthHref, detailHeadingId, findModule, foundationsHref, moduleHref, moduleLabel,
   moduleNumber, neighbours, passesWith, routeHref, routesThrough, stepNumbers, strandOf,
 } from "./map";
 import { mapId } from "./map-view";
+import { connectionsView } from "./connections-view";
+import { routeMapView } from "./route-map-view";
 
 const title = (text: string, h: HtmlBuilder<Message>) =>
   h.h2.attr("id", detailHeadingId).ref(Html.ref(detailHeadingId, "h2")).attr("tabindex", "-1").class("fm-detail-title").children(text);
@@ -29,8 +31,7 @@ export function moduleDetail(module: Module, h: HtmlBuilder<Message>) {
       h.h3.attr("id", "fm-connections-title").children("How it connects"),
       h.h4.children("Useful preparation"),
       h.p.children(module.preparation),
-      moduleLinks("Helps first on this map", helpfulFirst(module), "Nothing else on the map is named as preparation.", h),
-      moduleLinks("Builds on it", buildsOn(module), "No other module names this one as preparation.", h),
+      connectionsView(module, h),
       routesThroughView(module, h),
       passesView(module, h),
       Option.match(strand, {
@@ -40,18 +41,6 @@ export function moduleDetail(module: Module, h: HtmlBuilder<Message>) {
     ),
     pagerView(module, h),
     backToMap(h),
-  );
-}
-
-function moduleLinks(heading: string, linked: ReadonlyArray<Module>, empty: string, h: HtmlBuilder<Message>) {
-  return h.div.class("fm-linked").children(
-    h.h4.children(heading),
-    Array.match(linked, {
-      onEmpty: () => h.p.class("fm-quiet").children(empty),
-      onNonEmpty: (entries) => h.ul.class("fm-link-list").children(entries.map((entry) => h.li.key(entry.id).children(
-        h.a.attr("href", moduleHref(entry)).children(moduleLabel(entry)),
-      ))),
-    }),
   );
 }
 
@@ -109,6 +98,7 @@ export function routeDetail(route: ProjectRoute, h: HtmlBuilder<Message>) {
     h.p.class("fm-kicker").children("Project route"),
     title(route.question, h),
     h.p.children("Each step links to the module where this map studies the concept."),
+    routeMapView(route, h),
     h.ol.class("fm-route").children(route.steps.map((step, index) => h.li.key(`${index}-${step.module}`).children(
       h.span.class("fm-route-step").attr("aria-hidden", "true").children(`${index + 1}`),
       h.div.children(

@@ -18,7 +18,7 @@ export function mapView(selection: Selection, query: string, h: HtmlBuilder<Mess
   return h.section.attr("id", mapId).ref(Html.ref(mapId, "section")).class("fm-map").attr("aria-labelledby", "fm-map-heading").attr("tabindex", "-1").children(
     h.h2.attr("id", "fm-map-heading").class("fm-band-title").children("Sixteen modules in four strands"),
     h.ul.class("fm-strands").children(strands.map((strand) => h.li.key(strand.id)
-      .class(`fm-strand${isSelectedStrand(selection, strand) ? " is-active" : ""}`)
+      .class(`fm-strand is-${strand.id}${isSelectedStrand(selection, strand) ? " is-active" : ""}`)
       .children(strandView(strand, selection, query, h)))),
     legendView(selection, h),
     breadthBand(selection, query, h),
