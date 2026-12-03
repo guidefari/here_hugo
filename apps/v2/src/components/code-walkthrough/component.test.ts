@@ -8,6 +8,7 @@ import { compile } from "./compile";
 import { day01Frames, day01HoverSymbols } from "./day-01";
 import { STEP_EVENT } from "./url-state";
 import { TYPE_DISMISS_EVENT } from "./type-dismissal";
+import { navigationGroups } from "./navigation";
 
 const synced = (index: number) => SyncStepUrl.make({ index });
 const stepIndex = (title: string) => {
@@ -20,6 +21,18 @@ const stepIndex = (title: string) => {
 const stepButton = (title: string) =>
   L.role("button", { name: `Step ${stepIndex(title) + 1}: ${title}` });
 const paragraph = (id: string) => Locator.attr("data-prose-id", id);
+const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) => {
+  const index = stepIndex(title);
+  const group = navigationGroups(day01Frames).find(
+    (group) => index >= group.start && index < group.end,
+  );
+  if (!group) {
+    throw new Error(`Missing section for ${title}`);
+  }
+  scene.change(L.role("combobox", { name: "Walkthrough section" }), String(group.start));
+  scene.expectExact(synced(group.start)).resolve(SyncStepUrl, Component.noop);
+  scene.click(stepButton(title));
+};
 
 it.effect(
   "adds status and connection handling with cumulative prose, and removes both going back",
@@ -140,13 +153,13 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     scene.expect(Locator.text("So what?")).toHaveCount(0);
     scene.expect(L.role("heading", { name: "Fetch and retry" })).toHaveCount(0);
     scene.expect(L.role("button", { name: "Show complete example" })).toHaveCount(0);
-    scene.click(stepButton("Change one caller, not the request"));
+    jumpTo(scene, "Change one caller, not the request");
     scene
       .expectExact(synced(stepIndex("Change one caller, not the request")))
       .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Change one caller, not the request" })).toExist();
     scene.expect(L.role("button", { name: "Next step" })).toHaveAttribute("disabled", "");
-    scene.click(stepButton("Space the retries out"));
+    jumpTo(scene, "Space the retries out");
     scene
       .expectExact(synced(stepIndex("Space the retries out")))
       .resolve(SyncStepUrl, Component.noop);

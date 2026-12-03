@@ -7,6 +7,7 @@ import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01PostFrames } from "./day-01-post";
 import { day01Frames } from "./day-01";
+import { navigationGroups } from "./navigation";
 
 const stepIndex = (title: string) => {
   const index = day01PostFrames.findIndex((frame) => frame.title === title);
@@ -17,6 +18,18 @@ const stepIndex = (title: string) => {
 };
 const stepButton = (title: string) =>
   L.role("button", { name: `Step ${stepIndex(title) + 1}: ${title}` });
+const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) => {
+  const index = stepIndex(title);
+  const group = navigationGroups(day01PostFrames).find(
+    (group) => index >= group.start && index < group.end,
+  );
+  if (!group) {
+    throw new Error(`Missing section for ${title}`);
+  }
+  scene.change(L.role("combobox", { name: "Walkthrough section" }), String(group.start));
+  scene.expectExact(SyncStepUrl.make({ index: group.start })).resolve(SyncStepUrl, Component.noop);
+  scene.click(stepButton(title));
+};
 
 it.effect("presents the whole post with real text-only steps and no focus-mode gate", () =>
   Effect.gen(function* () {
@@ -39,7 +52,7 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
       .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("region", { name: "shared/errors.ts code" })).toExist();
     scene.expect(L.role("button", { name: "Copy code" })).toExist();
-    scene.click(stepButton("Record attempts and scheduled retries"));
+    jumpTo(scene, "Record attempts and scheduled retries");
     scene
       .expectExact(SyncStepUrl.make({ index: stepIndex("Record attempts and scheduled retries") }))
       .resolve(SyncStepUrl, Component.noop);
@@ -50,14 +63,14 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
         ),
       )
       .toExist();
-    scene.click(stepButton("Less project-specific plumbing"));
+    jumpTo(scene, "Less project-specific plumbing");
     scene
       .expectExact(SyncStepUrl.make({ index: stepIndex("Less project-specific plumbing") }))
       .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
     scene.expect(L.role("link", { name: "Effect.retry" })).toExist();
     scene.expect(L.role("link", { name: "Schedule" })).toExist();
-    scene.click(stepButton("Discipline doesn't scale"));
+    jumpTo(scene, "Discipline doesn't scale");
     scene
       .expectExact(SyncStepUrl.make({ index: stepIndex("Discipline doesn't scale") }))
       .resolve(SyncStepUrl, Component.noop);
