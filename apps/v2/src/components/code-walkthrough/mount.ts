@@ -77,10 +77,19 @@ export function mountPlayers() {
         this,
       ).pipe(Layer.launch, Effect.runFork);
       let focused = false;
+      let lastFocused: Element | null = null;
+      const rememberFocus = () => {
+        lastFocused = this.ownerDocument.activeElement;
+      };
+      this.addEventListener("focusin", rememberFocus);
       let revealed: HTMLElement | null = null;
       const synchronize = () => {
         const region = this.querySelector<HTMLElement>(".code-walkthrough");
-        if (presentation && region && !focused) {
+        const removedFocus =
+          lastFocused !== null &&
+          !lastFocused.isConnected &&
+          this.ownerDocument.activeElement === this.ownerDocument.body;
+        if (presentation && region && (!focused || removedFocus)) {
           focused = true;
           region.focus({ preventScroll: true });
         }
@@ -140,6 +149,7 @@ export function mountPlayers() {
         this.ownerDocument.dispatchEvent(new CustomEvent(typeDismissEvent, { detail: key }));
       });
       this.dispose = () => {
+        this.removeEventListener("focusin", rememberFocus);
         stopTypeDismissal();
         window.removeEventListener("popstate", restore);
         window.removeEventListener("scroll", reposition, { capture: true });
