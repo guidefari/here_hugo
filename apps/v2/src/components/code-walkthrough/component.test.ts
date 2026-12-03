@@ -42,7 +42,7 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     scene.expect(L.role("button", { name: "Previous step" })).toHaveAttribute("disabled", "");
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Regular TypeScript fetch" })).toExist();
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(synced(2)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
@@ -150,10 +150,10 @@ it.effect("focus view toggles and Escape only exits it", () =>
     scene.expect(L.role("button", { name: "Exit focus" })).toHaveAttribute("aria-pressed", "true");
     scene.keydown(region, "ArrowRight");
     scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Regular TypeScript fetch" })).toExist();
     scene.keydown(region, "Escape");
     scene.expect(L.role("button", { name: "Focus view" })).toHaveAttribute("aria-pressed", "false");
-    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Regular TypeScript fetch" })).toExist();
   }),
 );
 
@@ -164,10 +164,10 @@ it.effect("arrow keys are local and leave modifier shortcuts alone", () =>
     const region = L.role("region", { name: "Fetch and retry" });
     scene.keydown(region, "ArrowRight");
     scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Regular TypeScript fetch" })).toExist();
     scene.keydown(region, "ArrowRight", { alt: true });
     scene.expectIgnored();
-    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Regular TypeScript fetch" })).toExist();
     scene.keydown(region, "ArrowLeft");
     scene.expectExact(synced(0)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Define the shared failures" })).toExist();
@@ -181,7 +181,7 @@ it.effect("h and l step like the arrows, unless modified or typing", () =>
     const region = L.role("region", { name: "Fetch and retry" });
     scene.keydown(region, "l");
     scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Regular TypeScript fetch" })).toExist();
     scene.keydown(region, "l", { ctrl: true });
     scene.expectIgnored();
     scene.keydown(region, "l", { meta: true });
@@ -190,7 +190,7 @@ it.effect("h and l step like the arrows, unless modified or typing", () =>
     scene.expectIgnored();
     scene.keydown(region, "l", { editable: true });
     scene.expectIgnored();
-    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Regular TypeScript fetch" })).toExist();
     scene.keydown(region, "h");
     scene.expectExact(synced(0)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Define the shared failures" })).toExist();

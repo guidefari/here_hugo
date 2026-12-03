@@ -101,28 +101,26 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     title: "Define the shared failures",
     filename: "shared/errors.ts",
     explanation:
-      "Both versions use these exact definitions. NetworkError wraps a rejected fetch. HttpError carries the status of a non-OK response.",
-    implication:
-      "retryable returns true for network failures and HTTP 502, 503, or 504 only. Both implementations use this predicate to decide whether a failure can be retried.",
+      "NetworkError wraps errors thrown while awaiting fetch, such as a lost connection. HttpError carries the status when the server responds with an HTTP error.",
+    implication: "retryable returns true for network failures and HTTP 502, 503, or 504 only.",
     lines: SHARED_SOURCE.trimEnd()
       .split("\n")
       .map((text, index) => line(`shared-${index}`, text)),
     focus: ["shared-0", "shared-2", "shared-8", "shared-9", "shared-10"],
   },
   {
-    title: "Start with a GET",
+    title: "Regular TypeScript fetch",
     filename: "plain/fetch-with-retry.ts",
     explanation:
-      "A successful fetch gives us a Response. But a 503 also resolves successfully: fetch only rejects when it cannot complete the request.",
-    implication:
-      "Awaiting fetch is not enough to distinguish a healthy response from an HTTP failure.",
+      "Awaiting fetch gives us a Response even for a 503. We have to check its status ourselves. A lost connection throws instead.",
+    implication: "Check response.ok to see whether the server returned a status from 200 to 299.",
     lines: [plainStart, bareFetch, plainEnd],
     focus: ["bare-fetch"],
   },
   {
     title: "Give the failures names",
     filename: "plain/fetch-with-retry.ts",
-    explanation: `Wrap rejected fetches as NetworkError, and non-OK responses as HttpError. ${sharedContext}`,
+    explanation: `Wrap errors thrown by fetch as NetworkError, and non-OK responses as HttpError. ${sharedContext}`,
     implication:
       "We can classify both failures at runtime, but Promise<T> has no slot for the rejection type. A caller only learns which errors can escape if someone keeps a separate contract in sync by hand.",
     lines: [

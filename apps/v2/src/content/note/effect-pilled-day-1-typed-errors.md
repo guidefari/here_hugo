@@ -18,7 +18,7 @@ I'll write a GET with retries in plain TypeScript first, then with Effect.
 The rules:
 
 - **One** attempt plus up to **three** retries of an idempotent `GET`.
-- Retry only rejected fetches and HTTP `502`, `503` or `504`.
+- Retry only errors thrown by `fetch` and HTTP `502`, `503` or `504`.
 - Wait a random delay below `250ms`, then `500ms`, then `1s`.
 - Parse `JSON` after the retry, so a bad body never triggers another request.
 
