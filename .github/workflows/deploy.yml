@@ -41,6 +41,8 @@ jobs:
 
       - run: bun run lint
 
+      - run: bun run --cwd apps/v2 check:walkthrough
+
       - run: bun run --cwd packages/telemetry test
 
       - run: bun run --cwd packages/telemetry typecheck
