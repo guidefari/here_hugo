@@ -12,6 +12,7 @@ it.effect("marks the change from manual plumbing to Effect before introducing it
     const start = day01Frames.findIndex(
       (frame) => frame.title === "Record attempts and scheduled retries",
     );
+    expect(start).toBeGreaterThanOrEqual(0);
     const props = yield* Effect.promise(() => compile("Day 1", day01Frames, day01HoverSymbols));
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
       ...props,
