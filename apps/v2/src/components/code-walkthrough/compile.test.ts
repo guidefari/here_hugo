@@ -1,6 +1,8 @@
 import { expect, it } from "@effect/vitest";
+import { Effect } from "effect";
 import { attachHovers, compile } from "./compile";
 import { day01Frames, day01HoverSymbols } from "./day-01";
+import { computeHovers } from "./hover-types";
 
 const hoversIn = (frame: {
   readonly lines: ReadonlyArray<{
@@ -43,6 +45,123 @@ it("fails the build instead of hiding compiler errors in a snippet", async () =>
       ["total"],
     ),
   ).rejects.toThrow("do not type-check");
+}, 60_000);
+
+it("requires authored imports even when hovers are not requested", async () => {
+  const frame = day01Frames[9];
+  if (!frame) {
+    throw new Error("Missing composed lesson frame");
+  }
+  expect(frame.lines.map((line) => line.text)).toContain(
+    'import { NetworkError, HttpError, retryable } from "../shared/errors"',
+  );
+  for (const symbol of ["NetworkError", "HttpError", "retryable"]) {
+    const imports = ["NetworkError", "HttpError", "retryable"]
+      .filter((name) => name !== symbol)
+      .join(", ");
+    const lines = frame.lines.map((line) =>
+      line.id === "retry-errors-import"
+        ? { ...line, text: `import { ${imports} } from "../shared/errors"` }
+        : line,
+    );
+    await expect(compile("Missing import", [{ ...frame, lines }])).rejects.toThrow(symbol);
+  }
+}, 60_000);
+
+it.effect(
+  "returns typed diagnostics and can run the real compiler again after failure",
+  () =>
+    Effect.gen(function* () {
+      const failure = yield* computeHovers([
+        { code: "const failure = new NetworkError()", symbols: ["failure"] },
+      ]).pipe(Effect.flip);
+      expect(failure._tag).toBe("CompilerFailure");
+      expect(failure.operation).toBe("validate snippets");
+      expect(failure.message).toContain("Cannot find name 'NetworkError'");
+
+      const request = computeHovers([
+        {
+          code: 'import { HttpError } from "../shared/errors"\nconst failure = new HttpError(503)',
+          symbols: ["failure"],
+        },
+      ]);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const hovers = yield* request;
+        expect(hovers[0]).toContainEqual({
+          line: 1,
+          start: 6,
+          end: 13,
+          type: "failure: HttpError",
+        });
+      }
+    }),
+  60_000,
+);
+
+it.effect(
+  "keeps frame declarations isolated and permits empty text-only frames",
+  () =>
+    Effect.gen(function* () {
+      expect(
+        yield* computeHovers([
+          { code: "", symbols: [] },
+          { code: "const total = 1", symbols: ["total"] },
+          { code: 'const total = "one"', symbols: ["total"] },
+        ]),
+      ).toEqual([
+        [],
+        [{ line: 0, start: 6, end: 11, type: "total: 1" }],
+        [{ line: 0, start: 6, end: 11, type: 'total: "one"' }],
+      ]);
+
+      const failure = yield* computeHovers([
+        { code: "class NetworkError extends Error {}", symbols: [] },
+        { code: "const failure = new NetworkError()", symbols: [] },
+      ]).pipe(Effect.flip);
+      expect(failure.operation).toBe("validate snippets");
+      expect(failure.message).toContain("Cannot find name 'NetworkError'");
+    }),
+  60_000,
+);
+
+it("rejects Effect APIs without authored package imports", async () => {
+  const frame = day01Frames[5];
+  if (!frame) {
+    throw new Error("Missing Effect request frame");
+  }
+  await expect(
+    compile("Missing Effect", [
+      {
+        ...frame,
+        lines: frame.lines.filter((line) => line.id !== "effect-import"),
+      },
+    ]),
+  ).rejects.toThrow("Cannot find name 'Effect'");
+}, 60_000);
+
+it("compiles text-only frames and preserves their authored points", async () => {
+  const walkthrough = await compile(
+    "Context",
+    [
+      {
+        title: "Before the code",
+        filename: "",
+        explanation: "One request, two implementations.",
+        implication: "Compare the same retry behavior.",
+        points: ["Four attempts at most", "Only transient failures are retried"],
+        lines: [],
+        focus: [],
+      },
+    ],
+    day01HoverSymbols,
+  );
+  expect(walkthrough.frames[0]).toMatchObject({
+    filename: "",
+    code: "",
+    lines: [],
+    focus: [],
+    points: ["Four attempts at most", "Only transient failures are retried"],
+  });
 }, 60_000);
 
 it("splits highlighted tokens at hover boundaries without changing the text", () => {

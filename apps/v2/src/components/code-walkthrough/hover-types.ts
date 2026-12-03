@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { Effect, Schema } from "effect";
 import { API } from "typescript/unstable/async";
 import type { Node } from "typescript/unstable/ast";
 import {
@@ -20,13 +21,12 @@ export const retryable = (cause: unknown): boolean =>
   (cause instanceof HttpError && [502, 503, 504].includes(cause.status))
 `;
 
-const PRELUDE = 'import { HttpError, NetworkError, retryable } from "./shared"\n';
-
 const COMPILER_OPTIONS = {
   strict: true,
   target: "ES2022",
   module: "ESNext",
   moduleResolution: "Bundler",
+  moduleDetection: "force",
   lib: ["ES2022", "DOM"],
   types: [],
   noEmit: true,
@@ -52,14 +52,10 @@ interface Target {
   readonly call: Node | undefined;
 }
 
-function collectTargets(root: Node, symbols: ReadonlySet<string>, preludeLength: number) {
+function collectTargets(root: Node, symbols: ReadonlySet<string>) {
   const targets: Array<Target> = [];
   const visit = (node: Node, parent: Node | undefined, grandparent: Node | undefined) => {
-    if (
-      isIdentifier(node) &&
-      symbols.has(node.text) &&
-      node.end - node.text.length >= preludeLength
-    ) {
+    if (isIdentifier(node) && symbols.has(node.text)) {
       const calledDirectly = parent && isCallExpression(parent) && parent.expression === node;
       const calledAsMember =
         parent &&
@@ -75,7 +71,7 @@ function collectTargets(root: Node, symbols: ReadonlySet<string>, preludeLength:
         call = grandparent;
       }
       targets.push({
-        offset: node.end - node.text.length - preludeLength,
+        offset: node.end - node.text.length,
         text: node.text,
         identifier: node,
         call,
@@ -93,90 +89,129 @@ function toLineColumn(code: string, offset: number) {
   return { line, column: offset - (before.lastIndexOf("\n") + 1) };
 }
 
-export async function computeHovers(
+export class CompilerFailure extends Schema.TaggedError<CompilerFailure>()("CompilerFailure", {
+  message: Schema.String,
+  operation: Schema.String,
+  cause: Schema.optional(Schema.Unknown),
+}) {}
+
+const compilerCall = <A>(operation: string, run: () => PromiseLike<A>) =>
+  Effect.tryPromise({
+    try: run,
+    catch: (cause) =>
+      new CompilerFailure({ message: `TypeScript failed during ${operation}`, operation, cause }),
+  });
+
+export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
   requests: ReadonlyArray<HoverRequest>,
-  root = join(process.cwd(), ".walkthrough-types"),
-): Promise<ReadonlyArray<ReadonlyArray<Hover>>> {
-  const frameFile = (index: number) => join(root, `frame-${index}.ts`);
-  const files = new Map<string, string>([[join(root, "shared.ts"), SHARED_SOURCE]]);
-  const prelude = (code: string) => (code === SHARED_SOURCE.trimEnd() ? "" : PRELUDE);
-  requests.forEach((request, index) =>
-    files.set(frameFile(index), prelude(request.code) + request.code),
-  );
+  root: string = join(process.cwd(), ".walkthrough-types"),
+): Effect.fn.Return<ReadonlyArray<ReadonlyArray<Hover>>, CompilerFailure> {
+  const frameFile = (index: number) => join(root, "frames", `frame-${index}.ts`);
+  const files = new Map<string, string>([[join(root, "shared", "errors.ts"), SHARED_SOURCE]]);
+  requests.forEach((request, index) => files.set(frameFile(index), request.code));
   const tsconfig = join(root, "tsconfig.json");
   files.set(
     tsconfig,
     JSON.stringify({ compilerOptions: COMPILER_OPTIONS, files: [...files.keys()] }),
   );
 
-  const api = new API({
-    cwd: process.cwd(),
-    fs: {
-      readFile: (name) => files.get(name),
-      fileExists: (name) => (files.has(name) ? true : undefined),
-      directoryExists: (name) => (name === root ? true : undefined),
-      getAccessibleEntries: (name) =>
-        name === root
-          ? { files: [...files.keys()].map((file) => file.slice(root.length + 1)), directories: [] }
-          : undefined,
-    },
+  const acquire = Effect.try({
+    try: () =>
+      new API({
+        cwd: process.cwd(),
+        fs: {
+          readFile: (name) => files.get(name),
+          fileExists: (name) => (files.has(name) ? true : undefined),
+          directoryExists: (name) =>
+            [root, join(root, "frames"), join(root, "shared")].includes(name) ? true : undefined,
+          getAccessibleEntries: (name) =>
+            name === root
+              ? { files: ["tsconfig.json"], directories: ["frames", "shared"] }
+              : undefined,
+        },
+      }),
+    catch: (cause) =>
+      new CompilerFailure({
+        message: "TypeScript compiler could not start",
+        operation: "start",
+        cause,
+      }),
   });
-  try {
-    const snapshot = await api.updateSnapshot({ openProjects: [tsconfig] });
-    const project = snapshot.getProject(tsconfig);
-    if (!project) {
-      throw new Error("TypeScript did not open the walkthrough type project");
-    }
-    const { checker, program } = project;
-    const sources = [...files.keys()].filter((file) => file.endsWith(".ts"));
-    const diagnostics = (
-      await Promise.all(
-        sources.flatMap((file) => [
-          program.getSyntacticDiagnostics(file),
-          program.getSemanticDiagnostics(file),
-        ]),
-      )
-    ).flat();
-    if (diagnostics.length > 0) {
-      throw new Error(
-        `Walkthrough snippets do not type-check:\n${diagnostics
-          .map((diagnostic) => `${diagnostic.fileName ?? ""}: ${diagnostic.text}`)
-          .join("\n")}`,
-      );
-    }
-
-    const hovers: Array<ReadonlyArray<Hover>> = [];
-    for (const [index, request] of requests.entries()) {
-      const source = await program.getSourceFile(frameFile(index));
-      if (!source) {
-        throw new Error(`TypeScript did not load frame ${index + 1}`);
-      }
-      const frame: Array<Hover> = [];
-      for (const target of collectTargets(
-        source,
-        new Set(request.symbols),
-        prelude(request.code).length,
-      )) {
-        const signature = target.call ? await checker.getResolvedSignature(target.call) : undefined;
-        const type = signature
-          ? await checker.getReturnTypeOfSignature(signature)
-          : await checker.getTypeAtLocation(target.identifier);
-        if (!type || type.isErrorType()) {
-          throw new Error(`No type for ${target.text} in frame ${index + 1}`);
+  return yield* Effect.acquireUseRelease(
+    acquire,
+    (api) =>
+      Effect.gen(function* () {
+        const snapshot = yield* compilerCall("update snapshot", () =>
+          api.updateSnapshot({ openProjects: [tsconfig] }),
+        );
+        const project = snapshot.getProject(tsconfig);
+        if (!project) {
+          return yield* new CompilerFailure({
+            message: "TypeScript did not open the walkthrough type project",
+            operation: "open project",
+          });
         }
-        const text = await checker.typeToString(type);
-        const { line, column } = toLineColumn(request.code, target.offset);
-        frame.push({
-          line,
-          start: column,
-          end: column + target.text.length,
-          type: signature ? `${target.text}(…): ${text}` : `${target.text}: ${text}`,
-        });
-      }
-      hovers.push(frame);
-    }
-    return hovers;
-  } finally {
-    await api.close();
-  }
-}
+        const { checker, program } = project;
+        const sources = [...files.keys()].filter((file) => file.endsWith(".ts"));
+        const diagnostics = (yield* Effect.all(
+          sources.flatMap((file) => [
+            compilerCall("syntactic diagnostics", () => program.getSyntacticDiagnostics(file)),
+            compilerCall("semantic diagnostics", () => program.getSemanticDiagnostics(file)),
+          ]),
+          { concurrency: "unbounded" },
+        )).flat();
+        if (diagnostics.length > 0) {
+          return yield* new CompilerFailure({
+            message: `Walkthrough snippets do not type-check:\n${diagnostics
+              .map((diagnostic) => `${diagnostic.fileName ?? ""}: ${diagnostic.text}`)
+              .join("\n")}`,
+            operation: "validate snippets",
+          });
+        }
+
+        const hovers: Array<ReadonlyArray<Hover>> = [];
+        for (const [index, request] of requests.entries()) {
+          const source = yield* compilerCall("load source", () =>
+            program.getSourceFile(frameFile(index)),
+          );
+          if (!source) {
+            return yield* new CompilerFailure({
+              message: `TypeScript did not load frame ${index + 1}`,
+              operation: "load source",
+            });
+          }
+          const frame: Array<Hover> = [];
+          for (const target of collectTargets(source, new Set(request.symbols))) {
+            const call = target.call;
+            const signature = call
+              ? yield* compilerCall("resolve signature", () => checker.getResolvedSignature(call))
+              : undefined;
+            const type = signature
+              ? yield* compilerCall("return type", () =>
+                  checker.getReturnTypeOfSignature(signature),
+                )
+              : yield* compilerCall("identifier type", () =>
+                  checker.getTypeAtLocation(target.identifier),
+                );
+            if (!type || type.isErrorType()) {
+              return yield* new CompilerFailure({
+                message: `No type for ${target.text} in frame ${index + 1}`,
+                operation: "resolve type",
+              });
+            }
+            const text = yield* compilerCall("format type", () => checker.typeToString(type));
+            const { line, column } = toLineColumn(request.code, target.offset);
+            frame.push({
+              line,
+              start: column,
+              end: column + target.text.length,
+              type: signature ? `${target.text}(…): ${text}` : `${target.text}: ${text}`,
+            });
+          }
+          hovers.push(frame);
+        }
+        return hovers;
+      }),
+    (api) => compilerCall("close", () => api.close()),
+  );
+});

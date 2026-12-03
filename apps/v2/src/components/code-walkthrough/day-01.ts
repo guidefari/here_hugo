@@ -60,6 +60,14 @@ const effectImport = line(
   "effect-import",
   'import { Duration, Effect, Random, Schedule } from "effect"',
 );
+const errorsImport = line(
+  "errors-import",
+  'import { NetworkError, HttpError } from "../shared/errors"',
+);
+const retryErrorsImport = line(
+  "retry-errors-import",
+  'import { NetworkError, HttpError, retryable } from "../shared/errors"',
+);
 const blank = line("blank", "");
 const sharedContext =
   "NetworkError, HttpError, and retryable are the shared definitions we started with.";
@@ -118,6 +126,8 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     implication:
       "We can classify both failures at runtime, but Promise<T> has no slot for the rejection type. A caller only learns which errors can escape if someone keeps a separate contract in sync by hand.",
     lines: [
+      errorsImport,
+      blank,
       plainStart,
       line("classified-fetch", "  const response = await fetch(url).catch((cause: unknown) => {"),
       line("classified-network", '    throw new NetworkError("Fetch failed", { cause })'),
@@ -135,7 +145,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
       "Put the request inside a loop. Retry only network failures and HTTP 502, 503, or 504; stop after the initial attempt plus three retries. This intermediate version has no delay yet.",
     implication:
       "The helper now owns the request and the retry limit. Permanent failures still leave immediately.",
-    lines: [...loopStart, ...loopEnd],
+    lines: [retryErrorsImport, blank, ...loopStart, ...loopEnd],
     focus: ["loop", "stop"],
   },
   {
@@ -145,7 +155,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
       "Full jitter draws a delay below 250ms, then 500ms, then 1s. After waiting, the loop tries the same idempotent GET again.",
     implication:
       "This works. Changing the policy means changing this helper or designing a configurable retry API of our own.",
-    lines: [...loopStart, ...delay, ...loopEnd],
+    lines: [retryErrorsImport, blank, ...loopStart, ...delay, ...loopEnd],
     focus: ["delay", "sleep", "stop"],
   },
   {
@@ -154,13 +164,8 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     explanation: `Same fetch, same failure categories. tryPromise translates rejection into the typed error channel; Effect.fail handles HTTP failures. ${sharedContext}`,
     implication:
       "Hover get: the compiler infers Effect<Response, NetworkError>. HttpError only adds status to a plain Error, so TypeScript folds it into NetworkError; tagged errors keep them apart. Nobody maintains this type by hand.",
-    docs: [
-      api("Effect", "fnUntraced"),
-      api("Effect", "tryPromise"),
-      api("Effect", "fail"),
-      api("Data", "TaggedError"),
-    ],
-    lines: [effectImport, blank, ...effectGet],
+    docs: [api("Effect", "fnUntraced"), api("Effect", "tryPromise"), api("Effect", "fail")],
+    lines: [effectImport, errorsImport, blank, ...effectGet],
     focus: ["effect-promise", "effect-network", "effect-http"],
   },
   {
@@ -202,7 +207,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     implication:
       "The timing and retry budget are separate from get. We can reuse or replace this policy without editing the request.",
     docs: [api("Schedule", "upTo")],
-    lines: [effectImport, blank, ...effectGet, line("policy-space", ""), ...policy],
+    lines: [effectImport, errorsImport, blank, ...effectGet, line("policy-space", ""), ...policy],
     focus: ["policy", "random", "limit"],
   },
   {
@@ -214,6 +219,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     docs: [api("Effect", "retry")],
     lines: [
       effectImport,
+      retryErrorsImport,
       blank,
       ...effectGet,
       line("policy-space", ""),
@@ -233,6 +239,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     docs: [api("Effect", "retry")],
     lines: [
       effectImport,
+      retryErrorsImport,
       blank,
       ...effectGet,
       line("call-space", ""),

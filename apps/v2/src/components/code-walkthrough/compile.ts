@@ -1,5 +1,5 @@
 import { codeToTokens } from "shiki";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { computeHovers } from "./hover-types";
 import type { Hover } from "./hover-types";
 import { Walkthrough } from "./schema";
@@ -14,6 +14,7 @@ export interface SourceFrame {
   readonly filename: string;
   readonly explanation: string;
   readonly implication: string;
+  readonly points?: ReadonlyArray<string>;
   readonly docs?: ReadonlyArray<{ readonly label: string; readonly href: string }>;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
@@ -25,27 +26,38 @@ interface CompiledToken {
   readonly hover?: string;
 }
 
-function validate(frames: ReadonlyArray<SourceFrame>) {
+class FrameFailure extends Schema.TaggedError<FrameFailure>()("FrameFailure", {
+  message: Schema.String,
+}) {}
+
+class HighlightFailure extends Schema.TaggedError<HighlightFailure>()("HighlightFailure", {
+  message: Schema.String,
+  cause: Schema.Unknown,
+}) {}
+
+const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>) {
   const contents = new Map<string, string>();
   for (const frame of frames) {
     const ids = new Set<string>();
     for (const line of frame.lines) {
       if (ids.has(line.id)) {
-        throw new Error(`Duplicate line ${line.id} in ${frame.title}`);
+        return yield* new FrameFailure({ message: `Duplicate line ${line.id} in ${frame.title}` });
       }
       if (contents.has(line.id) && contents.get(line.id) !== line.text) {
-        throw new Error(`Line ${line.id} changes text; give the replacement a new id`);
+        return yield* new FrameFailure({
+          message: `Line ${line.id} changes text; give the replacement a new id`,
+        });
       }
       ids.add(line.id);
       contents.set(line.id, line.text);
     }
     for (const id of frame.focus) {
       if (!ids.has(id)) {
-        throw new Error(`Missing focus target ${id} in ${frame.title}`);
+        return yield* new FrameFailure({ message: `Missing focus target ${id} in ${frame.title}` });
       }
     }
   }
-}
+});
 
 export function attachHovers(
   tokens: ReadonlyArray<{ readonly text: string; readonly color: string }>,
@@ -87,37 +99,51 @@ export function attachHovers(
   );
 }
 
-export async function compile(
+const compileFrames = Effect.fn("Walkthrough.compile")(function* (
   title: string,
   frames: ReadonlyArray<SourceFrame>,
   symbols: ReadonlyArray<string> = [],
 ) {
-  validate(frames);
+  yield* validate(frames);
   const codes = frames.map((frame) => frame.lines.map((line) => line.text).join("\n"));
-  const hovers =
-    symbols.length > 0 ? await computeHovers(codes.map((code) => ({ code, symbols }))) : [];
+  const hovers = yield* computeHovers(codes.map((code) => ({ code, symbols })));
 
-  const compiled = await Promise.all(
-    frames.map(async (frame, frameIndex) => {
-      const code = codes[frameIndex] ?? "";
-      const highlighted = await codeToTokens(code, { lang: "typescript", theme: "poimandres" });
-      const frameHovers = hovers[frameIndex] ?? [];
-      return {
-        ...frame,
-        docs: frame.docs ?? [],
-        code,
-        lines: frame.lines.map((line, index) => ({
-          id: line.id,
-          tokens: attachHovers(
-            (highlighted.tokens[index] ?? []).map((token) => ({
-              text: token.content,
-              color: token.color ?? "#a6accd",
-            })),
-            frameHovers.filter((hover) => hover.line === index),
-          ),
-        })),
-      };
-    }),
+  const compiled = yield* Effect.forEach(
+    frames,
+    (frame, frameIndex) =>
+      Effect.gen(function* () {
+        const code = codes[frameIndex] ?? "";
+        const highlighted = yield* Effect.tryPromise({
+          try: () => codeToTokens(code, { lang: "typescript", theme: "poimandres" }),
+          catch: (cause) =>
+            new HighlightFailure({ message: `Could not highlight ${frame.title}`, cause }),
+        });
+        const frameHovers = hovers[frameIndex] ?? [];
+        return {
+          ...frame,
+          docs: frame.docs ?? [],
+          code,
+          lines: frame.lines.map((line, index) => ({
+            id: line.id,
+            tokens: attachHovers(
+              (highlighted.tokens[index] ?? []).map((token) => ({
+                text: token.content,
+                color: token.color ?? "#a6accd",
+              })),
+              frameHovers.filter((hover) => hover.line === index),
+            ),
+          })),
+        };
+      }),
+    { concurrency: "unbounded" },
   );
-  return Schema.decodeUnknownSync(Walkthrough)({ title, frames: compiled });
+  return yield* Schema.decodeUnknownEffect(Walkthrough)({ title, frames: compiled });
+});
+
+export function compile(
+  title: string,
+  frames: ReadonlyArray<SourceFrame>,
+  symbols: ReadonlyArray<string> = [],
+) {
+  return Effect.runPromise(compileFrames(title, frames, symbols));
 }
