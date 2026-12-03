@@ -95,14 +95,6 @@ code-walkthrough-player:defined {
   border-right: 1px solid var(--color-border-strong);
 }
 
-.walkthrough-step-count {
-  display: block;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  color: var(--color-accentText);
-}
-
 .walkthrough-toolbar .walkthrough-focus-toggle[aria-pressed="true"] {
   color: #0b171d;
   background: var(--walkthrough-mark);
@@ -132,8 +124,6 @@ code-walkthrough-player:defined {
 }
 
 .walkthrough-implication {
-  padding-left: 0.9rem;
-  border-left: 3px solid var(--color-highlight);
   color: var(--color-white);
   line-height: 1.65;
   text-wrap: pretty;
@@ -150,6 +140,8 @@ code-walkthrough-player:defined {
   --step-size: 1.75rem;
   --arrow-size: 1.5rem;
   display: grid;
+  width: fit-content;
+  max-width: 100%;
   grid-template-columns: var(--arrow-size) minmax(0, 1fr) var(--arrow-size);
   align-items: center;
   gap: 0.6rem 0.75rem;

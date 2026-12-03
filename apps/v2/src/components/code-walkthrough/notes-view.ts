@@ -1,8 +1,6 @@
 import type { Html } from "effect/ui/html";
 import type { Frame } from "./schema";
 
-const pad = (value: number) => `${value}`.padStart(2, "0");
-
 export function notesView<Msg>(h: Html.H<Msg>, frame: Frame, index: number, total: number) {
   return h.div
     .key(frame.title)
@@ -10,12 +8,7 @@ export function notesView<Msg>(h: Html.H<Msg>, frame: Frame, index: number, tota
     .attr("aria-live", "polite")
     .attr("aria-atomic", "true")
     .children(
-      h.p
-        .class("walkthrough-step-count")
-        .children(
-          h.span.class("walkthrough-sr").children(`Step ${index + 1} of ${total}`),
-          h.span.attr("aria-hidden", "true").children(`${pad(index + 1)} / ${pad(total)}`),
-        ),
+      h.span.class("walkthrough-sr").children(`Step ${index + 1} of ${total}`),
       h.h2.children(frame.title),
       h.p.class("walkthrough-explanation").children(frame.explanation),
       ...(frame.points?.length

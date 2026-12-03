@@ -2,6 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Component } from "effect/ui";
 import { HtmlLocator as L, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01PostFrames } from "./day-01-post";
@@ -11,6 +12,8 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
     const props = yield* Effect.promise(() => compile("Day 1", day01PostFrames));
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, { ...props, presentation: true });
     scene.expect(L.role("heading", { name: "TypeScript's missing standard library" })).toExist();
+    scene.expect(Locator.attr("class", "walkthrough-step-count")).toHaveCount(0);
+    scene.expect(Locator.text("01 / 15")).toHaveCount(0);
     scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
     scene.expect(L.role("button", { name: "Focus view" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Next step" }));
