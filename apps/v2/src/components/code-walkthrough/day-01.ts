@@ -1,7 +1,7 @@
 import type { SourceFrame, SourceLine } from "./compile";
 import { SHARED_SOURCE } from "./hover-types";
 import {
-  effectRetryTelemetryFrames,
+  makeEffectRetryTelemetryFrames,
   effectRetryTelemetryHoverSymbols,
 } from "./effect-retry-telemetry-frames";
 import { retryTelemetryFrames } from "./retry-telemetry-frames";
@@ -157,6 +157,23 @@ export const day01HoverSymbols = [
   "RetryOptions",
   "withRetry",
 ];
+
+const composedLines = [
+  effectImport,
+  retryErrorsImport,
+  blank,
+  ...effectGet,
+  line("policy-space", ""),
+  ...policy,
+  line("call-space", ""),
+  ...call,
+];
+const effectRetryTelemetryFrames = makeEffectRetryTelemetryFrames(composedLines);
+const tracedGet = effectGet.map((sourceLine) =>
+  sourceLine.id === "effect-start"
+    ? line("effect-telemetry-get-start", 'const get = Effect.fn("get")(function* (url: string) {')
+    : sourceLine,
+);
 
 export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
@@ -318,16 +335,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
       "Effect.retry combines the request with our schedule and retryable predicate. JSON parsing stays outside this retried operation.",
     implication: "get still makes a single attempt. The caller decides how it gets retried.",
     docs: [api("Effect", "retry")],
-    lines: [
-      effectImport,
-      retryErrorsImport,
-      blank,
-      ...effectGet,
-      line("policy-space", ""),
-      ...policy,
-      line("call-space", ""),
-      ...call,
-    ],
+    lines: composedLines,
     focus: ["call", "retry"],
   },
   ...effectRetryTelemetryFrames,
@@ -335,18 +343,20 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     title: "Change one caller, not the request",
     filename: "demo/main.ts",
     explanation:
-      "This caller wants one immediate retry. Replace the retry options here; get and other callers keep their behavior.",
+      "This caller wants one immediate retry. Replace the retry options here; get and other callers keep their behavior. Keep the tracing we just added.",
     implication:
       "Our plain TypeScript wrapper exposed these choices too. Plain TypeScript could also use a retry library. Projects often build or learn local wrappers with different names and defaults; Effect supplies a common retry and schedule API so more time can go to domain and business code.",
     docs: [api("Effect", "retry")],
+    references: [{ text: "get", line: "effect-telemetry-get-start", symbol: "get" }],
     lines: [
       effectImport,
       retryErrorsImport,
       blank,
-      ...effectGet,
+      ...tracedGet,
       line("call-space", ""),
       line("single-call", 'const request = get("/api/products").pipe('),
-      line("single-retry", "  Effect.retry({ times: 1, while: retryable })"),
+      line("single-retry", "  Effect.retry({ times: 1, while: retryable }),"),
+      line("effect-telemetry-span", '  Effect.withSpan("products.get")'),
       line("single-end", ")"),
     ],
     focus: ["single-retry"],

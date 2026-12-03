@@ -1,96 +1,155 @@
-import type { SourceFrame } from "./compile";
-import exampleSource from "./effect-retry-telemetry.ts?raw";
+import type { SourceFrame, SourceLine } from "./compile";
 
-const lines = exampleSource
-  .trimEnd()
-  .split("\n")
-  .map((text, index) => ({ id: `effect-telemetry-${index}`, text }));
-const loggingStart = lines.findIndex(({ text }) =>
-  text.startsWith("export function logProductRetries"),
-);
+const line = (id: string, text: string): SourceLine => ({ id, text });
+const spanLines = [line("effect-telemetry-span", '  Effect.withSpan("products.get")')];
+const observationLines = [
+  line("effect-telemetry-observed-policy", "const observedPolicy = retryPolicy.pipe("),
+  line("effect-telemetry-filter", "  Schedule.while(({ input }) => retryable(input)),"),
+  line("effect-telemetry-tap", "  Schedule.tap(({ attempt, duration }) =>"),
+  line("effect-telemetry-log", '    Effect.logDebug("products.retry_scheduled", {'),
+  line("effect-telemetry-retry-number", "      retryNumber: attempt,"),
+  line("effect-telemetry-delay", "      delayMs: Duration.toMillis(duration)"),
+  line("effect-telemetry-log-end", "    })"),
+  line("effect-telemetry-tap-end", "  )"),
+  line("effect-telemetry-observed-policy-end", ")"),
+  line("effect-telemetry-call-space", ""),
+];
+const tracingProse = {
+  id: "effect-telemetry-opt-in",
+  text: "Switch from `Effect.fnUntraced` to named `Effect.fn` to give each request attempt a span. The fetch and retry behaviour stays the same.",
+};
 const spanProse = {
   id: "effect-telemetry-span",
-  text: "A span is a timed record of an operation. Pass the retried request to traceProducts. Effect.withSpan names this record products.get and closes it when the request succeeds, fails or is interrupted.",
+  text: "Add `Effect.withSpan` after `Effect.retry` to wrap all attempts and their waits in one `products.get` parent span.",
 };
 const retryProse = {
   id: "effect-telemetry-retries",
-  text: "Schedule.while checks which errors to retry before Schedule.tap logs them. The fields come from the schedule: attempt counts retries from 1, and duration is the planned wait. Effect.retry uses that schedule to run the request.",
+  text: "Keep `retryPolicy` and add `Schedule.while` before `Schedule.tap`: failures rejected by `retryable` must not produce retry logs. Pass `observedPolicy` to `Effect.retry` so this schedule now owns the error filter too.",
 };
-const configurationProse = {
-  id: "effect-telemetry-configuration",
-  text: "Both examples still need telemetry configured in the app. Enable debug logs to see these retry messages. Effect keeps the original error for tracing, so the app's exporter still needs to remove private data.",
+const fieldsProse = {
+  id: "effect-telemetry-fields",
+  text: "`Effect.logDebug` records each scheduled retry with structured fields: `attempt` is the retry number starting at 1, and `duration` is the planned wait. `Duration.toMillis` expresses that wait in milliseconds. The original three-retry limit still applies.",
 };
-const focus = (prefixes: ReadonlyArray<string>) =>
-  lines
-    .filter(({ text }) => prefixes.some((prefix) => text.trim().startsWith(prefix)))
-    .map(({ id }) => id);
+const configuration =
+  "Configure tracing and logging in the app, and enable debug logs to see these events. Failed spans keep the original error, so redact private data in the exporter before sending it.";
+const tracingReferences = [{ text: "Effect.fn", line: "effect-telemetry-get-start", symbol: "fn" }];
+const spanReferences = [
+  ...tracingReferences,
+  { text: "Effect.withSpan", line: "effect-telemetry-span", symbol: "withSpan" },
+];
+const api = (module: string, symbol: string) => ({
+  label: `${module}.${symbol}`,
+  href: `https://effect.website/docs/v4/api/effect/${module}/#${symbol}`,
+});
 
 export const effectRetryTelemetryHoverSymbols = [
-  "traceProducts",
-  "logProductRetries",
-  "operation",
-  "shouldRetry",
   "retryPolicy",
+  "retryable",
   "observedPolicy",
   "retry",
   "withSpan",
+  "fn",
+  "get",
+  "while",
   "tap",
   "logDebug",
-  "annotateLogs",
+  "input",
   "attempt",
   "duration",
   "toMillis",
 ];
 
-export const effectRetryTelemetryFrames: ReadonlyArray<SourceFrame> = [
-  {
-    title: "Trace the whole retried operation",
-    filename: "effect/retry-telemetry.ts",
-    group: "effect-telemetry",
-    prose: [spanProse],
-    explanation: spanProse.text,
-    implication: configurationProse.text,
-    docs: [
-      {
-        label: "Effect.withSpan",
-        href: "https://effect.website/docs/v4/api/effect/Effect/#withSpan",
-      },
-    ],
-    lines: lines.slice(0, loggingStart - 1),
-    focus: focus(["Effect.withSpan", "attributes:"]),
-  },
-  {
-    title: "Observe scheduled retries separately",
-    filename: "effect/retry-telemetry.ts",
-    group: "effect-telemetry",
-    prose: [spanProse, retryProse],
-    explanation: retryProse.text,
-    implication: configurationProse.text,
-    docs: [
-      {
-        label: "Schedule.while",
-        href: "https://effect.website/docs/v4/api/effect/Schedule/#while",
-      },
-      { label: "Schedule.tap", href: "https://effect.website/docs/v4/api/effect/Schedule/#tap" },
-      { label: "Effect.retry", href: "https://effect.website/docs/v4/api/effect/Effect/#retry" },
-      {
-        label: "Effect.logDebug",
-        href: "https://effect.website/docs/v4/api/effect/Effect/#logDebug",
-      },
-      {
-        label: "Effect.annotateLogs",
-        href: "https://effect.website/docs/v4/api/effect/Effect/#annotateLogs",
-      },
-    ],
-    lines,
-    focus: focus([
-      "Schedule.while",
-      "Schedule.tap",
-      "Effect.logDebug",
-      "Effect.annotateLogs",
-      "retryNumber:",
-      "delayMs:",
-      "return traceProducts",
-    ]),
-  },
-];
+export function makeEffectRetryTelemetryFrames(
+  baseLines: ReadonlyArray<SourceLine>,
+): ReadonlyArray<SourceFrame> {
+  const attemptLines = baseLines.map((sourceLine) => {
+    if (sourceLine.id === "effect-start") {
+      return line(
+        "effect-telemetry-get-start",
+        'const get = Effect.fn("get")(function* (url: string) {',
+      );
+    }
+    return sourceLine;
+  });
+  const tracedLines = attemptLines.flatMap((sourceLine) => {
+    if (sourceLine.id === "retry") {
+      return [line("effect-telemetry-retry", `${sourceLine.text},`), ...spanLines];
+    }
+    return [sourceLine];
+  });
+  const observedLines = tracedLines.flatMap((sourceLine) => {
+    if (sourceLine.id === "call") {
+      return [...observationLines, sourceLine];
+    }
+    if (sourceLine.id === "effect-telemetry-retry") {
+      return [line("effect-telemetry-observed-retry", "  Effect.retry(observedPolicy),")];
+    }
+    return [sourceLine];
+  });
+
+  return [
+    {
+      title: "Opt into tracing",
+      filename: "demo/main.ts",
+      group: "effect-telemetry",
+      prose: [tracingProse],
+      explanation: tracingProse.text,
+      implication: configuration,
+      docs: [api("Effect", "fn")],
+      references: tracingReferences,
+      lines: attemptLines,
+      focus: ["effect-telemetry-get-start"],
+    },
+    {
+      title: "Trace the whole retried operation",
+      filename: "demo/main.ts",
+      group: "effect-telemetry",
+      prose: [tracingProse, spanProse],
+      explanation: spanProse.text,
+      implication: configuration,
+      docs: [api("Effect", "fn"), api("Effect", "withSpan")],
+      references: [
+        ...spanReferences,
+        { text: "Effect.retry", line: "effect-telemetry-retry", symbol: "retry" },
+      ],
+      lines: tracedLines,
+      focus: spanLines.map(({ id }) => id),
+    },
+    {
+      title: "Observe scheduled retries separately",
+      filename: "demo/main.ts",
+      group: "effect-telemetry",
+      prose: [tracingProse, spanProse, retryProse, fieldsProse],
+      explanation: fieldsProse.text,
+      implication: configuration,
+      docs: [
+        api("Schedule", "while"),
+        api("Schedule", "tap"),
+        api("Effect", "retry"),
+        api("Effect", "logDebug"),
+      ],
+      references: [
+        ...spanReferences,
+        { text: "retryPolicy", line: "effect-telemetry-observed-policy", symbol: "retryPolicy" },
+        { text: "Schedule.while", line: "effect-telemetry-filter", symbol: "while" },
+        { text: "Schedule.tap", line: "effect-telemetry-tap", symbol: "tap" },
+        { text: "retryable", line: "effect-telemetry-filter", symbol: "retryable" },
+        {
+          text: "observedPolicy",
+          line: "effect-telemetry-observed-retry",
+          symbol: "observedPolicy",
+        },
+        { text: "Effect.retry", line: "effect-telemetry-observed-retry", symbol: "retry" },
+        { text: "Effect.logDebug", line: "effect-telemetry-log", symbol: "logDebug" },
+        { text: "attempt", line: "effect-telemetry-tap", symbol: "attempt" },
+        { text: "duration", line: "effect-telemetry-tap", symbol: "duration" },
+        { text: "Duration.toMillis", line: "effect-telemetry-delay", symbol: "toMillis" },
+      ],
+      lines: observedLines,
+      focus: [
+        ...observationLines.flatMap(({ id, text }) => (text !== "" ? [id] : [])),
+        "effect-telemetry-observed-retry",
+      ],
+    },
+  ];
+}

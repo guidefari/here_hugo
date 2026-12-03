@@ -12,10 +12,8 @@ import {
   Tracer,
 } from "effect";
 import { compile } from "./compile";
-import {
-  effectRetryTelemetryFrames,
-  effectRetryTelemetryHoverSymbols,
-} from "./effect-retry-telemetry-frames";
+import { effectRetryTelemetryHoverSymbols } from "./effect-retry-telemetry-frames";
+import { day01Frames } from "./day-01";
 import { logProductRetries, traceProducts } from "./effect-retry-telemetry";
 
 const RetryLogFields = Schema.Struct({
@@ -176,13 +174,13 @@ it.effect("keeps the caller's error filter when adding tracing and retry logs", 
   }),
 );
 
-it("compiles both telemetry snapshots against the installed Effect APIs", async () => {
+it("compiles the concrete telemetry snapshots against the installed Effect APIs", async () => {
   const walkthrough = await compile(
     "Effect retry telemetry",
-    effectRetryTelemetryFrames,
+    day01Frames.filter((frame) => frame.group === "effect-telemetry"),
     effectRetryTelemetryHoverSymbols,
   );
-  expect(walkthrough.frames).toHaveLength(2);
+  expect(walkthrough.frames).toHaveLength(3);
   for (const frame of walkthrough.frames) {
     expect(
       frame.lines.flatMap(({ tokens }) => tokens).some(({ hover }) => hover?.includes("Effect<")),
