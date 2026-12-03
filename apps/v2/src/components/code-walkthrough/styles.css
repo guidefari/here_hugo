@@ -1,0 +1,244 @@
+.code-walkthrough {
+  --walkthrough-accent: #b58900;
+  margin: 2rem 0 3rem;
+  border: 1px solid #586e754d;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #002b36;
+  color: #c5d0d2;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.code-walkthrough :is(h2, h3, p, pre, ol) {
+  margin: 0;
+}
+.code-walkthrough button {
+  font: inherit;
+  cursor: pointer;
+}
+.code-walkthrough button:focus-visible,
+.walkthrough-code-scroll:focus-visible {
+  outline: 2px solid #b58900;
+  outline-offset: -3px;
+}
+.code-walkthrough button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.code-walkthrough button:not(:disabled):hover {
+  color: #fff;
+  background: #ffffff0a;
+}
+.walkthrough-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #586e754d;
+}
+.walkthrough-eyebrow,
+.walkthrough-step-count {
+  font: 0.7rem/1.5 monospace;
+  color: var(--walkthrough-accent);
+  letter-spacing: 0.1em;
+}
+.code-walkthrough h2 {
+  font-size: 1.4rem;
+  color: #fdf6e3;
+  padding: 0.3rem 0;
+}
+.walkthrough-header p {
+  color: #93a1a1;
+  font-size: 0.9rem;
+}
+.walkthrough-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  background: #073642;
+  font: 0.75rem/1.5 monospace;
+  gap: 1rem;
+}
+.walkthrough-toolbar button,
+.walkthrough-footer button {
+  border: 0;
+  color: #c5d0d2;
+  background: transparent;
+  padding: 0.3rem;
+}
+.walkthrough-filename {
+  overflow-wrap: anywhere;
+}
+.walkthrough-code-scroll {
+  overflow-x: auto;
+}
+.code-walkthrough pre.walkthrough-code {
+  position: relative;
+  padding: 1em 0;
+  background: transparent;
+  font:
+    0.78rem/1.65 ui-monospace,
+    monospace;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  transition: height 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.walkthrough-code > code {
+  display: block;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  background: none;
+}
+.walkthrough-line {
+  position: absolute;
+  top: 1em;
+  left: 0;
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-right: 1.5em;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 300ms,
+    background-color 300ms,
+    visibility 300ms;
+}
+.walkthrough-line.is-visible {
+  opacity: 0.4;
+  visibility: visible;
+  pointer-events: auto;
+}
+.walkthrough-line.is-visible.is-focused {
+  opacity: 1;
+  background: #b5890010;
+}
+.walkthrough-line-number {
+  display: inline-block;
+  width: 3.5em;
+  padding-right: 1.25em;
+  text-align: right;
+  color: #657b83;
+  user-select: none;
+}
+.walkthrough-caption {
+  padding: 1.5rem;
+  border-top: 1px solid #586e754d;
+  background: #07364266;
+}
+.code-walkthrough h3 {
+  color: #fdf6e3;
+  font-size: 1.15rem;
+  padding: 0.4rem 0;
+}
+.walkthrough-caption > p {
+  font-size: 0.95rem;
+}
+.walkthrough-contract {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.8rem 0;
+  font-size: 0.75rem;
+}
+.walkthrough-contract span {
+  color: #93a1a1;
+  font: 0.65rem monospace;
+  letter-spacing: 0.08em;
+}
+.walkthrough-contract code {
+  color: #2aa198;
+  background: transparent;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.code-walkthrough code::before,
+.code-walkthrough code::after {
+  content: none;
+}
+.walkthrough-implication {
+  color: #eee8d5;
+}
+.walkthrough-implication strong {
+  color: var(--walkthrough-accent);
+}
+.walkthrough-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  gap: 0.5rem;
+  border-top: 1px solid #586e754d;
+}
+.walkthrough-controls button {
+  border: 1px solid #586e754d;
+  border-radius: 0.3rem;
+  padding: 0.4rem 0.65rem;
+  color: #c5d0d2;
+  background: transparent;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.walkthrough-dots {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+}
+.walkthrough-dots li {
+  padding: 0;
+  margin: 0;
+}
+.walkthrough-dots button {
+  border: 0;
+  min-width: 1.8rem;
+  padding: 0.25rem;
+}
+.walkthrough-dots button[aria-current="step"] {
+  color: #fdf6e3;
+  background: #b5890033;
+}
+.walkthrough-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1rem 0.75rem;
+  font-size: 0.7rem;
+  color: #93a1a1;
+}
+.walkthrough-copy-status {
+  padding: 0 1rem;
+  font-size: 0.8rem;
+}
+.walkthrough-copy-status:not(:empty) {
+  padding-bottom: 1rem;
+}
+.walkthrough-fallback {
+  padding: 1.5rem;
+}
+@media (max-width: 540px) {
+  .walkthrough-header,
+  .walkthrough-caption {
+    padding: 1rem;
+  }
+  .walkthrough-controls {
+    flex-wrap: wrap;
+  }
+  .walkthrough-dots {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .walkthrough-footer > span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walkthrough-line,
+  .code-walkthrough pre.walkthrough-code {
+    transition: none;
+  }
+}

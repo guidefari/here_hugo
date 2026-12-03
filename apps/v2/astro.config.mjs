@@ -58,7 +58,6 @@ export default defineConfig({
         "rss",
         "content",
         "effect-course",
-        "effect",
         "effect.website",
         "effect.solutions",
         "effect.institute",

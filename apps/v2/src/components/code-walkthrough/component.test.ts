@@ -1,0 +1,44 @@
+import { expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { HtmlLocator as L, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+import { CodeWalkthroughNoDeps } from "./component";
+import { compile } from "./compile";
+import { day01Frames } from "./day-01";
+
+it.effect("navigates the explanation and code together, with bounded steps", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.expect(L.role("button", { name: "← Previous" })).toHaveAttribute("disabled", "");
+    scene.click(L.role("button", { name: "Next →" }));
+    scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
+    scene.expect(Locator.text("Promise<Response> · rejection type is not represented")).toExist();
+    scene.click(L.role("button", { name: "Show complete example" }));
+    scene.expect(L.role("heading", { name: "Change one caller, not the request" })).toExist();
+    scene.expect(L.role("button", { name: "Next →" })).toHaveAttribute("disabled", "");
+    scene.click(L.role("button", { name: "Step 4: Space the retries out" }));
+    scene.expect(L.role("heading", { name: "Space the retries out" })).toExist();
+    scene
+      .expect(L.role("button", { name: "Step 4: Space the retries out" }))
+      .toHaveAttribute("aria-current", "step");
+    expect(props.frames[3]?.code).toContain("Math.random() * 250 * 2 ** attempt");
+  }),
+);
+
+it.effect("arrow keys are local and leave modifier shortcuts alone", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    const region = L.role("region", { name: "Fetch and retry" });
+    scene.keydown(region, "ArrowRight");
+    scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
+    scene.keydown(region, "ArrowRight", { alt: true });
+    scene.expectIgnored();
+    scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
+    scene.keydown(region, "ArrowLeft");
+    scene.keydown(region, "ArrowLeft");
+    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+  }),
+);

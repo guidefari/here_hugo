@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "sync": "astro sync",
+    "typecheck": "tsc --noEmit",
+    "test": "bun --bun run vitest run src/components/code-walkthrough",
+    "check:walkthrough": "bun run typecheck && bun run test && oxfmt --check src/components/code-walkthrough",
     "dev": "astro dev --port 1414",
     "build": "bun run --cwd ../../packages/theme build:css && astro build",
     "preview": "astro preview --port 1414"

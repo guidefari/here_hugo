@@ -1,0 +1,30 @@
+import { Schema } from "effect";
+
+export const Token = Schema.Struct({
+  text: Schema.String,
+  color: Schema.String,
+});
+
+export const Line = Schema.Struct({
+  id: Schema.String,
+  tokens: Schema.Array(Token),
+});
+
+export const Frame = Schema.Struct({
+  title: Schema.String,
+  filename: Schema.String,
+  explanation: Schema.String,
+  implication: Schema.String,
+  contract: Schema.String,
+  code: Schema.String,
+  lines: Schema.Array(Line),
+  focus: Schema.Array(Schema.String),
+});
+
+export const Walkthrough = Schema.Struct({
+  title: Schema.String,
+  frames: Schema.NonEmptyArray(Frame),
+});
+
+export type Walkthrough = typeof Walkthrough.Type;
+export type Frame = typeof Frame.Type;
