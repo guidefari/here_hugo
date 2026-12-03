@@ -1,5 +1,6 @@
 import type { SourceFrame, SourceLine } from "./compile";
 import { SHARED_SOURCE } from "./hover-types";
+import { customRetryFrames } from "./custom-retry-frames";
 
 const line = (id: string, text: string): SourceLine => ({ id, text });
 
@@ -28,8 +29,9 @@ const loopStart = [
   line("try", "    try {"),
   ...fetchLines,
   line("catch", "    } catch (error) {"),
-  line("stop", "      if (!retryable(error) || attempt === 3) throw error"),
 ];
+const filter = line("filter", "      if (!retryable(error)) throw error");
+const limit = line("stop", "      if (attempt === 3) throw error");
 const loopEnd = [line("catch-end", "    }"), line("loop-end", "  }"), plainEnd];
 const delay = [
   line("delay", "      const delay = Math.random() * 250 * 2 ** attempt"),
@@ -76,8 +78,6 @@ const retryErrorsImport = line(
   'import { NetworkError, HttpError, retryable } from "../shared/errors"',
 );
 const blank = line("blank", "");
-const sharedContext =
-  "NetworkError, HttpError, and retryable are the shared definitions we started with.";
 const fetchProse = {
   id: "plain-fetch-response",
   text: "Awaiting fetch gives us a Response even when the server returns a 503.",
@@ -90,6 +90,25 @@ const connectionProse = {
   id: "plain-fetch-connection",
   text: "If the connection drops, awaiting fetch throws. catch wraps that error in NetworkError and keeps the original error as cause. The HTTP status check stays outside this catch.",
 };
+const loopProse = {
+  id: "plain-retry-loop",
+  text: "Put the request in a loop. A failure reaches catch, then the loop tries again. With no retry limit or delay, this is not production-ready; do not run it against a real service.",
+};
+const filterProse = {
+  id: "plain-retry-filter",
+  text: "retryable returns true for network errors and HTTP 502, 503, or 504. Throw the other failures back to the caller. There's still no retry limit or delay, so this is not production-ready; do not run it against a real service.",
+};
+const budgetProse = {
+  id: "plain-retry-budget",
+  text: "attempt starts at zero for the initial request. At attempt === 3, rethrow instead of retrying: three retries means at most four total attempts. This bounded intermediate version still has no delay.",
+};
+const delayProse = {
+  id: "plain-retry-delay",
+  text: "For full jitter, multiply the backoff delay by Math.random(): below 250ms for the first retry, then 500ms, then 1s. Wait for that timer before starting the next attempt.",
+};
+const sharedLines = SHARED_SOURCE.trimEnd()
+  .split("\n")
+  .map((text, index) => line(`shared-${index}`, text));
 const backoffProse = {
   id: "retry-policy-backoff",
   text: 'Schedule.exponential("250 millis") describes delays of 250ms, 500ms, 1s, then 2s. Its default factor is 2. The schedule describes retry timing; it does not make a request.',
@@ -125,6 +144,8 @@ export const day01HoverSymbols = [
   "next",
   "times",
   "upTo",
+  "RetryOptions",
+  "withRetry",
 ];
 
 export const day01Frames: ReadonlyArray<SourceFrame> = [
@@ -134,10 +155,18 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     explanation:
       "NetworkError wraps errors thrown while awaiting fetch, such as a lost connection. HttpError carries the status when the server responds with an HTTP error.",
     implication: "retryable returns true for network failures and HTTP 502, 503, or 504 only.",
-    lines: SHARED_SOURCE.trimEnd()
-      .split("\n")
-      .map((text, index) => line(`shared-${index}`, text)),
-    focus: ["shared-0", "shared-2", "shared-8", "shared-9", "shared-10"],
+    lines: sharedLines,
+    focus: sharedLines
+      .filter(({ text }) =>
+        [
+          "export class NetworkError extends Error {}",
+          "export class HttpError extends Error {",
+          "export const retryable = (cause: unknown): boolean =>",
+          "cause instanceof NetworkError ||",
+          "(cause instanceof HttpError && [502, 503, 504].includes(cause.status))",
+        ].includes(text.trim()),
+      )
+      .map(({ id }) => id),
   },
   {
     title: "Regular TypeScript fetch",
@@ -179,29 +208,51 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["errors-import", "classified-fetch", "classified-network", "classified-close"],
   },
   {
-    title: "Decide what gets another attempt",
+    title: "Wrap the request in a retry loop",
     filename: "plain/fetch-with-retry.ts",
-    explanation:
-      "Put the request inside a loop. Retry only network failures and HTTP 502, 503, or 504; stop after the initial attempt plus three retries. This intermediate version has no delay yet.",
-    implication:
-      "The helper now owns the request and the retry limit. Permanent failures still leave immediately.",
-    lines: [retryErrorsImport, blank, ...loopStart, ...loopEnd],
-    focus: ["loop", "stop"],
+    group: "plain-retry",
+    prose: [loopProse],
+    explanation: loopProse.text,
+    implication: "",
+    lines: [errorsImport, blank, ...loopStart, ...loopEnd],
+    focus: ["loop", "try", "catch"],
+  },
+  {
+    title: "Filter retryable failures",
+    filename: "plain/fetch-with-retry.ts",
+    group: "plain-retry",
+    prose: [loopProse, filterProse],
+    explanation: filterProse.text,
+    implication: "",
+    lines: [retryErrorsImport, blank, ...loopStart, filter, ...loopEnd],
+    focus: ["filter"],
+  },
+  {
+    title: "Cap the loop at three retries",
+    filename: "plain/fetch-with-retry.ts",
+    group: "plain-retry",
+    prose: [loopProse, filterProse, budgetProse],
+    explanation: budgetProse.text,
+    implication: "",
+    lines: [retryErrorsImport, blank, ...loopStart, filter, limit, ...loopEnd],
+    focus: ["stop"],
   },
   {
     title: "Space the retries out",
     filename: "plain/fetch-with-retry.ts",
-    explanation:
-      "Full jitter draws a delay below 250ms, then 500ms, then 1s. After waiting, the loop tries the same idempotent GET again.",
-    implication:
-      "This works. Changing the policy means changing this helper or designing a configurable retry API of our own.",
-    lines: [retryErrorsImport, blank, ...loopStart, ...delay, ...loopEnd],
-    focus: ["delay", "sleep", "stop"],
+    group: "plain-retry",
+    prose: [loopProse, filterProse, budgetProse, delayProse],
+    explanation: delayProse.text,
+    implication: "",
+    lines: [retryErrorsImport, blank, ...loopStart, filter, limit, ...delay, ...loopEnd],
+    focus: ["delay", "sleep"],
   },
+  ...customRetryFrames,
   {
     title: "Describe one attempt with Effect",
     filename: "effect/fetch.ts",
-    explanation: `Same fetch, same failure categories. tryPromise translates rejection into the typed error channel; Effect.fail handles HTTP failures. ${sharedContext}`,
+    explanation:
+      "tryPromise turns a fetch error into a NetworkError failure. Effect.fail handles the HttpError from a bad HTTP response.",
     implication:
       "Hover get: the compiler infers Effect<Response, NetworkError>. HttpError only adds status to a plain Error, so TypeScript folds it into NetworkError; tagged errors keep them apart. Nobody maintains this type by hand.",
     docs: [api("Effect", "fnUntraced"), api("Effect", "tryPromise"), api("Effect", "fail")],
@@ -275,7 +326,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     explanation:
       "This caller wants one immediate retry. Replace the retry options here; get and other callers keep their behavior.",
     implication:
-      "Plain TypeScript could expose a policy API too. Effect already supplies one, and the request still advertises its failures.",
+      "Our plain TypeScript wrapper exposed these choices too. Plain TypeScript could also use a retry library. Projects often build or learn local wrappers with different names and defaults; Effect supplies a common retry and schedule API so more time can go to domain and business code.",
     docs: [api("Effect", "retry")],
     lines: [
       effectImport,

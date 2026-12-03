@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Effect, Schema } from "effect";
-import { API } from "typescript/unstable/async";
+import { API, SymbolFlags } from "typescript/unstable/async";
 import type { Node } from "typescript/unstable/ast";
 import {
   isCallExpression,
@@ -16,6 +16,10 @@ export class HttpError extends Error {
   }
 }
 
+/**
+ * Returns true for NetworkError or HttpError with status 502, 503, or 504.
+ * Returns false for all other causes.
+ */
 export const retryable = (cause: unknown): boolean =>
   cause instanceof NetworkError ||
   (cause instanceof HttpError && [502, 503, 504].includes(cause.status))
@@ -182,17 +186,36 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
           }
           const frame: Array<Hover> = [];
           for (const target of collectTargets(source, new Set(request.symbols))) {
+            const symbol = yield* compilerCall("resolve symbol", () =>
+              checker.getSymbolAtLocation(target.identifier),
+            );
+            const declarationSymbol =
+              symbol && symbol.flags & SymbolFlags.Alias
+                ? yield* compilerCall("resolve alias", () => checker.getAliasedSymbol(symbol))
+                : symbol;
             const call = target.call;
             const signature = call
               ? yield* compilerCall("resolve signature", () => checker.getResolvedSignature(call))
               : undefined;
-            const type = signature
-              ? yield* compilerCall("return type", () =>
+            const type = yield* Effect.gen(function* () {
+              if (signature) {
+                return yield* compilerCall("return type", () =>
                   checker.getReturnTypeOfSignature(signature),
-                )
-              : yield* compilerCall("identifier type", () =>
-                  checker.getTypeAtLocation(target.identifier),
                 );
+              }
+              if (
+                declarationSymbol &&
+                declarationSymbol.flags &
+                  (SymbolFlags.TypeAlias | SymbolFlags.Interface | SymbolFlags.TypeParameter)
+              ) {
+                return yield* compilerCall("declared type", () =>
+                  checker.getDeclaredTypeOfSymbol(declarationSymbol),
+                );
+              }
+              return yield* compilerCall("identifier type", () =>
+                checker.getTypeAtLocation(target.identifier),
+              );
+            });
             if (!type || type.isErrorType()) {
               return yield* new CompilerFailure({
                 message: `No type for ${target.text} in frame ${index + 1}`,
@@ -200,12 +223,20 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
               });
             }
             const text = yield* compilerCall("format type", () => checker.typeToString(type));
+            const documentation = declarationSymbol?.declarations.some((declaration) =>
+              files.has(declaration.path),
+            )
+              ? yield* compilerCall("symbol documentation", () =>
+                  checker.getDocumentationCommentOfSymbol(declarationSymbol),
+                )
+              : "";
+            const typeText = signature ? `${target.text}(…): ${text}` : `${target.text}: ${text}`;
             const { line, column } = toLineColumn(request.code, target.offset);
             frame.push({
               line,
               start: column,
               end: column + target.text.length,
-              type: signature ? `${target.text}(…): ${text}` : `${target.text}: ${text}`,
+              type: documentation ? `${typeText}\n\n${documentation}` : typeText,
             });
           }
           hovers.push(frame);

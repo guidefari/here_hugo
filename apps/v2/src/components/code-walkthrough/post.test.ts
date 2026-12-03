@@ -6,6 +6,7 @@ import { Locator } from "effect/ui/testing";
 import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01PostFrames } from "./day-01-post";
+import { day01Frames } from "./day-01";
 
 const stepIndex = (title: string) => {
   const index = day01PostFrames.findIndex((frame) => frame.title === title);
@@ -38,6 +39,13 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
       .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("region", { name: "shared/errors.ts code" })).toExist();
     scene.expect(L.role("button", { name: "Copy code" })).toExist();
+    scene.click(stepButton("Less project-specific plumbing"));
+    scene
+      .expectExact(SyncStepUrl.make({ index: stepIndex("Less project-specific plumbing") }))
+      .resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
+    scene.expect(L.role("link", { name: "Effect.retry" })).toExist();
+    scene.expect(L.role("link", { name: "Schedule" })).toExist();
     scene.click(stepButton("Discipline doesn't scale"));
     scene
       .expectExact(SyncStepUrl.make({ index: stepIndex("Discipline doesn't scale") }))
@@ -47,6 +55,6 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
       .expect(L.role("link", { name: "Watch from 7:13" }))
       .toHaveAttribute("href", "https://youtu.be/rPKohHGPqCY?t=433");
     scene.expect(L.role("link", { name: "Run both versions in the examples repo" })).toExist();
-    expect(props.frames).toHaveLength(16);
+    expect(props.frames).toHaveLength(day01Frames.length + 5);
   }),
 );

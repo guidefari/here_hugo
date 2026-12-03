@@ -3,6 +3,40 @@ import { Effect } from "effect";
 import { attachHovers, compile } from "./compile";
 import { day01Frames, day01HoverSymbols } from "./day-01";
 import { computeHovers } from "./hover-types";
+import { SHARED_SOURCE } from "./hover-types";
+import exampleSource from "./custom-retry-example.ts?raw";
+
+function byTitle<A extends { readonly title: string }>(frames: ReadonlyArray<A>, title: string): A {
+  const frame = frames.find((frame) => frame.title === title);
+  if (!frame) {
+    throw new Error(`Missing lesson frame: ${title}`);
+  }
+  return frame;
+}
+
+const fetchTitles = [
+  "Regular TypeScript fetch",
+  "Check the response",
+  "Handle a failed connection",
+];
+const retryTitles = [
+  "Wrap the request in a retry loop",
+  "Filter retryable failures",
+  "Cap the loop at three retries",
+  "Space the retries out",
+];
+const customTitles = [
+  "Name the configurable retry options",
+  "Choose which errors to retry",
+  "Choose the delay callback",
+  "Implement the generic retry operation",
+  "Choose GET and full jitter at the caller",
+];
+const scheduleTitles = [
+  "Start the backoff at 250ms",
+  "Randomize each delay",
+  "Stop after three retries",
+];
 
 const hoversIn = (frame: {
   readonly lines: ReadonlyArray<{
@@ -12,25 +46,52 @@ const hoversIn = (frame: {
 
 it("attaches compiler hovers from the installed TypeScript to the exact identifiers", async () => {
   const walkthrough = await compile("Fetch and retry", day01Frames, day01HoverSymbols);
-  const types = (index: number) =>
-    hoversIn(walkthrough.frames[index] ?? { lines: [] }).map((token) => token.hover);
+  const types = (title: string) =>
+    hoversIn(byTitle(walkthrough.frames, title)).map((token) => token.hover);
 
-  expect(types(0)).toContain("retryable: (cause: unknown) => boolean");
-  for (const index of [1, 2, 3]) {
-    expect(types(index)).toContain("get: (url: string) => Promise<Response>");
-    expect(types(index)).not.toContain("getWithRetry: (url: string) => Promise<Response>");
+  for (const title of [
+    "Define the shared failures",
+    "Filter retryable failures",
+    "Choose GET and full jitter at the caller",
+    "Compose them at the call site",
+  ]) {
+    const predicate = types(title).find((type) =>
+      type?.startsWith("retryable: (cause: unknown) => boolean"),
+    );
+    expect(predicate).toContain(
+      "\n\nReturns true for NetworkError or HttpError with status 502, 503, or 504.",
+    );
+    expect(predicate).toContain("Returns false for all other causes.");
   }
-  for (const index of [4, 5]) {
-    expect(types(index)).toContain("getWithRetry: (url: string) => Promise<Response>");
+  for (const title of fetchTitles) {
+    expect(types(title)).toContain("get: (url: string) => Promise<Response>");
+    expect(types(title)).not.toContain("getWithRetry: (url: string) => Promise<Response>");
   }
-  expect(types(6)).toContain("get: (url: string) => Effect<Response, NetworkError, never>");
-  expect(types(6)).toContain("tryPromise(…): Effect<Response, NetworkError, never>");
-  expect(types(6)).toContain("fail(…): Effect<never, HttpError, never>");
-  expect(types(9)).toContain("retryPolicy: Schedule<Duration, unknown, never, never>");
-  expect(types(10)).toContain("request: Effect<Response, NetworkError, never>");
-  expect(types(10)).toContain(
+  for (const title of retryTitles) {
+    expect(types(title)).toContain("getWithRetry: (url: string) => Promise<Response>");
+  }
+  expect(types("Describe one attempt with Effect")).toContain(
+    "get: (url: string) => Effect<Response, NetworkError, never>",
+  );
+  expect(types("Describe one attempt with Effect")).toContain(
+    "tryPromise(…): Effect<Response, NetworkError, never>",
+  );
+  expect(types("Describe one attempt with Effect")).toContain(
+    "fail(…): Effect<never, HttpError, never>",
+  );
+  expect(types("Stop after three retries")).toContain(
+    "retryPolicy: Schedule<Duration, unknown, never, never>",
+  );
+  expect(types("Compose them at the call site")).toContain(
+    "request: Effect<Response, NetworkError, never>",
+  );
+  expect(types("Compose them at the call site")).toContain(
     "retry(…): <A, R>(self: Effect<A, NetworkError, R>) => Effect<A, NetworkError, R>",
   );
+  expect(types("Implement the generic retry operation")).toContain(
+    "withRetry: <A>(operation: () => Promise<A>, options: RetryOptions) => Promise<A>",
+  );
+  expect(types("Choose GET and full jitter at the caller")).toContain("response: Response");
   for (const frame of walkthrough.frames) {
     for (const token of hoversIn(frame)) {
       expect(token.hover?.startsWith(`${token.text}`)).toBe(true);
@@ -40,10 +101,7 @@ it("attaches compiler hovers from the installed TypeScript to the exact identifi
 }, 60_000);
 
 it("fails the build instead of hiding compiler errors in a snippet", async () => {
-  const frame = day01Frames[0];
-  if (!frame) {
-    throw new Error("Missing first lesson frame");
-  }
+  const frame = byTitle(day01Frames, "Define the shared failures");
   await expect(
     compile(
       "Broken types",
@@ -54,10 +112,7 @@ it("fails the build instead of hiding compiler errors in a snippet", async () =>
 }, 60_000);
 
 it("requires authored imports even when hovers are not requested", async () => {
-  const frame = day01Frames[10];
-  if (!frame) {
-    throw new Error("Missing composed lesson frame");
-  }
+  const frame = byTitle(day01Frames, "Compose them at the call site");
   expect(frame.lines.map((line) => line.text)).toContain(
     'import { NetworkError, HttpError, retryable } from "../shared/errors"',
   );
@@ -73,6 +128,112 @@ it("requires authored imports even when hovers are not requested", async () => {
     await expect(compile("Missing import", [{ ...frame, lines }])).rejects.toThrow(symbol);
   }
 }, 60_000);
+
+it("compiles each retry-loop snapshot with only its newly introduced decision highlighted", async () => {
+  const frames = retryTitles.map((title) => byTitle(day01Frames, title));
+  const walkthrough = await compile("Build the loop without running it", frames);
+  const codes = walkthrough.frames.map((frame) => frame.code);
+  const loop = codes[0] ?? "";
+  expect(loop).toContain("for (let attempt = 0; ; attempt++) {");
+  expect(loop).toContain("} catch (error) {");
+  expect(loop).not.toContain("retryable");
+  expect(loop).not.toContain("attempt === 3");
+  expect(loop).not.toContain("setTimeout");
+  expect(frames[0]?.explanation).toContain("not production-ready");
+  expect(frames[0]?.explanation).toContain("do not run");
+  expect(frames[0]?.focus).toEqual(["loop", "try", "catch"]);
+
+  const filtered = codes[1] ?? "";
+  expect(filtered).toBe(
+    loop
+      .replace(
+        'import { NetworkError, HttpError } from "../shared/errors"',
+        'import { NetworkError, HttpError, retryable } from "../shared/errors"',
+      )
+      .replace(
+        "    } catch (error) {",
+        "    } catch (error) {\n      if (!retryable(error)) throw error",
+      ),
+  );
+  expect(frames[1]?.explanation).toContain("not production-ready");
+  expect(frames[1]?.explanation).toContain("do not run");
+  expect(frames[1]?.focus).toEqual(["filter"]);
+  const bounded = codes[2] ?? "";
+  expect(bounded).toBe(
+    filtered.replace(
+      "      if (!retryable(error)) throw error",
+      "      if (!retryable(error)) throw error\n      if (attempt === 3) throw error",
+    ),
+  );
+  expect(frames[2]?.focus).toEqual(["stop"]);
+  const final = codes[3] ?? "";
+  expect(final).toBe(
+    bounded.replace(
+      "      if (attempt === 3) throw error",
+      "      if (attempt === 3) throw error\n      const delay = Math.random() * 250 * 2 ** attempt\n      await new Promise((resolve) => setTimeout(resolve, delay))",
+    ),
+  );
+  expect(frames[3]?.focus).toEqual(["delay", "sleep"]);
+  expect(final).not.toContain(".json()");
+  expect(SHARED_SOURCE).toContain("cause instanceof NetworkError ||");
+  expect(SHARED_SOURCE).toContain(
+    "(cause instanceof HttpError && [502, 503, 504].includes(cause.status))",
+  );
+}, 60_000);
+
+it("compiles the actual configurable helper source and a self-contained GET caller", async () => {
+  const frames = customTitles.map((title) => byTitle(day01Frames, title));
+  const walkthrough = await compile("A configurable API", frames);
+  const budgetOptions = byTitle(walkthrough.frames, "Name the configurable retry options").code;
+  expect(budgetOptions).toContain("readonly retries: number");
+  expect(budgetOptions).not.toContain("shouldRetry");
+  expect(budgetOptions).not.toContain("delay");
+  const options = byTitle(walkthrough.frames, "Choose the delay callback").code;
+  expect(options).toBe(exampleSource.slice(0, exampleSource.indexOf("\n\n")).trimEnd());
+  expect(byTitle(walkthrough.frames, "Implement the generic retry operation").code).toBe(
+    exampleSource.trimEnd(),
+  );
+  const caller = byTitle(walkthrough.frames, "Choose GET and full jitter at the caller").code;
+  expect(caller).toContain(exampleSource.trimEnd());
+  expect(caller).toContain("async function get(url: string): Promise<Response>");
+  expect(caller).toContain('fetch(url, { method: "GET" })');
+  expect(caller).toContain('() => get("/api/products")');
+  expect(caller).toContain("retries: 3,");
+  expect(caller).toContain("shouldRetry: retryable,");
+  expect(caller).toContain("delay: (retryIndex) => Math.random() * 250 * 2 ** retryIndex");
+  expect(caller).toContain(")\nconst products = await response.json()");
+  expect(caller).not.toContain("declare ");
+  const sourceCaller = byTitle(day01Frames, "Choose GET and full jitter at the caller");
+  for (const symbol of ["NetworkError", "HttpError", "retryable"]) {
+    const imports = ["NetworkError", "HttpError", "retryable"]
+      .filter((name) => name !== symbol)
+      .join(", ");
+    await expect(
+      compile("Caller needs its imports", [
+        {
+          ...sourceCaller,
+          lines: sourceCaller.lines.map((line) =>
+            line.id === "custom-imports"
+              ? { ...line, text: `import { ${imports} } from "../shared/errors"` }
+              : line,
+          ),
+        },
+      ]),
+    ).rejects.toThrow(symbol);
+  }
+}, 60_000);
+
+it("focuses shared declarations and the predicate rather than documentation line offsets", () => {
+  const shared = byTitle(day01Frames, "Define the shared failures");
+  const focused = shared.lines.filter((line) => shared.focus.includes(line.id));
+  expect(focused.map((line) => line.text.trim())).toEqual([
+    "export class NetworkError extends Error {}",
+    "export class HttpError extends Error {",
+    "export const retryable = (cause: unknown): boolean =>",
+    "cause instanceof NetworkError ||",
+    "(cause instanceof HttpError && [502, 503, 504].includes(cause.status))",
+  ]);
+});
 
 it.effect(
   "returns typed diagnostics and can run the real compiler again after failure",
@@ -131,10 +292,7 @@ it.effect(
 );
 
 it("rejects Effect APIs without authored package imports", async () => {
-  const frame = day01Frames[6];
-  if (!frame) {
-    throw new Error("Missing Effect request frame");
-  }
+  const frame = byTitle(day01Frames, "Describe one attempt with Effect");
   await expect(
     compile("Missing Effect", [
       {
@@ -187,16 +345,16 @@ it("splits highlighted tokens at hover boundaries without changing the text", ()
 
 it("compiles authored frames to highlighted tokens without changing the source", async () => {
   const walkthrough = await compile("Fetch and retry", day01Frames);
-  expect(walkthrough.frames).toHaveLength(12);
+  expect(walkthrough.frames).toHaveLength(19);
   for (const [index, frame] of walkthrough.frames.entries()) {
     expect(frame.code).toBe(day01Frames[index]?.lines.map((line) => line.text).join("\n"));
     expect(
       frame.lines.map((line) => line.tokens.map((token) => token.text).join("")).join("\n"),
     ).toBe(frame.code);
   }
-  const bare = walkthrough.frames[1]?.code;
-  const checked = walkthrough.frames[2]?.code;
-  const caught = walkthrough.frames[3]?.code;
+  const bare = byTitle(walkthrough.frames, "Regular TypeScript fetch").code;
+  const checked = byTitle(walkthrough.frames, "Check the response").code;
+  const caught = byTitle(walkthrough.frames, "Handle a failed connection").code;
   expect(bare).toContain("async function get(url: string): Promise<Response>");
   expect(bare).toContain("return await fetch(url)");
   expect(bare).not.toContain("response.ok");
@@ -211,39 +369,37 @@ it("compiles authored frames to highlighted tokens without changing the source",
   expect(caught).toContain("fetch(url).catch((cause: unknown) => {");
   expect(caught).toContain('throw new NetworkError("Fetch failed", { cause })');
   expect(caught).toContain("if (!response.ok) throw new HttpError(response.status)");
-  for (const index of [1, 2, 3]) {
-    const frame = walkthrough.frames[index];
-    expect(frame?.group).toBe("plain-fetch");
-    expect(frame?.prose).toHaveLength(index);
-    expect(frame?.explanation).toBe(frame?.prose?.at(-1)?.text);
-    if (index > 1) {
-      expect(frame?.prose?.slice(0, -1)).toEqual(walkthrough.frames[index - 1]?.prose);
+  for (const { titles, group } of [
+    { titles: fetchTitles, group: "plain-fetch" },
+    { titles: retryTitles, group: "plain-retry" },
+    { titles: customTitles, group: "custom-retry" },
+    { titles: scheduleTitles, group: "retry-policy" },
+  ]) {
+    let previous: ReadonlyArray<{ readonly id: string; readonly text: string }> = [];
+    for (const [index, title] of titles.entries()) {
+      const frame = byTitle(walkthrough.frames, title);
+      expect(frame.group).toBe(group);
+      expect(frame.prose).toHaveLength(index + 1);
+      expect(frame.explanation).toBe(frame.prose?.at(-1)?.text);
+      expect(frame.prose?.slice(0, -1)).toEqual(previous);
+      previous = frame.prose ?? [];
     }
   }
-  for (const index of [7, 8, 9]) {
-    const frame = walkthrough.frames[index];
-    expect(frame?.group).toBe("retry-policy");
-    expect(frame?.prose).toHaveLength(index - 6);
-    expect(frame?.explanation).toBe(frame?.prose?.at(-1)?.text);
-    if (index > 7) {
-      expect(frame?.prose?.slice(0, -1)).toEqual(walkthrough.frames[index - 1]?.prose);
-    }
-  }
-  expect(walkthrough.frames[9]?.focus).toEqual(["limit"]);
-  expect(walkthrough.frames[9]?.code).toContain("Schedule.upTo({ times: 3 })");
-  expect(walkthrough.frames[9]?.code).not.toContain("const get");
-  expect(walkthrough.frames[9]?.code).not.toContain("../shared/errors");
-  expect(walkthrough.frames[10]?.code).toContain(
+  const limited = byTitle(walkthrough.frames, "Stop after three retries");
+  expect(limited.focus).toEqual(["limit"]);
+  expect(limited.code).toContain("Schedule.upTo({ times: 3 })");
+  expect(limited.code).not.toContain("const get");
+  expect(limited.code).not.toContain("../shared/errors");
+  expect(byTitle(walkthrough.frames, "Compose them at the call site").code).toContain(
     "Effect.retry({ schedule: retryPolicy, while: retryable })",
   );
-  expect(walkthrough.frames[11]?.code).toContain("Effect.retry({ times: 1, while: retryable })");
+  expect(byTitle(walkthrough.frames, "Change one caller, not the request").code).toContain(
+    "Effect.retry({ times: 1, while: retryable })",
+  );
 });
 
 it("rejects broken annotation targets and unstable line identities", async () => {
-  const frame = day01Frames[0];
-  if (!frame) {
-    throw new Error("Missing first lesson frame");
-  }
+  const frame = byTitle(day01Frames, "Define the shared failures");
   await expect(compile("Broken focus", [{ ...frame, focus: ["missing"] }])).rejects.toThrow(
     "Missing focus target",
   );
@@ -268,10 +424,7 @@ it("rejects broken annotation targets and unstable line identities", async () =>
 });
 
 it("rejects duplicate paragraphs and changing paragraph identities", async () => {
-  const frame = day01Frames[1];
-  if (!frame) {
-    throw new Error("Missing plain fetch frame");
-  }
+  const frame = byTitle(day01Frames, "Regular TypeScript fetch");
   const paragraph = { id: "paragraph", text: "Fetch returns a Response." };
   await expect(
     compile("Duplicate prose", [{ ...frame, prose: [paragraph, paragraph] }]),

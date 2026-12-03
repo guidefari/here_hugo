@@ -389,6 +389,9 @@ code-walkthrough-player:defined {
   z-index: 110;
   visibility: visible;
   max-width: min(36rem, calc(100vw - 1rem));
+  max-height: min(24rem, calc(100dvh - 1rem));
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 0.45rem 0.65rem;
   pointer-events: auto;
   background: #16242b;
