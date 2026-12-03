@@ -165,7 +165,7 @@ code-walkthrough-player:defined {
   border: 1px solid transparent;
 }
 
-@container (max-width: 20rem) {
+@container (max-width: 17rem) {
   .walkthrough-stepper {
     grid-template-columns: var(--arrow-size) var(--arrow-size);
     justify-content: space-between;
@@ -202,6 +202,8 @@ code-walkthrough-player:defined {
 
 .walkthrough-dots li {
   display: flex;
+  flex: 0 1 var(--step-size);
+  min-width: 1.35rem;
   margin: 0;
   padding: 0;
 }
@@ -211,7 +213,7 @@ code-walkthrough-player:defined {
 }
 
 .walkthrough-stepper .walkthrough-dots button {
-  width: var(--step-size);
+  width: 100%;
   height: var(--step-size);
   font-size: 0.75rem;
   color: var(--color-text);
@@ -399,7 +401,7 @@ code-walkthrough-player:defined {
   background: var(--walkthrough-code-bg) !important;
 }
 
-@media (max-width: 56rem) {
+@media (max-width: 56rem) and (orientation: portrait) {
   code-walkthrough-player:defined {
     height: auto;
   }
@@ -446,6 +448,47 @@ code-walkthrough-player:defined {
   .code-walkthrough pre.walkthrough-code {
     --code-pad: 1rem;
     font-size: 0.78rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  code-walkthrough-player {
+    --walkthrough-height: calc(100svh - 4.5rem);
+  }
+
+  .code-walkthrough,
+  .code-walkthrough.is-expanded {
+    grid-template-columns: minmax(13rem, 2fr) 3fr;
+  }
+
+  .walkthrough-step {
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+  }
+
+  .code-walkthrough h3 {
+    font-size: 1.15rem;
+  }
+
+  .walkthrough-explanation,
+  .walkthrough-implication {
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+
+  .walkthrough-controls {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .walkthrough-toolbar {
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+  }
+
+  .code-walkthrough pre.walkthrough-code,
+  .code-walkthrough.is-expanded pre.walkthrough-code {
+    --code-pad: 0.75rem;
+    font-size: 0.8rem;
   }
 }
 
