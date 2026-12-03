@@ -17,9 +17,8 @@ export const day01PostFrames: ReadonlyArray<SourceFrame> = [
       "I've also said a few times that Effect is the first dependency I install in any new TypeScript codebase.",
   }),
   text({
-    title: "First up: retrying a failed GET",
-    explanation:
-      "And keeping track of what can go wrong. We'll build the same retry policy twice, plain TypeScript first, then Effect.",
+    title: "Retrying a GET",
+    explanation: "I'll write it in plain TypeScript first, then with Effect.",
     points: [
       "One initial attempt plus up to three retries of an idempotent GET.",
       "Retry only rejected fetches and HTTP 502, 503, or 504.",

@@ -18,7 +18,7 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
     scene.expect(L.role("button", { name: "Focus view" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(SyncStepUrl.make({ index: 1 })).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "First up: retrying a failed GET" })).toExist();
+    scene.expect(L.role("heading", { name: "Retrying a GET" })).toExist();
     scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);

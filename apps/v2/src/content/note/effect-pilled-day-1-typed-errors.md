@@ -13,9 +13,9 @@ I've heard a few people say this over the years: "Effect is TypeScript's missing
 
 I've also said a few times that Effect is the first dependency I install in any new TypeScript codebase.
 
-First up: retrying a failed GET, and keeping track of what can go wrong.
+I'll write a GET with retries in plain TypeScript first, then with Effect.
 
-The walkthrough below builds the same retry policy twice, plain TypeScript first, then Effect:
+The rules:
 
 - **One** attempt plus up to **three** retries of an idempotent `GET`.
 - Retry only rejected fetches and HTTP `502`, `503` or `504`.
