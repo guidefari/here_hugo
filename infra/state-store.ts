@@ -2,29 +2,27 @@ import { currentProfileName } from "alchemy/Auth/Profile";
 import { CloudflareApiLive } from "@alchemy.run/cloudflare";
 import { STATE_STORE_VERSION } from "@alchemy.run/cloudflare/StateStore/Api";
 import { loginWithCloudflare } from "@alchemy.run/cloudflare/StateStore/State";
-import {
-  makeHttpStateStore,
-  type HttpStateStoreCredentials,
-} from "alchemy/State/HttpStateStore";
+import { makeHttpStateStore, type HttpStateStoreCredentials } from "alchemy/State/HttpStateStore";
 import { State, StateStoreError } from "alchemy/State/State";
-import { Effect, Layer } from "effect";
+import { StateEncryption } from "alchemy/State/StateEncryption";
+import { Effect, Layer, Option } from "effect";
 
 export const stateStoreUrl = "https://alchemy-state-store.guideg6.workers.dev";
 
-export const connectExistingStateStore = (
-  credentials: HttpStateStoreCredentials,
-) =>
+export const connectExistingStateStore = (credentials: HttpStateStoreCredentials) =>
   Effect.gen(function* () {
     const state = yield* makeHttpStateStore({
       ...credentials,
       id: "existing-cloudflare-http",
     });
     const version = yield* state.getVersion();
-    if (version !== STATE_STORE_VERSION) {
+    const encryption = yield* Effect.serviceOption(StateEncryption);
+    const compatibleLegacyStore =
+      STATE_STORE_VERSION === 9 && version === 8 && Option.isNone(encryption);
+    if (version !== STATE_STORE_VERSION && !compatibleLegacyStore) {
       return yield* Effect.fail(
         new StateStoreError({
-          message:
-            "State store version differs. This repository cannot bootstrap or upgrade the shared store.",
+          message: `State store v${version} is incompatible with client v${STATE_STORE_VERSION}. Only v8 without client-side encryption is additionally supported. This repository cannot bootstrap or upgrade the shared store.`,
         }),
       );
     }
@@ -32,8 +30,7 @@ export const connectExistingStateStore = (
     if (!stacks.includes("here-hugo")) {
       return yield* Effect.fail(
         new StateStoreError({
-          message:
-            "Existing here-hugo state is missing. Refusing to initialize it.",
+          message: "Existing here-hugo state is missing. Refusing to initialize it.",
         }),
       );
     }
@@ -42,8 +39,7 @@ export const connectExistingStateStore = (
     if (resources.length === 0) {
       return yield* Effect.fail(
         new StateStoreError({
-          message:
-            "Production state is empty. Recovery is required before deployment.",
+          message: "Production state is empty. Recovery is required before deployment.",
         }),
       );
     }
@@ -52,8 +48,7 @@ export const connectExistingStateStore = (
       if (!resource) {
         return yield* Effect.fail(
           new StateStoreError({
-            message:
-              "A production state record disappeared. Refusing to deploy.",
+            message: "A production state record disappeared. Refusing to deploy.",
           }),
         );
       }
@@ -61,8 +56,7 @@ export const connectExistingStateStore = (
     if ((yield* state.getOutput(scope)) === undefined) {
       return yield* Effect.fail(
         new StateStoreError({
-          message:
-            "Production output is missing. Recovery is required before deployment.",
+          message: "Production output is missing. Recovery is required before deployment.",
         }),
       );
     }
@@ -75,8 +69,7 @@ const authenticate = Effect.gen(function* () {
   if (credentials.url !== stateStoreUrl) {
     return yield* Effect.fail(
       new StateStoreError({
-        message:
-          "State store endpoint differs from this repository's existing store.",
+        message: "State store endpoint differs from this repository's existing store.",
       }),
     );
   }
@@ -86,10 +79,7 @@ const authenticate = Effect.gen(function* () {
 export const existingStateStore = Layer.effect(
   State,
   Effect.gen(function* () {
-    const context =
-      yield* Effect.context<Effect.Services<typeof authenticate>>();
-    return yield* Effect.cached(
-      authenticate.pipe(Effect.provideContext(context), Effect.orDie),
-    );
+    const context = yield* Effect.context<Effect.Services<typeof authenticate>>();
+    return yield* Effect.cached(authenticate.pipe(Effect.provideContext(context), Effect.orDie));
   }),
 ).pipe(Layer.provide(CloudflareApiLive()), Layer.orDie);
