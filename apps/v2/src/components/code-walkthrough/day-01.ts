@@ -60,7 +60,7 @@ const policyEnd = line("policy-end", ")");
 const policy = [
   line("policy", 'const retryPolicy = Schedule.exponential("250 millis").pipe('),
   line("jitter", "  Schedule.modifyDelay(({ duration }) =>"),
-  line("random", "    Effect.map(Random.next, (n) => Duration.times(duration, n))"),
+  line("random", "    Random.nextBetween(0, Duration.toMillis(duration))"),
   line("jitter-end", "  ),"),
   line("limit", "  Schedule.upTo({ times: 3 })"),
   policyEnd,
@@ -121,7 +121,7 @@ const backoffProse = {
 };
 const jitterProse = {
   id: "retry-policy-jitter",
-  text: "Schedule.modifyDelay replaces each delay with the duration returned by its callback. Random.next draws a number from 0 inclusive to 1 exclusive; Effect.map scales the duration with Duration.times. A draw of 0.4 turns 250ms into 100ms.",
+  text: "Pick a random wait below the current delay. For 250ms, that could be 100ms. `Duration.toMillis` converts the delay to milliseconds; `Random.nextBetween` picks a number from zero up to that limit.",
 };
 const limitProse = {
   id: "retry-policy-limit",
@@ -151,8 +151,8 @@ export const day01HoverSymbols = [
   "HttpError",
   "exponential",
   "modifyDelay",
-  "next",
-  "times",
+  "nextBetween",
+  "toMillis",
   "upTo",
   "RetryOptions",
   "withRetry",
@@ -294,9 +294,8 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     implication: "",
     docs: [
       api("Schedule", "modifyDelay"),
-      api("Random", "next"),
-      api("Effect", "map"),
-      api("Duration", "times"),
+      api("Random", "nextBetween"),
+      api("Duration", "toMillis"),
     ],
     lines: [effectImport, blank, ...policy.slice(0, 3), line("jitter-close", "  )"), policyEnd],
     focus: ["jitter", "random"],

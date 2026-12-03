@@ -129,7 +129,7 @@ it.effect("explains schedule timing and links each transformation to its v4 docu
     scene
       .expect(L.role("link", { name: "Schedule.modifyDelay" }))
       .toHaveAttribute("href", "https://effect.website/docs/v4/api/effect/Schedule/#modifyDelay");
-    scene.expect(L.role("link", { name: "Random.next" })).toExist();
+    scene.expect(L.role("link", { name: "Random.nextBetween" })).toExist();
     scene.click(L.role("button", { name: "Next step" }));
     scene
       .expectExact(synced(stepIndex("Stop after three retries")))

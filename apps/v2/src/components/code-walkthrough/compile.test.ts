@@ -446,6 +446,8 @@ it("compiles authored frames to highlighted tokens without changing the source",
   const limited = byTitle(walkthrough.frames, "Stop after three retries");
   expect(limited.focus).toEqual(["limit"]);
   expect(limited.code).toContain("Schedule.upTo({ times: 3 })");
+  expect(limited.code).toContain("Random.nextBetween(0, Duration.toMillis(duration))");
+  expect(limited.code).not.toContain("Effect.map(Random.next");
   expect(limited.code).not.toContain("const get");
   expect(limited.code).not.toContain("../shared/errors");
   expect(byTitle(walkthrough.frames, "Compose them at the call site").code).toContain(
