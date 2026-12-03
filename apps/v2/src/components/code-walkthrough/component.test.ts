@@ -14,7 +14,7 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     scene.expect(L.role("button", { name: "← Previous" })).toHaveAttribute("disabled", "");
     scene.click(L.role("button", { name: "Next →" }));
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
-    scene.expect(Locator.text("Promise<Response> · rejection type is not represented")).toExist();
+    scene.expect(Locator.text("Promise<Response> · no rejection type parameter")).toExist();
     scene.click(L.role("button", { name: "Show complete example" }));
     scene.expect(L.role("heading", { name: "Change one caller, not the request" })).toExist();
     scene.expect(L.role("button", { name: "Next →" })).toHaveAttribute("disabled", "");

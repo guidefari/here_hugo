@@ -61,7 +61,7 @@ const effectImport = line(
 const blank = line("blank", "");
 const effectContract = "Effect<Response, NetworkError | HttpError>";
 const sharedContext =
-  "NetworkError, HttpError, and retryable are shared with the plain version; their definitions are below.";
+  "NetworkError, HttpError, and retryable are the same small definitions in both versions; they live in the examples repo.";
 
 export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
@@ -80,8 +80,8 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     filename: "plain/fetch-with-retry.ts",
     explanation: `Wrap rejected fetches as NetworkError, and non-OK responses as HttpError. ${sharedContext}`,
     implication:
-      "We can classify both failures at runtime, but Promise<Response> still doesn't tell a caller which errors can escape.",
-    contract: "Promise<Response> · rejection type is not represented",
+      "We can classify both failures at runtime, but Promise<T> has no slot for the rejection type. A caller only learns which errors can escape if someone keeps a separate contract in sync by hand.",
+    contract: "Promise<Response> · no rejection type parameter",
     lines: [
       plainStart,
       line("classified-fetch", "  const response = await fetch(url).catch((cause: unknown) => {"),
@@ -120,7 +120,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     filename: "effect/fetch.ts",
     explanation: `Same fetch, same failure categories. tryPromise translates rejection into the typed error channel; Effect.fail handles HTTP failures. ${sharedContext}`,
     implication:
-      "The request's inferred type now names NetworkError and HttpError. There is no retry loop inside get.",
+      "The inferred type now names NetworkError and HttpError, and it follows get as get changes. Nobody maintains it by hand. There is still no retry loop in here.",
     contract: effectContract,
     lines: [effectImport, blank, ...effectGet],
     focus: ["effect-promise", "effect-network", "effect-http"],
