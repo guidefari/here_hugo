@@ -153,11 +153,17 @@ export const CodeWalkthroughNoDeps = Html.component({
             show: (key) => Message.ShowedType({ key }),
             hide: (key) => Message.HidType({ key }),
           }),
-          controlsView(h, props.frames, model.index, {
-            previous: Message.ClickedPrevious(),
-            next: Message.ClickedNext(),
-            select: (index) => Message.SelectedStep({ index }),
-          }),
+          controlsView(
+            h,
+            props.frames,
+            model.index,
+            {
+              previous: Message.ClickedPrevious(),
+              next: Message.ClickedNext(),
+              select: (index) => Message.SelectedStep({ index }),
+            },
+            `${props.typeDismissEvent ?? "walkthrough"}-sections`,
+          ),
         ),
         ...(hasCode
           ? [

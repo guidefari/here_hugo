@@ -55,54 +55,71 @@ function frame(title: string, group: string): Frame {
   };
 }
 
-it.effect("selects native sections and renders only their local accessible marks", () =>
-  Effect.gen(function* () {
-    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
-      title: "Request walkthrough",
-      frames: [
-        frame("Request", "fetch"),
-        frame("Check", "fetch"),
-        frame("Retry", "retry"),
-        frame("Delay", "retry"),
-        frame("Return", "fetch"),
-      ],
-      start: 1,
-    });
-    const section = L.role("combobox", { name: "Walkthrough section" });
-    scene.expect(section).toHaveValue("0");
-    scene.expect(L.role("option", { name: "Request" })).toHaveAttribute("value", "0");
-    scene.expect(L.role("option", { name: "Retry" })).toHaveAttribute("value", "2");
-    scene.expect(L.role("option", { name: "Return" })).toHaveAttribute("value", "4");
-    scene.keydown(section, "ArrowRight");
-    scene.expectIgnored();
-    scene.expect(section).toHaveValue("0");
-    scene
-      .expect(L.role("button", { name: "Step 2: Check" }))
-      .toHaveAttribute("aria-current", "step");
-    scene.expect(L.role("button", { name: "Step 3: Retry" })).toHaveCount(0);
-    scene.expect(Locator.attr("class", "walkthrough-dots")).toHaveText("");
-    scene.change(section, "2");
-    scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);
-    scene.expect(section).toHaveValue("2");
-    scene.expect(L.role("heading", { name: "Retry" })).toExist();
-    scene.expect(L.role("button", { name: "Step 1: Request" })).toHaveCount(0);
-    scene
-      .expect(L.role("button", { name: "Step 3: Retry" }))
-      .toHaveAttribute("aria-current", "step");
-    scene.click(L.role("button", { name: "Step 4: Delay" }));
-    scene.expectExact(SyncStepUrl.make({ index: 3 })).resolve(SyncStepUrl, Component.noop);
-    scene.expect(section).toHaveValue("2");
-    scene.click(L.role("button", { name: "Next step" }));
-    scene.expectExact(SyncStepUrl.make({ index: 4 })).resolve(SyncStepUrl, Component.noop);
-    scene.expect(section).toHaveValue("4");
-    scene
-      .expect(L.role("button", { name: "Step 5: Return" }))
-      .toHaveAttribute("aria-current", "step");
-    scene.expect(L.role("button", { name: "Step 1: Request" })).toHaveCount(0);
-    for (const value of ["1", "-1", "5", "2x", ""]) {
-      scene.change(section, value);
-      scene.expectIgnored();
-      scene.expect(section).toHaveValue("4");
-    }
-  }),
+it.effect(
+  "selects sections with a native popover and renders only their local accessible marks",
+  () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
+        title: "Request walkthrough",
+        frames: [
+          frame("Request", "fetch"),
+          frame("Check", "fetch"),
+          frame("Retry", "retry"),
+          frame("Delay", "retry"),
+          frame("Return", "fetch"),
+        ],
+        start: 1,
+        typeDismissEvent: "request-player",
+      });
+      const section = L.role("button", { name: "Current section: Request" });
+      const retry = L.role("button", { name: "Go to section: Retry", hidden: true });
+      const menu = L.role("group", { name: "Walkthrough sections", hidden: true });
+      scene.expect(L.role("combobox")).toHaveCount(0);
+      scene.expect(section).toHaveAttribute("type", "button");
+      scene.expect(section).toHaveAttribute("popovertarget", "request-player-sections");
+      scene.expect(menu).toHaveAttribute("id", "request-player-sections");
+      scene.expect(menu).toHaveAttribute("popover", "auto");
+      scene
+        .expect(L.role("button", { name: "Go to section: Request", hidden: true }))
+        .toHaveAttribute("aria-current", "true");
+      scene.expect(retry).toHaveAttribute("popovertarget", "request-player-sections");
+      scene.expect(retry).toHaveAttribute("popovertargetaction", "hide");
+      for (const target of [section, retry]) {
+        for (const key of ["ArrowRight", "ArrowLeft", "h", "l", "Escape", "Tab"]) {
+          scene.keydown(target, key);
+          scene.expectIgnored();
+          scene.expect(L.role("heading", { name: "Check" })).toExist();
+        }
+      }
+      scene
+        .expect(L.role("button", { name: "Step 2: Check" }))
+        .toHaveAttribute("aria-current", "step");
+      scene.expect(L.role("button", { name: "Step 3: Retry" })).toHaveCount(0);
+      scene.expect(Locator.attr("class", "walkthrough-dots")).toHaveText("");
+      scene.fire(retry, "click", {});
+      scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);
+      scene.expect(L.role("button", { name: "Current section: Retry" })).toExist();
+      scene.expect(retry).toHaveAttribute("aria-current", "true");
+      scene.expect(L.role("heading", { name: "Retry" })).toExist();
+      scene.expect(L.role("button", { name: "Step 1: Request" })).toHaveCount(0);
+      scene
+        .expect(L.role("button", { name: "Step 3: Retry" }))
+        .toHaveAttribute("aria-current", "step");
+      scene.click(L.role("button", { name: "Step 4: Delay" }));
+      scene.expectExact(SyncStepUrl.make({ index: 3 })).resolve(SyncStepUrl, Component.noop);
+      scene.expect(L.role("button", { name: "Current section: Retry" })).toExist();
+      scene.click(L.role("button", { name: "Next step" }));
+      scene.expectExact(SyncStepUrl.make({ index: 4 })).resolve(SyncStepUrl, Component.noop);
+      scene.expect(L.role("button", { name: "Current section: Return" })).toExist();
+      scene
+        .expect(L.role("button", { name: "Step 5: Return" }))
+        .toHaveAttribute("aria-current", "step");
+      scene.expect(L.role("button", { name: "Step 1: Request" })).toHaveCount(0);
+      scene.click(L.role("button", { name: "Previous step" }));
+      scene.expectExact(SyncStepUrl.make({ index: 3 })).resolve(SyncStepUrl, Component.noop);
+      scene.expect(L.role("heading", { name: "Delay" })).toExist();
+      scene.keydown(L.role("region", { name: "Request walkthrough" }), "ArrowRight");
+      scene.expectExact(SyncStepUrl.make({ index: 4 })).resolve(SyncStepUrl, Component.noop);
+      scene.expect(L.role("heading", { name: "Return" })).toExist();
+    }),
 );

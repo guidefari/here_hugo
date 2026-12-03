@@ -142,9 +142,9 @@ code-walkthrough-player:defined {
   display: grid;
   width: 100%;
   max-width: 100%;
-  grid-template-columns: minmax(0, 1fr) var(--arrow-size) minmax(0, max-content) var(--arrow-size);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
+  gap: 1.5rem;
 }
 
 .walkthrough-stepper button {
@@ -158,22 +158,98 @@ code-walkthrough-player:defined {
 }
 
 .walkthrough-section {
+  min-width: 0;
+}
+
+.walkthrough-stepper .walkthrough-section-toggle {
   box-sizing: border-box;
-  width: 100%;
+  display: inline-flex;
+  max-width: 100%;
   min-width: 0;
   height: 24px;
-  padding: 0 0.25rem;
-  border: 1px solid transparent;
-  border-radius: 2px;
+  gap: 0.5rem;
+  padding: 0 0.35rem;
   font: inherit;
   font-size: 0.75rem;
   color: var(--color-text);
-  background: var(--color-panel-sunken);
-  text-overflow: ellipsis;
-  cursor: pointer;
 }
 
-.walkthrough-section:focus-visible,
+.walkthrough-section-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.walkthrough-section-chevron {
+  flex: none;
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+
+.walkthrough-section-toggle:hover,
+.walkthrough-section-toggle:has(+ :popover-open) {
+  color: var(--color-white);
+  background: color-mix(in oklab, var(--color-text) 8%, transparent);
+}
+
+.walkthrough-section-menu {
+  position: fixed;
+  inset: auto;
+  bottom: 4rem;
+  left: 1rem;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 12rem;
+  max-width: min(24rem, calc(100vw - 2rem));
+  max-height: min(24rem, calc(100dvh - 6rem));
+  margin: 0;
+  padding: 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 3px;
+  color: var(--color-text);
+  background: var(--color-panel);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+}
+
+.walkthrough-stepper .walkthrough-section-menu button {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.walkthrough-section-menu button:hover,
+.walkthrough-section-menu button[aria-current="true"] {
+  color: var(--color-white);
+  background: color-mix(in oklab, var(--color-text) 8%, transparent);
+}
+
+.walkthrough-section-menu button[aria-current="true"] {
+  border-left-color: var(--color-highlight);
+}
+
+@supports (position-area: top) {
+  .walkthrough-section-menu {
+    inset: auto;
+    position-area: top span-right;
+    position-try-fallbacks: flip-block, flip-inline;
+    margin-bottom: 0.5rem;
+  }
+}
+
+.walkthrough-local-navigation {
+  display: grid;
+  grid-template-columns: var(--arrow-size) minmax(0, max-content) var(--arrow-size);
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .code-walkthrough .walkthrough-stepper button:focus-visible {
   outline: 1px solid var(--color-highlight);
   outline-offset: -2px;
@@ -746,28 +822,18 @@ code-walkthrough-player:defined {
   flex: 0 0 var(--step-size);
 }
 
-.is-presentation .walkthrough-stepper {
-  grid-template-columns: minmax(0, 1fr) var(--arrow-size) minmax(0, max-content) var(--arrow-size);
-}
-
 .is-presentation .walkthrough-dots {
   grid-column: auto;
   grid-row: auto;
 }
 
 @container (max-width: 17rem) {
-  .walkthrough-stepper,
-  .is-presentation .walkthrough-stepper {
-    grid-template-columns: var(--arrow-size) minmax(0, 1fr) var(--arrow-size);
+  .walkthrough-stepper {
+    gap: 0.75rem;
   }
 
-  .walkthrough-section {
-    grid-column: 1 / -1;
-  }
-
-  .walkthrough-dots,
-  .is-presentation .walkthrough-dots {
-    justify-self: center;
+  .walkthrough-dots {
+    max-width: 72px;
   }
 }
 

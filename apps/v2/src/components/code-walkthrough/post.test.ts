@@ -26,7 +26,11 @@ const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: str
   if (!group) {
     throw new Error(`Missing section for ${title}`);
   }
-  scene.change(L.role("combobox", { name: "Walkthrough section" }), String(group.start));
+  scene.fire(
+    L.role("button", { name: `Go to section: ${group.label}`, hidden: true }),
+    "click",
+    {},
+  );
   scene.expectExact(SyncStepUrl.make({ index: group.start })).resolve(SyncStepUrl, Component.noop);
   scene.click(stepButton(title));
 };
