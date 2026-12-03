@@ -5,7 +5,7 @@ import { Component } from "effect/ui";
 import { Locator } from "effect/ui/testing";
 import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
-import { day01Frames } from "./day-01";
+import { day01Frames, day01HoverSymbols } from "./day-01";
 import { STEP_EVENT } from "./url-state";
 
 const synced = (index: number) => SyncStepUrl.make({ index });
@@ -58,6 +58,31 @@ it.effect("back and forward restore a step without writing history", () =>
     scene.fireCustomEvent(STEP_EVENT, { detail: "4" });
     scene.expectIgnored();
     scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+  }),
+);
+
+it.effect("type hovers open on focus and tap, close on blur and Escape, and reset per step", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() =>
+      compile("Fetch and retry", day01Frames, day01HoverSymbols),
+    );
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, { ...props, start: 4 });
+    const get = L.role("button", { name: "get" });
+    const tooltip = Locator.attr("id", "walkthrough-type-tooltip");
+    scene.expect(tooltip).toHaveAttribute("hidden", "");
+    scene.focus(get);
+    scene.expect(tooltip).toHaveText("get: (url: string) => Effect<Response, NetworkError, never>");
+    scene.expect(get).toHaveAttribute("aria-describedby", "walkthrough-type-tooltip");
+    scene.blur(get);
+    scene.expect(tooltip).toHaveAttribute("hidden", "");
+    scene.click(L.role("button", { name: "tryPromise" }));
+    scene.expect(tooltip).toHaveText("tryPromise(…): Effect<Response, NetworkError, never>");
+    scene.keydown(L.role("region", { name: "Fetch and retry" }), "Escape");
+    scene.expect(tooltip).toHaveAttribute("hidden", "");
+    scene.click(L.role("button", { name: "tryPromise" }));
+    scene.click(L.role("button", { name: "Next step" }));
+    scene.expectExact(synced(5)).resolve(SyncStepUrl, Component.noop);
+    scene.expect(tooltip).toHaveAttribute("hidden", "");
   }),
 );
 

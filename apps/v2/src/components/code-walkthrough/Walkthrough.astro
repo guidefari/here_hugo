@@ -1,9 +1,9 @@
 ---
 import { compile } from "./compile";
-import { day01Frames } from "./day-01";
+import { day01Frames, day01HoverSymbols } from "./day-01";
 import "./styles.css";
 
-const walkthrough = await compile("One request. Two ways to retry.", day01Frames);
+const walkthrough = await compile("One request. Two ways to retry.", day01Frames, day01HoverSymbols);
 const isCheckpoint = (index: number) =>
   walkthrough.frames[index + 1]?.filename !== walkthrough.frames[index]?.filename;
 ---

@@ -368,6 +368,59 @@ code-walkthrough-player:defined {
   color: var(--walkthrough-mark);
 }
 
+.code-walkthrough .walkthrough-hover {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  cursor: help;
+  border-radius: 2px;
+  text-decoration: underline dotted rgb(166 172 205 / 0.45);
+  text-underline-offset: 3px;
+}
+
+.code-walkthrough .walkthrough-hover:hover,
+.code-walkthrough .walkthrough-hover.is-active {
+  background: rgb(166 172 205 / 0.14);
+}
+
+.code-walkthrough .walkthrough-hover:focus-visible {
+  outline: 1px solid var(--walkthrough-mark);
+  outline-offset: -1px;
+}
+
+.walkthrough-tooltip {
+  position: fixed;
+  top: var(--tooltip-top, -999px);
+  left: var(--tooltip-left, -999px);
+  z-index: 110;
+  visibility: visible;
+  max-width: min(36rem, calc(100vw - 1rem));
+  padding: 0.45rem 0.65rem;
+  pointer-events: none;
+  background: #16242b;
+  border: 1px solid rgb(166 172 205 / 0.28);
+  border-radius: 2px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+
+.walkthrough-tooltip[hidden] {
+  display: none;
+}
+
+.walkthrough-tooltip code {
+  display: block;
+  padding: 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #e4f0fb;
+  background: none;
+}
+
 .walkthrough-fallback {
   display: grid;
   gap: 1.5rem;

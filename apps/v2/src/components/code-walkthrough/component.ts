@@ -1,7 +1,7 @@
 import { Effect, Predicate, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
-import { codeView } from "./code-view";
+import { codeView, hoverText, TOOLTIP_ID } from "./code-view";
 import { controlsView } from "./controls-view";
 import { notesView } from "./notes-view";
 import { Walkthrough } from "./schema";
@@ -17,6 +17,8 @@ const Message = UiSchema.TaggedEnum({
   FailedCopy: {},
   ToggledFocus: {},
   ExitedFocus: {},
+  ShowedType: { key: Schema.String },
+  HidType: { key: Schema.String },
 });
 
 export class CopyCode extends Command.Service<CopyCode>()("walkthrough/CopyCode", {
@@ -62,6 +64,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     index: Schema.Int,
     copy: Schema.Literals(["Idle", "Copied", "Failed"]),
     expanded: Schema.Boolean,
+    hover: Schema.NullOr(Schema.String),
   }),
   message: Message,
 }).make({
@@ -69,22 +72,25 @@ export const CodeWalkthroughNoDeps = Html.component({
     index: clampStep($.props.start ?? 0, $.props.frames.length),
     copy: "Idle",
     expanded: false,
+    hover: null,
   }),
   update: {
     ClickedNext: ($) => {
       const index = clampStep($.model.index + 1, $.props.frames.length);
-      return $.evolve({ index, copy: "Idle" }).run(SyncStepUrl.make({ index }));
+      return $.evolve({ index, copy: "Idle", hover: null }).run(SyncStepUrl.make({ index }));
     },
     ClickedPrevious: ($) => {
       const index = clampStep($.model.index - 1, $.props.frames.length);
-      return $.evolve({ index, copy: "Idle" }).run(SyncStepUrl.make({ index }));
+      return $.evolve({ index, copy: "Idle", hover: null }).run(SyncStepUrl.make({ index }));
     },
     SelectedStep: ($, { index: requested }) => {
       const index = clampStep(requested, $.props.frames.length);
-      return $.evolve({ index, copy: "Idle" }).run(SyncStepUrl.make({ index }));
+      return $.evolve({ index, copy: "Idle", hover: null }).run(SyncStepUrl.make({ index }));
     },
     RestoredStep: ($, { index }) =>
-      $.evolve({ index: clampStep(index, $.props.frames.length), copy: "Idle" }),
+      $.evolve({ index: clampStep(index, $.props.frames.length), copy: "Idle", hover: null }),
+    ShowedType: ($, { key }) => $.evolve({ hover: key }),
+    HidType: ($, { key }) => ($.model.hover === key ? $.evolve({ hover: null }) : $.model),
     ClickedCopy: ($) =>
       $.run(
         CopyCode.make({
@@ -99,6 +105,7 @@ export const CodeWalkthroughNoDeps = Html.component({
   view: (h, model) => {
     const props = h.props;
     const frame = props.frames[model.index] ?? props.frames[0];
+    const typeText = hoverText(frame, model.hover);
     return h.section
       .class(model.expanded ? "code-walkthrough is-expanded" : "code-walkthrough")
       .attr("aria-label", props.title)
@@ -113,6 +120,9 @@ export const CodeWalkthroughNoDeps = Html.component({
           }
           if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
+          }
+          if (key === "Escape" && model.hover !== null) {
+            return Message.HidType({ key: model.hover });
           }
           if (key === "Escape" && model.expanded) {
             return Message.ExitedFocus();
@@ -151,8 +161,18 @@ export const CodeWalkthroughNoDeps = Html.component({
               .on("click", Message.ToggledFocus())
               .children(model.expanded ? "Exit focus" : "Focus view"),
           ),
-          codeView(h, props, frame),
+          codeView(h, props, frame, {
+            active: model.hover,
+            show: (key) => Message.ShowedType({ key }),
+            hide: (key) => Message.HidType({ key }),
+          }),
         ),
+        h.div
+          .class("walkthrough-tooltip")
+          .attr("id", TOOLTIP_ID)
+          .attr("role", "tooltip")
+          .attr("hidden", typeText === undefined ? "" : undefined)
+          .children(h.code.children(typeText ?? "")),
       );
   },
   subscriptions: () => [

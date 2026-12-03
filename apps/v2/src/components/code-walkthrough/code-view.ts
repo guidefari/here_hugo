@@ -17,10 +17,40 @@ function restingPositions(order: ReadonlyArray<string>, positions: ReadonlyMap<s
   return resting;
 }
 
-export function codeView<Msg>(h: Html.H<Msg>, walkthrough: Walkthrough, frame: Frame) {
+export const TOOLTIP_ID = "walkthrough-type-tooltip";
+
+export interface HoverMessages<Msg> {
+  readonly active: string | null;
+  readonly show: (key: string) => Msg;
+  readonly hide: (key: string) => Msg;
+}
+
+export function hoverText(frame: Frame, key: string | null) {
+  if (key === null) {
+    return undefined;
+  }
+  for (const line of frame.lines) {
+    for (const [index, token] of line.tokens.entries()) {
+      if (`${line.id}:${index}` === key) {
+        return token.hover;
+      }
+    }
+  }
+  return undefined;
+}
+
+export function codeView<Msg>(
+  h: Html.H<Msg>,
+  walkthrough: Walkthrough,
+  frame: Frame,
+  hover: HoverMessages<Msg>,
+) {
   const lines = new Map(
     walkthrough.frames.flatMap((entry) => entry.lines.map((line) => [line.id, line])),
   );
+  for (const line of frame.lines) {
+    lines.set(line.id, line);
+  }
   const positions = new Map(frame.lines.map((line, index) => [line.id, index]));
   const resting = restingPositions([...lines.keys()], positions);
   const hasFocus = frame.focus.length > 0;
@@ -61,12 +91,30 @@ export function codeView<Msg>(h: Html.H<Msg>, walkthrough: Walkthrough, frame: F
                     .class("walkthrough-line-number")
                     .attr("aria-hidden", "true")
                     .children(visible ? `${row + 1}` : ""),
-                  line.tokens.map((token, index) =>
-                    h.span
-                      .key(`${line.id}:${index}`)
+                  line.tokens.map((token, index) => {
+                    const key = `${line.id}:${index}`;
+                    if (token.hover === undefined || !visible) {
+                      return h.span.key(key).style({ color: token.color }).children(token.text);
+                    }
+                    const active = hover.active === key;
+                    return h.button
+                      .key(key)
+                      .class(active ? "walkthrough-hover is-active" : "walkthrough-hover")
+                      .attr("type", "button")
+                      .attr("data-hover-key", key)
+                      .attr("aria-describedby", active ? TOOLTIP_ID : undefined)
                       .style({ color: token.color })
-                      .children(token.text),
-                  ),
+                      .on("pointerenter", ({ pointerType }) =>
+                        pointerType === "mouse" ? hover.show(key) : undefined,
+                      )
+                      .on("pointerleave", ({ pointerType }) =>
+                        pointerType === "mouse" ? hover.hide(key) : undefined,
+                      )
+                      .on("focus", hover.show(key))
+                      .on("blur", hover.hide(key))
+                      .on("click", hover.show(key))
+                      .children(token.text);
+                  }),
                   "\n",
                 );
             }),

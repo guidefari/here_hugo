@@ -3,6 +3,7 @@ import { Schema } from "effect";
 export const Token = Schema.Struct({
   text: Schema.String,
   color: Schema.String,
+  hover: Schema.optional(Schema.String),
 });
 
 export const Line = Schema.Struct({

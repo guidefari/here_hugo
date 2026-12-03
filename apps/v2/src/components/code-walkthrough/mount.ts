@@ -25,6 +25,22 @@ function revealHighlight(root: HTMLElement) {
   pane.scrollTo({ top: Math.max(0, top - lineHeight * 2), behavior: reduced ? "auto" : "smooth" });
 }
 
+function placeTooltip(root: HTMLElement) {
+  const tooltip = root.querySelector<HTMLElement>(".walkthrough-tooltip");
+  const anchor = root.querySelector<HTMLElement>(".walkthrough-hover.is-active");
+  if (!tooltip || tooltip.hidden || !anchor) {
+    return;
+  }
+  const target = anchor.getBoundingClientRect();
+  const margin = 8;
+  const { width, height } = tooltip.getBoundingClientRect();
+  const below = target.bottom + 6;
+  const top = below + height + margin > innerHeight ? target.top - height - 6 : below;
+  const left = Math.min(Math.max(margin, target.left), innerWidth - width - margin);
+  tooltip.style.setProperty("--tooltip-top", `${Math.max(margin, top)}px`);
+  tooltip.style.setProperty("--tooltip-left", `${Math.max(margin, left)}px`);
+}
+
 export function mountPlayers() {
   if (customElements.get("code-walkthrough-player")) {
     return;
@@ -55,8 +71,14 @@ export function mountPlayers() {
         Layer.launch,
         Effect.runFork,
       );
-      const observer = new MutationObserver(() => revealHighlight(this));
-      observer.observe(this, { subtree: true, attributeFilter: ["class"] });
+      const observer = new MutationObserver(() => {
+        revealHighlight(this);
+        placeTooltip(this);
+      });
+      observer.observe(this, { subtree: true, attributeFilter: ["class", "hidden"] });
+      const reposition = () => placeTooltip(this);
+      window.addEventListener("scroll", reposition, { capture: true, passive: true });
+      window.addEventListener("resize", reposition);
       const restore = () => {
         document.dispatchEvent(
           new CustomEvent(STEP_EVENT, { detail: readStep(location.href, total) }),
@@ -65,6 +87,8 @@ export function mountPlayers() {
       window.addEventListener("popstate", restore);
       this.dispose = () => {
         window.removeEventListener("popstate", restore);
+        window.removeEventListener("scroll", reposition, { capture: true });
+        window.removeEventListener("resize", reposition);
         observer.disconnect();
         Effect.runFork(Fiber.interrupt(fiber));
       };

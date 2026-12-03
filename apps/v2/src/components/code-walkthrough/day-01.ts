@@ -62,6 +62,19 @@ const blank = line("blank", "");
 const sharedContext =
   "NetworkError, HttpError, and retryable are the same small definitions in both versions; they live in the examples repo.";
 
+export const day01HoverSymbols = [
+  "getWithRetry",
+  "response",
+  "retryable",
+  "delay",
+  "get",
+  "tryPromise",
+  "fail",
+  "retryPolicy",
+  "retry",
+  "request",
+];
+
 export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
     title: "Start with a GET",
@@ -115,7 +128,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     filename: "effect/fetch.ts",
     explanation: `Same fetch, same failure categories. tryPromise translates rejection into the typed error channel; Effect.fail handles HTTP failures. ${sharedContext}`,
     implication:
-      "The inferred type now names NetworkError and HttpError, and it follows get as get changes. Nobody maintains it by hand. There is still no retry loop in here.",
+      "Hover get: the compiler infers Effect<Response, NetworkError>. HttpError only adds status to a plain Error, so TypeScript folds it into NetworkError; tagged errors keep them apart. Nobody maintains this type by hand.",
     lines: [effectImport, blank, ...effectGet],
     focus: ["effect-promise", "effect-network", "effect-http"],
   },
