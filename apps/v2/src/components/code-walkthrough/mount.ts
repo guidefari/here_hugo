@@ -2,6 +2,7 @@ import { Effect, Exit, Fiber, Layer, Schema } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import { CodeWalkthrough } from "./component";
 import { Walkthrough } from "./schema";
+import { listenForTypeDismissal, TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { readStep, STEP_EVENT, withStep } from "./url-state";
 
 function revealHighlight(root: HTMLElement) {
@@ -46,6 +47,7 @@ export function mountPlayers() {
     return;
   }
 
+  let playerId = 0;
   class WalkthroughPlayer extends HTMLElement {
     private dispose: (() => void) | undefined;
 
@@ -67,15 +69,41 @@ export function mountPlayers() {
       }
 
       this.replaceChildren();
-      const fiber = BrowserHost.mount(CodeWalkthrough, { ...props.value, start }, this).pipe(
-        Layer.launch,
-        Effect.runFork,
-      );
-      const observer = new MutationObserver(() => {
+      const typeDismissEvent = `${TYPE_DISMISS_EVENT}:${playerId++}`;
+      const presentation = this.hasAttribute("data-presentation");
+      const fiber = BrowserHost.mount(
+        CodeWalkthrough,
+        { ...props.value, start, typeDismissEvent, presentation },
+        this,
+      ).pipe(Layer.launch, Effect.runFork);
+      let focused = false;
+      const synchronize = () => {
+        const region = this.querySelector<HTMLElement>(".code-walkthrough");
+        if (presentation && region && !focused) {
+          focused = true;
+          region.focus({ preventScroll: true });
+        }
         revealHighlight(this);
         placeTooltip(this);
+        const dots = this.querySelector<HTMLElement>(".walkthrough-dots");
+        const active = dots?.querySelector<HTMLElement>('[aria-current="step"]');
+        if (dots && active) {
+          const container = dots.getBoundingClientRect();
+          const target = active.getBoundingClientRect();
+          if (target.left < container.left) {
+            dots.scrollLeft += target.left - container.left;
+          } else if (target.right > container.right) {
+            dots.scrollLeft += target.right - container.right;
+          }
+        }
+      };
+      const observer = new MutationObserver(synchronize);
+      observer.observe(this, {
+        subtree: true,
+        childList: true,
+        attributeFilter: ["class", "hidden", "aria-current"],
       });
-      observer.observe(this, { subtree: true, attributeFilter: ["class", "hidden"] });
+      synchronize();
       const reposition = () => placeTooltip(this);
       window.addEventListener("scroll", reposition, { capture: true, passive: true });
       window.addEventListener("resize", reposition);
@@ -85,7 +113,11 @@ export function mountPlayers() {
         );
       };
       window.addEventListener("popstate", restore);
+      const stopTypeDismissal = listenForTypeDismissal(this, (key) => {
+        this.ownerDocument.dispatchEvent(new CustomEvent(typeDismissEvent, { detail: key }));
+      });
       this.dispose = () => {
+        stopTypeDismissal();
         window.removeEventListener("popstate", restore);
         window.removeEventListener("scroll", reposition, { capture: true });
         window.removeEventListener("resize", reposition);

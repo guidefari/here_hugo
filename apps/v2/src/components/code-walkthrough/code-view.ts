@@ -111,7 +111,6 @@ export function codeView<Msg>(
                         pointerType === "mouse" ? hover.hide(key) : undefined,
                       )
                       .on("focus", hover.show(key))
-                      .on("blur", hover.hide(key))
                       .on("click", hover.show(key))
                       .children(token.text);
                   }),

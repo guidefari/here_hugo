@@ -20,6 +20,10 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     {
+      files: ["**/*.astro"],
+      globals: { Astro: "readonly" },
+    },
+    {
       files: ["**/*.test.ts"],
       rules: {
         "typescript/no-explicit-any": "error",

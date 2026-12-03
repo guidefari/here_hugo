@@ -118,7 +118,7 @@ code-walkthrough-player:defined {
   overscroll-behavior: contain;
 }
 
-.code-walkthrough h3 {
+.code-walkthrough :is(h2, h3) {
   font-size: 1.6rem;
   line-height: 1.2;
   color: var(--color-white);
@@ -347,7 +347,7 @@ code-walkthrough-player:defined {
 }
 
 .walkthrough-line.is-dimmed {
-  opacity: 0.42;
+  opacity: 0.65;
 }
 
 .walkthrough-line.is-highlighted {
@@ -398,7 +398,7 @@ code-walkthrough-player:defined {
   visibility: visible;
   max-width: min(36rem, calc(100vw - 1rem));
   padding: 0.45rem 0.65rem;
-  pointer-events: none;
+  pointer-events: auto;
   background: #16242b;
   border: 1px solid rgb(166 172 205 / 0.28);
   border-radius: 2px;
@@ -494,7 +494,7 @@ code-walkthrough-player:defined {
     padding-left: 1rem;
   }
 
-  .code-walkthrough h3 {
+  .code-walkthrough :is(h2, h3) {
     font-size: 1.3rem;
   }
 
@@ -519,7 +519,7 @@ code-walkthrough-player:defined {
     padding: 0.9rem 1rem;
   }
 
-  .code-walkthrough h3 {
+  .code-walkthrough :is(h2, h3) {
     font-size: 1.15rem;
   }
 
@@ -557,4 +557,197 @@ code-walkthrough-player:defined {
   gap: 0.5rem 1rem;
   margin-top: 1rem;
   font-size: 0.85rem;
+}
+
+.walkthrough-post {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+}
+
+.walkthrough-post-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.8rem 1.5rem;
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-panel);
+}
+
+.walkthrough-post-header h1 {
+  margin: 0;
+  font-size: clamp(0.8rem, 1.5vw, 1rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.walkthrough-back {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: var(--color-accentText);
+}
+
+.walkthrough-post main {
+  min-width: 0;
+  min-height: 0;
+}
+
+.walkthrough-post code-walkthrough-player {
+  height: 100%;
+  margin: 0;
+  overflow: auto;
+}
+
+.code-walkthrough.is-presentation {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transition: grid-template-columns 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.code-walkthrough.is-text-only {
+  grid-template-columns: minmax(0, 12fr) minmax(0, 0fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.is-text-only .walkthrough-notes {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border: 0;
+}
+
+.is-text-only .walkthrough-step {
+  grid-row: auto;
+  width: min(100%, 58rem);
+  max-height: 100%;
+  margin: auto;
+  padding: clamp(1.5rem, 5vw, 5rem);
+}
+
+.is-text-only .walkthrough-controls {
+  grid-row: auto;
+}
+
+.is-text-only :is(h2, h3) {
+  font-size: clamp(1.6rem, 4vw, 3.5rem);
+}
+
+.is-text-only .walkthrough-explanation,
+.is-text-only .walkthrough-implication,
+.walkthrough-points {
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+}
+
+.walkthrough-points {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.walkthrough-docs a,
+.walkthrough-back {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.is-presentation .walkthrough-dots {
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.is-presentation .walkthrough-step {
+  animation: walkthrough-step-enter 260ms ease both;
+}
+
+.is-presentation .walkthrough-code-pane {
+  animation: walkthrough-code-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.is-presentation pre.walkthrough-code {
+  transition: height 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes walkthrough-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes walkthrough-code-enter {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.is-presentation .walkthrough-dots li {
+  flex: 0 0 var(--step-size);
+}
+
+.is-presentation .walkthrough-stepper {
+  grid-template-columns: var(--arrow-size) minmax(0, 1fr) var(--arrow-size);
+}
+
+.is-presentation .walkthrough-dots {
+  grid-column: auto;
+  grid-row: auto;
+}
+
+.walkthrough-post a:focus-visible {
+  outline: 2px solid var(--color-highlight);
+  outline-offset: 3px;
+}
+
+@media (max-width: 56rem) and (orientation: portrait) {
+  .code-walkthrough.is-presentation:not(.is-text-only) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  }
+
+  .walkthrough-post-header {
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .walkthrough-post-header {
+    padding: 0.4rem 1rem;
+  }
+
+  .is-text-only .walkthrough-step {
+    padding: 1rem 2rem;
+  }
+
+  .is-text-only :is(h2, h3) {
+    font-size: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-walkthrough.is-presentation,
+  .is-presentation pre.walkthrough-code {
+    transition: none;
+  }
+
+  .is-presentation .walkthrough-step,
+  .is-presentation .walkthrough-code-pane {
+    animation: none;
+  }
 }

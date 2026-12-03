@@ -7,6 +7,7 @@ import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01Frames, day01HoverSymbols } from "./day-01";
 import { STEP_EVENT } from "./url-state";
+import { TYPE_DISMISS_EVENT } from "./type-dismissal";
 
 const synced = (index: number) => SyncStepUrl.make({ index });
 
@@ -87,7 +88,7 @@ it.effect("back and forward restore a step without writing history", () =>
   }),
 );
 
-it.effect("type hovers open on focus and tap, close on blur and Escape, and reset per step", () =>
+it.effect("type hovers open on focus, switch on tap, close on Escape, and reset per step", () =>
   Effect.gen(function* () {
     const props = yield* Effect.promise(() =>
       compile("Fetch and retry", day01Frames, day01HoverSymbols),
@@ -99,8 +100,6 @@ it.effect("type hovers open on focus and tap, close on blur and Escape, and rese
     scene.focus(get);
     scene.expect(tooltip).toHaveText("get: (url: string) => Effect<Response, NetworkError, never>");
     scene.expect(get).toHaveAttribute("aria-describedby", "walkthrough-type-tooltip");
-    scene.blur(get);
-    scene.expect(tooltip).toHaveAttribute("hidden", "");
     scene.click(L.role("button", { name: "tryPromise" }));
     scene.expect(tooltip).toHaveText("tryPromise(…): Effect<Response, NetworkError, never>");
     scene.keydown(L.role("region", { name: "Fetch and retry" }), "Escape");
@@ -108,6 +107,34 @@ it.effect("type hovers open on focus and tap, close on blur and Escape, and rese
     scene.click(L.role("button", { name: "tryPromise" }));
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(synced(6)).resolve(SyncStepUrl, Component.noop);
+    scene.expect(tooltip).toHaveAttribute("hidden", "");
+  }),
+);
+
+it.effect("scoped outside dismissal closes the active symbol but ignores a stale key", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() =>
+      compile("Fetch and retry", day01Frames, day01HoverSymbols),
+    );
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
+      ...props,
+      start: 5,
+      typeDismissEvent: `${TYPE_DISMISS_EVENT}:test-player`,
+    });
+    const tooltip = Locator.attr("id", "walkthrough-type-tooltip");
+    scene.click(L.role("button", { name: "get" }));
+    scene.click(L.role("button", { name: "tryPromise" }));
+    scene.fireCustomEvent(`${TYPE_DISMISS_EVENT}:test-player`, { detail: "stale-key" });
+    scene.expect(tooltip).toHaveText("tryPromise(…): Effect<Response, NetworkError, never>");
+    const frame = props.frames[5];
+    const line = frame?.lines.find((entry) =>
+      entry.tokens.some((token) => token.text === "tryPromise"),
+    );
+    const tokenIndex = line?.tokens.findIndex((token) => token.text === "tryPromise");
+    expect(line).toBeDefined();
+    scene.fireCustomEvent(`${TYPE_DISMISS_EVENT}:test-player`, {
+      detail: `${line?.id}:${tokenIndex}`,
+    });
     scene.expect(tooltip).toHaveAttribute("hidden", "");
   }),
 );

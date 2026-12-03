@@ -1,23 +1,25 @@
 ---
 import { compile } from "./compile";
 import { day01Frames, day01HoverSymbols } from "./day-01";
+import { day01PostFrames } from "./day-01-post";
 import "./styles.css";
 
-const walkthrough = await compile("One request. Two ways to retry.", day01Frames, day01HoverSymbols);
-const isCheckpoint = (index: number) =>
-  walkthrough.frames[index + 1]?.filename !== walkthrough.frames[index]?.filename;
+const { presentation = false, title = "One request. Two ways to retry." } = Astro.props;
+const walkthrough = await compile(title, presentation ? day01PostFrames : day01Frames, day01HoverSymbols);
 ---
 
-<code-walkthrough-player data-walkthrough={JSON.stringify(walkthrough)} class="not-prose">
+<code-walkthrough-player data-walkthrough={JSON.stringify(walkthrough)} data-presentation={presentation ? "" : undefined} class="not-prose">
   <section class="walkthrough-fallback" aria-label={walkthrough.title}>
     <h2>{walkthrough.title}</h2>
     <ol>
-      {walkthrough.frames.map((frame, index) => (
+      {walkthrough.frames.map((frame) => (
         <li>
           <h3>{frame.title}</h3>
           <p>{frame.explanation}</p>
-          <p>{frame.implication}</p>
-          {isCheckpoint(index) && (
+          {frame.points && <ul>{frame.points.map((point) => <li>{point}</li>)}</ul>}
+          {frame.implication && <p>{frame.implication}</p>}
+          {frame.docs.length > 0 && <nav aria-label="Further reading">{frame.docs.map((doc) => <a href={doc.href}>{doc.label}</a>)}</nav>}
+          {frame.lines.length > 0 && (
             <pre aria-label={`${frame.filename} code`}><code>{frame.lines.map((line) => (
               <>{line.tokens.map((token) => <span style={{ color: token.color }}>{token.text}</span>)}{"\n"}</>
             ))}</code></pre>

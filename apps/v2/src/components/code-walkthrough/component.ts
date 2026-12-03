@@ -1,10 +1,12 @@
 import { Effect, Predicate, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
-import { codeView, hoverText, TOOLTIP_ID } from "./code-view";
+import { hoverText, TOOLTIP_ID } from "./code-view";
+import { codePaneView } from "./code-pane-view";
 import { controlsView } from "./controls-view";
 import { notesView } from "./notes-view";
 import { Walkthrough } from "./schema";
+import { TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { clampStep, STEP_EVENT, withStep } from "./url-state";
 
 const Message = UiSchema.TaggedEnum({
@@ -55,6 +57,8 @@ export class SyncStepUrl extends Command.Service<SyncStepUrl>()("walkthrough/Syn
 export const PlayerProps = Schema.Struct({
   ...Walkthrough.fields,
   start: Schema.optional(Schema.Int),
+  presentation: Schema.optional(Schema.Boolean),
+  typeDismissEvent: Schema.optional(Schema.String),
 });
 
 export const CodeWalkthroughNoDeps = Html.component({
@@ -106,8 +110,19 @@ export const CodeWalkthroughNoDeps = Html.component({
     const props = h.props;
     const frame = props.frames[model.index] ?? props.frames[0];
     const typeText = hoverText(frame, model.hover);
+    const hasCode = frame.lines.length > 0;
     return h.section
-      .class(model.expanded ? "code-walkthrough is-expanded" : "code-walkthrough")
+      .class(
+        [
+          "code-walkthrough",
+          model.expanded && "is-expanded",
+          props.presentation && "is-presentation",
+          !hasCode && "is-text-only",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      )
+      .attr("tabindex", "0")
       .attr("aria-label", props.title)
       .on(
         "keydown",
@@ -140,33 +155,29 @@ export const CodeWalkthroughNoDeps = Html.component({
             select: (index) => Message.SelectedStep({ index }),
           }),
         ),
-        h.div.class("walkthrough-code-pane").children(
-          h.div.class("walkthrough-toolbar").children(
-            h.span.class("walkthrough-filename").children(frame.filename),
-            h.span
-              .class("walkthrough-copy-status")
-              .attr("role", "status")
-              .children(
-                model.copy === "Copied" ? "Copied" : "",
-                model.copy === "Failed" ? "Clipboard unavailable, select the code instead" : "",
+        ...(hasCode
+          ? [
+              codePaneView(
+                h,
+                props,
+                frame,
+                {
+                  copy: model.copy,
+                  expanded: model.expanded,
+                  presentation: props.presentation === true,
+                },
+                {
+                  copy: Message.ClickedCopy(),
+                  toggle: Message.ToggledFocus(),
+                  hover: {
+                    active: model.hover,
+                    show: (key) => Message.ShowedType({ key }),
+                    hide: (key) => Message.HidType({ key }),
+                  },
+                },
               ),
-            h.button
-              .attr("type", "button")
-              .on("click", Message.ClickedCopy())
-              .children("Copy code"),
-            h.button
-              .class("walkthrough-focus-toggle")
-              .attr("type", "button")
-              .attr("aria-pressed", model.expanded ? "true" : "false")
-              .on("click", Message.ToggledFocus())
-              .children(model.expanded ? "Exit focus" : "Focus view"),
-          ),
-          codeView(h, props, frame, {
-            active: model.hover,
-            show: (key) => Message.ShowedType({ key }),
-            hide: (key) => Message.HidType({ key }),
-          }),
-        ),
+            ]
+          : []),
         h.div
           .class("walkthrough-tooltip")
           .attr("id", TOOLTIP_ID)
@@ -175,7 +186,10 @@ export const CodeWalkthroughNoDeps = Html.component({
           .children(h.code.children(typeText ?? "")),
       );
   },
-  subscriptions: () => [
+  subscriptions: ({ props }) => [
+    HtmlSubscription.onCustomEvent(props.typeDismissEvent ?? TYPE_DISMISS_EVENT, ({ detail }) =>
+      Predicate.isString(detail) ? Message.HidType({ key: detail }) : undefined,
+    ),
     HtmlSubscription.onCustomEvent(STEP_EVENT, ({ detail }) =>
       Predicate.isNumber(detail) && Number.isInteger(detail)
         ? Message.RestoredStep({ index: detail })

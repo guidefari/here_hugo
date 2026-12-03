@@ -1,0 +1,30 @@
+---
+import "../styles/global.css";
+import Head from "../components/Head.astro";
+import Walkthrough from "../components/code-walkthrough/Walkthrough.astro";
+import { getCanonicalUrl, getOgImage } from "../lib/content.mjs";
+
+const { entry } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-us">
+  <Head title={entry.title} description={entry.description} image={getOgImage(entry)} canonical={getCanonicalUrl(entry.permalink)} noindex={entry.data.noindex === true} />
+  <body class="walkthrough-post">
+    <script is:inline>
+      (() => {
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => document.documentElement.setAttribute("data-theme", media.matches ? "dark" : "light");
+        apply();
+        media.addEventListener("change", apply);
+      })();
+    </script>
+    <header class="walkthrough-post-header">
+      <a href="/note/" class="walkthrough-back">← Back to notes</a>
+      <h1>{entry.title}</h1>
+    </header>
+    <main id="main-content" data-pagefind-body>
+      <Walkthrough presentation title={entry.title} />
+    </main>
+  </body>
+</html>
