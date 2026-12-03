@@ -134,8 +134,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     filename: "demo/main.ts",
     explanation:
       "Effect.retry combines the request with our schedule and retryable predicate. JSON parsing stays outside this retried operation.",
-    implication:
-      "The behavior matches the plain version. The difference is that retry policy is composed with the request instead of built into it.",
+    implication: "get still makes a single attempt. The caller decides how it gets retried.",
     lines: [
       effectImport,
       blank,

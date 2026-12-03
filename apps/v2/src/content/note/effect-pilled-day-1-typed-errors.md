@@ -24,10 +24,10 @@ The walkthrough below builds the same retry policy twice, plain TypeScript first
 
 <div data-code-walkthrough></div>
 
-Both versions behave the same. What differs is where the failure contract lives. `Promise<Response>` has no type parameter for rejections. You can write the contract down yourself, in a doc comment or by returning an explicit `Result` union that TypeScript will check. But when the function gains a new failure or a new dependency, someone has to update that contract by hand. That takes discipline, and discipline doesn't scale.
+`Promise<Response>` has no type parameter for rejections. You can list the possible errors yourself, in a doc comment or as an explicit `Result` union that TypeScript will check. But when the function gains a new failure or a new dependency, someone has to update that list by hand. That takes discipline, and discipline doesn't scale.
 
-Dillon Mulroy makes this point about server-side TypeScript around seven minutes into [his Effect podcast episode](https://effect.website/podcast/episodes/from-skeptic-to-advocate-scaling-effect-at-vercel-with-dillon-mulroy) ([video at 7:13](https://youtu.be/rPKohHGPqCY?t=433)): it works when everyone stays disciplined, that doesn't hold across an organization, and the error states are what get neglected.
+Dillon Mulroy makes this point about server-side TypeScript around seven minutes into [his Effect podcast episode](https://effect.website/podcast/episodes/from-skeptic-to-advocate-scaling-effect-at-vercel-with-dillon-mulroy) ([video at 7:13](https://youtu.be/rPKohHGPqCY?t=433)): it works when everyone stays disciplined, and that doesn't hold across an organization.
 
-In Effect, the modeled failures ride along in the error channel as you compose. It doesn't prevent defects, and a bug can still throw. But `NetworkError | HttpError` stays in the type without anyone maintaining it.
+We'll look at what an Effect actually is, and how to read its type signature, in a later post.
 
 [Run both versions in the examples repo](https://github.com/guidefari/effect-pilled/tree/main/packages/day-01-fetch-retry).
