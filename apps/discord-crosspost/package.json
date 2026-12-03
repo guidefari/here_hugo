@@ -13,9 +13,9 @@
     "fast-xml-parser": "5.7.2"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.47.0",
-    "@cloudflare/workers-types": "5.20260724.1",
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@cloudflare/workers-types": "5.20261201.1",
     "typescript": "7.0.2",
-    "vite": "7.3.6"
+    "vite": "8.4.1"
   }
 }
