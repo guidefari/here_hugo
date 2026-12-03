@@ -34,10 +34,7 @@ export function controlsView<Msg>(
               .attr("popovertarget", sectionsId)
               .children(
                 h.span.class("walkthrough-section-label").children(current?.label ?? "Sections"),
-                h.span
-                  .class("walkthrough-section-chevron")
-                  .attr("aria-hidden", "true")
-                  .children("⌄"),
+                h.span.class("walkthrough-section-chevron").attr("aria-hidden", "true").children(),
               ),
             h.div
               .class("walkthrough-section-menu")
