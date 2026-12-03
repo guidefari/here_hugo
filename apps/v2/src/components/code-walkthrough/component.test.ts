@@ -1,10 +1,14 @@
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { HtmlLocator as L, HtmlScene } from "effect/ui/html/testing";
+import { Component } from "effect/ui";
 import { Locator } from "effect/ui/testing";
-import { CodeWalkthroughNoDeps } from "./component";
+import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01Frames } from "./day-01";
+import { STEP_EVENT } from "./url-state";
+
+const synced = (index: number) => SyncStepUrl.make({ index });
 
 it.effect("navigates the explanation and code together, with bounded steps", () =>
   Effect.gen(function* () {
@@ -13,19 +17,47 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
     scene.expect(L.role("button", { name: "← Previous" })).toHaveAttribute("disabled", "");
     scene.click(L.role("button", { name: "Next →" }));
+    scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
     scene.expect(Locator.text("So what?")).toHaveCount(0);
     scene.expect(L.role("heading", { name: "Fetch and retry" })).toHaveCount(0);
     scene.expect(L.role("button", { name: "Show complete example" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Step 8: Change one caller, not the request" }));
+    scene.expectExact(synced(7)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Change one caller, not the request" })).toExist();
     scene.expect(L.role("button", { name: "Next →" })).toHaveAttribute("disabled", "");
     scene.click(L.role("button", { name: "Step 4: Space the retries out" }));
+    scene.expectExact(synced(3)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Space the retries out" })).toExist();
     scene
       .expect(L.role("button", { name: "Step 4: Space the retries out" }))
       .toHaveAttribute("aria-current", "step");
     expect(props.frames[3]?.code).toContain("Math.random() * 250 * 2 ** attempt");
+  }),
+);
+
+it.effect("starts on the step from the URL, clamped to the lesson", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
+    const shared = yield* HtmlScene.make(CodeWalkthroughNoDeps, { ...props, start: 3 });
+    shared.expect(L.role("heading", { name: "Space the retries out" })).toExist();
+    const overflow = yield* HtmlScene.make(CodeWalkthroughNoDeps, { ...props, start: 42 });
+    overflow.expect(L.role("heading", { name: "Change one caller, not the request" })).toExist();
+  }),
+);
+
+it.effect("back and forward restore a step without writing history", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    scene.fireCustomEvent(STEP_EVENT, { detail: 5 });
+    scene.expectExact();
+    scene.expect(L.role("heading", { name: "Keep the policy separate" })).toExist();
+    scene.fireCustomEvent(STEP_EVENT, { detail: -4 });
+    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+    scene.fireCustomEvent(STEP_EVENT, { detail: "4" });
+    scene.expectIgnored();
+    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
   }),
 );
 
@@ -39,6 +71,7 @@ it.effect("focus view toggles and Escape only exits it", () =>
     scene.click(L.role("button", { name: "Focus view" }));
     scene.expect(L.role("button", { name: "Exit focus" })).toHaveAttribute("aria-pressed", "true");
     scene.keydown(region, "ArrowRight");
+    scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
     scene.keydown(region, "Escape");
     scene.expect(L.role("button", { name: "Focus view" })).toHaveAttribute("aria-pressed", "false");
@@ -52,12 +85,13 @@ it.effect("arrow keys are local and leave modifier shortcuts alone", () =>
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
     const region = L.role("region", { name: "Fetch and retry" });
     scene.keydown(region, "ArrowRight");
+    scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
     scene.keydown(region, "ArrowRight", { alt: true });
     scene.expectIgnored();
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
     scene.keydown(region, "ArrowLeft");
-    scene.keydown(region, "ArrowLeft");
+    scene.expectExact(synced(0)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
   }),
 );

@@ -2,6 +2,7 @@ import { Effect, Exit, Fiber, Layer, Schema } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import { CodeWalkthrough } from "./component";
 import { Walkthrough } from "./schema";
+import { readStep, STEP_EVENT, withStep } from "./url-state";
 
 function revealHighlight(root: HTMLElement) {
   const pane = root.querySelector<HTMLElement>(".walkthrough-code-scroll");
@@ -42,14 +43,28 @@ export function mountPlayers() {
         return;
       }
 
+      const total = props.value.frames.length;
+      const start = readStep(location.href, total);
+      const canonical = withStep(location.href, start);
+      if (canonical !== location.href) {
+        history.replaceState(history.state, "", canonical);
+      }
+
       this.replaceChildren();
-      const fiber = BrowserHost.mount(CodeWalkthrough, props.value, this).pipe(
+      const fiber = BrowserHost.mount(CodeWalkthrough, { ...props.value, start }, this).pipe(
         Layer.launch,
         Effect.runFork,
       );
       const observer = new MutationObserver(() => revealHighlight(this));
       observer.observe(this, { subtree: true, attributeFilter: ["class"] });
+      const restore = () => {
+        document.dispatchEvent(
+          new CustomEvent(STEP_EVENT, { detail: readStep(location.href, total) }),
+        );
+      };
+      window.addEventListener("popstate", restore);
       this.dispose = () => {
+        window.removeEventListener("popstate", restore);
         observer.disconnect();
         Effect.runFork(Fiber.interrupt(fiber));
       };

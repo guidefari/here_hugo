@@ -1,15 +1,17 @@
-import { Effect, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import { codeView } from "./code-view";
 import { controlsView } from "./controls-view";
 import { notesView } from "./notes-view";
 import { Walkthrough } from "./schema";
+import { clampStep, STEP_EVENT, withStep } from "./url-state";
 
 const Message = UiSchema.TaggedEnum({
   ClickedNext: {},
   ClickedPrevious: {},
   SelectedStep: { index: Schema.Int },
+  RestoredStep: { index: Schema.Int },
   ClickedCopy: {},
   CopiedCode: {},
   FailedCopy: {},
@@ -33,9 +35,29 @@ export class CopyCode extends Command.Service<CopyCode>()("walkthrough/CopyCode"
   );
 }
 
+export class SyncStepUrl extends Command.Service<SyncStepUrl>()("walkthrough/SyncStepUrl", {
+  args: { index: Schema.Int },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.succeed(({ index }) =>
+      Effect.sync(() => {
+        const next = withStep(location.href, index);
+        if (next !== location.href) {
+          history.pushState(history.state, "", next);
+        }
+      }),
+    ),
+  );
+}
+
+export const PlayerProps = Schema.Struct({
+  ...Walkthrough.fields,
+  start: Schema.optional(Schema.Int),
+});
+
 export const CodeWalkthroughNoDeps = Html.component({
   name: "CodeWalkthrough",
-  props: Walkthrough,
+  props: PlayerProps,
   model: Schema.Struct({
     index: Schema.Int,
     copy: Schema.Literals(["Idle", "Copied", "Failed"]),
@@ -43,19 +65,26 @@ export const CodeWalkthroughNoDeps = Html.component({
   }),
   message: Message,
 }).make({
-  init: () => ({ index: 0, copy: "Idle", expanded: false }),
+  init: ($) => ({
+    index: clampStep($.props.start ?? 0, $.props.frames.length),
+    copy: "Idle",
+    expanded: false,
+  }),
   update: {
-    ClickedNext: ($) =>
-      $.evolve({
-        index: Math.min($.model.index + 1, $.props.frames.length - 1),
-        copy: "Idle",
-      }),
-    ClickedPrevious: ($) => $.evolve({ index: Math.max($.model.index - 1, 0), copy: "Idle" }),
-    SelectedStep: ($, { index }) =>
-      $.evolve({
-        index: Math.max(0, Math.min(index, $.props.frames.length - 1)),
-        copy: "Idle",
-      }),
+    ClickedNext: ($) => {
+      const index = clampStep($.model.index + 1, $.props.frames.length);
+      return $.evolve({ index, copy: "Idle" }).run(SyncStepUrl.make({ index }));
+    },
+    ClickedPrevious: ($) => {
+      const index = clampStep($.model.index - 1, $.props.frames.length);
+      return $.evolve({ index, copy: "Idle" }).run(SyncStepUrl.make({ index }));
+    },
+    SelectedStep: ($, { index: requested }) => {
+      const index = clampStep(requested, $.props.frames.length);
+      return $.evolve({ index, copy: "Idle" }).run(SyncStepUrl.make({ index }));
+    },
+    RestoredStep: ($, { index }) =>
+      $.evolve({ index: clampStep(index, $.props.frames.length), copy: "Idle" }),
     ClickedCopy: ($) =>
       $.run(
         CopyCode.make({
@@ -126,6 +155,16 @@ export const CodeWalkthroughNoDeps = Html.component({
         ),
       );
   },
+  subscriptions: () => [
+    HtmlSubscription.onCustomEvent(STEP_EVENT, ({ detail }) =>
+      Predicate.isNumber(detail) && Number.isInteger(detail)
+        ? Message.RestoredStep({ index: detail })
+        : undefined,
+    ),
+  ],
 });
 
-export const CodeWalkthrough = CodeWalkthroughNoDeps.pipe(Component.provide(CopyCode.layer));
+export const CodeWalkthrough = CodeWalkthroughNoDeps.pipe(
+  Component.provide(CopyCode.layer),
+  Component.provide(SyncStepUrl.layer),
+);
