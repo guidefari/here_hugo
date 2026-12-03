@@ -17,11 +17,6 @@ export function notesView<Msg>(h: Html.H<Msg>, frame: Frame, index: number, tota
         ),
       h.h3.children(frame.title),
       h.p.class("walkthrough-explanation").children(frame.explanation),
-      h.div
-        .class("walkthrough-contract")
-        .children(h.span.children("Type"), h.code.children(frame.contract)),
-      h.p
-        .class("walkthrough-implication")
-        .children(h.strong.children("So what? "), frame.implication),
+      h.p.class("walkthrough-implication").children(frame.implication),
     );
 }

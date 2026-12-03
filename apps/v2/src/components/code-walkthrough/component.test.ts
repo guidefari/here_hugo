@@ -14,7 +14,8 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     scene.expect(L.role("button", { name: "← Previous" })).toHaveAttribute("disabled", "");
     scene.click(L.role("button", { name: "Next →" }));
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
-    scene.expect(Locator.text("Promise<Response> · no rejection type parameter")).toExist();
+    scene.expect(Locator.text("So what?")).toHaveCount(0);
+    scene.expect(L.role("heading", { name: "Fetch and retry" })).toHaveCount(0);
     scene.expect(L.role("button", { name: "Show complete example" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Step 8: Change one caller, not the request" }));
     scene.expect(L.role("heading", { name: "Change one caller, not the request" })).toExist();

@@ -16,7 +16,7 @@ const isCheckpoint = (index: number) =>
         <li>
           <h3>{frame.title}</h3>
           <p>{frame.explanation}</p>
-          <p><strong>So what?</strong> {frame.implication}</p>
+          <p>{frame.implication}</p>
           {isCheckpoint(index) && (
             <pre aria-label={`${frame.filename} code`}><code>{frame.lines.map((line) => (
               <>{line.tokens.map((token) => <span style={{ color: token.color }}>{token.text}</span>)}{"\n"}</>

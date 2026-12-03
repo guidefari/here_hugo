@@ -90,51 +90,22 @@ code-walkthrough-player:defined {
 
 .walkthrough-notes {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
   border-right: 1px solid var(--color-border-strong);
 }
 
-.walkthrough-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem 1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.walkthrough-eyebrow,
-.walkthrough-step-count,
-.walkthrough-contract > span {
+.walkthrough-step-count {
   display: block;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.7rem;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--color-accentText);
 }
 
-.code-walkthrough h2 {
-  margin-top: 0.25rem;
-  font-size: 1.05rem;
-  line-height: 1.35;
-  color: var(--color-white);
-  text-wrap: balance;
-}
-
-.walkthrough-focus-toggle {
-  flex-shrink: 0;
-  padding: 0.3rem 0.6rem;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.75rem;
-  border: 1px solid var(--color-border-strong) !important;
-}
-
-.walkthrough-focus-toggle:hover,
-.walkthrough-focus-toggle[aria-pressed="true"] {
-  color: var(--color-onHighlight);
-  background: var(--color-highlight);
+.walkthrough-toolbar .walkthrough-focus-toggle[aria-pressed="true"] {
+  color: #0b171d;
+  background: var(--walkthrough-mark);
 }
 
 .walkthrough-step {
@@ -160,34 +131,12 @@ code-walkthrough-player:defined {
   text-wrap: pretty;
 }
 
-.walkthrough-contract {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.75rem 0.9rem;
-  background: var(--color-panel-sunken);
-  border: 1px solid var(--color-border);
-}
-
-.walkthrough-contract code {
-  padding: 0;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--color-white);
-  background: transparent;
-  overflow-wrap: anywhere;
-}
-
 .walkthrough-implication {
   padding-left: 0.9rem;
   border-left: 3px solid var(--color-highlight);
   color: var(--color-white);
   line-height: 1.65;
   text-wrap: pretty;
-}
-
-.walkthrough-implication strong {
-  color: var(--color-highlight);
 }
 
 .walkthrough-controls {
@@ -444,40 +393,37 @@ code-walkthrough-player:defined {
 
   .code-walkthrough:not(.is-expanded) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 19rem 16rem auto;
+    grid-template-rows: 21rem 15rem auto;
     height: auto;
   }
 
   .code-walkthrough.is-expanded {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr) auto;
   }
 
   .walkthrough-notes {
     display: contents;
   }
 
-  .walkthrough-header {
-    grid-row: 1;
-  }
-
   .walkthrough-code-pane {
-    grid-row: 2;
+    grid-row: 1;
     border-bottom: 1px solid var(--color-border-strong);
   }
 
   .walkthrough-step {
-    grid-row: 3;
+    grid-row: 2;
     padding: 1.25rem 1rem;
   }
 
   .walkthrough-controls {
-    grid-row: 4;
+    grid-row: 3;
     padding: 0.75rem;
   }
 
-  .walkthrough-header {
-    padding: 1rem;
+  .walkthrough-toolbar {
+    gap: 0.5rem;
+    padding-left: 1rem;
   }
 
   .code-walkthrough h3 {

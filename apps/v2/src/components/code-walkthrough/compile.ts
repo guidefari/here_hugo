@@ -12,7 +12,6 @@ export interface SourceFrame {
   readonly filename: string;
   readonly explanation: string;
   readonly implication: string;
-  readonly contract: string;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
 }

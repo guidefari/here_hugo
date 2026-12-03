@@ -94,18 +94,6 @@ export const CodeWalkthroughNoDeps = Html.component({
       )
       .children(
         h.div.class("walkthrough-notes").children(
-          h.header.class("walkthrough-header").children(
-            h.div.children(
-              h.span.class("walkthrough-eyebrow").children("Walkthrough"),
-              h.h2.children(props.title),
-            ),
-            h.button
-              .class("walkthrough-focus-toggle")
-              .attr("type", "button")
-              .attr("aria-pressed", model.expanded ? "true" : "false")
-              .on("click", Message.ToggledFocus())
-              .children(model.expanded ? "Exit focus" : "Focus view"),
-          ),
           notesView(h, frame, model.index, props.frames.length),
           controlsView(h, props.frames, model.index, {
             previous: Message.ClickedPrevious(),
@@ -127,6 +115,12 @@ export const CodeWalkthroughNoDeps = Html.component({
               .attr("type", "button")
               .on("click", Message.ClickedCopy())
               .children("Copy code"),
+            h.button
+              .class("walkthrough-focus-toggle")
+              .attr("type", "button")
+              .attr("aria-pressed", model.expanded ? "true" : "false")
+              .on("click", Message.ToggledFocus())
+              .children(model.expanded ? "Exit focus" : "Focus view"),
           ),
           codeView(h, props, frame),
         ),
