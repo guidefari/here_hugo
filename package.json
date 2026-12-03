@@ -15,7 +15,7 @@
     "@effect/sql-sqlite-do": "4.2.0"
   },
   "scripts": {
-    "lint": "bun run --cwd apps/v2 sync && bun scripts/lint.ts && bun run --cwd apps/research lint:gpu",
+    "lint": "bun run --cwd apps/v2 sync && bun run --cwd apps/research content:build && bun scripts/lint.ts && bun run --cwd apps/research lint:gpu",
     "lint:audit": "oxlint .",
     "build": "cd apps/v2 && bun run build",
     "content:new": "bun run apps/content-cli/src/main.ts",

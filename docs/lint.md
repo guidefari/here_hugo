@@ -14,7 +14,9 @@ baseline just to admit new code.
 
 Generated output, installed agent skills, and vendored lint implementation
 files are excluded. Application source remains checked. Astro's TypeScript
-configuration supplies its generated types to the type-aware linter.
+configuration supplies its generated types to the type-aware linter. The lint
+command runs Astro sync and Research content compilation first, so a clean
+checkout also has the generated modules imported by application code and tests.
 
 The preset's permissive test overrides do not relax our bans on `any`,
 non-null assertions, or unsafe argument/member access in TypeScript tests.
