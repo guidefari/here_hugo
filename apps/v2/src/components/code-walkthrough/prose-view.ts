@@ -4,12 +4,14 @@ import type { HoverMessages } from "./code-view";
 
 interface ProseReference {
   readonly text: string;
-  readonly key: string;
+  readonly key?: string;
+  readonly href?: string;
 }
 
 interface ProsePart {
   readonly text: string;
   readonly key?: string;
+  readonly href?: string;
 }
 
 const identifierEnd = /[$\p{ID_Continue}\u200c\u200d]$/u;
@@ -39,7 +41,7 @@ export function tokenizeProse(
     if (position > start) {
       parts.push({ text: text.slice(start, position) });
     }
-    parts.push({ text: reference.text, key: reference.key });
+    parts.push({ ...reference });
     position += reference.text.length;
     start = position;
   }
@@ -77,6 +79,9 @@ function symbolProseView<Msg>(
   scope: string,
 ) {
   return tokenizeProse(text, references).map((part, index) => {
+    if (part.href !== undefined) {
+      return h.a.attr("href", part.href).children(part.text);
+    }
     if (part.key === undefined) {
       return part.text;
     }

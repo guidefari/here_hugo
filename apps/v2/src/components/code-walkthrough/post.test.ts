@@ -74,6 +74,15 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
     scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
     scene.expect(L.role("link", { name: "Effect.retry" })).toExist();
     scene.expect(L.role("link", { name: "Schedule" })).toExist();
+    for (const { name, title } of [
+      { name: "retry loop", title: "Compose them at the call site" },
+      { name: "scheduling API", title: "Start the backoff at 250ms" },
+      { name: "span lifecycle", title: "Trace the whole retried operation" },
+    ]) {
+      scene
+        .expect(L.role("link", { name }))
+        .toHaveAttribute("href", `?step=${stepIndex(title) + 1}`);
+    }
     jumpTo(scene, "Discipline doesn't scale");
     scene
       .expectExact(SyncStepUrl.make({ index: stepIndex("Discipline doesn't scale") }))

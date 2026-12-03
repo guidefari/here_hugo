@@ -30,6 +30,11 @@ export const day01PostFrames: ReadonlyArray<SourceFrame> = [
   ...day01Frames,
   text({
     title: "Less project-specific plumbing",
+    links: [
+      { text: "retry loop", target: "Compose them at the call site" },
+      { text: "scheduling API", target: "Start the backoff at 250ms" },
+      { text: "span lifecycle", target: "Trace the whole retried operation" },
+    ],
     explanation:
       "Once a production app makes requests that need retries, someone has to settle these rules. A homegrown helper brings its own option names, defaults and edge cases to learn on the next project.",
     implication:

@@ -16,6 +16,7 @@ export interface SourceFrame {
   readonly implication: string;
   readonly points?: ReadonlyArray<string>;
   readonly group?: string;
+  readonly links?: ReadonlyArray<{ readonly text: string; readonly target: string }>;
   readonly references?: ReadonlyArray<{
     readonly text: string;
     readonly line: string;
@@ -199,12 +200,36 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
           }
           references.set(reference.text, key);
         }
+        const links = [];
+        for (const link of frame.links ?? []) {
+          const targets = frames.flatMap((entry, index) =>
+            entry.title === link.target ? [index] : [],
+          );
+          const [target] = targets;
+          const prose = [
+            frame.explanation,
+            frame.implication,
+            ...(frame.prose ?? []).map(({ text }) => text),
+          ];
+          if (
+            target === undefined ||
+            targets.length !== 1 ||
+            !link.text ||
+            !prose.some((text) => text.includes(link.text))
+          ) {
+            return yield* new FrameFailure({
+              message: `Invalid step link ${link.text} to ${link.target}`,
+            });
+          }
+          links.push({ text: link.text, href: `?step=${target + 1}` });
+        }
         return {
           ...frame,
           docs: frame.docs ?? [],
           code,
           lines,
           references: [...references].map(([text, key]) => ({ text, key })),
+          links,
         };
       }),
     { concurrency: "unbounded" },

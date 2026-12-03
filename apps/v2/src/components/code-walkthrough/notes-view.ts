@@ -12,7 +12,7 @@ export function notesView<Msg>(
   hover: HoverMessages<Msg>,
 ) {
   const prose = frame.prose;
-  const references = frame.references ?? [];
+  const references = [...(frame.references ?? []), ...(frame.links ?? [])];
   const proseKey = hover.active?.startsWith("prose:") ? normalizeHoverKey(hover.active) : undefined;
   return h.div
     .key(frame.group ?? frame.title)
