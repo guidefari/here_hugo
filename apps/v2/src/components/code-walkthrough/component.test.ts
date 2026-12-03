@@ -36,6 +36,8 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
     scene.expect(L.role("heading", { name: "Define the shared failures" })).toExist();
+    scene.expect(L.role("link", { name: "Effect.fail" })).toHaveCount(0);
+    scene.expect(L.role("link", { name: "Data.TaggedError" })).toHaveCount(0);
     scene.expect(L.role("button", { name: "Previous step" })).toHaveAttribute("disabled", "");
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);

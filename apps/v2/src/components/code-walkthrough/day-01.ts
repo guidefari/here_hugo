@@ -95,8 +95,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     explanation:
       "Both versions use these exact definitions. NetworkError wraps a rejected fetch. HttpError carries the status of a non-OK response.",
     implication:
-      "retryable allows network failures and HTTP 502, 503, or 504 only. These are ordinary Error subclasses, not Effect values: Effect.fail will put an HttpError into the error channel later.",
-    docs: [api("Effect", "fail"), api("Data", "TaggedError")],
+      "retryable returns true for network failures and HTTP 502, 503, or 504 only. Both implementations use this predicate to decide whether a failure can be retried.",
     lines: SHARED_SOURCE.trimEnd()
       .split("\n")
       .map((text, index) => line(`shared-${index}`, text)),
