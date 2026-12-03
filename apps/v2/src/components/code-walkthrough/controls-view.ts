@@ -22,9 +22,10 @@ export function controlsView<Msg>(
         h.button
           .class("walkthrough-step-button")
           .attr("type", "button")
+          .attr("aria-label", "Previous step")
           .attr("disabled", index === 0 ? "" : undefined)
           .on("click", messages.previous)
-          .children("← Previous"),
+          .children(h.span.attr("aria-hidden", "true").children("←")),
         h.ol.class("walkthrough-dots").children(
           frames.map((entry, position) =>
             h.li.key(entry.title).children(
@@ -40,9 +41,10 @@ export function controlsView<Msg>(
         h.button
           .class("walkthrough-step-button")
           .attr("type", "button")
+          .attr("aria-label", "Next step")
           .attr("disabled", index === finalIndex ? "" : undefined)
           .on("click", messages.next)
-          .children("Next →"),
+          .children(h.span.attr("aria-hidden", "true").children("→")),
       ),
   );
 }

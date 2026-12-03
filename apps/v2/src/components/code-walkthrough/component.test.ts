@@ -15,8 +15,8 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
     scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
-    scene.expect(L.role("button", { name: "← Previous" })).toHaveAttribute("disabled", "");
-    scene.click(L.role("button", { name: "Next →" }));
+    scene.expect(L.role("button", { name: "Previous step" })).toHaveAttribute("disabled", "");
+    scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
     scene.expect(Locator.text("So what?")).toHaveCount(0);
@@ -25,7 +25,7 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
     scene.click(L.role("button", { name: "Step 8: Change one caller, not the request" }));
     scene.expectExact(synced(7)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Change one caller, not the request" })).toExist();
-    scene.expect(L.role("button", { name: "Next →" })).toHaveAttribute("disabled", "");
+    scene.expect(L.role("button", { name: "Next step" })).toHaveAttribute("disabled", "");
     scene.click(L.role("button", { name: "Step 4: Space the retries out" }));
     scene.expectExact(synced(3)).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Space the retries out" })).toExist();
