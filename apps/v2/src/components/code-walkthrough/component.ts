@@ -108,10 +108,10 @@ export const CodeWalkthroughNoDeps = Html.component({
           if (alt || ctrl || meta || editable) {
             return undefined;
           }
-          if (key === "ArrowRight") {
+          if (key === "ArrowRight" || key === "l") {
             return Message.ClickedNext();
           }
-          if (key === "ArrowLeft") {
+          if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
           }
           if (key === "Escape" && model.expanded) {

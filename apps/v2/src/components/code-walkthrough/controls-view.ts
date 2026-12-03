@@ -44,6 +44,5 @@ export function controlsView<Msg>(
           .on("click", messages.next)
           .children("Next →"),
       ),
-    h.p.class("walkthrough-keys").children("← → step · Esc exits focus"),
   );
 }

@@ -140,9 +140,7 @@ code-walkthrough-player:defined {
 }
 
 .walkthrough-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  container-type: inline-size;
   padding: 0.9rem 1.25rem;
   border-top: 1px solid var(--color-border);
   background: var(--color-panel-sunken);
@@ -150,10 +148,21 @@ code-walkthrough-player:defined {
 
 .walkthrough-stepper {
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: space-between;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.6rem 0.5rem;
+  gap: 0.6rem 0.75rem;
+}
+
+@container (max-width: 24rem) {
+  .walkthrough-stepper {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+
+  .walkthrough-dots {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
 }
 
 .walkthrough-step-button {
@@ -174,11 +183,8 @@ code-walkthrough-player:defined {
 
 .walkthrough-dots {
   display: flex;
-  grid-column: 1 / -1;
-  grid-row: 1;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.2rem;
+  gap: 0.15rem;
   padding: 0;
   list-style: none;
 }
@@ -195,7 +201,7 @@ code-walkthrough-player:defined {
 
 .walkthrough-dots button {
   width: 100%;
-  min-width: 1.75rem;
+  min-width: 1.5rem;
   height: 1.75rem;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.75rem;
@@ -210,12 +216,6 @@ code-walkthrough-player:defined {
   color: var(--color-onHighlight);
   background: var(--color-highlight);
   font-weight: 700;
-}
-
-.walkthrough-keys {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.7rem;
-  color: var(--color-muted-strong);
 }
 
 .walkthrough-code-pane {
@@ -428,10 +428,6 @@ code-walkthrough-player:defined {
 
   .code-walkthrough h3 {
     font-size: 1.3rem;
-  }
-
-  .walkthrough-keys {
-    display: none;
   }
 
   .code-walkthrough pre.walkthrough-code {

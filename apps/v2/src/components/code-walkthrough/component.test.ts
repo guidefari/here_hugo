@@ -95,3 +95,26 @@ it.effect("arrow keys are local and leave modifier shortcuts alone", () =>
     scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
   }),
 );
+
+it.effect("h and l step like the arrows, unless modified or typing", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    const region = L.role("region", { name: "Fetch and retry" });
+    scene.keydown(region, "l");
+    scene.expectExact(synced(1)).resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
+    scene.keydown(region, "l", { ctrl: true });
+    scene.expectIgnored();
+    scene.keydown(region, "l", { meta: true });
+    scene.expectIgnored();
+    scene.keydown(region, "L");
+    scene.expectIgnored();
+    scene.keydown(region, "l", { editable: true });
+    scene.expectIgnored();
+    scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
+    scene.keydown(region, "h");
+    scene.expectExact(synced(0)).resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("heading", { name: "Start with a GET" })).toExist();
+  }),
+);
