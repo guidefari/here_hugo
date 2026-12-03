@@ -28,6 +28,7 @@
     "build:og": "bun run --cwd apps/og-image build",
     "build:research": "bun run --cwd apps/research build",
     "verify:research-hosting": "bun run scripts/verify-research-hosting.ts",
+    "test:research-hosting": "bun --bun x vitest run scripts/research-hosting.test.ts",
     "dev": "cd apps/v2 && bun run dev",
     "dev:v2": "cd apps/v2 && bun run dev",
     "dev:research": "bun run --cwd apps/research dev",

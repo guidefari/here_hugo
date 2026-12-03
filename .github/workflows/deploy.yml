@@ -37,6 +37,8 @@ jobs:
 
       - run: bun run state:test
 
+      - run: bun run test:research-hosting
+
       - run: bun run --cwd apps/research verify
 
       - run: bun run lint
