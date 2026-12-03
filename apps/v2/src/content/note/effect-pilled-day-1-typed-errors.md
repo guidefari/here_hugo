@@ -26,7 +26,7 @@ The rules:
 
 Once a production app makes requests that need retries, someone has to settle these rules. A homegrown helper brings its own option names, defaults and edge cases to learn on the next project.
 
-Effect supplies the retry loop and scheduling API. We still choose the policy, but we don't have to design and maintain that API too. I can bring that knowledge to the next Effect codebase and get on with the domain and business logic.
+Effect supplies the retry loop, scheduling API and span lifecycle. We still choose the retry policy and what to record, but we don't have to design and maintain all that plumbing too. I can bring that knowledge to the next Effect codebase and get on with the domain and business logic.
 
 `Promise<Response>` has no type parameter for rejections. You can list the possible errors yourself, in a doc comment or as an explicit `Result` union that TypeScript will check. But when the function gains a new failure or a new dependency, someone has to update that list by hand. That takes discipline, and discipline doesn't scale.
 

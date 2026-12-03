@@ -44,7 +44,7 @@ const implementationProse = {
 };
 const callerProse = {
   id: "custom-retry-caller",
-  text: "This caller supplies our GET, retryable and full jitter. JSON parsing stays after withRetry, so a bad body doesn't send another request. We'd still have to add cancellation, timeouts and Retry-After handling if the app needed them. Repeating a write can charge someone twice; that needs an idempotency strategy.",
+  text: "This caller supplies our GET, retryable and full jitter. JSON parsing stays after withRetry, so a bad body doesn't send another request. We still have to wire up cancellation and telemetry to see the retries and the final outcome.",
 };
 const blank = line("blank", "");
 

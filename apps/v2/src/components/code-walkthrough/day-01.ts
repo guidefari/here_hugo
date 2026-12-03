@@ -1,5 +1,10 @@
 import type { SourceFrame, SourceLine } from "./compile";
 import { SHARED_SOURCE } from "./hover-types";
+import {
+  effectRetryTelemetryFrames,
+  effectRetryTelemetryHoverSymbols,
+} from "./effect-retry-telemetry-frames";
+import { retryTelemetryFrames } from "./retry-telemetry-frames";
 import { customRetryFrames } from "./custom-retry-frames";
 
 const line = (id: string, text: string): SourceLine => ({ id, text });
@@ -92,11 +97,11 @@ const connectionProse = {
 };
 const loopProse = {
   id: "plain-retry-loop",
-  text: "Put the request in a loop. A failure reaches catch, then the loop tries again. With no retry limit or delay, this is not production-ready; do not run it against a real service.",
+  text: "Put the request in a loop. A failure reaches catch, then the loop tries again. There is no retry limit or delay yet.",
 };
 const filterProse = {
   id: "plain-retry-filter",
-  text: "retryable returns true for network errors and HTTP 502, 503, or 504. Throw the other failures back to the caller. There's still no retry limit or delay, so this is not production-ready; do not run it against a real service.",
+  text: "retryable returns true for network errors and HTTP 502, 503, or 504. Throw the other failures back to the caller.",
 };
 const budgetProse = {
   id: "plain-retry-budget",
@@ -127,6 +132,7 @@ const api = (module: string, symbol: string) => ({
 });
 
 export const day01HoverSymbols = [
+  ...effectRetryTelemetryHoverSymbols,
   "getWithRetry",
   "response",
   "retryable",
@@ -248,11 +254,12 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["delay", "sleep"],
   },
   ...customRetryFrames,
+  ...retryTelemetryFrames,
   {
     title: "Describe one attempt with Effect",
     filename: "effect/fetch.ts",
     explanation:
-      "tryPromise turns a fetch error into a NetworkError failure. Effect.fail handles the HttpError from a bad HTTP response.",
+      "fetch returns a Promise, so we wrap it in Effect.tryPromise. Its catch callback creates NetworkError if fetch throws. If response.ok is false, Effect.fail stops the function with HttpError.",
     implication:
       "Hover get: the compiler infers Effect<Response, NetworkError>. HttpError only adds status to a plain Error, so TypeScript folds it into NetworkError; tagged errors keep them apart. Nobody maintains this type by hand.",
     docs: [api("Effect", "fnUntraced"), api("Effect", "tryPromise"), api("Effect", "fail")],
@@ -320,6 +327,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     ],
     focus: ["call", "retry"],
   },
+  ...effectRetryTelemetryFrames,
   {
     title: "Change one caller, not the request",
     filename: "demo/main.ts",

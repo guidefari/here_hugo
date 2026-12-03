@@ -139,8 +139,7 @@ it("compiles each retry-loop snapshot with only its newly introduced decision hi
   expect(loop).not.toContain("retryable");
   expect(loop).not.toContain("attempt === 3");
   expect(loop).not.toContain("setTimeout");
-  expect(frames[0]?.explanation).toContain("not production-ready");
-  expect(frames[0]?.explanation).toContain("do not run");
+  expect(frames[0]?.explanation).toContain("There is no retry limit or delay yet.");
   expect(frames[0]?.focus).toEqual(["loop", "try", "catch"]);
 
   const filtered = codes[1] ?? "";
@@ -155,8 +154,7 @@ it("compiles each retry-loop snapshot with only its newly introduced decision hi
         "    } catch (error) {\n      if (!retryable(error)) throw error",
       ),
   );
-  expect(frames[1]?.explanation).toContain("not production-ready");
-  expect(frames[1]?.explanation).toContain("do not run");
+  expect(frames[1]?.explanation).toContain("Throw the other failures back to the caller.");
   expect(frames[1]?.focus).toEqual(["filter"]);
   const bounded = codes[2] ?? "";
   expect(bounded).toBe(
@@ -345,7 +343,7 @@ it("splits highlighted tokens at hover boundaries without changing the text", ()
 
 it("compiles authored frames to highlighted tokens without changing the source", async () => {
   const walkthrough = await compile("Fetch and retry", day01Frames);
-  expect(walkthrough.frames).toHaveLength(19);
+  expect(walkthrough.frames).toHaveLength(day01Frames.length);
   for (const [index, frame] of walkthrough.frames.entries()) {
     expect(frame.code).toBe(day01Frames[index]?.lines.map((line) => line.text).join("\n"));
     expect(
