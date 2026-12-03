@@ -18,5 +18,9 @@ export function notesView<Msg>(h: Html.H<Msg>, frame: Frame, index: number, tota
       h.h3.children(frame.title),
       h.p.class("walkthrough-explanation").children(frame.explanation),
       h.p.class("walkthrough-implication").children(frame.implication),
+      h.nav
+        .class("walkthrough-docs")
+        .attr("aria-label", "Effect documentation")
+        .children(...frame.docs.map((doc) => h.a.attr("href", doc.href).children(doc.label))),
     );
 }

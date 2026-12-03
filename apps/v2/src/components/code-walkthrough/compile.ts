@@ -14,6 +14,7 @@ export interface SourceFrame {
   readonly filename: string;
   readonly explanation: string;
   readonly implication: string;
+  readonly docs?: ReadonlyArray<{ readonly label: string; readonly href: string }>;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
 }
@@ -103,6 +104,7 @@ export async function compile(
       const frameHovers = hovers[frameIndex] ?? [];
       return {
         ...frame,
+        docs: frame.docs ?? [],
         code,
         lines: frame.lines.map((line, index) => ({
           id: line.id,

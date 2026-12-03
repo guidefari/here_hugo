@@ -16,6 +16,7 @@ export const Frame = Schema.Struct({
   filename: Schema.String,
   explanation: Schema.String,
   implication: Schema.String,
+  docs: Schema.Array(Schema.Struct({ label: Schema.String, href: Schema.String })),
   code: Schema.String,
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),

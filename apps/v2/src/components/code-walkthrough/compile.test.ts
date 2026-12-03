@@ -13,13 +13,14 @@ it("attaches compiler hovers from the installed TypeScript to the exact identifi
   const types = (index: number) =>
     hoversIn(walkthrough.frames[index] ?? { lines: [] }).map((token) => token.hover);
 
-  expect(types(0)).toContain("getWithRetry: (url: string) => Promise<Response>");
-  expect(types(4)).toContain("get: (url: string) => Effect<Response, NetworkError, never>");
-  expect(types(4)).toContain("tryPromise(…): Effect<Response, NetworkError, never>");
-  expect(types(4)).toContain("fail(…): Effect<never, HttpError, never>");
-  expect(types(5)).toContain("retryPolicy: Schedule<Duration, unknown, never, never>");
-  expect(types(6)).toContain("request: Effect<Response, NetworkError, never>");
-  expect(types(6)).toContain(
+  expect(types(0)).toContain("retryable: (cause: unknown) => boolean");
+  expect(types(1)).toContain("getWithRetry: (url: string) => Promise<Response>");
+  expect(types(5)).toContain("get: (url: string) => Effect<Response, NetworkError, never>");
+  expect(types(5)).toContain("tryPromise(…): Effect<Response, NetworkError, never>");
+  expect(types(5)).toContain("fail(…): Effect<never, HttpError, never>");
+  expect(types(8)).toContain("retryPolicy: Schedule<Duration, unknown, never, never>");
+  expect(types(9)).toContain("request: Effect<Response, NetworkError, never>");
+  expect(types(9)).toContain(
     "retry(…): <A, R>(self: Effect<A, NetworkError, R>) => Effect<A, NetworkError, R>",
   );
   for (const frame of walkthrough.frames) {
@@ -61,17 +62,17 @@ it("splits highlighted tokens at hover boundaries without changing the text", ()
 
 it("compiles authored frames to highlighted tokens without changing the source", async () => {
   const walkthrough = await compile("Fetch and retry", day01Frames);
-  expect(walkthrough.frames).toHaveLength(8);
+  expect(walkthrough.frames).toHaveLength(11);
   for (const [index, frame] of walkthrough.frames.entries()) {
     expect(frame.code).toBe(day01Frames[index]?.lines.map((line) => line.text).join("\n"));
     expect(
       frame.lines.map((line) => line.tokens.map((token) => token.text).join("")).join("\n"),
     ).toBe(frame.code);
   }
-  expect(walkthrough.frames[6]?.code).toContain(
+  expect(walkthrough.frames[9]?.code).toContain(
     "Effect.retry({ schedule: retryPolicy, while: retryable })",
   );
-  expect(walkthrough.frames[7]?.code).toContain("Effect.retry({ times: 1, while: retryable })");
+  expect(walkthrough.frames[10]?.code).toContain("Effect.retry({ times: 1, while: retryable })");
 });
 
 it("rejects broken annotation targets and unstable line identities", async () => {

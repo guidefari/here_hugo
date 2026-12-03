@@ -1,4 +1,5 @@
 import type { SourceFrame, SourceLine } from "./compile";
+import { SHARED_SOURCE } from "./hover-types";
 
 const line = (id: string, text: string): SourceLine => ({ id, text });
 
@@ -41,13 +42,14 @@ const effectGet = [
   line("effect-return", "  return response"),
   line("effect-end", "})"),
 ];
+const policyEnd = line("policy-end", ")");
 const policy = [
   line("policy", 'const retryPolicy = Schedule.exponential("250 millis").pipe('),
   line("jitter", "  Schedule.modifyDelay(({ duration }) =>"),
   line("random", "    Effect.map(Random.next, (n) => Duration.times(duration, n))"),
   line("jitter-end", "  ),"),
   line("limit", "  Schedule.upTo({ times: 3 })"),
-  line("policy-end", ")"),
+  policyEnd,
 ];
 const call = [
   line("call", 'const request = get("/api/products").pipe('),
@@ -60,7 +62,11 @@ const effectImport = line(
 );
 const blank = line("blank", "");
 const sharedContext =
-  "NetworkError, HttpError, and retryable are the same small definitions in both versions; they live in the examples repo.";
+  "NetworkError, HttpError, and retryable are the shared definitions we started with.";
+const api = (module: string, symbol: string) => ({
+  label: `${module}.${symbol}`,
+  href: `https://effect.website/docs/v4/api/effect/${module}/#${symbol}`,
+});
 
 export const day01HoverSymbols = [
   "getWithRetry",
@@ -73,9 +79,29 @@ export const day01HoverSymbols = [
   "retryPolicy",
   "retry",
   "request",
+  "NetworkError",
+  "HttpError",
+  "exponential",
+  "modifyDelay",
+  "next",
+  "times",
+  "upTo",
 ];
 
 export const day01Frames: ReadonlyArray<SourceFrame> = [
+  {
+    title: "Define the shared failures",
+    filename: "shared/errors.ts",
+    explanation:
+      "Both versions use these exact definitions. NetworkError wraps a rejected fetch. HttpError carries the status of a non-OK response.",
+    implication:
+      "retryable allows network failures and HTTP 502, 503, or 504 only. These are ordinary Error subclasses, not Effect values: Effect.fail will put an HttpError into the error channel later.",
+    docs: [api("Effect", "fail"), api("Data", "TaggedError")],
+    lines: SHARED_SOURCE.trimEnd()
+      .split("\n")
+      .map((text, index) => line(`shared-${index}`, text)),
+    focus: ["shared-0", "shared-2", "shared-8", "shared-9", "shared-10"],
+  },
   {
     title: "Start with a GET",
     filename: "plain/fetch-with-retry.ts",
@@ -129,16 +155,54 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     explanation: `Same fetch, same failure categories. tryPromise translates rejection into the typed error channel; Effect.fail handles HTTP failures. ${sharedContext}`,
     implication:
       "Hover get: the compiler infers Effect<Response, NetworkError>. HttpError only adds status to a plain Error, so TypeScript folds it into NetworkError; tagged errors keep them apart. Nobody maintains this type by hand.",
+    docs: [
+      api("Effect", "fnUntraced"),
+      api("Effect", "tryPromise"),
+      api("Effect", "fail"),
+      api("Data", "TaggedError"),
+    ],
     lines: [effectImport, blank, ...effectGet],
     focus: ["effect-promise", "effect-network", "effect-http"],
   },
   {
-    title: "Keep the policy separate",
+    title: "Start the backoff at 250ms",
     filename: "effect/retry-policy.ts",
     explanation:
-      "Describe exponential delays, multiply each by a random draw, and cap the schedule at three retries. This policy does not make a request.",
+      'Schedule.exponential("250 millis") describes a delay before each retry: 250ms, 500ms, 1s, then 2s. The default factor is 2, so each delay doubles.',
     implication:
-      "We can reuse or replace the timing policy without editing get. These are separate modules in the examples repo.",
+      "The initial request does not wait. This schedule only describes timing; it does not fetch anything or limit the number of retries yet.",
+    docs: [api("Schedule", "exponential")],
+    lines: [
+      effectImport,
+      blank,
+      line("base-policy", 'const retryPolicy = Schedule.exponential("250 millis")'),
+    ],
+    focus: ["base-policy"],
+  },
+  {
+    title: "Randomize each delay",
+    filename: "effect/retry-policy.ts",
+    explanation:
+      "Schedule.modifyDelay receives the current delay as duration and replaces it with the duration produced by its callback. Random.next draws a fresh number from 0 inclusive to 1 exclusive; Effect.map uses that number to scale the delay with Duration.times.",
+    implication:
+      "A draw of 0.4 turns 250ms into 100ms. The retry windows are now below 250ms, 500ms, and 1s. This full jitter spreads clients out instead of having them retry together.",
+    docs: [
+      api("Schedule", "modifyDelay"),
+      api("Random", "next"),
+      api("Effect", "map"),
+      api("Duration", "times"),
+    ],
+    lines: [effectImport, blank, ...policy.slice(0, 3), line("jitter-close", "  )"), policyEnd],
+    focus: ["jitter", "random"],
+  },
+  {
+    title: "Stop after three retries",
+    filename: "effect/retry-policy.ts",
+    explanation:
+      "Schedule.upTo({ times: 3 }) caps this schedule at three retries. Counting the initial request, that is at most four attempts. pipe passes the schedule through modifyDelay, then upTo.",
+    implication:
+      "The timing and retry budget are separate from get. We can reuse or replace this policy without editing the request.",
+    docs: [api("Schedule", "upTo")],
     lines: [effectImport, blank, ...effectGet, line("policy-space", ""), ...policy],
     focus: ["policy", "random", "limit"],
   },
@@ -148,6 +212,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     explanation:
       "Effect.retry combines the request with our schedule and retryable predicate. JSON parsing stays outside this retried operation.",
     implication: "get still makes a single attempt. The caller decides how it gets retried.",
+    docs: [api("Effect", "retry")],
     lines: [
       effectImport,
       blank,
@@ -166,6 +231,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
       "This caller wants one immediate retry. Replace the retry options here; get and other callers keep their behavior.",
     implication:
       "Plain TypeScript could expose a policy API too. Effect already supplies one, and the request still advertises its failures.",
+    docs: [api("Effect", "retry")],
     lines: [
       effectImport,
       blank,

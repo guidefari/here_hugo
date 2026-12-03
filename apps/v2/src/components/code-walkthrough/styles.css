@@ -551,3 +551,10 @@ code-walkthrough-player:defined {
     transition: none;
   }
 }
+.walkthrough-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+}

@@ -52,13 +52,13 @@ interface Target {
   readonly call: Node | undefined;
 }
 
-function collectTargets(root: Node, symbols: ReadonlySet<string>) {
+function collectTargets(root: Node, symbols: ReadonlySet<string>, preludeLength: number) {
   const targets: Array<Target> = [];
   const visit = (node: Node, parent: Node | undefined, grandparent: Node | undefined) => {
     if (
       isIdentifier(node) &&
       symbols.has(node.text) &&
-      node.end - node.text.length >= PRELUDE.length
+      node.end - node.text.length >= preludeLength
     ) {
       const calledDirectly = parent && isCallExpression(parent) && parent.expression === node;
       const calledAsMember =
@@ -68,11 +68,17 @@ function collectTargets(root: Node, symbols: ReadonlySet<string>) {
         grandparent &&
         isCallExpression(grandparent) &&
         grandparent.expression === parent;
+      let call: Node | undefined;
+      if (calledDirectly) {
+        call = parent;
+      } else if (calledAsMember) {
+        call = grandparent;
+      }
       targets.push({
-        offset: node.end - node.text.length - PRELUDE.length,
+        offset: node.end - node.text.length - preludeLength,
         text: node.text,
         identifier: node,
-        call: calledDirectly ? parent : calledAsMember ? grandparent : undefined,
+        call,
       });
     }
     node.forEachChild((child) => visit(child, node, parent));
@@ -93,7 +99,10 @@ export async function computeHovers(
 ): Promise<ReadonlyArray<ReadonlyArray<Hover>>> {
   const frameFile = (index: number) => join(root, `frame-${index}.ts`);
   const files = new Map<string, string>([[join(root, "shared.ts"), SHARED_SOURCE]]);
-  requests.forEach((request, index) => files.set(frameFile(index), PRELUDE + request.code));
+  const prelude = (code: string) => (code === SHARED_SOURCE.trimEnd() ? "" : PRELUDE);
+  requests.forEach((request, index) =>
+    files.set(frameFile(index), prelude(request.code) + request.code),
+  );
   const tsconfig = join(root, "tsconfig.json");
   files.set(
     tsconfig,
@@ -143,7 +152,11 @@ export async function computeHovers(
         throw new Error(`TypeScript did not load frame ${index + 1}`);
       }
       const frame: Array<Hover> = [];
-      for (const target of collectTargets(source, new Set(request.symbols))) {
+      for (const target of collectTargets(
+        source,
+        new Set(request.symbols),
+        prelude(request.code).length,
+      )) {
         const signature = target.call ? await checker.getResolvedSignature(target.call) : undefined;
         const type = signature
           ? await checker.getReturnTypeOfSignature(signature)
