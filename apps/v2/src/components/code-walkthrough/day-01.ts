@@ -259,6 +259,16 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
   },
   ...customRetryFrames,
   ...retryTelemetryFrames,
+  {
+    title: "Now, the Effect way",
+    filename: "",
+    explanation:
+      "That was a lot of plumbing for one GET. Let's replace it with a saner implementation.",
+    implication:
+      "We'll rebuild the same request one piece at a time. Effect supplies the retry loop, scheduling and span cleanup; we choose which failures to retry, how long to wait and what to record.",
+    lines: [],
+    focus: [],
+  },
   ...effectFetchFrames,
   {
     title: "Start the backoff at 250ms",
