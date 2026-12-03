@@ -70,7 +70,6 @@ export const CodeWalkthroughNoDeps = Html.component({
   view: (h, model) => {
     const props = h.props;
     const frame = props.frames[model.index] ?? props.frames[0];
-    const finalIndex = props.frames.length - 1;
     return h.section
       .class(model.expanded ? "code-walkthrough is-expanded" : "code-walkthrough")
       .attr("aria-label", props.title)
@@ -111,7 +110,6 @@ export const CodeWalkthroughNoDeps = Html.component({
           controlsView(h, props.frames, model.index, {
             previous: Message.ClickedPrevious(),
             next: Message.ClickedNext(),
-            last: Message.SelectedStep({ index: finalIndex }),
             select: (index) => Message.SelectedStep({ index }),
           }),
         ),

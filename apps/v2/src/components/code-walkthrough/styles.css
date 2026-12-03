@@ -236,13 +236,6 @@ code-walkthrough-player:defined {
 
 .walkthrough-dots li {
   flex: 1 1 0;
-}
-
-.walkthrough-dots button {
-  width: 100%;
-}
-
-.walkthrough-dots li {
   margin: 0;
   padding: 0;
 }
@@ -252,16 +245,12 @@ code-walkthrough-player:defined {
 }
 
 .walkthrough-dots button {
+  width: 100%;
   min-width: 1.75rem;
   height: 1.75rem;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.75rem;
-  color: var(--color-muted-strong);
-}
-
-.walkthrough-dots button.is-seen {
   color: var(--color-text);
-  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--color-highlight) 55%, transparent);
 }
 
 .walkthrough-dots button:hover {
@@ -274,24 +263,10 @@ code-walkthrough-player:defined {
   font-weight: 700;
 }
 
-.walkthrough-hints {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+.walkthrough-keys {
   font-family: "JetBrains Mono", monospace;
   font-size: 0.7rem;
   color: var(--color-muted-strong);
-}
-
-.walkthrough-hints button {
-  padding: 0.15rem 0.3rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.walkthrough-hints button:not(:disabled):hover {
-  color: var(--color-highlight);
 }
 
 .walkthrough-code-pane {

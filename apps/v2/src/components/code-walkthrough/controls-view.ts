@@ -4,7 +4,6 @@ import type { Frame } from "./schema";
 export interface ControlMessages<Msg> {
   readonly previous: Msg;
   readonly next: Msg;
-  readonly last: Msg;
   readonly select: (index: number) => Msg;
 }
 
@@ -30,7 +29,6 @@ export function controlsView<Msg>(
           frames.map((entry, position) =>
             h.li.key(entry.title).children(
               h.button
-                .class(position < index ? "is-seen" : "")
                 .attr("type", "button")
                 .attr("aria-label", `Step ${position + 1}: ${entry.title}`)
                 .attr("aria-current", position === index ? "step" : "false")
@@ -46,13 +44,6 @@ export function controlsView<Msg>(
           .on("click", messages.next)
           .children("Next →"),
       ),
-    h.div.class("walkthrough-hints").children(
-      h.span.class("walkthrough-keys").children("← → step · Esc exits focus"),
-      h.button
-        .attr("type", "button")
-        .attr("disabled", index === finalIndex ? "" : undefined)
-        .on("click", messages.last)
-        .children("Show complete example"),
-    ),
+    h.p.class("walkthrough-keys").children("← → step · Esc exits focus"),
   );
 }
