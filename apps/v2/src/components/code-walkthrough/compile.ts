@@ -39,7 +39,7 @@ export async function compile(title: string, frames: ReadonlyArray<SourceFrame>)
       }
 
       const code = frame.lines.map((line) => line.text).join("\n");
-      const highlighted = await codeToTokens(code, { lang: "typescript", theme: "solarized-dark" });
+      const highlighted = await codeToTokens(code, { lang: "typescript", theme: "poimandres" });
       return {
         ...frame,
         code,
@@ -47,7 +47,7 @@ export async function compile(title: string, frames: ReadonlyArray<SourceFrame>)
           id: line.id,
           tokens: (highlighted.tokens[index] ?? []).map((token) => ({
             text: token.content,
-            color: token.color ?? "#839496",
+            color: token.color ?? "#a6accd",
           })),
         })),
       };

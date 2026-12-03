@@ -27,6 +27,23 @@ it.effect("navigates the explanation and code together, with bounded steps", () 
   }),
 );
 
+it.effect("focus view toggles and Escape only exits it", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    const region = L.role("region", { name: "Fetch and retry" });
+    scene.keydown(region, "Escape");
+    scene.expectIgnored();
+    scene.click(L.role("button", { name: "Focus view" }));
+    scene.expect(L.role("button", { name: "Exit focus" })).toHaveAttribute("aria-pressed", "true");
+    scene.keydown(region, "ArrowRight");
+    scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
+    scene.keydown(region, "Escape");
+    scene.expect(L.role("button", { name: "Focus view" })).toHaveAttribute("aria-pressed", "false");
+    scene.expect(L.role("heading", { name: "Give the failures names" })).toExist();
+  }),
+);
+
 it.effect("arrow keys are local and leave modifier shortcuts alone", () =>
   Effect.gen(function* () {
     const props = yield* Effect.promise(() => compile("Fetch and retry", day01Frames));

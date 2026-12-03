@@ -4,13 +4,28 @@ import { day01Frames } from "./day-01";
 import "./styles.css";
 
 const walkthrough = await compile("One request. Two ways to retry.", day01Frames);
+const isCheckpoint = (index: number) =>
+  walkthrough.frames[index + 1]?.filename !== walkthrough.frames[index]?.filename;
 ---
 
 <code-walkthrough-player data-walkthrough={JSON.stringify(walkthrough)} class="not-prose">
-  <div class="code-walkthrough walkthrough-fallback">
+  <section class="walkthrough-fallback" aria-label={walkthrough.title}>
     <h2>{walkthrough.title}</h2>
-    <p>Enable JavaScript to step through this example. The complete code and explanation are below.</p>
-  </div>
+    <ol>
+      {walkthrough.frames.map((frame, index) => (
+        <li>
+          <h3>{frame.title}</h3>
+          <p>{frame.explanation}</p>
+          <p><strong>So what?</strong> {frame.implication}</p>
+          {isCheckpoint(index) && (
+            <pre aria-label={`${frame.filename} code`}><code>{frame.lines.map((line) => (
+              <>{line.tokens.map((token) => <span style={{ color: token.color }}>{token.text}</span>)}{"\n"}</>
+            ))}</code></pre>
+          )}
+        </li>
+      ))}
+    </ol>
+  </section>
 </code-walkthrough-player>
 
 <script>
