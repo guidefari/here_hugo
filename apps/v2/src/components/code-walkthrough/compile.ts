@@ -15,6 +15,8 @@ export interface SourceFrame {
   readonly explanation: string;
   readonly implication: string;
   readonly points?: ReadonlyArray<string>;
+  readonly group?: string;
+  readonly prose?: ReadonlyArray<{ readonly id: string; readonly text: string }>;
   readonly docs?: ReadonlyArray<{ readonly label: string; readonly href: string }>;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
@@ -37,7 +39,23 @@ class HighlightFailure extends Schema.TaggedError<HighlightFailure>()("Highlight
 
 const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>) {
   const contents = new Map<string, string>();
+  const paragraphs = new Map<string, string>();
   for (const frame of frames) {
+    const paragraphIds = new Set<string>();
+    for (const paragraph of frame.prose ?? []) {
+      if (paragraphIds.has(paragraph.id)) {
+        return yield* new FrameFailure({
+          message: `Duplicate paragraph ${paragraph.id} in ${frame.title}`,
+        });
+      }
+      if (paragraphs.has(paragraph.id) && paragraphs.get(paragraph.id) !== paragraph.text) {
+        return yield* new FrameFailure({
+          message: `Paragraph ${paragraph.id} changes text; give the replacement a new id`,
+        });
+      }
+      paragraphIds.add(paragraph.id);
+      paragraphs.set(paragraph.id, paragraph.text);
+    }
     const ids = new Set<string>();
     for (const line of frame.lines) {
       if (ids.has(line.id)) {

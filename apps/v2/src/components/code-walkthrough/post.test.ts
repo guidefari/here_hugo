@@ -7,30 +7,46 @@ import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01PostFrames } from "./day-01-post";
 
+const stepIndex = (title: string) => {
+  const index = day01PostFrames.findIndex((frame) => frame.title === title);
+  if (index < 0) {
+    throw new Error(`Missing post step: ${title}`);
+  }
+  return index;
+};
+const stepButton = (title: string) =>
+  L.role("button", { name: `Step ${stepIndex(title) + 1}: ${title}` });
+
 it.effect("presents the whole post with real text-only steps and no focus-mode gate", () =>
   Effect.gen(function* () {
     const props = yield* Effect.promise(() => compile("Day 1", day01PostFrames));
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, { ...props, presentation: true });
     scene.expect(L.role("heading", { name: "TypeScript's missing standard library" })).toExist();
     scene.expect(Locator.attr("class", "walkthrough-step-count")).toHaveCount(0);
-    scene.expect(Locator.text("01 / 15")).toHaveCount(0);
+    scene.expect(Locator.text(`01 / ${props.frames.length}`)).toHaveCount(0);
     scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
     scene.expect(L.role("button", { name: "Focus view" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Next step" }));
-    scene.expectExact(SyncStepUrl.make({ index: 1 })).resolve(SyncStepUrl, Component.noop);
+    scene
+      .expectExact(SyncStepUrl.make({ index: stepIndex("Retrying a GET") }))
+      .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Retrying a GET" })).toExist();
     scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Next step" }));
-    scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);
+    scene
+      .expectExact(SyncStepUrl.make({ index: stepIndex("Define the shared failures") }))
+      .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("region", { name: "shared/errors.ts code" })).toExist();
     scene.expect(L.role("button", { name: "Copy code" })).toExist();
-    scene.click(L.role("button", { name: "Step 15: Discipline doesn't scale" }));
-    scene.expectExact(SyncStepUrl.make({ index: 14 })).resolve(SyncStepUrl, Component.noop);
+    scene.click(stepButton("Discipline doesn't scale"));
+    scene
+      .expectExact(SyncStepUrl.make({ index: stepIndex("Discipline doesn't scale") }))
+      .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("button", { name: "Copy code" })).toHaveCount(0);
     scene
       .expect(L.role("link", { name: "Watch from 7:13" }))
       .toHaveAttribute("href", "https://youtu.be/rPKohHGPqCY?t=433");
     scene.expect(L.role("link", { name: "Run both versions in the examples repo" })).toExist();
-    expect(props.frames).toHaveLength(15);
+    expect(props.frames).toHaveLength(16);
   }),
 );

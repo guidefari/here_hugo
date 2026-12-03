@@ -7,8 +7,14 @@ const plainStart = line(
   "plain-start",
   "async function getWithRetry(url: string): Promise<Response> {",
 );
+const getStart = line("get-start", "async function get(url: string): Promise<Response> {");
 const plainEnd = line("plain-end", "}");
 const bareFetch = line("bare-fetch", "  return await fetch(url)");
+const checkedFetch = line("checked-fetch", "  const response = await fetch(url)");
+const checkedResponse = [
+  line("classified-http", "  if (!response.ok) throw new HttpError(response.status)"),
+  line("classified-return", "  return response"),
+];
 const fetchLines = [
   line("fetch-start", "      const response = await fetch(url).catch((cause: unknown) => {"),
   line("network-error", '        throw new NetworkError("Fetch failed", { cause })'),
@@ -64,6 +70,7 @@ const errorsImport = line(
   "errors-import",
   'import { NetworkError, HttpError } from "../shared/errors"',
 );
+const httpErrorImport = line("http-error-import", 'import { HttpError } from "../shared/errors"');
 const retryErrorsImport = line(
   "retry-errors-import",
   'import { NetworkError, HttpError, retryable } from "../shared/errors"',
@@ -71,6 +78,30 @@ const retryErrorsImport = line(
 const blank = line("blank", "");
 const sharedContext =
   "NetworkError, HttpError, and retryable are the shared definitions we started with.";
+const fetchProse = {
+  id: "plain-fetch-response",
+  text: "Awaiting fetch gives us a Response even when the server returns a 503.",
+};
+const statusProse = {
+  id: "plain-fetch-status",
+  text: "response.ok is true for statuses from 200 to 299. Throw HttpError with the status when it is false; otherwise, return the response.",
+};
+const connectionProse = {
+  id: "plain-fetch-connection",
+  text: "If the connection drops, awaiting fetch throws. catch wraps that error in NetworkError and keeps the original error as cause. The HTTP status check stays outside this catch.",
+};
+const backoffProse = {
+  id: "retry-policy-backoff",
+  text: 'Schedule.exponential("250 millis") describes delays of 250ms, 500ms, 1s, then 2s. Its default factor is 2. The schedule describes retry timing; it does not make a request.',
+};
+const jitterProse = {
+  id: "retry-policy-jitter",
+  text: "Schedule.modifyDelay replaces each delay with the duration returned by its callback. Random.next draws a number from 0 inclusive to 1 exclusive; Effect.map scales the duration with Duration.times. A draw of 0.4 turns 250ms into 100ms.",
+};
+const limitProse = {
+  id: "retry-policy-limit",
+  text: "Schedule.upTo({ times: 3 }) caps the schedule at three retries, giving at most four attempts including the initial request. pipe applies modifyDelay, then upTo. The three retry delays are below 250ms, 500ms, and 1s.",
+};
 const api = (module: string, symbol: string) => ({
   label: `${module}.${symbol}`,
   href: `https://effect.website/docs/v4/api/effect/${module}/#${symbol}`,
@@ -111,30 +142,41 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
     title: "Regular TypeScript fetch",
     filename: "plain/fetch-with-retry.ts",
-    explanation:
-      "Awaiting fetch gives us a Response even for a 503. We have to check its status ourselves. A lost connection throws instead.",
-    implication: "Check response.ok to see whether the server returned a status from 200 to 299.",
-    lines: [plainStart, bareFetch, plainEnd],
+    group: "plain-fetch",
+    prose: [fetchProse],
+    explanation: fetchProse.text,
+    implication: "",
+    lines: [getStart, bareFetch, plainEnd],
     focus: ["bare-fetch"],
   },
   {
-    title: "Give the failures names",
+    title: "Check the response",
     filename: "plain/fetch-with-retry.ts",
-    explanation: `Wrap errors thrown by fetch as NetworkError, and non-OK responses as HttpError. ${sharedContext}`,
-    implication:
-      "We can classify both failures at runtime, but Promise<T> has no slot for the rejection type. A caller only learns which errors can escape if someone keeps a separate contract in sync by hand.",
+    group: "plain-fetch",
+    prose: [fetchProse, statusProse],
+    explanation: statusProse.text,
+    implication: "",
+    lines: [httpErrorImport, blank, getStart, checkedFetch, ...checkedResponse, plainEnd],
+    focus: ["http-error-import", "classified-http", "classified-return"],
+  },
+  {
+    title: "Handle a failed connection",
+    filename: "plain/fetch-with-retry.ts",
+    group: "plain-fetch",
+    prose: [fetchProse, statusProse, connectionProse],
+    explanation: connectionProse.text,
+    implication: "",
     lines: [
       errorsImport,
       blank,
-      plainStart,
+      getStart,
       line("classified-fetch", "  const response = await fetch(url).catch((cause: unknown) => {"),
       line("classified-network", '    throw new NetworkError("Fetch failed", { cause })'),
       line("classified-close", "  })"),
-      line("classified-http", "  if (!response.ok) throw new HttpError(response.status)"),
-      line("classified-return", "  return response"),
+      ...checkedResponse,
       plainEnd,
     ],
-    focus: ["classified-network", "classified-http"],
+    focus: ["errors-import", "classified-fetch", "classified-network", "classified-close"],
   },
   {
     title: "Decide what gets another attempt",
@@ -169,10 +211,10 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
     title: "Start the backoff at 250ms",
     filename: "effect/retry-policy.ts",
-    explanation:
-      'Schedule.exponential("250 millis") describes a delay before each retry: 250ms, 500ms, 1s, then 2s. The default factor is 2, so each delay doubles.',
-    implication:
-      "The initial request does not wait. This schedule only describes timing; it does not fetch anything or limit the number of retries yet.",
+    group: "retry-policy",
+    prose: [backoffProse],
+    explanation: backoffProse.text,
+    implication: "",
     docs: [api("Schedule", "exponential")],
     lines: [
       effectImport,
@@ -184,10 +226,10 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
     title: "Randomize each delay",
     filename: "effect/retry-policy.ts",
-    explanation:
-      "Schedule.modifyDelay receives the current delay as duration and replaces it with the duration produced by its callback. Random.next draws a fresh number from 0 inclusive to 1 exclusive; Effect.map uses that number to scale the delay with Duration.times.",
-    implication:
-      "A draw of 0.4 turns 250ms into 100ms. The retry windows are now below 250ms, 500ms, and 1s. This full jitter spreads clients out instead of having them retry together.",
+    group: "retry-policy",
+    prose: [backoffProse, jitterProse],
+    explanation: jitterProse.text,
+    implication: "",
     docs: [
       api("Schedule", "modifyDelay"),
       api("Random", "next"),
@@ -200,13 +242,13 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
     title: "Stop after three retries",
     filename: "effect/retry-policy.ts",
-    explanation:
-      "Schedule.upTo({ times: 3 }) caps this schedule at three retries. Counting the initial request, that is at most four attempts. pipe passes the schedule through modifyDelay, then upTo.",
-    implication:
-      "The timing and retry budget are separate from get. We can reuse or replace this policy without editing the request.",
+    group: "retry-policy",
+    prose: [backoffProse, jitterProse, limitProse],
+    explanation: limitProse.text,
+    implication: "",
     docs: [api("Schedule", "upTo")],
-    lines: [effectImport, errorsImport, blank, ...effectGet, line("policy-space", ""), ...policy],
-    focus: ["policy", "random", "limit"],
+    lines: [effectImport, blank, ...policy],
+    focus: ["limit"],
   },
   {
     title: "Compose them at the call site",

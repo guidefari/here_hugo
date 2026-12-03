@@ -77,6 +77,7 @@ export function mountPlayers() {
         this,
       ).pipe(Layer.launch, Effect.runFork);
       let focused = false;
+      let revealed: HTMLElement | null = null;
       const synchronize = () => {
         const region = this.querySelector<HTMLElement>(".code-walkthrough");
         if (presentation && region && !focused) {
@@ -85,6 +86,28 @@ export function mountPlayers() {
         }
         revealHighlight(this);
         placeTooltip(this);
+        const notes = this.querySelector<HTMLElement>(".walkthrough-step");
+        const latest =
+          notes?.querySelector<HTMLElement>(".walkthrough-prose-paragraph.is-current") ?? null;
+        if (notes && latest !== revealed) {
+          revealed = latest;
+          if (latest) {
+            const pane = notes.getBoundingClientRect();
+            const paragraph = latest.getBoundingClientRect();
+            if (paragraph.bottom > pane.bottom || paragraph.top < pane.top) {
+              notes.scrollTo({
+                top:
+                  notes.scrollTop +
+                  paragraph.top -
+                  pane.top -
+                  Number.parseFloat(getComputedStyle(notes).paddingTop),
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "auto"
+                  : "smooth",
+              });
+            }
+          }
+        }
         const dots = this.querySelector<HTMLElement>(".walkthrough-dots");
         const active = dots?.querySelector<HTMLElement>('[aria-current="step"]');
         if (dots && active) {

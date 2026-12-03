@@ -658,6 +658,24 @@ code-walkthrough-player:defined {
   animation: walkthrough-step-enter 260ms ease both;
 }
 
+.walkthrough-prose {
+  display: grid;
+  gap: 1rem;
+}
+
+.is-presentation .walkthrough-prose-paragraph {
+  opacity: 0.6;
+  transition:
+    opacity 240ms ease,
+    color 240ms ease;
+  animation: walkthrough-step-enter 260ms ease backwards;
+}
+
+.is-presentation .walkthrough-prose-paragraph.is-current {
+  opacity: 1;
+  color: var(--color-white);
+}
+
 .is-presentation .walkthrough-code-pane {
   animation: walkthrough-code-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -734,11 +752,13 @@ code-walkthrough-player:defined {
 
 @media (prefers-reduced-motion: reduce) {
   .code-walkthrough.is-presentation,
-  .is-presentation pre.walkthrough-code {
+  .is-presentation pre.walkthrough-code,
+  .is-presentation .walkthrough-prose-paragraph {
     transition: none;
   }
 
   .is-presentation .walkthrough-step,
+  .is-presentation .walkthrough-prose-paragraph,
   .is-presentation .walkthrough-code-pane {
     animation: none;
   }
