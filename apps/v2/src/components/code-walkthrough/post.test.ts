@@ -39,6 +39,17 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
       .resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("region", { name: "shared/errors.ts code" })).toExist();
     scene.expect(L.role("button", { name: "Copy code" })).toExist();
+    scene.click(stepButton("Record attempts and scheduled retries"));
+    scene
+      .expectExact(SyncStepUrl.make({ index: stepIndex("Record attempts and scheduled retries") }))
+      .resolve(SyncStepUrl, Component.noop);
+    scene
+      .expect(
+        Locator.text(
+          "the point I'm trying to make is, a pretty basic thing, a light version of a production hardened fetch can get ugly very quickly",
+        ),
+      )
+      .toExist();
     scene.click(stepButton("Less project-specific plumbing"));
     scene
       .expectExact(SyncStepUrl.make({ index: stepIndex("Less project-specific plumbing") }))

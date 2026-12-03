@@ -57,7 +57,8 @@ export const retryTelemetryFrames: ReadonlyArray<SourceFrame> = [
     filename: "plain/retry-telemetry.ts",
     group: "retry-telemetry",
     explanation: eventsProse.text,
-    implication: safetyProse.text,
+    implication:
+      "the point I'm trying to make is, a pretty basic thing, a light version of a production hardened fetch can get ugly very quickly",
     prose: [tracingProse, eventsProse],
     lines,
     docs: [
