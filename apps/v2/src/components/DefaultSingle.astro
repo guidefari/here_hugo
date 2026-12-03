@@ -17,6 +17,9 @@ const series = entry.data?.full_width ? null : await getSeriesForEntry(entry);
 const gpuPlaygroundUrl = import.meta.env.DEV ? "https://research.localhost/gpu/" : "https://research.guidefari.com/gpu/";
 const activeWritingHref = writingTree.children.find((child) => child.href === `/${entry.section}/`)?.href ?? "";
 const activeWritingLabel = sectionMeta[entry.section]?.label ?? entry.section;
+const articleClass = ["prose lg:prose-xl max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_h2]:text-2xl [&_h2]:lg:text-4xl [&_h3]:text-xl [&_h3]:lg:text-3xl", !entry.data.full_width && "prose-measure"];
+const hasWalkthrough = entry.data.code_walkthrough === "day-01-fetch-retry";
+const walkthroughSlots = hasWalkthrough ? (entry._entry.rendered?.html ?? "").split(/<div data-code-walkthrough(?:="")?>\s*<\/div>/) : [];
 ---
 
 <BaseLayout title={entry.title} description={entry.description} image={getOgImage(entry)} canonical={getCanonicalUrl(entry.permalink)} noindex={entry.data.noindex === true} hideFooter={entry.data.hide_footer === true} hasMermaid={entry.hasMermaid} activeWritingHref={activeWritingHref}>
@@ -51,10 +54,20 @@ const activeWritingLabel = sectionMeta[entry.section]?.label ?? entry.section;
         I also use WebGPU and TypeGPU to make animated art. <a class="text-highlight underline underline-offset-4 hover:text-white" href={gpuPlaygroundUrl}>See my GPU experiments ↗</a>
       </p>
     )}
-    {entry.data.code_walkthrough === "day-01-fetch-retry" && <Walkthrough />}
-    <article class:list={["prose lg:prose-xl max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_h2]:text-2xl [&_h2]:lg:text-4xl [&_h3]:text-xl [&_h3]:lg:text-3xl", !entry.data.full_width && "prose-measure"]}>
-      <Content />
-    </article>
+    {walkthroughSlots.length === 2 ? (
+      <>
+        <article class:list={articleClass}><Fragment set:html={walkthroughSlots[0]} /></article>
+        <Walkthrough />
+        <article class:list={articleClass}><Fragment set:html={walkthroughSlots[1]} /></article>
+      </>
+    ) : (
+      <>
+        {hasWalkthrough && <Walkthrough />}
+        <article class:list={articleClass}>
+          <Content />
+        </article>
+      </>
+    )}
     {entry.permalink === "/webgl-and-webgpu/" && <GpuPlayground />}
     {series && <SeriesPrevNext series={series} current={entry} />}
   </main>

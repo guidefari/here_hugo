@@ -5,7 +5,7 @@ code-walkthrough-player {
   --walkthrough-code-ink: #a6accd;
   --walkthrough-code-rule: rgb(166 172 205 / 0.12);
   display: block;
-  margin: 0 0 3rem;
+  margin: 3rem 0;
 }
 
 code-walkthrough-player:defined {
