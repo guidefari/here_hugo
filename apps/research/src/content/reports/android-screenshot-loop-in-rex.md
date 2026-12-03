@@ -3,7 +3,7 @@ title: "How does an Android screenshot feed appear in Rex?"
 description: "An inline ADB-to-Kitty screenshot loop, why it is not video, and why terminal focus is not Android input."
 date: "2026-11-25"
 tags: ["android", "terminal", "rex"]
-draft: true
+draft: false
 ---
 
 > Agent-written research note. Evidence cutoff: 2026-11-25. Implementation details below come from the session's supplied description of an inline command, not a tracked script or an independent runtime inspection. Linked primary sources explain the underlying interfaces.

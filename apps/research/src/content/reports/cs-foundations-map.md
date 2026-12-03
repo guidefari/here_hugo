@@ -3,7 +3,7 @@ title: "A computer science foundations map for systems engineering"
 description: "A revisitable self-study backbone spanning mathematics, algorithms, theory, architecture, languages, systems, and engineering, with project-driven routes through it."
 date: "2026-11-26"
 tags: ["computer-science", "systems", "curriculum", "learning"]
-draft: true
+draft: false
 ---
 
 > Agent-written curriculum proposal for review. This is a learning map, not a claim of completed study, a degree-equivalence programme, or a reconstruction of an earlier university syllabus.

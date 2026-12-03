@@ -29,7 +29,7 @@ describe("research reader", () => {
     s.expect(L.role("link", { name: "Part of: Cloudflare can challenge npm beyond delivery" })).toHaveAttribute("href", "/reports/cloudflare-npm/");
   }));
 
-  test("never exposes drafts through guessed URLs", () => runScene("/reports/example/", (s) => {
+  test("never exposes the report template through guessed URLs", () => runScene("/reports/example/", (s) => {
     s.expect(L.role("heading", { level: 1, name: "Not on this shelf." })).toExist();
   }));
 

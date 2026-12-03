@@ -43,7 +43,7 @@ runs that check after publishing.
 
 ## Add a report
 
-Copy `src/content/reports/example.md` to a descriptive filename. Keep `draft: true`
+Copy `templates/report.md` into `src/content/reports/` with a descriptive filename. Keep `draft: true`
 while reviewing it. Set `draft: false` only when it is approved for public release.
 The default is draft when the field is omitted. Drafts have no generated page and
 are excluded from the library and RSS, including in development.
