@@ -395,6 +395,13 @@ code-walkthrough-player:defined {
   text-decoration-color: currentColor;
 }
 
+.code-walkthrough .walkthrough-inline-code {
+  padding: 0.08em 0.22em;
+  border-radius: 2px;
+  font: inherit;
+  background: rgb(0 0 0 / 0.07);
+}
+
 .is-presentation .walkthrough-prose-paragraph:has(.walkthrough-prose-hover.is-active) {
   opacity: 1;
 }

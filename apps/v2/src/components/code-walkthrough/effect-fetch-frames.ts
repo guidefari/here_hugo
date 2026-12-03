@@ -35,11 +35,11 @@ const inferredDocs = [
 ];
 const fetchProse = {
   id: "effect-fetch-promise",
-  text: "fetch returns a Promise. Effect.tryPromise lets us use it here. On success, yield* gives us the response, where the plain version used await.",
+  text: "fetch returns a Promise. Effect.tryPromise lets us use it here. On success, `yield*` gives us the response, where the plain version used `await`.",
 };
 const networkProse = {
   id: "effect-fetch-network",
-  text: "Give Effect.tryPromise a catch callback to name the connection failure NetworkError and preserve its original cause. The try callback still makes the request.",
+  text: "Give Effect.tryPromise a catch callback to name the connection failure NetworkError and preserve its original cause.",
 };
 const statusProse = {
   id: "effect-fetch-status",

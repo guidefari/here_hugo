@@ -220,3 +220,29 @@ it.effect("binds explanation text without cumulative prose and ignores undeclare
     scene.expect(L.role("button", { name: "Type info for typed" })).toHaveCount(0);
   }),
 );
+
+it.effect("renders backtick terms as safe inline code while preserving compiler hovers", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() =>
+      compile("Inline code", [
+        {
+          ...source,
+          prose: [
+            {
+              id: "inline",
+              text: "Use `request`, then `yield*` instead of `await`. `<script>` stays text.",
+            },
+          ],
+        },
+      ]),
+    );
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    const inline = Locator.attr("class", "walkthrough-inline-code");
+    scene.expect(inline).toHaveCount(4);
+    scene.expect(Locator.text("`yield*`")).toHaveCount(0);
+    scene.expect(Locator.text("<script>")).toExist();
+    scene.click(L.role("button", { name: "Type info for request" }));
+    scene.expect(Locator.attr("id", "walkthrough-type-tooltip")).toHaveText("result: 1");
+    scene.expect(inline).toHaveCount(4);
+  }),
+);

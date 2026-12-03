@@ -56,6 +56,26 @@ export function proseView<Msg>(
   hover: HoverMessages<Msg>,
   scope: string,
 ) {
+  const segments = text.split(/(`[^`\n]+`)/u);
+  return segments.map((segment, index) => {
+    const inline = segment.startsWith("`") && segment.endsWith("`") && segment.length > 2;
+    const content = inline ? segment.slice(1, -1) : segment;
+    const segmentScope = segments.length === 1 ? scope : `${scope}:${index}`;
+    const parts = symbolProseView(h, content, references, hover, segmentScope);
+    if (inline) {
+      return h.code.class("walkthrough-inline-code").children(...parts);
+    }
+    return h.span.children(...parts);
+  });
+}
+
+function symbolProseView<Msg>(
+  h: Html.H<Msg>,
+  text: string,
+  references: ReadonlyArray<ProseReference>,
+  hover: HoverMessages<Msg>,
+  scope: string,
+) {
   return tokenizeProse(text, references).map((part, index) => {
     if (part.key === undefined) {
       return part.text;
