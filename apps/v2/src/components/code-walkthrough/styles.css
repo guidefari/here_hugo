@@ -670,6 +670,79 @@ code-walkthrough-player:defined {
   font-size: 0.85rem;
 }
 
+.walkthrough-docs.walkthrough-resources {
+  display: block;
+}
+
+.walkthrough-resource-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.walkthrough-docs .walkthrough-resource {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.25rem 0;
+  color: var(--color-text);
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.walkthrough-resource:focus-visible {
+  outline: 2px solid var(--color-highlight);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.walkthrough-resource-icon {
+  box-sizing: border-box;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 3px;
+  background: #f4f4f4;
+  object-fit: contain;
+}
+
+.walkthrough-resource-copy {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.walkthrough-resource-label {
+  color: var(--color-accentText);
+  font-size: 0.95rem;
+}
+
+.walkthrough-resource:hover .walkthrough-resource-label,
+.walkthrough-resource:focus-visible .walkthrough-resource-label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.walkthrough-resource-description,
+.walkthrough-resource-arrow {
+  opacity: 0.75;
+}
+
+.walkthrough-resource-description {
+  font-size: 0.8rem;
+}
+
+.walkthrough-resource-arrow {
+  flex: 0 0 auto;
+  font-size: 0.9rem;
+}
+
 .walkthrough-post {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);

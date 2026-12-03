@@ -91,7 +91,10 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
     scene
       .expect(L.role("link", { name: "Watch from 7:13" }))
       .toHaveAttribute("href", "https://youtu.be/rPKohHGPqCY?t=433");
-    scene.expect(L.role("link", { name: "Run both versions in the examples repo" })).toExist();
+    scene.expect(L.role("link", { name: "Run both versions" })).toExist();
+    for (const icon of ["effect.svg", "youtube.ico", "github.svg"]) {
+      scene.expect(Locator.attr("src", `/walkthrough/${icon}`)).toHaveAttribute("alt", "");
+    }
     expect(props.frames).toHaveLength(day01Frames.length + 5);
   }),
 );

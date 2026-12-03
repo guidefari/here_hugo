@@ -3,6 +3,7 @@ import type { Frame } from "./schema";
 import { normalizeHoverKey } from "./code-view";
 import type { HoverMessages } from "./code-view";
 import { proseView, tokenizeProse } from "./prose-view";
+import { resourcesView } from "./resources-view";
 
 export function notesView<Msg>(
   h: Html.H<Msg>,
@@ -67,13 +68,6 @@ export function notesView<Msg>(
               .children(...proseView(h, frame.implication, references, hover, "implication")),
           ]
         : []),
-      ...(frame.docs.length
-        ? [
-            h.nav
-              .class("walkthrough-docs")
-              .attr("aria-label", "Further reading")
-              .children(...frame.docs.map((doc) => h.a.attr("href", doc.href).children(doc.label))),
-          ]
-        : []),
+      ...resourcesView(h, frame.docs),
     );
 }

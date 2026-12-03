@@ -59,13 +59,22 @@ export const day01PostFrames: ReadonlyArray<SourceFrame> = [
       "We'll look at what an Effect actually is, and how to read its type signature, in a later post.",
     docs: [
       {
-        label: "Dillon Mulroy on the Effect podcast",
+        label: "Dillon on the Effect podcast",
         href: "https://effect.website/podcast/episodes/from-skeptic-to-advocate-scaling-effect-at-vercel-with-dillon-mulroy",
+        icon: "/walkthrough/effect.svg",
+        description: "Full episode · Effect website",
       },
-      { label: "Watch from 7:13", href: "https://youtu.be/rPKohHGPqCY?t=433" },
       {
-        label: "Run both versions in the examples repo",
+        label: "Watch from 7:13",
+        href: "https://youtu.be/rPKohHGPqCY?t=433",
+        icon: "/walkthrough/youtube.ico",
+        description: "YouTube · starts at 7:13",
+      },
+      {
+        label: "Run both versions",
         href: "https://github.com/guidefari/effect-pilled/tree/main/packages/day-01-fetch-retry",
+        icon: "/walkthrough/github.svg",
+        description: "GitHub · runnable TypeScript examples",
       },
     ],
   }),

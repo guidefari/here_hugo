@@ -42,7 +42,14 @@ export const Frame = Schema.Struct({
       }),
     ),
   ),
-  docs: Schema.Array(Schema.Struct({ label: Schema.String, href: Schema.String })),
+  docs: Schema.Array(
+    Schema.Struct({
+      label: Schema.String,
+      href: Schema.String,
+      icon: Schema.optional(Schema.String),
+      description: Schema.optional(Schema.String),
+    }),
+  ),
   code: Schema.String,
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),

@@ -23,7 +23,12 @@ export interface SourceFrame {
     readonly symbol: string;
   }>;
   readonly prose?: ReadonlyArray<{ readonly id: string; readonly text: string }>;
-  readonly docs?: ReadonlyArray<{ readonly label: string; readonly href: string }>;
+  readonly docs?: ReadonlyArray<{
+    readonly label: string;
+    readonly href: string;
+    readonly icon?: string;
+    readonly description?: string;
+  }>;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
 }
