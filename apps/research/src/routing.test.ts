@@ -1,7 +1,7 @@
-import { Router } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
-import { Locator, TestHost } from "@effect/ui/testing";
+import { Router } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 import { Effect, Layer } from "effect";
 import { describe, test } from "vitest";
 import { ResearchApp } from "./app";

@@ -1,5 +1,5 @@
 import { Option } from "effect";
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 import type { Document, HtmlBuilder } from "../ui-types";
 import type { Message, Model } from "../app";
 import { findWheel } from "./catalogue";

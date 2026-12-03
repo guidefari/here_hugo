@@ -1,5 +1,5 @@
 import type { Html, HtmlBuilder } from "./ui-types";
-import { Html as HtmlView } from "@effect/ui/html";
+import { Html as HtmlView } from "effect/ui/html";
 import { ClickedContents, Message, Model } from "./app";
 import { Report } from "./report";
 import { readingPosition } from "./reader";
@@ -34,7 +34,7 @@ function contentsView(report: Report, index: number, chapter: Chapter, expanded:
   return h.nav.class(`contents ${expanded ? "is-expanded" : ""}`).attr("aria-label", "On this page").children(
     h.h2.class("contents-title").children("Reading map"),
     h.button.attr("type", "button").class("contents-toggle").on("click", ClickedContents())
-      .attr("aria-expanded", String(expanded)).attr("aria-controls", "chapter-map")
+      .attr("aria-expanded", `${expanded}`).attr("aria-controls", "chapter-map")
       .attr("aria-label", `Reading map, chapter ${index + 1} of ${report.chapters.length}: ${chapter.title}`).children(
         h.span.class("contents-toggle-count").children(`${index + 1} / ${report.chapters.length}`),
         h.span.class("contents-toggle-title").children(chapter.title),

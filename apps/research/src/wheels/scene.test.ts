@@ -1,6 +1,6 @@
-import { HtmlLocator as L } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
-import { Component } from "@effect/ui";
+import { HtmlLocator as L } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+import { Component } from "effect/ui";
 import { describe, expect, test } from "vitest";
 import { Navigate } from "../app";
 import { arrive, runScene } from "../scene-fixture";

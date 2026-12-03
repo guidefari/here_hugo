@@ -154,7 +154,7 @@ function roomLink(room: Room, h: HtmlBuilder<Message>) {
   return room.reload ? link.attr("target", "_top") : link;
 }
 
-function currentAttribute(path: string, room: Room, current: RoomId): string {
+function currentAttribute(path: string, room: Room, current: RoomId): "page" | "true" | "false" {
   if (room.id !== current) return "false";
   return path === room.href ? "page" : "true";
 }

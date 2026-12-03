@@ -1,5 +1,5 @@
-import { Command, Component, Head, Renderer, Router, Subscription, UiSchema } from "@effect/ui";
-import { Html, HtmlCommand, HtmlKeyboard, HtmlSubscription } from "@effect/ui/html";
+import { Command, Component, Head, Renderer, Router, Subscription, UiSchema } from "effect/ui";
+import { Html, HtmlCommand, HtmlKeyboard, HtmlSubscription } from "effect/ui/html";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { Report } from "./report";
 import { view } from "./view";

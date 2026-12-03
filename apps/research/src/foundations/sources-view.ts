@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 import type { HtmlBuilder } from "../ui-types";
 import type { Message } from "../app";
 import { strands } from "./curriculum";

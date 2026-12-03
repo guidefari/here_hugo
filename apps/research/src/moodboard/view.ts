@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 import type { HtmlBuilder } from "../ui-types";
 import { PressedCoverArrow } from "../app";
 import type { Message } from "../app";
@@ -29,7 +29,7 @@ export function moodboardView(anchor: string, h: HtmlBuilder<Message>) {
         h.div.class("room-slides").children(covers.map((entry, entryIndex) =>
           h.div.key(entry.id).class(`room-slide${entry.id === cover.id ? " is-active" : ""}`)
             .style({ "--slide-offset": `${(entryIndex - index) * 28}px` })
-            .attr("aria-hidden", String(entry.id !== cover.id)).attr("inert", entry.id !== cover.id ? "" : undefined).children(
+            .attr("aria-hidden", `${entry.id !== cover.id}`).attr("inert", entry.id !== cover.id ? "" : undefined).children(
               h.a.attr("href", `/moodboard/${entry.id}.jpg`).attr("target", "_blank").attr("rel", "noopener")
                 .attr("aria-label", `Open full-size cover: ${entry.title}`).children(
                   h.img.attr("src", `/moodboard/${entry.id}.jpg`).attr("alt", entry.alt)

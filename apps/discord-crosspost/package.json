@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "effect": "4.1.7",
+    "effect": "4.2.0",
     "fast-xml-parser": "5.7.2"
   },
   "devDependencies": {

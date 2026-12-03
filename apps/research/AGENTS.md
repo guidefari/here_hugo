@@ -4,7 +4,8 @@
   Commands or Mounts, and keep runtime boot in `src/research-entry.ts`.
 - GPU experiments under `src/gpu/` retain their Foldkit runtime and rendering
   code. The shared entry loads only the runtime for the requested path.
-- Keep Effect UI, DevTools and UI Kit pinned to the same snapshot. The
+- Use `effect/ui`, `effect/ui/html`, and `effect/ui/kit` from the pinned Effect
+  release. Keep Effect and UI DevTools on the same version. The
   development inspector is loopback-only, with dispatch and WebMCP disabled.
 
 - Use the repository's `research` skill for primary-source investigation.

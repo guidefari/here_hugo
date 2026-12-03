@@ -1,5 +1,5 @@
 import { Array, Option, Record, Schema } from "effect";
-import { UiStruct } from "@effect/ui";
+import { UiStruct } from "effect/ui";
 import reference from "./reference.json";
 import mediaByCell from "./media.json";
 import { wheelAsset } from "./assets";

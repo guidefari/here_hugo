@@ -1,5 +1,5 @@
 import { Array, Match, String } from "effect";
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 import type { HtmlBuilder } from "../ui-types";
 import type { Message } from "../app";
 import { breadth, routes, strands } from "./curriculum";

@@ -1,5 +1,5 @@
 import { Array } from "effect";
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 import type { Document, HtmlBuilder } from "./ui-types";
 import { Message, Model } from "./app";
 import { Report, formatDate } from "./report";

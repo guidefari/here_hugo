@@ -1,5 +1,5 @@
-import { Router } from "@effect/ui";
-import { BrowserHost, BrowserRouter } from "@effect/ui/html";
+import { Router } from "effect/ui";
+import { BrowserHost, BrowserRouter } from "effect/ui/html";
 import { Cause, Effect, Layer } from "effect";
 import { initializeTelemetry, reportCrash } from "@here/telemetry";
 import reports from "../.generated/reports.json";

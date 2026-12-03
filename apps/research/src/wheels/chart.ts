@@ -1,5 +1,5 @@
 import { Array, Option, Record } from "effect";
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 import type { HtmlBuilder } from "../ui-types";
 import { PressedWheelKey } from "../app";
 import type { Message } from "../app";

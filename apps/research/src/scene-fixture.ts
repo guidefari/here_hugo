@@ -1,5 +1,5 @@
-import { HtmlScene } from "@effect/ui/html/testing";
-import { HtmlCommand } from "@effect/ui/html";
+import { HtmlScene } from "effect/ui/html/testing";
+import { HtmlCommand } from "effect/ui/html";
 import { Effect, Schema } from "effect";
 import generated from "../.generated/reports.json";
 import { ChangedLocation, ResearchAppNoDeps, ResearchAppProps } from "./app";

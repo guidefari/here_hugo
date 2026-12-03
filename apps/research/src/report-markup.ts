@@ -1,4 +1,4 @@
-import { Component, Mount } from "@effect/ui";
+import { Component, Mount } from "effect/ui";
 import { Effect, Schema } from "effect";
 
 export const RenderReportMarkup = Mount.make(
