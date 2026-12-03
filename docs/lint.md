@@ -1,0 +1,21 @@
+# Linting
+
+Run `bun run lint` from the repository root. It uses the maintained
+`@cloudflare/oxlint-config` preset and the matching Oxlint/tsrs toolchain,
+then runs Research's existing GPU rules. The vendored GPU anti-slop rules
+and Foldkit checks remain intact.
+
+`bun run lint:audit` shows every finding, including existing debt.
+`lint-baseline.json` records the pre-adoption count for each file and rule.
+The normal check fails when any count increases or a new file has findings.
+New walkthrough files have no baseline allowances. Fix existing findings
+incrementally and reduce their baseline counts; do not regenerate the
+baseline just to admit new code.
+
+Generated output, installed agent skills, and vendored lint implementation
+files are excluded. Application source remains checked. Astro's TypeScript
+configuration supplies its generated types to the type-aware linter.
+
+The preset's permissive test overrides do not relax our bans on `any`,
+non-null assertions, or unsafe argument/member access in TypeScript tests.
+The compiler and behavior tests remain separate checks.

@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["vite/client", "bun"]
+  },
+  "include": [".astro/types.d.ts", "src/**/*.ts"],
+  "exclude": ["dist"]
+}

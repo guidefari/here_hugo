@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sync": "astro sync",
     "dev": "astro dev --port 1414",
     "build": "bun run --cwd ../../packages/theme build:css && astro build",
     "preview": "astro preview --port 1414"

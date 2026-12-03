@@ -1,0 +1,585 @@
+{
+  "apps/research/src/gpu/scenes/noise-beams/gpu/canvasResolution.test.ts": {
+    "unicorn(numeric-separators-style)": 12
+  },
+  "apps/research/src/gpu/scenes/random-dots/gpu/canvasResolution.test.ts": {
+    "unicorn(numeric-separators-style)": 3
+  },
+  "apps/research/src/gpu/scenes/random-dots/gpu/dotInstance.test.ts": {
+    "unicorn(numeric-separators-style)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/backgroundControls.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/motion.story.test.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/research/src/gpu/scenes/mosaic-mirror/engine/grid.test.ts": {
+    "unicorn(prefer-number-properties)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/densityControls.ts": {
+    "typescript(consistent-type-imports)": 2,
+    "import(consistent-type-specifier-style)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/controlSection.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/motionControls.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/noise-beams/engine/definition.test.ts": {
+    "unicorn(numeric-separators-style)": 7
+  },
+  "apps/research/src/gpu/scenes/mosaic-mirror/subscriptions.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/noise-beams/gpu/perlin.test.ts": {
+    "unicorn(numeric-separators-style)": 3
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/engine/mosaic.ts": {
+    "import(consistent-type-specifier-style)": 2
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/engine/motion.ts": {
+    "unicorn(numeric-separators-style)": 4
+  },
+  "apps/discord-crosspost/src/domain/discord-embed-payload.ts": {
+    "unicorn(numeric-separators-style)": 3,
+    "eslint(curly)": 2,
+    "quality(no-conditional-empty-object-spread)": 5
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/testFixtures.ts": {
+    "unicorn(numeric-separators-style)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/wheelControl.ts": {
+    "@nkzw(no-instanceof)": 1
+  },
+  "apps/research/src/gpu/scenes/noise-beams/subscriptions.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/export.story.test.ts": {
+    "typescript(consistent-type-imports)": 1,
+    "eslint(no-useless-rename)": 1
+  },
+  "apps/research/src/gpu/scenes/random-dots/subscriptions.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/mosaic-mirror/camera/session.ts": {
+    "typescript(consistent-type-imports)": 1,
+    "unicorn(catch-error-name)": 2
+  },
+  "apps/research/src/gpu/scenes/mosaic-mirror/render/gpu.ts": {
+    "unicorn(catch-error-name)": 1
+  },
+  "apps/discord-crosspost/src/adapters/discord-publisher.ts": {
+    "import(no-namespace)": 6
+  },
+  "apps/v2/src/pages/docker-presentation/[slug]/index.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/research/src/gpu/scenes/random-dots/gpu/renderer.ts": {
+    "import(no-namespace)": 1,
+    "import(consistent-type-specifier-style)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/story.test.ts": {
+    "typescript(consistent-type-imports)": 1,
+    "eslint(no-useless-rename)": 2
+  },
+  "apps/discord-crosspost/src/services/cross-post-run.test.ts": {
+    "import(no-namespace)": 6,
+    "typescript(no-non-null-assertion)": 1,
+    "quality(no-array-filter-map)": 1,
+    "typescript(no-unnecessary-type-assertion)": 1,
+    "typescript(no-misused-spread)": 3
+  },
+  "apps/research/src/gpu/scenes/random-dots/gpu/element.ts": {
+    "import(no-namespace)": 1,
+    "eslint(no-unused-private-class-members)": 1,
+    "typescript(consistent-type-imports)": 1,
+    "unicorn(catch-error-name)": 1
+  },
+  "apps/discord-crosspost/src/adapters/quarantine-store.ts": {
+    "import(no-namespace)": 3,
+    "import(consistent-type-specifier-style)": 1
+  },
+  "apps/research/src/gpu/scenes/noise-beams/scene.test.ts": {
+    "import(consistent-type-specifier-style)": 3
+  },
+  "apps/research/src/gpu/scenes/noise-beams/gpu/perlinMirror.ts": {
+    "unicorn(numeric-separators-style)": 8
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/exportActions.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/noise-beams/constants.ts": {
+    "unicorn(numeric-separators-style)": 2
+  },
+  "apps/research/src/gpu/scenes/noise-beams/gpu/renderer.ts": {
+    "import(no-namespace)": 1,
+    "import(consistent-type-specifier-style)": 1,
+    "typescript(consistent-type-imports)": 1,
+    "unicorn(numeric-separators-style)": 16,
+    "unicorn(catch-error-name)": 1
+  },
+  "apps/research/src/gpu/scenes/random-dots/constants.ts": {
+    "typescript(consistent-type-imports)": 1,
+    "unicorn(numeric-separators-style)": 1
+  },
+  "apps/discord-crosspost/src/adapters/delivery-ledger.ts": {
+    "import(no-namespace)": 5,
+    "import(consistent-type-specifier-style)": 1,
+    "eslint(curly)": 1,
+    "unicorn(numeric-separators-style)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/message.ts": {
+    "import(no-namespace)": 1
+  },
+  "apps/research/src/gpu/scenes/noise-beams/story.test.ts": {
+    "unicorn(numeric-separators-style)": 3
+  },
+  "apps/discord-crosspost/src/adapters/source-config.ts": {
+    "import(no-namespace)": 2
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/export.ts": {
+    "eslint(no-promise-executor-return)": 1
+  },
+  "apps/discord-crosspost/src/services/feed-ingestion.ts": {
+    "import(no-namespace)": 5
+  },
+  "apps/discord-crosspost/src/domain/feed-decoders.test.ts": {
+    "import(no-namespace)": 1,
+    "typescript(no-non-null-assertion)": 14,
+    "eslint(curly)": 2,
+    "unicorn(numeric-separators-style)": 2,
+    "typescript(no-unnecessary-type-assertion)": 14
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/panels.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/mosaic-mirror/controls.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/scenes/mosaic-mirror/update.ts": {
+    "typescript(consistent-type-imports)": 3,
+    "eslint(object-shorthand)": 12
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/model.ts": {
+    "import(no-namespace)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/update.ts": {
+    "import(no-namespace)": 1,
+    "typescript(consistent-type-imports)": 3,
+    "eslint(object-shorthand)": 9
+  },
+  "apps/discord-crosspost/src/domain/media-entry.ts": {
+    "import(no-namespace)": 1,
+    "typescript(no-empty-object-type)": 1
+  },
+  "apps/discord-crosspost/src/domain/feed-decoders.ts": {
+    "import(no-namespace)": 2,
+    "eslint(curly)": 2,
+    "quality(no-unknown-returns)": 3
+  },
+  "apps/research/src/gpu/scenes/noise-beams/gpu/element.ts": {
+    "import(no-namespace)": 1,
+    "eslint(no-unused-private-class-members)": 1,
+    "typescript(consistent-type-imports)": 1,
+    "unicorn(catch-error-name)": 1
+  },
+  "apps/discord-crosspost/src/domain/errors.ts": {
+    "import(no-namespace)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/view.ts": {
+    "import(no-namespace)": 1,
+    "typescript(consistent-type-imports)": 3
+  },
+  "apps/research/src/gpu/scenes/mosaic-mirror/view.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/v2/src/components/DefaultSingle.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/discord-crosspost/src/domain/feed-source.ts": {
+    "import(no-namespace)": 1,
+    "typescript(no-empty-object-type)": 1
+  },
+  "apps/research/src/gpu/scenes/noise-beams/view.ts": {
+    "import(no-namespace)": 1,
+    "typescript(consistent-type-imports)": 3
+  },
+  "apps/research/src/gpu/scenes/noise-beams/update.ts": {
+    "typescript(consistent-type-imports)": 3,
+    "unicorn(prefer-top-level-await)": 1,
+    "unicorn(numeric-separators-style)": 1
+  },
+  "apps/discord-crosspost/src/domain/dedupe-key.ts": {
+    "import(no-namespace)": 1
+  },
+  "apps/research/src/gpu/scenes/random-dots/view.ts": {
+    "import(no-namespace)": 1,
+    "typescript(consistent-type-imports)": 3
+  },
+  "apps/research/src/gpu/scenes/random-dots/update.ts": {
+    "typescript(consistent-type-imports)": 6,
+    "unicorn(prefer-top-level-await)": 1
+  },
+  "apps/discord-crosspost/src/services/cross-post-run.ts": {
+    "import(no-namespace)": 7,
+    "typescript(no-empty-object-type)": 3,
+    "eslint(curly)": 5
+  },
+  "apps/research/src/gpu/theme/palette.ts": {
+    "import(consistent-type-specifier-style)": 1
+  },
+  "apps/research/src/gpu/theme/flags.ts": {
+    "unicorn(prefer-top-level-await)": 2
+  },
+  "apps/research/src/gpu/theme/subscriptions.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/research/src/gpu/scenes/image-mosaic/image.ts": {
+    "import(no-namespace)": 1
+  },
+  "apps/research/src/gpu/theme/view.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/theme/update.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/research/src/gpu/ui/scene.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/v2/src/lib/content.mjs": {
+    "eslint(no-unused-vars)": 1,
+    "unicorn(prefer-string-replace-all)": 11,
+    "eslint(curly)": 16,
+    "@nkzw(no-instanceof)": 1,
+    "typescript(require-array-sort-compare)": 1
+  },
+  "apps/v2/src/components/SeriesMobileNav.astro": {
+    "eslint(no-undef)": 3,
+    "eslint(curly)": 2,
+    "eslint(prefer-const)": 1
+  },
+  "apps/v2/src/lib/series.mjs": {
+    "eslint(curly)": 4
+  },
+  "apps/v2/src/components/GpuPlayground.astro": {
+    "eslint(curly)": 1
+  },
+  "apps/v2/src/components/SeriesPrevNext.astro": {
+    "eslint(no-undef)": 2,
+    "eslint(curly)": 4
+  },
+  "apps/v2/src/components/SeriesNav.astro": {
+    "eslint(no-undef)": 2,
+    "eslint(curly)": 2,
+    "eslint(prefer-const)": 1
+  },
+  "apps/v2/src/components/DesktopSidebarNav.astro": {
+    "eslint(no-undef)": 2
+  },
+  "packages/telemetry/src/index.ts": {
+    "eslint(curly)": 2,
+    "quality(no-conditional-empty-object-spread)": 1,
+    "typescript(no-unsafe-argument)": 1
+  },
+  "packages/telemetry/src/privacy.ts": {
+    "eslint(curly)": 3,
+    "quality(no-conditional-empty-object-spread)": 7
+  },
+  "apps/v2/src/components/MobileNav.astro": {
+    "eslint(no-undef)": 2,
+    "eslint(curly)": 5
+  },
+  "apps/v2/src/components/SearchModal.astro": {
+    "eslint(curly)": 8,
+    "unicorn(prefer-dom-node-append)": 1,
+    "eslint(no-console)": 1,
+    "@nkzw(no-instanceof)": 1
+  },
+  "apps/v2/src/layouts/BaseLayout.astro": {
+    "eslint(no-undef)": 1,
+    "eslint(curly)": 8,
+    "@nkzw(no-instanceof)": 2
+  },
+  "apps/v2/src/components/Head.astro": {
+    "eslint(no-undef)": 5
+  },
+  "apps/v2/src/components/PostListItemRead.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/SectionMoreLink.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/UnofficeHoursPage.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/pages/projects/[slug]/index.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/research/src/foundations/route-map-view.ts": {
+    "eslint(curly)": 2,
+    "oxc(no-accumulating-spread)": 1,
+    "quality(no-reduce-accumulator-copy)": 1
+  },
+  "apps/v2/src/components/YearGroupedList.astro": {
+    "eslint(no-undef)": 1,
+    "eslint(curly)": 1
+  },
+  "apps/v2/src/components/MediaListItem.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/ProjectSingle.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/pages/read/[slug]/index.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/PostListItem.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/lib/gpu-examples/playground.js": {
+    "eslint(curly)": 6,
+    "typescript(await-thenable)": 1
+  },
+  "apps/v2/src/components/MediaSingle.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/research/src/foundations/scene.test.ts": {
+    "eslint(curly)": 4
+  },
+  "apps/research/src/moodboard/scene.test.ts": {
+    "eslint(curly)": 1
+  },
+  "apps/v2/src/pages/tags/[tag]/index.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/ProjectCard.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/EffectCrashCourse.astro": {
+    "eslint(no-undef)": 1,
+    "eslint(curly)": 6,
+    "unicorn(prefer-string-replace-all)": 2,
+    "eslint(no-var)": 8,
+    "eslint(prefer-arrow-callback)": 7
+  },
+  "apps/v2/src/components/SectionList.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/MediaEmbed.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/v2/src/components/AliasPage.astro": {
+    "eslint(no-undef)": 1
+  },
+  "apps/research/src/gpu/ui/navigation.ts": {
+    "import(no-namespace)": 1,
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/v2/src/pages/media/discord.json.ts": {
+    "import(no-namespace)": 2,
+    "eslint(curly)": 1
+  },
+  "apps/research/scripts/build-content.ts": {
+    "eslint(no-console)": 1
+  },
+  "apps/research/src/wheels/scene.test.ts": {
+    "eslint(curly)": 2
+  },
+  "apps/v2/src/lib/gpu-examples/webgl2.js": {
+    "eslint(curly)": 3
+  },
+  "packages/telemetry/src/privacy.test.ts": {
+    "typescript(array-type)": 1,
+    "eslint(curly)": 1
+  },
+  "apps/content-cli/src/tag-lint-main.ts": {
+    "import(consistent-type-specifier-style)": 1,
+    "eslint(curly)": 1
+  },
+  "apps/v2/src/lib/gpu-examples/webgpu.js": {
+    "eslint(curly)": 3
+  },
+  "apps/v2/src/components/WritingList.astro": {
+    "eslint(no-undef)": 6,
+    "eslint(curly)": 6
+  },
+  "apps/research/src/compass/entries.ts": {
+    "eslint(curly)": 3
+  },
+  "apps/v2/src/components/ResumePage.astro": {
+    "eslint(no-undef)": 1,
+    "unicorn(prefer-string-replace-all)": 5,
+    "eslint(curly)": 4,
+    "unicorn(prefer-at)": 1
+  },
+  "apps/research/src/wheels/catalogue.ts": {
+    "quality(no-known-value-widening)": 1
+  },
+  "apps/content-cli/src/content-path.ts": {
+    "unicorn(consistent-function-scoping)": 1,
+    "typescript(no-unsafe-type-assertion)": 1
+  },
+  "scripts/preview-discord-crossposts.ts": {
+    "unicorn(prefer-string-replace-all)": 5,
+    "eslint(curly)": 5,
+    "quality(no-reflect-get)": 3,
+    "@nkzw(no-instanceof)": 1,
+    "quality(no-object-parameters)": 4
+  },
+  "apps/research/src/home/rooms-view.ts": {
+    "unicorn(numeric-separators-style)": 1
+  },
+  "apps/content-cli/src/tag-catalog.ts": {
+    "quality(no-unknown-returns)": 1
+  },
+  "apps/research/src/foundations/map.ts": {
+    "quality(no-known-value-widening)": 1
+  },
+  "apps/v2/src/pages/[slug]/index.astro": {
+    "eslint(no-undef)": 1,
+    "quality(no-array-filter-map)": 1
+  },
+  "apps/discord-crosspost/src/index.ts": {
+    "import(no-namespace)": 10
+  },
+  "apps/v2/src/pages/media/index.astro": {
+    "eslint(curly)": 1
+  },
+  "apps/research/src/scene-fixture.ts": {
+    "eslint(curly)": 2
+  },
+  "apps/content-cli/src/archetype.ts": {
+    "unicorn(consistent-function-scoping)": 1,
+    "unicorn(prefer-string-replace-all)": 1,
+    "quality(no-known-value-widening)": 1
+  },
+  "apps/research/scripts/chapters.ts": {
+    "quality(no-array-filter-map)": 1
+  },
+  "apps/research/src/wheels/chart.ts": {
+    "quality(no-known-value-widening)": 1
+  },
+  "apps/v2/src/pages/[...alias].astro": {
+    "eslint(no-undef)": 1,
+    "unicorn(prefer-string-replace-all)": 1
+  },
+  "apps/research/src/compass/view.ts": {
+    "eslint(curly)": 1
+  },
+  "apps/v2/src/components/BioPage.astro": {
+    "eslint(no-undef)": 4,
+    "eslint(curly)": 2
+  },
+  "apps/content-cli/src/tag-lint.ts": {
+    "eslint(curly)": 5
+  },
+  "apps/research/scripts/content.ts": {
+    "eslint(curly)": 2,
+    "@nkzw(no-instanceof)": 1,
+    "typescript(no-unsafe-assignment)": 1
+  },
+  "scripts/verify-research-hosting.ts": {
+    "eslint(curly)": 1
+  },
+  "apps/v2/src/pages/sitemap.xml.js": {
+    "unicorn(prefer-string-replace-all)": 5,
+    "typescript(require-array-sort-compare)": 1
+  },
+  "apps/v2/src/pages/tags/index.astro": {
+    "eslint(curly)": 1
+  },
+  "apps/content-cli/src/command.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/research/src/reader-view.ts": {
+    "typescript(consistent-type-imports)": 2
+  },
+  "apps/v2/src/content.config.ts": {
+    "unicorn(prefer-at)": 1,
+    "typescript(no-unsafe-assignment)": 39,
+    "typescript(no-unsafe-call)": 51,
+    "typescript(no-unsafe-member-access)": 50,
+    "typescript(no-unsafe-return)": 3
+  },
+  "packages/theme/src/build-css.ts": {
+    "import(consistent-type-specifier-style)": 1
+  },
+  "apps/research/src/rooms.ts": {
+    "eslint(curly)": 4
+  },
+  "apps/og-image/src/request.ts": {
+    "unicorn(prefer-string-replace-all)": 1,
+    "eslint(curly)": 2
+  },
+  "apps/research/src/routes.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/research/src/app.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/research/src/reader.ts": {
+    "typescript(consistent-type-imports)": 1
+  },
+  "apps/v2/src/pages/search.astro": {
+    "eslint(curly)": 1,
+    "unicorn(prefer-dom-node-append)": 1,
+    "eslint(no-console)": 1
+  },
+  "scripts/upload-wheel-media.ts": {
+    "unicorn(numeric-separators-style)": 5
+  },
+  "apps/research/src/gpu/app.ts": {
+    "import(no-namespace)": 5,
+    "typescript(consistent-type-imports)": 3
+  },
+  "apps/research/src/view.ts": {
+    "typescript(consistent-type-imports)": 3,
+    "eslint(curly)": 4
+  },
+  "apps/content-cli/src/command.test.ts": {
+    "unicorn(consistent-function-scoping)": 1,
+    "import(consistent-type-specifier-style)": 1
+  },
+  "apps/research/vite.config.ts": {
+    "unicorn(numeric-separators-style)": 2
+  },
+  "apps/og-image/src/render.ts": {
+    "eslint(curly)": 3
+  },
+  "alchemy.run.ts": {
+    "import(no-namespace)": 7,
+    "eslint(no-unused-vars)": 1
+  },
+  "apps/v2/astro.config.mjs": {
+    "unicorn(prefer-string-raw)": 1,
+    "quality(no-conditional-empty-object-spread)": 1
+  },
+  "apps/og-image/src/index.ts": {
+    "eslint(curly)": 1,
+    "unicorn(catch-error-name)": 1,
+    "eslint(no-console)": 1,
+    "typescript(no-misused-spread)": 1
+  },
+  "infra/state-store.test.ts": {
+    "import(no-namespace)": 1,
+    "typescript(array-type)": 2,
+    "eslint(curly)": 3,
+    "quality(no-unsafe-dictionary-type)": 1,
+    "quality(no-known-value-widening)": 1
+  },
+  "scripts/backup-state.mts": {
+    "import(no-namespace)": 1,
+    "eslint(curly)": 6,
+    "typescript(no-unsafe-assignment)": 1,
+    "typescript(no-unsafe-member-access)": 2,
+    "typescript(no-unsafe-argument)": 2
+  },
+  "infra/state-store.ts": {
+    "import(consistent-type-specifier-style)": 1
+  },
+  "apps/content-cli/src/config.ts": {
+    "typescript(no-unsafe-type-assertion)": 1
+  }
+}

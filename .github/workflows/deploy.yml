@@ -39,7 +39,7 @@ jobs:
 
       - run: bun run --cwd apps/research verify
 
-      - run: bun run --cwd apps/research lint:gpu
+      - run: bun run lint
 
       - run: bun run --cwd packages/telemetry test
 
