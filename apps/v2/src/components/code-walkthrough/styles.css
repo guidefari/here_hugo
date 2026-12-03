@@ -485,7 +485,8 @@ code-walkthrough-player:defined {
   padding: 0.08em 0.22em;
   border-radius: 2px;
   font: inherit;
-  background: rgb(0 0 0 / 0.07);
+  color: inherit;
+  background: color-mix(in oklab, currentColor 8%, transparent);
 }
 
 .is-presentation .walkthrough-prose-paragraph:has(.walkthrough-prose-hover.is-active) {
