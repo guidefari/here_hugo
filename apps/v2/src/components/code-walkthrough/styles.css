@@ -373,8 +373,18 @@ code-walkthrough-player:defined {
 }
 
 .code-walkthrough .walkthrough-hover:hover,
-.code-walkthrough .walkthrough-hover.is-active {
+.code-walkthrough .walkthrough-hover.is-active,
+.code-walkthrough .walkthrough-hover.is-referenced {
   background: rgb(166 172 205 / 0.14);
+}
+
+.code-walkthrough .walkthrough-prose-hover {
+  white-space: normal;
+  text-decoration-color: currentColor;
+}
+
+.is-presentation .walkthrough-prose-paragraph:has(.walkthrough-prose-hover.is-active) {
+  opacity: 1;
 }
 
 .code-walkthrough .walkthrough-hover:focus-visible {
@@ -677,6 +687,10 @@ code-walkthrough-player:defined {
 .is-presentation .walkthrough-prose-paragraph.is-current {
   opacity: 1;
   color: var(--color-white);
+}
+
+.is-presentation .walkthrough-prose-paragraph.is-dimmed {
+  opacity: 0.6;
 }
 
 .is-presentation .walkthrough-code-pane {

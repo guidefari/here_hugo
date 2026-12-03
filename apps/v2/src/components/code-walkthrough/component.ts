@@ -148,7 +148,11 @@ export const CodeWalkthroughNoDeps = Html.component({
       )
       .children(
         h.div.class("walkthrough-notes").children(
-          notesView(h, frame, model.index, props.frames.length),
+          notesView(h, frame, model.index, props.frames.length, {
+            active: model.hover,
+            show: (key) => Message.ShowedType({ key }),
+            hide: (key) => Message.HidType({ key }),
+          }),
           controlsView(h, props.frames, model.index, {
             previous: Message.ClickedPrevious(),
             next: Message.ClickedNext(),

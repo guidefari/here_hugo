@@ -6,6 +6,7 @@ import {
 } from "./effect-retry-telemetry-frames";
 import { retryTelemetryFrames } from "./retry-telemetry-frames";
 import { customRetryFrames } from "./custom-retry-frames";
+import { effectFetchFrames } from "./effect-fetch-frames";
 
 const line = (id: string, text: string): SourceLine => ({ id, text });
 
@@ -116,7 +117,7 @@ const sharedLines = SHARED_SOURCE.trimEnd()
   .map((text, index) => line(`shared-${index}`, text));
 const backoffProse = {
   id: "retry-policy-backoff",
-  text: 'Schedule.exponential("250 millis") describes delays of 250ms, 500ms, 1s, then 2s. Its default factor is 2. The schedule describes retry timing; it does not make a request.',
+  text: 'Schedule.exponential("250 millis") starts the delay at 250ms and doubles it each time: 500ms, 1s, then 2s. The schedule describes retry timing; it does not make a request.',
 };
 const jitterProse = {
   id: "retry-policy-jitter",
@@ -139,6 +140,9 @@ export const day01HoverSymbols = [
   "delay",
   "get",
   "tryPromise",
+  "fnUntraced",
+  "fetch",
+  "ok",
   "fail",
   "retryPolicy",
   "retry",
@@ -255,17 +259,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
   },
   ...customRetryFrames,
   ...retryTelemetryFrames,
-  {
-    title: "Describe one attempt with Effect",
-    filename: "effect/fetch.ts",
-    explanation:
-      "fetch returns a Promise, so we wrap it in Effect.tryPromise. Its catch callback creates NetworkError if fetch throws. If response.ok is false, Effect.fail stops the function with HttpError.",
-    implication:
-      "Hover get: the compiler infers Effect<Response, NetworkError>. HttpError only adds status to a plain Error, so TypeScript folds it into NetworkError; tagged errors keep them apart. Nobody maintains this type by hand.",
-    docs: [api("Effect", "fnUntraced"), api("Effect", "tryPromise"), api("Effect", "fail")],
-    lines: [effectImport, errorsImport, blank, ...effectGet],
-    focus: ["effect-promise", "effect-network", "effect-http"],
-  },
+  ...effectFetchFrames,
   {
     title: "Start the backoff at 250ms",
     filename: "effect/retry-policy.ts",

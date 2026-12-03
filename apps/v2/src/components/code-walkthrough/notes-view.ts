@@ -1,8 +1,19 @@
 import type { Html } from "effect/ui/html";
 import type { Frame } from "./schema";
+import { normalizeHoverKey } from "./code-view";
+import type { HoverMessages } from "./code-view";
+import { proseView, tokenizeProse } from "./prose-view";
 
-export function notesView<Msg>(h: Html.H<Msg>, frame: Frame, index: number, total: number) {
+export function notesView<Msg>(
+  h: Html.H<Msg>,
+  frame: Frame,
+  index: number,
+  total: number,
+  hover: HoverMessages<Msg>,
+) {
   const prose = frame.prose;
+  const references = frame.references ?? [];
+  const proseKey = hover.active?.startsWith("prose:") ? normalizeHoverKey(hover.active) : undefined;
   return h.div
     .key(frame.group ?? frame.title)
     .class("walkthrough-step")
@@ -18,16 +29,30 @@ export function notesView<Msg>(h: Html.H<Msg>, frame: Frame, index: number, tota
                 h.p
                   .key(paragraph.id)
                   .class(
-                    position === prose.length - 1
-                      ? "walkthrough-explanation walkthrough-prose-paragraph is-current"
-                      : "walkthrough-explanation walkthrough-prose-paragraph",
+                    [
+                      "walkthrough-explanation walkthrough-prose-paragraph",
+                      position === prose.length - 1 && "is-current",
+                      proseKey !== undefined &&
+                        !tokenizeProse(paragraph.text, references).some(
+                          (part) => part.key === proseKey,
+                        ) &&
+                        "is-dimmed",
+                    ]
+                      .filter(Boolean)
+                      .join(" "),
                   )
                   .attr("data-prose-id", paragraph.id)
-                  .children(paragraph.text),
+                  .children(
+                    ...proseView(h, paragraph.text, references, hover, `paragraph:${paragraph.id}`),
+                  ),
               ),
             ),
           ]
-        : [h.p.class("walkthrough-explanation").children(frame.explanation)]),
+        : [
+            h.p
+              .class("walkthrough-explanation")
+              .children(...proseView(h, frame.explanation, references, hover, "explanation")),
+          ]),
       ...(frame.points?.length
         ? [
             h.ul
@@ -36,7 +61,11 @@ export function notesView<Msg>(h: Html.H<Msg>, frame: Frame, index: number, tota
           ]
         : []),
       ...(frame.implication
-        ? [h.p.class("walkthrough-implication").children(frame.implication)]
+        ? [
+            h.p
+              .class("walkthrough-implication")
+              .children(...proseView(h, frame.implication, references, hover, "implication")),
+          ]
         : []),
       ...(frame.docs.length
         ? [

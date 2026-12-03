@@ -100,7 +100,7 @@ it.effect("explains schedule timing and links each transformation to its v4 docu
       ...props,
       start: stepIndex("Start the backoff at 250ms"),
     });
-    scene.expect(Locator.text('Schedule.exponential("250 millis") describes')).toExist();
+    scene.expect(Locator.text('Schedule.exponential("250 millis") starts')).toExist();
     scene
       .expect(L.role("link", { name: "Schedule.exponential" }))
       .toHaveAttribute("href", "https://effect.website/docs/v4/api/effect/Schedule/#exponential");
@@ -193,13 +193,19 @@ it.effect("type hovers open on focus, switch on tap, close on Escape, and reset 
     );
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
       ...props,
-      start: stepIndex("Describe one attempt with Effect"),
+      start: stepIndex("Read the inferred type"),
     });
     const get = L.role("button", { name: "get" });
     const tooltip = Locator.attr("id", "walkthrough-type-tooltip");
     scene.expect(tooltip).toHaveAttribute("hidden", "");
     scene.focus(get);
-    scene.expect(tooltip).toHaveText("get: (url: string) => Effect<Response, NetworkError, never>");
+    const getHover = props.frames[stepIndex("Read the inferred type")]?.lines
+      .flatMap((line) => line.tokens)
+      .find((token) => token.text === "get")?.hover;
+    if (!getHover) {
+      throw new Error("Missing get hover");
+    }
+    scene.expect(tooltip).toHaveText(getHover.replaceAll(/\s+/g, " ").trim());
     scene.expect(get).toHaveAttribute("aria-describedby", "walkthrough-type-tooltip");
     scene.click(L.role("button", { name: "tryPromise" }));
     scene.expect(tooltip).toHaveText("tryPromise(…): Effect<Response, NetworkError, never>");
@@ -221,7 +227,7 @@ it.effect("scoped outside dismissal closes the active symbol but ignores a stale
     );
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
       ...props,
-      start: stepIndex("Describe one attempt with Effect"),
+      start: stepIndex("Read the inferred type"),
       typeDismissEvent: `${TYPE_DISMISS_EVENT}:test-player`,
     });
     const tooltip = Locator.attr("id", "walkthrough-type-tooltip");
@@ -229,7 +235,7 @@ it.effect("scoped outside dismissal closes the active symbol but ignores a stale
     scene.click(L.role("button", { name: "tryPromise" }));
     scene.fireCustomEvent(`${TYPE_DISMISS_EVENT}:test-player`, { detail: "stale-key" });
     scene.expect(tooltip).toHaveText("tryPromise(…): Effect<Response, NetworkError, never>");
-    const frame = props.frames[stepIndex("Describe one attempt with Effect")];
+    const frame = props.frames[stepIndex("Read the inferred type")];
     const line = frame?.lines.find((entry) =>
       entry.tokens.some((token) => token.text === "tryPromise"),
     );

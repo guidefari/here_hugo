@@ -16,6 +16,11 @@ export interface SourceFrame {
   readonly implication: string;
   readonly points?: ReadonlyArray<string>;
   readonly group?: string;
+  readonly references?: ReadonlyArray<{
+    readonly text: string;
+    readonly line: string;
+    readonly symbol: string;
+  }>;
   readonly prose?: ReadonlyArray<{ readonly id: string; readonly text: string }>;
   readonly docs?: ReadonlyArray<{ readonly label: string; readonly href: string }>;
   readonly lines: ReadonlyArray<SourceLine>;
@@ -41,6 +46,27 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
   const contents = new Map<string, string>();
   const paragraphs = new Map<string, string>();
   for (const frame of frames) {
+    const prose = [
+      frame.explanation,
+      frame.implication,
+      ...(frame.prose ?? []).map(({ text }) => text),
+    ];
+    for (const reference of frame.references ?? []) {
+      if (
+        !reference.text ||
+        !reference.symbol ||
+        !prose.some((text) => text.includes(reference.text))
+      ) {
+        return yield* new FrameFailure({
+          message: `Missing prose reference ${reference.text} in ${frame.title}`,
+        });
+      }
+      if (!frame.lines.some(({ id }) => id === reference.line)) {
+        return yield* new FrameFailure({
+          message: `Missing prose reference line ${reference.line} in ${frame.title}`,
+        });
+      }
+    }
     const paragraphIds = new Set<string>();
     for (const paragraph of frame.prose ?? []) {
       if (paragraphIds.has(paragraph.id)) {
@@ -124,7 +150,13 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
 ) {
   yield* validate(frames);
   const codes = frames.map((frame) => frame.lines.map((line) => line.text).join("\n"));
-  const hovers = yield* computeHovers(codes.map((code) => ({ code, symbols })));
+  const hoverSymbols = [
+    ...new Set([
+      ...symbols,
+      ...frames.flatMap((frame) => (frame.references ?? []).map(({ symbol }) => symbol)),
+    ]),
+  ];
+  const hovers = yield* computeHovers(codes.map((code) => ({ code, symbols: hoverSymbols })));
 
   const compiled = yield* Effect.forEach(
     frames,
@@ -137,20 +169,42 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             new HighlightFailure({ message: `Could not highlight ${frame.title}`, cause }),
         });
         const frameHovers = hovers[frameIndex] ?? [];
+        const lines = frame.lines.map((line, index) => ({
+          id: line.id,
+          tokens: attachHovers(
+            (highlighted.tokens[index] ?? []).map((token) => ({
+              text: token.content,
+              color: token.color ?? "#a6accd",
+            })),
+            frameHovers.filter((hover) => hover.line === index),
+          ),
+        }));
+        const references = new Map<string, string>();
+        for (const reference of frame.references ?? []) {
+          const line = lines.find(({ id }) => id === reference.line);
+          const tokenIndex =
+            line?.tokens.findIndex(
+              (token) => token.text === reference.symbol && token.hover !== undefined,
+            ) ?? -1;
+          if (tokenIndex < 0) {
+            return yield* new FrameFailure({
+              message: `Missing compiler hover for ${reference.symbol} on ${reference.line}`,
+            });
+          }
+          const key = `${reference.line}:${tokenIndex}`;
+          if (references.has(reference.text) && references.get(reference.text) !== key) {
+            return yield* new FrameFailure({
+              message: `Ambiguous prose reference ${reference.text} in ${frame.title}`,
+            });
+          }
+          references.set(reference.text, key);
+        }
         return {
           ...frame,
           docs: frame.docs ?? [],
           code,
-          lines: frame.lines.map((line, index) => ({
-            id: line.id,
-            tokens: attachHovers(
-              (highlighted.tokens[index] ?? []).map((token) => ({
-                text: token.content,
-                color: token.color ?? "#a6accd",
-              })),
-              frameHovers.filter((hover) => hover.line === index),
-            ),
-          })),
+          lines,
+          references: [...references].map(([text, key]) => ({ text, key })),
         };
       }),
     { concurrency: "unbounded" },

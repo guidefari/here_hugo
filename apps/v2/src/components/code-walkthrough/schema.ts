@@ -18,6 +18,14 @@ export const Frame = Schema.Struct({
   implication: Schema.String,
   points: Schema.optional(Schema.Array(Schema.String)),
   group: Schema.optional(Schema.String),
+  references: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        text: Schema.String,
+        key: Schema.String,
+      }),
+    ),
+  ),
   prose: Schema.optional(
     Schema.Array(
       Schema.Struct({

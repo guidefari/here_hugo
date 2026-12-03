@@ -25,13 +25,42 @@ export interface HoverMessages<Msg> {
   readonly hide: (key: string) => Msg;
 }
 
-export function hoverText(frame: Frame, key: string | null) {
+export function normalizeHoverKey(key: string | null): string | undefined {
   if (key === null) {
+    return undefined;
+  }
+  if (!key.startsWith("prose:")) {
+    return key;
+  }
+  const parts = key.split(":");
+  const [, encodedKey, encodedScope, index] = parts;
+  if (
+    parts.length !== 4 ||
+    !encodedKey ||
+    !encodedScope ||
+    index === undefined ||
+    !/^(0|[1-9]\d*)$/.test(index) ||
+    !Number.isSafeInteger(Number(index))
+  ) {
+    return undefined;
+  }
+  try {
+    const codeKey = decodeURIComponent(encodedKey);
+    const scope = decodeURIComponent(encodedScope);
+    return codeKey.length > 0 && scope.length > 0 ? codeKey : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function hoverText(frame: Frame, key: string | null) {
+  const codeKey = normalizeHoverKey(key);
+  if (codeKey === undefined) {
     return undefined;
   }
   for (const line of frame.lines) {
     for (const [index, token] of line.tokens.entries()) {
-      if (`${line.id}:${index}` === key) {
+      if (`${line.id}:${index}` === codeKey) {
         return token.hover;
       }
     }
@@ -53,7 +82,14 @@ export function codeView<Msg>(
   }
   const positions = new Map(frame.lines.map((line, index) => [line.id, index]));
   const resting = restingPositions([...lines.keys()], positions);
-  const hasFocus = frame.focus.length > 0;
+  const proseKey = hover.active?.startsWith("prose:") ? normalizeHoverKey(hover.active) : undefined;
+  const targetLine = frame.lines.find((line) =>
+    line.tokens.some(
+      (token, index) => token.hover !== undefined && `${line.id}:${index}` === proseKey,
+    ),
+  );
+  const focus = targetLine ? [targetLine.id] : frame.focus;
+  const hasFocus = focus.length > 0;
 
   return h.div
     .class("walkthrough-code-scroll")
@@ -69,7 +105,7 @@ export function codeView<Msg>(
             [...lines.values()].map((line) => {
               const position = positions.get(line.id);
               const visible = position !== undefined;
-              const highlighted = visible && hasFocus && frame.focus.includes(line.id);
+              const highlighted = visible && hasFocus && focus.includes(line.id);
               const dimmed = visible && hasFocus && !highlighted;
               const row = position ?? resting.get(line.id) ?? 0;
               return h.span
@@ -99,7 +135,15 @@ export function codeView<Msg>(
                     const active = hover.active === key;
                     return h.button
                       .key(key)
-                      .class(active ? "walkthrough-hover is-active" : "walkthrough-hover")
+                      .class(
+                        [
+                          "walkthrough-hover",
+                          active && "is-active",
+                          proseKey === key && "is-referenced",
+                        ]
+                          .filter(Boolean)
+                          .join(" "),
+                      )
                       .attr("type", "button")
                       .attr("data-hover-key", key)
                       .attr("aria-describedby", active ? TOOLTIP_ID : undefined)

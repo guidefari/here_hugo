@@ -37,6 +37,12 @@ const scheduleTitles = [
   "Randomize each delay",
   "Stop after three retries",
 ];
+const effectFetchTitles = [
+  "Use fetch inside Effect",
+  "Name the connection error",
+  "Check the HTTP response",
+  "Read the inferred type",
+];
 
 const hoversIn = (frame: {
   readonly lines: ReadonlyArray<{
@@ -70,15 +76,27 @@ it("attaches compiler hovers from the installed TypeScript to the exact identifi
   for (const title of retryTitles) {
     expect(types(title)).toContain("getWithRetry: (url: string) => Promise<Response>");
   }
-  expect(types("Describe one attempt with Effect")).toContain(
+  expect(types("Use fetch inside Effect")).toContain(
+    "get: (url: string) => Effect<Response, UnknownError, never>",
+  );
+  expect(types("Use fetch inside Effect")).toContain(
+    "tryPromise(…): Effect<Response, UnknownError, never>",
+  );
+  expect(types("Name the connection error")).toContain(
     "get: (url: string) => Effect<Response, NetworkError, never>",
   );
-  expect(types("Describe one attempt with Effect")).toContain(
+  expect(types("Name the connection error")).toContain(
     "tryPromise(…): Effect<Response, NetworkError, never>",
   );
-  expect(types("Describe one attempt with Effect")).toContain(
-    "fail(…): Effect<never, HttpError, never>",
-  );
+  expect(types("Check the HTTP response")).toContain("fail(…): Effect<never, HttpError, never>");
+  for (const title of ["Check the HTTP response", "Read the inferred type"]) {
+    const getHover = types(title).find((type) => type?.startsWith("get:"));
+    expect(getHover).toContain("get: (url: string) => Effect<Response, NetworkError, never>");
+    expect(getHover).toContain(
+      "HttpError structurally fits NetworkError, so TypeScript simplifies their error union to NetworkError.",
+    );
+    expect(types(title)).toContain("ok: boolean");
+  }
   expect(types("Stop after three retries")).toContain(
     "retryPolicy: Schedule<Duration, unknown, never, never>",
   );
@@ -221,6 +239,47 @@ it("compiles the actual configurable helper source and a self-contained GET call
   }
 }, 60_000);
 
+it("introduces Effect fetch one decision at a time with real source reference targets", async () => {
+  const frames = effectFetchTitles.map((title) => byTitle(day01Frames, title));
+  const walkthrough = await compile("One Effect attempt", frames, day01HoverSymbols);
+  const basic = byTitle(walkthrough.frames, "Use fetch inside Effect").code;
+  expect(basic).toContain("Effect.fnUntraced(function* (url: string)");
+  expect(basic).toContain("yield* Effect.tryPromise(() => fetch(url))");
+  expect(basic).not.toContain("catch:");
+  expect(basic).not.toContain("response.ok");
+  expect(basic).not.toContain("../shared/errors");
+  expect(frames[0]?.focus).toEqual(["effect-start", "effect-basic-promise"]);
+  const named = byTitle(walkthrough.frames, "Name the connection error").code;
+  expect(named).toContain('import { NetworkError } from "../shared/errors"');
+  expect(named).toContain('catch: (cause) => new NetworkError("Fetch failed", { cause })');
+  expect(named).not.toContain("response.ok");
+  expect(named).not.toContain("HttpError");
+  expect(frames[1]?.focus).toEqual(["effect-network"]);
+  const checked = byTitle(walkthrough.frames, "Check the HTTP response").code;
+  expect(checked).toContain('import { NetworkError, HttpError } from "../shared/errors"');
+  expect(checked).toContain(
+    "if (!response.ok) return yield* Effect.fail(new HttpError(response.status))",
+  );
+  expect(frames[2]?.focus).toEqual(["effect-http"]);
+  expect(byTitle(walkthrough.frames, "Read the inferred type").code).toBe(checked);
+  expect(frames[3]?.focus).toEqual(["effect-start"]);
+  for (const frame of frames) {
+    const compiled = byTitle(walkthrough.frames, frame.title);
+    const prose = [
+      ...(frame.prose ?? []).map(({ text }) => text),
+      frame.explanation,
+      frame.implication,
+    ].join("\n");
+    for (const reference of frame.references ?? []) {
+      expect(prose).toContain(reference.text);
+      const target = compiled.lines.find(({ id }) => id === reference.line);
+      expect(target?.tokens.some((token) => token.text === reference.symbol && token.hover)).toBe(
+        true,
+      );
+    }
+  }
+}, 60_000);
+
 it("focuses shared declarations and the predicate rather than documentation line offsets", () => {
   const shared = byTitle(day01Frames, "Define the shared failures");
   const focused = shared.lines.filter((line) => shared.focus.includes(line.id));
@@ -290,12 +349,12 @@ it.effect(
 );
 
 it("rejects Effect APIs without authored package imports", async () => {
-  const frame = byTitle(day01Frames, "Describe one attempt with Effect");
+  const frame = byTitle(day01Frames, "Use fetch inside Effect");
   await expect(
     compile("Missing Effect", [
       {
         ...frame,
-        lines: frame.lines.filter((line) => line.id !== "effect-import"),
+        lines: frame.lines.filter((line) => line.id !== "effect-fetch-import"),
       },
     ]),
   ).rejects.toThrow("Cannot find name 'Effect'");
@@ -371,6 +430,7 @@ it("compiles authored frames to highlighted tokens without changing the source",
     { titles: fetchTitles, group: "plain-fetch" },
     { titles: retryTitles, group: "plain-retry" },
     { titles: customTitles, group: "custom-retry" },
+    { titles: effectFetchTitles, group: "effect-fetch" },
     { titles: scheduleTitles, group: "retry-policy" },
   ]) {
     let previous: ReadonlyArray<{ readonly id: string; readonly text: string }> = [];
