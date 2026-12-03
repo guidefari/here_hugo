@@ -6,8 +6,7 @@ tldr: >-
   I've heard a few people say this over the years: "Effect is TypeScript's missing standard library."
   Over this series of posts, I'm going to try to show you why.
   I've also said a few times that Effect is the first dependency I install in any new TypeScript codebase.
-  Each post takes a common problem in production TypeScript, with a focus on correctness, error handling, and the edge cases production finds for you.
-  Day 1 is deliberately small: retry one GET, then ask what its type tells a caller about how it can fail.
+  First up: retrying a failed GET, and keeping track of what can go wrong.
 tags: [effect, typescript]
 draft: false
 series: effect-pilled
