@@ -2,10 +2,14 @@
 import { compile } from "./compile";
 import { day01Frames, day01HoverSymbols } from "./day-01";
 import { day01PostFrames } from "./day-01-post";
+import { day02Frames, day02HoverSymbols, day02SharedFiles } from "./day-02";
 import "./styles.css";
 
-const { presentation = false, title = "One request. Two ways to retry." } = Astro.props;
-const walkthrough = await compile(title, presentation ? day01PostFrames : day01Frames, day01HoverSymbols);
+const { presentation = false, title = "One request. Two ways to retry.", walkthrough: id = "day-01-fetch-retry" } = Astro.props;
+const walkthrough =
+  id === "day-02-cancellation"
+    ? await compile(title, day02Frames, day02HoverSymbols, day02SharedFiles)
+    : await compile(title, presentation ? day01PostFrames : day01Frames, day01HoverSymbols);
 ---
 
 <code-walkthrough-player data-walkthrough={JSON.stringify(walkthrough)} data-presentation={presentation ? "" : undefined} class="not-prose">
@@ -32,7 +36,12 @@ const walkthrough = await compile(title, presentation ? day01PostFrames : day01F
 
 <script>
   if (document.querySelector("code-walkthrough-player")) {
-    const { mountPlayers } = await import("./mount");
-    mountPlayers();
+    try {
+      const { mountPlayers } = await import("./mount");
+      mountPlayers();
+    } catch (error) {
+      document.querySelectorAll("code-walkthrough-player").forEach((player) => player.setAttribute("data-mount-failed", ""));
+      throw error;
+    }
   }
 </script>

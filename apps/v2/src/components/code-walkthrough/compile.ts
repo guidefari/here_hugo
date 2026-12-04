@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { computeHovers } from "./hover-types";
 import type { Hover } from "./hover-types";
 import { Walkthrough } from "./schema";
+import type { LiveRun } from "./schema";
 
 export interface SourceLine {
   readonly id: string;
@@ -31,6 +32,7 @@ export interface SourceFrame {
   }>;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
+  readonly run?: LiveRun;
 }
 
 interface CompiledToken {
@@ -106,6 +108,13 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
         return yield* new FrameFailure({ message: `Missing focus target ${id} in ${frame.title}` });
       }
     }
+    for (const [phase, block] of Object.entries(frame.run?.blocks ?? {})) {
+      if (block.length === 0 || block.some((id) => !ids.has(id))) {
+        return yield* new FrameFailure({
+          message: `Run block ${phase} must name lines in ${frame.title}`,
+        });
+      }
+    }
   }
 });
 
@@ -153,6 +162,7 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
   title: string,
   frames: ReadonlyArray<SourceFrame>,
   symbols: ReadonlyArray<string> = [],
+  shared: ReadonlyMap<string, string> = new Map(),
 ) {
   yield* validate(frames);
   const codes = frames.map((frame) => frame.lines.map((line) => line.text).join("\n"));
@@ -162,7 +172,11 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
       ...frames.flatMap((frame) => (frame.references ?? []).map(({ symbol }) => symbol)),
     ]),
   ];
-  const hovers = yield* computeHovers(codes.map((code) => ({ code, symbols: hoverSymbols })));
+  const hovers = yield* computeHovers(
+    codes.map((code) => ({ code, symbols: hoverSymbols })),
+    undefined,
+    shared,
+  );
 
   const compiled = yield* Effect.forEach(
     frames,
@@ -246,6 +260,7 @@ export function compile(
   title: string,
   frames: ReadonlyArray<SourceFrame>,
   symbols: ReadonlyArray<string> = [],
+  shared: ReadonlyMap<string, string> = new Map(),
 ) {
-  return Effect.runPromise(compileFrames(title, frames, symbols));
+  return Effect.runPromise(compileFrames(title, frames, symbols, shared));
 }

@@ -1,0 +1,461 @@
+import type { SourceFrame, SourceLine } from "./compile";
+import { compositionFrames, compositionSharedFiles } from "./day-02-composition";
+
+const line = (id: string, text: string): SourceLine => ({ id, text });
+
+export const SLEEP_SOURCE = `export function sleep(ms: number, { signal }: { signal?: AbortSignal } = {}) {
+  return new Promise<void>((resolve, reject) => {
+    signal?.throwIfAborted()
+    const abort = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener("abort", abort)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort)
+      resolve()
+    }, ms)
+    signal?.addEventListener("abort", abort, { once: true })
+  })
+}
+`;
+
+export const day02HoverSymbols = [
+  "getWithRetry",
+  "fetch",
+  "sleep",
+  "signal",
+  "throwIfAborted",
+  "retryable",
+  "tryPromise",
+  "runPromise",
+  "spaced",
+  "upTo",
+  "retry",
+  "request",
+  "addEventListener",
+  "removeEventListener",
+  "AbortSignal",
+  "forEach",
+  "repeat",
+  "readExport",
+  "validateTracks",
+  "saveTracks",
+];
+
+const errorsImport = line(
+  "errors-import",
+  'import { NetworkError, HttpError, retryable } from "../shared/errors"',
+);
+const sleepImport = line("sleep-import", 'import { sleep } from "../shared/sleep"');
+const blank = line("blank", "");
+
+const plainStart = line(
+  "plain-start",
+  "async function getWithRetry(url: string): Promise<Response> {",
+);
+const signalStart = line(
+  "signal-start",
+  "async function getWithRetry(url: string, signal?: AbortSignal): Promise<Response> {",
+);
+const loop = [line("loop", "  for (let attempt = 0; ; attempt++) {"), line("try", "    try {")];
+const plainFetch = line(
+  "plain-fetch",
+  "      const response = await fetch(url).catch((cause: unknown) => {",
+);
+const signalFetch = line(
+  "signal-fetch",
+  "      const response = await fetch(url, { signal }).catch((cause: unknown) => {",
+);
+const fetchRest = [
+  line("network-error", '        throw new NetworkError("Fetch failed", { cause })'),
+  line("fetch-end", "      })"),
+  line("http-error", "      if (!response.ok) throw new HttpError(response.status)"),
+];
+const returnLine = line("return", "      return response");
+const catchLine = line("catch", "    } catch (error) {");
+const abortCheck = line("abort-check", "      signal?.throwIfAborted()");
+const filters = [
+  line("filter", "      if (!retryable(error)) throw error"),
+  line("stop", "      if (attempt === 3) throw error"),
+];
+const jitter = [
+  line("delay", "      const delay = Math.random() * 250 * 2 ** attempt"),
+  line("timeout", "      await new Promise((resolve) => setTimeout(resolve, delay))"),
+];
+const plainSleep = line("plain-sleep", "      await sleep(3000)");
+const signalSleep = line("signal-sleep", "      await sleep(3000, { signal })");
+const loopEnd = [line("catch-end", "    }"), line("loop-end", "  }"), line("end", "}")];
+
+const plainLoop = (wait: ReadonlyArray<SourceLine>) => [
+  plainStart,
+  ...loop,
+  plainFetch,
+  ...fetchRest,
+  returnLine,
+  catchLine,
+  ...filters,
+  ...wait,
+  ...loopEnd,
+];
+const signalLoop = (wait: SourceLine) => [
+  signalStart,
+  ...loop,
+  signalFetch,
+  ...fetchRest,
+  returnLine,
+  catchLine,
+  abortCheck,
+  ...filters,
+  wait,
+  ...loopEnd,
+];
+
+const originalLines = [errorsImport, sleepImport, blank, ...plainLoop([plainSleep])];
+const fetchOnlyLines = [errorsImport, sleepImport, blank, ...signalLoop(plainSleep)];
+const typescriptLines = [errorsImport, sleepImport, blank, ...signalLoop(signalSleep)];
+
+const sleepLines = SLEEP_SOURCE.trimEnd()
+  .split("\n")
+  .map((text, index) => line(`sleep-${index}`, text));
+
+const effectImport = line("effect-import", 'import { Effect, Schedule } from "effect"');
+const effectGet = [
+  line("effect-start", "const get = Effect.fnUntraced(function* (url: string) {"),
+  line("effect-promise", "  const response = yield* Effect.tryPromise({"),
+  line("effect-fetch", "    try: (signal) => fetch(url, { signal }),"),
+  line("effect-network", '    catch: (cause) => new NetworkError("Fetch failed", { cause })'),
+  line("effect-promise-end", "  })"),
+  line(
+    "effect-http",
+    "  if (!response.ok) return yield* Effect.fail(new HttpError(response.status))",
+  ),
+  line("effect-return", "  return response"),
+  line("effect-end", "})"),
+];
+const effectPolicy = line(
+  "effect-policy",
+  'const retryPolicy = Schedule.spaced("3 seconds").pipe(Schedule.upTo({ times: 3 }))',
+);
+const effectRun = [
+  line("effect-run-start", "const getWithRetry = (url: string, signal?: AbortSignal) => {"),
+  line(
+    "effect-request",
+    "  const request = get(url).pipe(Effect.retry({ schedule: retryPolicy, while: retryable }))",
+  ),
+  line("effect-run", "  return Effect.runPromise(request, { signal })"),
+  line("effect-run-end", "}"),
+];
+const effectBase = [effectImport, errorsImport, blank, ...effectGet];
+export const day02SharedFiles: ReadonlyMap<string, string> = new Map([
+  ["sleep.ts", SLEEP_SOURCE],
+  ["products.ts", [...effectBase.map(({ text }) => text), "export { get }"].join("\n")],
+  ...compositionSharedFiles,
+]);
+const effectLines = [
+  ...effectBase,
+  line("effect-policy-space", ""),
+  effectPolicy,
+  line("effect-run-space", ""),
+  ...effectRun,
+];
+
+const text = (frame: Omit<SourceFrame, "filename" | "lines" | "focus">): SourceFrame => ({
+  ...frame,
+  filename: "",
+  lines: [],
+  focus: [],
+});
+
+const plainBlocks = (wait: string, cancelled: ReadonlyArray<string>) => ({
+  request: ["plain-fetch", "network-error", "fetch-end"],
+  wait: [wait],
+  cancelled,
+  completed: ["return"],
+});
+const signalBlocks = (wait: string, cancelled: ReadonlyArray<string>) => ({
+  request: ["signal-fetch", "network-error", "fetch-end"],
+  wait: [wait],
+  cancelled,
+  completed: ["return"],
+});
+const effectBlocks = {
+  request: ["effect-promise", "effect-fetch", "effect-network", "effect-promise-end"],
+  wait: ["effect-policy"],
+  cancelled: ["effect-run"],
+  completed: ["effect-return"],
+};
+
+const loopProse = {
+  id: "day1-loop",
+  text: "I've stripped back Day 1's example to focus on cancellation.",
+};
+const sleepProse = {
+  id: "fixed-sleep",
+  text: "For this demo, we also swap the jittered timer for a fixed 3s sleep so the wait is long enough to watch.",
+};
+const signalProse = {
+  id: "fetch-signal",
+  text: "AbortController sends the cancellation; AbortSignal carries it. Pass the signal to fetch, then call controller.abort() to stop the request.",
+};
+const checkProse = {
+  id: "abort-check",
+  text: "An aborted fetch rejects just like a dropped connection, so catch checks the signal first. Without that line, retryable would treat the abort as a NetworkError and try again.",
+};
+const listenProse = {
+  id: "sleep-listens",
+  text: "setTimeout knows nothing about AbortSignal, so sleep connects the two. If the signal is already aborted, it rejects straight away. If it aborts later, sleep clears the timer and rejects with the signal's reason.",
+};
+const sleepSignalProse = {
+  id: "sleep-signal",
+  text: "Now pass the same signal to sleep. Both the request and the retry wait can stop when the user leaves.",
+};
+const effectGetProse = {
+  id: "effect-get-signal",
+  text: "The Effect version in Day 1 already passed the signal from Effect.tryPromise to fetch. That connection lets interruption abort the request.",
+};
+const effectRunProse = {
+  id: "effect-run-signal",
+  text: "Pass the cancellation signal to Effect.runPromise. Aborting it interrupts the whole program, including the request in flight and the schedule's wait. There is no sleep to remember.",
+};
+
+export const day02Frames: ReadonlyArray<SourceFrame> = [
+  text({
+    title: "Cancelling a request",
+    explanation:
+      "In Day 1, we added retries to a fetch request. Now I want to cancel the request when I navigate away from the page.",
+    implication: "I'll start with the TypeScript version, then do the same with Effect.",
+    docs: [
+      {
+        label: "Day 2 code and runnable examples",
+        href: "https://github.com/guidefari/effect-pilled/tree/main/packages/day-02-cancellation",
+        icon: "/walkthrough/github.svg",
+        description: "GitHub · TypeScript and Effect side by side",
+      },
+    ],
+  }),
+  {
+    title: "A simpler version of Day 1",
+    filename: "plain/get-with-retry.ts",
+    group: "plain",
+    prose: [loopProse],
+    explanation: loopProse.text,
+    implication: "",
+    lines: [errorsImport, blank, ...plainLoop(jitter)],
+    focus: ["delay", "timeout"],
+  },
+  {
+    title: "Wait a fixed 3s",
+    filename: "plain/get-with-retry.ts",
+    group: "plain",
+    prose: [loopProse, sleepProse],
+    explanation: sleepProse.text,
+    implication: "",
+    lines: originalLines,
+    focus: ["sleep-import", "plain-sleep"],
+  },
+  {
+    title: "Leave during the wait",
+    filename: "plain/get-with-retry.ts",
+    explanation: "Request 1 gets a 503, so the loop waits 3s. The user leaves 1.2s into that wait.",
+    implication:
+      "Nothing tells the loop. The timer runs out, request 2 goes out anyway, and the product arrives with nobody waiting for it.",
+    lines: originalLines,
+    focus: ["plain-sleep"],
+    run: {
+      example: "original",
+      leave: "wait",
+      blocks: plainBlocks("plain-sleep", ["catch"]),
+      expect: { outcome: "completed", attempts: 2, stops: "never" },
+    },
+  },
+  {
+    title: "Pass a cancellation signal to fetch",
+    filename: "plain/get-with-retry.ts",
+    group: "fetch-signal",
+    prose: [signalProse],
+    explanation: signalProse.text,
+    implication: "",
+    lines: fetchOnlyLines.filter(({ id }) => id !== "abort-check"),
+    focus: ["signal-start", "signal-fetch"],
+    references: [{ text: "AbortSignal", line: "signal-start", symbol: "AbortSignal" }],
+    docs: [
+      {
+        label: "AbortSignal",
+        href: "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal",
+        icon: "/walkthrough/mdn.png",
+        description: "MDN · how cancellation signals work",
+      },
+      {
+        label: "AbortController",
+        href: "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+        icon: "/walkthrough/mdn.png",
+        description: "MDN · creating a signal and cancelling work",
+      },
+    ],
+  },
+  {
+    title: "Don't retry an abort",
+    filename: "plain/get-with-retry.ts",
+    group: "fetch-signal",
+    prose: [signalProse, checkProse],
+    explanation: checkProse.text,
+    implication: "",
+    lines: fetchOnlyLines,
+    focus: ["abort-check"],
+    references: [{ text: "AbortSignal", line: "signal-start", symbol: "AbortSignal" }],
+  },
+  {
+    title: "Leave during a request",
+    filename: "plain/get-with-retry.ts",
+    explanation: "The user leaves 1.2s into request 1.",
+    implication:
+      "fetch rejects, signal?.throwIfAborted() rethrows the abort, and the loop stops at once. Looks fixed.",
+    lines: fetchOnlyLines,
+    focus: ["signal-fetch"],
+    run: {
+      example: "fetch-only",
+      leave: "request",
+      blocks: signalBlocks("plain-sleep", ["abort-check"]),
+      expect: { outcome: "cancelled", attempts: 1, stops: "at once" },
+    },
+  },
+  {
+    title: "Leave during the wait, with a signal",
+    filename: "plain/get-with-retry.ts",
+    explanation: "Same code. This time the user leaves 1.2s into the 3s wait.",
+    implication:
+      "No second request goes out, but the operation settles only when the timer runs out, nearly 2s after the user left. sleep never heard about the signal.",
+    lines: fetchOnlyLines,
+    focus: ["plain-sleep"],
+    run: {
+      example: "fetch-only",
+      leave: "wait",
+      blocks: signalBlocks("plain-sleep", ["abort-check"]),
+      expect: { outcome: "cancelled", attempts: 1, stops: "after the wait" },
+    },
+  },
+  {
+    title: "A wait that listens",
+    filename: "shared/sleep.ts",
+    prose: [listenProse],
+    explanation: listenProse.text,
+    implication: "",
+    lines: sleepLines,
+    focus: sleepLines.slice(2, 11).map(({ id }) => id),
+  },
+  {
+    title: "Pass the signal to sleep too",
+    filename: "plain/get-with-retry.ts",
+    prose: [sleepSignalProse],
+    explanation: sleepSignalProse.text,
+    implication: "",
+    lines: typescriptLines,
+    focus: ["signal-sleep"],
+  },
+  {
+    title: "Leave during the wait, again",
+    filename: "plain/get-with-retry.ts",
+    explanation: "The user leaves 1.2s into the 3s wait, as before.",
+    implication:
+      "sleep clears its timer and rejects, and the operation settles straight away. One request and no wasted waiting.",
+    lines: typescriptLines,
+    focus: ["signal-sleep"],
+    run: {
+      example: "typescript",
+      leave: "wait",
+      blocks: signalBlocks("signal-sleep", ["signal-sleep"]),
+      expect: { outcome: "cancelled", attempts: 1, stops: "at once" },
+    },
+  },
+  text({
+    title: "Now, the Effect way",
+    explanation:
+      "The TypeScript fix was a parameter, two arguments and a check. Each new await added to that loop needs the same care.",
+    implication:
+      "Effect passes interruption through the whole program instead, so the request and the wait stop together.",
+  }),
+  {
+    title: "The fetch signal is already connected",
+    filename: "effect/get-with-retry.ts",
+    group: "effect",
+    prose: [effectGetProse],
+    explanation: effectGetProse.text,
+    implication: "",
+    lines: effectBase,
+    focus: ["effect-fetch"],
+  },
+  {
+    title: "Run it with the cancellation signal",
+    filename: "effect/get-with-retry.ts",
+    group: "effect",
+    prose: [effectGetProse, effectRunProse],
+    explanation: effectRunProse.text,
+    implication: "",
+    lines: effectLines,
+    focus: ["effect-run"],
+  },
+  {
+    title: "Leave during a request, in Effect",
+    filename: "effect/get-with-retry.ts",
+    explanation: "The user leaves 1.2s into request 1.",
+    implication:
+      "runPromise interrupts the program, tryPromise aborts its signal, and fetch rejects. Nothing is retried.",
+    lines: effectLines,
+    focus: ["effect-fetch"],
+    run: {
+      example: "effect",
+      leave: "request",
+      blocks: effectBlocks,
+      expect: { outcome: "cancelled", attempts: 1, stops: "at once" },
+    },
+  },
+  {
+    title: "Leave during the wait, in Effect",
+    filename: "effect/get-with-retry.ts",
+    explanation: "The user leaves 1.2s into the schedule's 3s wait.",
+    implication:
+      "Interrupting the retry cancels the scheduled wait too. That's the same result as the corrected TypeScript, without passing signal to every await.",
+    lines: effectLines,
+    focus: ["effect-policy"],
+    run: {
+      example: "effect",
+      leave: "wait",
+      blocks: effectBlocks,
+      expect: { outcome: "cancelled", attempts: 1, stops: "at once" },
+    },
+  },
+  ...compositionFrames,
+  text({
+    title: "TL;DR",
+    explanation:
+      "Pass the signal at the boundary. Effect carries interruption through its operations. Connect the signal when wrapping a Promise API, as we did with fetch.",
+    implication: "",
+    docs: [
+      {
+        label: "Run the Day 2 examples",
+        href: "https://github.com/guidefari/effect-pilled/tree/main/packages/day-02-cancellation",
+        icon: "/walkthrough/github.svg",
+        description: "TypeScript, Effect, and the composition examples",
+      },
+      {
+        label: "AbortSignal",
+        href: "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal",
+        icon: "/walkthrough/mdn.png",
+        description: "MDN · the browser's cancellation signal",
+      },
+      {
+        label: "Effect.tryPromise",
+        href: "https://effect.website/docs/v4/api/effect/Effect/#tryPromise",
+        icon: "/walkthrough/effect.svg",
+        description: "Effect API · the signal passed to try",
+      },
+      {
+        label: "Effect.runPromise",
+        href: "https://effect.website/docs/v4/api/effect/Effect/#runPromise",
+        icon: "/walkthrough/effect.svg",
+        description: "Effect API · running with a cancellation signal",
+      },
+    ],
+  }),
+];

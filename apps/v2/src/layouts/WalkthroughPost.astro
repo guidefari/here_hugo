@@ -24,7 +24,7 @@ const { entry } = Astro.props;
       <h1>{entry.title}</h1>
     </header>
     <main id="main-content" data-pagefind-body>
-      <Walkthrough presentation title={entry.title} />
+      <Walkthrough presentation title={entry.title} walkthrough={entry.data.code_walkthrough} />
     </main>
   </body>
 </html>

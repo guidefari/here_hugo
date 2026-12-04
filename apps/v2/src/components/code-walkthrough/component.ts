@@ -1,11 +1,22 @@
-import { Effect, Predicate, Schema } from "effect";
-import { Command, Component, UiSchema } from "effect/ui";
+import { Effect, Predicate, Schema, Stream } from "effect";
+import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { hoverText, TOOLTIP_ID } from "./code-view";
 import { codePaneView } from "./code-pane-view";
 import { controlsView } from "./controls-view";
 import { notesView } from "./notes-view";
+import {
+  activePhase,
+  applyRunEvent,
+  idleRun,
+  meetsExpectation,
+  RunEvent,
+  RunPhase,
+  RunState,
+} from "./run-state";
+import { liveRun } from "./run-stream";
 import { Walkthrough } from "./schema";
+import type { Frame } from "./schema";
 import { TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { clampStep, STEP_EVENT, withStep } from "./url-state";
 
@@ -21,6 +32,23 @@ const Message = UiSchema.TaggedEnum({
   ExitedFocus: {},
   ShowedType: { key: Schema.String },
   HidType: { key: Schema.String },
+  RunProgressed: { key: Schema.String, event: RunEvent },
+  ClickedRunAgain: {},
+  PointedPhase: { phase: RunPhase },
+  ClearedPhase: {},
+});
+
+const go = (
+  frames: ReadonlyArray<Frame>,
+  model: { readonly index: number; readonly nonce: number },
+  index: number,
+) => (index === model.index ? { index } : enterStep(frames, index, model.nonce + 1));
+
+const enterStep = (frames: ReadonlyArray<Frame>, index: number, nonce: number) => ({
+  index,
+  nonce,
+  run: frames[index]?.run ? idleRun(`${index}:${nonce}`) : null,
+  pointed: null,
 });
 
 export class CopyCode extends Command.Service<CopyCode>()("walkthrough/CopyCode", {
@@ -69,11 +97,14 @@ export const CodeWalkthroughNoDeps = Html.component({
     copy: Schema.Literals(["Idle", "Copied", "Failed"]),
     expanded: Schema.Boolean,
     hover: Schema.NullOr(Schema.String),
+    nonce: Schema.Int,
+    run: Schema.NullOr(RunState),
+    pointed: Schema.NullOr(RunPhase),
   }),
   message: Message,
 }).make({
   init: ($) => ({
-    index: clampStep($.props.start ?? 0, $.props.frames.length),
+    ...enterStep($.props.frames, clampStep($.props.start ?? 0, $.props.frames.length), 0),
     copy: "Idle",
     expanded: false,
     hover: null,
@@ -81,18 +112,34 @@ export const CodeWalkthroughNoDeps = Html.component({
   update: {
     ClickedNext: ($) => {
       const index = clampStep($.model.index + 1, $.props.frames.length);
-      return $.evolve({ index, copy: "Idle", hover: null }).run(SyncStepUrl.make({ index }));
+      return $.evolve({ ...go($.props.frames, $.model, index), copy: "Idle", hover: null }).run(
+        SyncStepUrl.make({ index }),
+      );
     },
     ClickedPrevious: ($) => {
       const index = clampStep($.model.index - 1, $.props.frames.length);
-      return $.evolve({ index, copy: "Idle", hover: null }).run(SyncStepUrl.make({ index }));
+      return $.evolve({ ...go($.props.frames, $.model, index), copy: "Idle", hover: null }).run(
+        SyncStepUrl.make({ index }),
+      );
     },
     SelectedStep: ($, { index: requested }) => {
       const index = clampStep(requested, $.props.frames.length);
-      return $.evolve({ index, copy: "Idle", hover: null }).run(SyncStepUrl.make({ index }));
+      return $.evolve({ ...go($.props.frames, $.model, index), copy: "Idle", hover: null }).run(
+        SyncStepUrl.make({ index }),
+      );
     },
     RestoredStep: ($, { index }) =>
-      $.evolve({ index: clampStep(index, $.props.frames.length), copy: "Idle", hover: null }),
+      $.evolve({
+        ...go($.props.frames, $.model, clampStep(index, $.props.frames.length)),
+        copy: "Idle",
+        hover: null,
+      }),
+    RunProgressed: ($, { key, event }) =>
+      $.model.run?.key === key ? $.evolve({ run: applyRunEvent($.model.run, event) }) : $.model,
+    ClickedRunAgain: ($) =>
+      $.model.run ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1)) : $.model,
+    PointedPhase: ($, { phase }) => $.evolve({ pointed: phase }),
+    ClearedPhase: ($) => ($.model.pointed === null ? $.model : $.evolve({ pointed: null })),
     ShowedType: ($, { key }) => $.evolve({ hover: key }),
     HidType: ($, { key }) => ($.model.hover === key ? $.evolve({ hover: null }) : $.model),
     ClickedCopy: ($) =>
@@ -111,6 +158,16 @@ export const CodeWalkthroughNoDeps = Html.component({
     const frame = props.frames[model.index] ?? props.frames[0];
     const typeText = hoverText(frame, model.hover);
     const hasCode = frame.lines.length > 0;
+    const run = frame.run ? model.run : null;
+    const phase = model.pointed ?? activePhase(run);
+    let outcome: "pending" | "confirmed" | "unexpected" | null = null;
+    if (frame.run) {
+      if (!run?.settled) {
+        outcome = "pending";
+      } else {
+        outcome = meetsExpectation(run, frame.run.expect) ? "confirmed" : "unexpected";
+      }
+    }
     return h.section
       .class(
         [
@@ -118,6 +175,7 @@ export const CodeWalkthroughNoDeps = Html.component({
           model.expanded && "is-expanded",
           props.presentation && "is-presentation",
           !hasCode && "is-text-only",
+          run && "has-run",
         ]
           .filter(Boolean)
           .join(" "),
@@ -136,6 +194,9 @@ export const CodeWalkthroughNoDeps = Html.component({
           if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
           }
+          if (key === "r" && run?.started) {
+            return Message.ClickedRunAgain();
+          }
           if (key === "Escape" && model.hover !== null) {
             return Message.HidType({ key: model.hover });
           }
@@ -148,11 +209,18 @@ export const CodeWalkthroughNoDeps = Html.component({
       )
       .children(
         h.div.class("walkthrough-notes").children(
-          notesView(h, frame, model.index, props.frames.length, {
-            active: model.hover,
-            show: (key) => Message.ShowedType({ key }),
-            hide: (key) => Message.HidType({ key }),
-          }),
+          notesView(
+            h,
+            frame,
+            model.index,
+            props.frames.length,
+            {
+              active: model.hover,
+              show: (key) => Message.ShowedType({ key }),
+              hide: (key) => Message.HidType({ key }),
+            },
+            outcome,
+          ),
           controlsView(
             h,
             props.frames,
@@ -175,10 +243,17 @@ export const CodeWalkthroughNoDeps = Html.component({
                   copy: model.copy,
                   expanded: model.expanded,
                   presentation: props.presentation === true,
+                  run,
+                  phase,
                 },
                 {
                   copy: Message.ClickedCopy(),
                   toggle: Message.ToggledFocus(),
+                  again: Message.ClickedRunAgain(),
+                  run: {
+                    point: (phase) => Message.PointedPhase({ phase }),
+                    clear: Message.ClearedPhase(),
+                  },
                   hover: {
                     active: model.hover,
                     show: (key) => Message.ShowedType({ key }),
@@ -196,7 +271,10 @@ export const CodeWalkthroughNoDeps = Html.component({
           .children(h.code.children(typeText ?? "")),
       );
   },
-  subscriptions: ({ props }) => [
+  subscriptions: ({ props, model }) => [
+    ...(model.run && props.frames[model.index]?.run
+      ? [liveRunSubscription(model.run.key, props.frames[model.index]?.run)]
+      : []),
     HtmlSubscription.onCustomEvent(props.typeDismissEvent ?? TYPE_DISMISS_EVENT, ({ detail }) =>
       Predicate.isString(detail) ? Message.HidType({ key: detail }) : undefined,
     ),
@@ -207,6 +285,14 @@ export const CodeWalkthroughNoDeps = Html.component({
     ),
   ],
 });
+
+function liveRunSubscription(key: string, run: Frame["run"]) {
+  return Subscription.make("live-run", key, (runKey) =>
+    run
+      ? liveRun(run).pipe(Stream.map((event) => Message.RunProgressed({ key: runKey, event })))
+      : Stream.empty,
+  );
+}
 
 export const CodeWalkthrough = CodeWalkthroughNoDeps.pipe(
   Component.provide(CopyCode.layer),

@@ -26,7 +26,7 @@ const entries = defineCollection({
     tags: optionalStringArray,
     images: optionalStringArray,
     draft: z.boolean().optional(),
-    code_walkthrough: z.enum(["day-01-fetch-retry"]).optional(),
+    code_walkthrough: z.enum(["day-01-fetch-retry", "day-02-cancellation"]).optional(),
     layout: optionalString,
     aliases: z.array(z.string()).nullish(),
     noindex: z.boolean().optional(),

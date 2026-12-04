@@ -1,9 +1,0 @@
----
-import CancellationDemo from "../../components/cancellation-demo/Demo.astro";
-
-export function getStaticPaths() {
-  return import.meta.env.DEV ? [{ params: { prototype: "day-2-cancellation" } }] : [];
-}
----
-
-<CancellationDemo />

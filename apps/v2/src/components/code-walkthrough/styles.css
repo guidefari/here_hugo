@@ -4,6 +4,8 @@ code-walkthrough-player {
   --walkthrough-code-bg: #0b171d;
   --walkthrough-code-ink: #a6accd;
   --walkthrough-code-rule: rgb(166 172 205 / 0.12);
+  --walkthrough-ok: #5de4c7;
+  --walkthrough-after: #d0679d;
   display: block;
   margin: 3rem 0;
 }
@@ -762,9 +764,10 @@ code-walkthrough-player:defined {
 
 .walkthrough-post-header h1 {
   margin: 0;
-  font-size: clamp(0.8rem, 1.5vw, 1rem);
-  font-weight: 500;
+  font-size: clamp(0.8rem, 1.5vw, 0.9rem);
+  font-weight: 400;
   line-height: 1.4;
+  color: var(--color-muted-strong);
   text-wrap: balance;
 }
 
@@ -772,6 +775,10 @@ code-walkthrough-player:defined {
   flex-shrink: 0;
   font-size: 0.8rem;
   color: var(--color-accentText);
+}
+
+.walkthrough-post .walkthrough-back:not(:hover, :focus-visible) {
+  text-decoration-color: transparent;
 }
 
 .walkthrough-post main {
@@ -783,6 +790,58 @@ code-walkthrough-player:defined {
   height: 100%;
   margin: 0;
   overflow: auto;
+}
+
+.walkthrough-post code-walkthrough-player:not(:defined) {
+  position: relative;
+  background: var(--color-panel);
+}
+
+/* Until the player mounts, show a quiet panel instead of the static fallback. The
+   animation lifts after 6s so the fallback still appears if the script never loads. */
+@media (scripting: enabled) {
+  code-walkthrough-player:not(:defined, [data-mount-failed]) .walkthrough-fallback {
+    animation: walkthrough-mounting 6s step-end;
+  }
+
+  .walkthrough-post code-walkthrough-player:not(:defined, [data-mount-failed])::before {
+    content: "Loading…";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+    pointer-events: none;
+    opacity: 0;
+    animation: walkthrough-loading 6s step-end;
+  }
+}
+
+@keyframes walkthrough-mounting {
+  from,
+  to {
+    visibility: hidden;
+    max-height: 0;
+    overflow: hidden;
+    padding-block: 0;
+    border-width: 0;
+  }
+}
+
+@keyframes walkthrough-loading {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  9%,
+  to {
+    opacity: 1;
+  }
+}
+
+.code-walkthrough.is-presentation:focus {
+  outline: none;
 }
 
 .code-walkthrough.is-presentation {
@@ -963,5 +1022,255 @@ code-walkthrough-player:defined {
   .is-presentation .walkthrough-prose-paragraph,
   .is-presentation .walkthrough-code-pane {
     animation: none;
+  }
+}
+
+.walkthrough-code-pane.has-run {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.walkthrough-run {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem 1.25rem 0.75rem;
+  border-top: 1px solid var(--walkthrough-code-rule);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  animation: walkthrough-run-enter 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.walkthrough-run-status {
+  min-height: 1.4em;
+  font-size: 0.85rem;
+  color: #e4f0fb;
+}
+
+.walkthrough-run.is-settled .walkthrough-run-status {
+  color: var(--walkthrough-mark);
+}
+
+.walkthrough-run-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  grid-template-rows: 1.6rem 1.6rem 1rem;
+  row-gap: 0.3rem;
+  align-items: center;
+}
+
+.walkthrough-run-label {
+  color: #56677a;
+}
+
+.walkthrough-run-lane {
+  position: relative;
+  height: 100%;
+  background: rgb(166 172 205 / 0.04);
+}
+
+.walkthrough-run-caller {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  padding-left: 0.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--walkthrough-code-ink);
+  background: rgb(166 172 205 / 0.14);
+  transition: width 100ms linear;
+}
+
+.walkthrough-run-after {
+  position: absolute;
+  inset: -0.2rem auto -0.2rem 0;
+  background: repeating-linear-gradient(-45deg, rgb(208 103 157 / 0.22) 0 4px, transparent 4px 8px);
+  transition: width 100ms linear;
+}
+
+.code-walkthrough .walkthrough-run-segment {
+  position: absolute;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  display: flex;
+  align-items: center;
+  min-width: 2px;
+  padding: 0 0.4rem;
+  overflow: hidden;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: #e4f0fb;
+  background: rgb(166 172 205 / 0.22);
+  border: 1px solid transparent;
+  border-radius: 1px;
+  cursor: default;
+  transition:
+    width 100ms linear,
+    background-color 300ms ease,
+    border-color 300ms ease,
+    color 300ms ease;
+}
+
+.code-walkthrough .walkthrough-run-segment.is-wait {
+  color: var(--walkthrough-code-ink);
+  background: transparent;
+  border-color: rgb(166 172 205 / 0.35);
+  border-style: dashed;
+}
+
+.code-walkthrough .walkthrough-run-segment.is-after-leave {
+  color: #e4f0fb;
+  background: rgb(208 103 157 / 0.55);
+}
+
+.code-walkthrough .walkthrough-run-segment.is-aborted {
+  text-decoration: line-through;
+  color: var(--walkthrough-code-ink);
+}
+
+.code-walkthrough .walkthrough-run-segment.is-active,
+.code-walkthrough .walkthrough-run-segment:hover,
+.code-walkthrough .walkthrough-run-segment:focus-visible {
+  color: #0b171d;
+  text-decoration: none;
+  background: var(--walkthrough-mark);
+  border-color: var(--walkthrough-mark);
+  outline: none;
+}
+
+.code-walkthrough .walkthrough-run-segment.is-wait.is-active {
+  color: var(--walkthrough-mark);
+  background: rgb(245 213 71 / 0.12);
+}
+
+.walkthrough-run-rule {
+  position: absolute;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 0;
+  border-left: 2px solid var(--walkthrough-after);
+  animation: walkthrough-rule-enter 300ms ease both;
+}
+
+.walkthrough-run-rule span {
+  position: absolute;
+  top: 0;
+  left: 0.35rem;
+  padding: 0 0.3rem;
+  white-space: nowrap;
+  color: #e4f0fb;
+  background: var(--walkthrough-after);
+}
+
+.walkthrough-run-axis {
+  position: relative;
+  grid-column: 2;
+  grid-row: 3;
+  height: 100%;
+  color: #56677a;
+  font-size: 0.65rem;
+}
+
+.walkthrough-run-axis span {
+  position: absolute;
+  top: 0;
+}
+
+.walkthrough-run-note {
+  color: #56677a;
+  font-size: 0.68rem;
+}
+
+.walkthrough-toolbar .walkthrough-run-again {
+  flex: none;
+  white-space: nowrap;
+  color: var(--walkthrough-mark);
+}
+
+.walkthrough-code-pane.has-run .walkthrough-toolbar button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.walkthrough-toolbar .walkthrough-run-again:hover:not(:disabled) {
+  color: #0b171d;
+}
+
+.walkthrough-outcome {
+  animation: walkthrough-step-enter 420ms ease both;
+}
+
+.walkthrough-outcome.is-unexpected {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--color-highlight);
+}
+
+@keyframes walkthrough-run-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes walkthrough-rule-enter {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@media (max-width: 56rem) and (orientation: portrait) {
+  .code-walkthrough.is-presentation.has-run:not(.is-text-only) {
+    grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  }
+
+  .walkthrough-run {
+    gap: 0.45rem;
+    padding: 0.6rem 0.75rem 0.5rem;
+  }
+
+  .walkthrough-run-plot {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    grid-template-rows: 1.4rem 1.4rem 0.9rem;
+  }
+
+  .walkthrough-run-note {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .walkthrough-run {
+    gap: 0.35rem;
+    padding: 0.45rem 0.9rem;
+  }
+
+  .walkthrough-run-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walkthrough-run,
+  .walkthrough-run-rule,
+  .walkthrough-outcome {
+    animation: none;
+  }
+
+  .walkthrough-run-caller,
+  .walkthrough-run-after,
+  .code-walkthrough .walkthrough-run-segment {
+    transition: none;
   }
 }

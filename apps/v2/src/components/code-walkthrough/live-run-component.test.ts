@@ -1,0 +1,39 @@
+import { it } from "@effect/vitest";
+import { Effect } from "effect";
+import { Component } from "effect/ui";
+import { HtmlLocator as L, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
+import { compile } from "./compile";
+import { day02Frames, day02HoverSymbols, day02SharedFiles } from "./day-02";
+
+const stepIndex = (title: string) => day02Frames.findIndex((frame) => frame.title === title);
+
+it.effect("gives live steps one run control and hides their conclusion until a run settles", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() =>
+      compile("Day 2", day02Frames, day02HoverSymbols, day02SharedFiles),
+    );
+    const before = stepIndex("Wait a fixed 3s");
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
+      ...props,
+      start: before,
+      presentation: true,
+    });
+    scene.expect(L.role("button", { name: "Run again" })).toHaveCount(0);
+    scene.expect(L.role("group", { name: "Live run" })).toHaveCount(0);
+    scene.click(L.role("button", { name: "Next step" }));
+    scene.expectExact(SyncStepUrl.make({ index: before + 1 })).resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("heading", { name: "Leave during the wait" })).toExist();
+    scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");
+    scene.expect(Locator.text("Opening the product screen…")).toExist();
+    scene
+      .expect(Locator.attr("class", "walkthrough-implication walkthrough-outcome"))
+      .toHaveCount(0);
+    scene.expect(Locator.attr("class", "walkthrough-implication")).toHaveCount(0);
+    scene.expect(L.role("button", { name: "Run request" })).toHaveCount(0);
+    scene.click(L.role("button", { name: "Next step" }));
+    scene.expectExact(SyncStepUrl.make({ index: before + 2 })).resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("group", { name: "Live run" })).toHaveCount(0);
+  }),
+);

@@ -18,7 +18,7 @@ const gpuPlaygroundUrl = import.meta.env.DEV ? "https://research.localhost/gpu/"
 const activeWritingHref = writingTree.children.find((child) => child.href === `/${entry.section}/`)?.href ?? "";
 const activeWritingLabel = sectionMeta[entry.section]?.label ?? entry.section;
 const articleClass = ["prose lg:prose-xl max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_h2]:text-2xl [&_h2]:lg:text-4xl [&_h3]:text-xl [&_h3]:lg:text-3xl", !entry.data.full_width && "prose-measure"];
-const hasWalkthrough = entry.data.code_walkthrough === "day-01-fetch-retry";
+const hasWalkthrough = entry.data.code_walkthrough !== undefined;
 ---
 
 {hasWalkthrough ? <WalkthroughPost entry={entry} /> : <BaseLayout title={entry.title} description={entry.description} image={getOgImage(entry)} canonical={getCanonicalUrl(entry.permalink)} noindex={entry.data.noindex === true} hideFooter={entry.data.hide_footer === true} hasMermaid={entry.hasMermaid} activeWritingHref={activeWritingHref}>

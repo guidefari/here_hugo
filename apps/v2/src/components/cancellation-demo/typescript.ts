@@ -1,27 +1,20 @@
-import { HttpError, NetworkError, shouldRetry, sleep } from "./runtime";
-import type { Demo, Options } from "./runtime";
+import { HttpError, NetworkError, retryable } from "./errors";
+import type { Network } from "./network";
 
-export async function run(demo: Demo, { signal }: Options): Promise<Response> {
-  const operationSignal = signal ? AbortSignal.any([signal, demo.lifetime]) : demo.lifetime;
-  for (let attempt = 0; ; attempt += 1) {
-    operationSignal.throwIfAborted();
-    try {
-      const response = await demo
-        .fetch("/api/products/1", { signal: operationSignal })
-        .catch((error: unknown) => {
-          operationSignal.throwIfAborted();
-          throw new NetworkError({ cause: error });
+export const make = ({ fetch, sleep }: Network) =>
+  async function getWithRetry(url: string, signal?: AbortSignal): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch(url, { signal }).catch((cause: unknown) => {
+          throw new NetworkError("Fetch failed", { cause });
         });
-      if (!response.ok) {
-        throw new HttpError({ status: response.status });
+        if (!response.ok) throw new HttpError(response.status);
+        return response;
+      } catch (error) {
+        signal?.throwIfAborted();
+        if (!retryable(error)) throw error;
+        if (attempt === 3) throw error;
+        await sleep(3000, { signal });
       }
-      return response;
-    } catch (error) {
-      if (operationSignal.aborted || attempt === 3 || !shouldRetry(error)) {
-        throw error;
-      }
-      demo.emit({ phase: "backoff", detail: "Waiting before retry; timer observes cancellation" });
-      await sleep(demo.backoffMs, { signal: operationSignal });
     }
-  }
-}
+  };

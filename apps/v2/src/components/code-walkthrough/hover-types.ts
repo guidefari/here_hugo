@@ -109,9 +109,13 @@ const compilerCall = <A>(operation: string, run: () => PromiseLike<A>) =>
 export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
   requests: ReadonlyArray<HoverRequest>,
   root: string = join(process.cwd(), ".walkthrough-types"),
+  shared: ReadonlyMap<string, string> = new Map(),
 ): Effect.fn.Return<ReadonlyArray<ReadonlyArray<Hover>>, CompilerFailure> {
   const frameFile = (index: number) => join(root, "frames", `frame-${index}.ts`);
-  const files = new Map<string, string>([[join(root, "shared", "errors.ts"), SHARED_SOURCE]]);
+  const files = new Map<string, string>([
+    [join(root, "shared", "errors.ts"), SHARED_SOURCE],
+    ...[...shared].map(([name, source]): [string, string] => [join(root, "shared", name), source]),
+  ]);
   requests.forEach((request, index) => files.set(frameFile(index), request.code));
   const tsconfig = join(root, "tsconfig.json");
   files.set(

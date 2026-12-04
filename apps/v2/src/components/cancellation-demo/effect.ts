@@ -1,29 +1,22 @@
-import { Duration, Effect, Schedule } from "effect";
-import { HttpError, NetworkError, shouldRetry } from "./runtime";
-import type { Demo, Options } from "./runtime";
+import { Effect, Schedule } from "effect";
+import { HttpError, NetworkError, retryable } from "./errors";
+import type { Network } from "./network";
 
-export function run(demo: Demo, { signal }: Options): Promise<Response> {
-  const get = Effect.fnUntraced(function* () {
+export const make = ({ fetch }: Network) => {
+  const get = Effect.fnUntraced(function* (url: string) {
     const response = yield* Effect.tryPromise({
-      try: (signal) => demo.fetch("/api/products/1", { signal }),
-      catch: (cause) => new NetworkError({ cause }),
+      try: (signal) => fetch(url, { signal }),
+      catch: (cause) => new NetworkError("Fetch failed", { cause }),
     });
-    if (!response.ok) {
-      return yield* Effect.fail(new HttpError({ status: response.status }));
-    }
+    if (!response.ok) return yield* Effect.fail(new HttpError(response.status));
     return response;
   });
 
-  const retryPolicy = Schedule.spaced(Duration.millis(demo.backoffMs)).pipe(
-    Schedule.upTo({ times: 3 }),
-    Schedule.while(({ input }) => shouldRetry(input)),
-    Schedule.tap(() =>
-      Effect.sync(() => {
-        demo.emit({ phase: "backoff", detail: "Waiting before retry; schedule is interruptible" });
-      }),
-    ),
-  );
+  const retryPolicy = Schedule.spaced("3 seconds").pipe(Schedule.upTo({ times: 3 }));
 
-  const operationSignal = signal ? AbortSignal.any([signal, demo.lifetime]) : demo.lifetime;
-  return Effect.runPromise(get().pipe(Effect.retry(retryPolicy)), { signal: operationSignal });
-}
+  const getWithRetry = (url: string, signal?: AbortSignal) => {
+    const request = get(url).pipe(Effect.retry({ schedule: retryPolicy, while: retryable }));
+    return Effect.runPromise(request, { signal });
+  };
+  return getWithRetry;
+};

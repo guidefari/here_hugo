@@ -34,6 +34,12 @@ export default defineConfig({
       },
     },
     {
+      files: [
+        "apps/v2/src/components/cancellation-demo/{original,fetch-only,typescript,effect}.ts",
+      ],
+      rules: { curly: "off", "unicorn/catch-error-name": "off" },
+    },
+    {
       files: ["scripts/**", "apps/content-cli/src/*main.ts", "packages/theme/src/build-css.ts"],
       rules: { "no-console": "off" },
     },

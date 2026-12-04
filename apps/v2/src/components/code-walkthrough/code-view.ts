@@ -73,6 +73,7 @@ export function codeView<Msg>(
   walkthrough: Walkthrough,
   frame: Frame,
   hover: HoverMessages<Msg>,
+  focusOverride?: ReadonlyArray<string>,
 ) {
   const lines = new Map(
     walkthrough.frames.flatMap((entry) => entry.lines.map((line) => [line.id, line])),
@@ -88,7 +89,7 @@ export function codeView<Msg>(
       (token, index) => token.hover !== undefined && `${line.id}:${index}` === proseKey,
     ),
   );
-  const focus = targetLine ? [targetLine.id] : frame.focus;
+  const focus = targetLine ? [targetLine.id] : (focusOverride ?? frame.focus);
   const hasFocus = focus.length > 0;
 
   return h.div

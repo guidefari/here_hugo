@@ -11,6 +11,7 @@ export function notesView<Msg>(
   index: number,
   total: number,
   hover: HoverMessages<Msg>,
+  outcome: "pending" | "confirmed" | "unexpected" | null = null,
 ) {
   const prose = frame.prose;
   const references = [...(frame.references ?? []), ...(frame.links ?? [])];
@@ -61,10 +62,23 @@ export function notesView<Msg>(
               .children(...frame.points.map((point) => h.li.children(point))),
           ]
         : []),
-      ...(frame.implication
+      ...(outcome === "unexpected"
         ? [
             h.p
-              .class("walkthrough-implication")
+              .class("walkthrough-implication walkthrough-outcome is-unexpected")
+              .children(
+                "This run didn't behave as described here, so the conclusion is hidden. Use Run again, or check the trace.",
+              ),
+          ]
+        : []),
+      ...(frame.implication && (outcome === null || outcome === "confirmed")
+        ? [
+            h.p
+              .class(
+                outcome === "confirmed"
+                  ? "walkthrough-implication walkthrough-outcome"
+                  : "walkthrough-implication",
+              )
               .children(...proseView(h, frame.implication, references, hover, "implication")),
           ]
         : []),

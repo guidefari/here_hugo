@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { RunExpectation } from "./run-state";
 
 export const Token = Schema.Struct({
   text: Schema.String,
@@ -10,6 +11,19 @@ export const Line = Schema.Struct({
   id: Schema.String,
   tokens: Schema.Array(Token),
 });
+
+export const LiveRun = Schema.Struct({
+  example: Schema.Literals(["original", "fetch-only", "typescript", "effect"]),
+  leave: Schema.Literals(["request", "wait"]),
+  blocks: Schema.Struct({
+    request: Schema.Array(Schema.String),
+    wait: Schema.Array(Schema.String),
+    cancelled: Schema.Array(Schema.String),
+    completed: Schema.Array(Schema.String),
+  }),
+  expect: RunExpectation,
+});
+export type LiveRun = typeof LiveRun.Type;
 
 export const Frame = Schema.Struct({
   title: Schema.String,
@@ -53,6 +67,7 @@ export const Frame = Schema.Struct({
   code: Schema.String,
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),
+  run: Schema.optional(LiveRun),
 });
 
 export const Walkthrough = Schema.Struct({
