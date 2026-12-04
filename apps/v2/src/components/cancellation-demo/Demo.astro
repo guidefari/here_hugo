@@ -1,0 +1,108 @@
+---
+import { codeToHtml } from "shiki";
+import Head from "../Head.astro";
+import "../../styles/global.css";
+import original from "./original.ts?raw";
+import fetchOnly from "./fetch-only.ts?raw";
+import typescript from "./typescript.ts?raw";
+import effect from "./effect.ts?raw";
+import runtime from "./runtime.ts?raw";
+import "./styles.css";
+
+const highlight = (code: string) => codeToHtml(code, {
+  lang: "ts",
+  theme: "poimandres",
+  colorReplacements: { "#1b1e28": "#0b171d" },
+});
+
+const examples = await Promise.all([
+  { id: "original", name: "No cancellation", source: original },
+  { id: "fetch-only", name: "Fetch only", source: fetchOnly },
+  { id: "typescript", name: "Correct TypeScript", source: typescript },
+  { id: "effect", name: "Effect", source: effect },
+].map(async (example) => ({
+  ...example,
+  html: await highlight(example.source),
+})));
+const helpers = await highlight(runtime);
+---
+
+<!doctype html>
+<html lang="en">
+  <Head title="Cancellation, live · Effect-pilled Day 2 prototype" noindex />
+  <body>
+    <script is:inline>
+      (() => {
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => document.documentElement.setAttribute("data-theme", media.matches ? "dark" : "light");
+        apply();
+        media.addEventListener("change", apply);
+      })();
+    </script>
+    <main class="cancellation-lab">
+      <header class="lab-intro">
+        <a href="/effect-pilled-day-1-typed-errors/">← Effect-pilled / Day 1</a>
+        <p class="eyebrow">DAY 2 · WORKING PROTOTYPE</p>
+        <h1>The user left. Why are we still retrying?</h1>
+        <p>Run the request. Leave the product screen. Watch what keeps working.</p>
+      </header>
+      <cancellation-demo>
+        <nav class="variants" aria-label="Implementation">
+          {examples.map(({ id, name }, index) => (
+            <button data-variant={id} aria-pressed={index === 0} disabled>{name}</button>
+          ))}
+        </nav>
+        <div class="lab-controls">
+          <button data-action="run" class="primary" disabled>Run request</button>
+          <button data-action="fetch" disabled>Cancel during fetch</button>
+          <button data-action="backoff" disabled>Cancel during backoff</button>
+          <button data-action="reset" disabled>Reset</button>
+        </div>
+        <p class="scenario-note">Controlled network fixture: 1.6s per request, first response 503, next response 200. Fixed 2.2s backoff makes cancellation visible; this is not Day 1’s jitter policy.</p>
+        <div class="lab-grid">
+          <section class="source-panel" aria-label="Running source code">
+            <header class="panel-heading">
+              <span data-filename>original.ts</span>
+              <span class="source-badge">Actual compiled source</span>
+            </header>
+            <p class="code-caption">Highlights show the active operation, not debugger line stepping.</p>
+            {examples.map(({ id, html }) => (
+              <div class="source-code" data-source={id} hidden={id !== "original"} tabindex="0" aria-label={`${id} source code`} set:html={html} />
+            ))}
+            <details>
+              <summary>Shared fixture, cancellable sleep, and error types</summary>
+              <div class="helper-code" set:html={helpers} />
+            </details>
+          </section>
+          <div class="execution-panel">
+            <section class="screen-panel" aria-label="Simulated product screen">
+              <div class="caller-state" data-screen>
+                <span data-screen-badge>Screen open</span>
+                <p data-product-state>Ready to load.</p>
+                <button data-action="leave" disabled>Leave screen →</button>
+              </div>
+            </section>
+            <section class="activity-panel" aria-label="Request activity">
+              <header class="panel-heading"><span>Execution</span><span data-attempts>0 attempts</span></header>
+              <div class="operation-state" data-phase="idle">
+                <span class="activity-light" aria-hidden="true"></span>
+                <p role="status" data-status>Loading the runner…</p>
+              </div>
+              <ol class="event-log" aria-label="Execution timeline" data-events></ol>
+              <p class="verdict" data-verdict>Try the original first, then compare the fixes.</p>
+            </section>
+          </div>
+        </div>
+        <footer class="lab-footnote">
+          <noscript>This live demo needs JavaScript. The example source remains readable above.</noscript>
+          <p>The timeline stays visible after the screen closes. Events come from execution, not a scripted animation.</p>
+          <p><code>demo.lifetime</code> belongs to the sandbox: Reset and page teardown stop even the deliberately broken examples. The caller’s separate signal is what Leave screen aborts.</p>
+          <p>This fixture models a cooperative request. Aborting a browser fetch does not guarantee a remote server stops processing.</p>
+        </footer>
+      </cancellation-demo>
+    </main>
+    <script>
+      import "./element";
+    </script>
+  </body>
+</html>

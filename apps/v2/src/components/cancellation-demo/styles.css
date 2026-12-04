@@ -1,0 +1,282 @@
+.cancellation-lab {
+  max-width: 1440px;
+  margin: auto;
+  padding: 1.5rem 2rem;
+  color: var(--color-text);
+}
+.lab-intro a,
+.scenario-note,
+.lab-footnote,
+.code-caption {
+  color: var(--color-muted-strong);
+  font-size: 0.75rem;
+}
+.lab-intro a {
+  text-decoration: none;
+}
+.eyebrow {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.7rem;
+  color: var(--color-muted);
+}
+.lab-intro h1 {
+  margin: 0;
+  color: var(--color-white);
+  font-size: clamp(1.25rem, 2.5vw, 2rem);
+  line-height: 1.4;
+}
+.lab-intro > p:last-child {
+  margin: 0.5rem 0 1.5rem;
+  font-size: 0.85rem;
+}
+cancellation-demo {
+  display: block;
+}
+.cancellation-lab button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.5rem 0.75rem;
+  color: inherit;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+  background: var(--color-panel);
+  cursor: pointer;
+}
+.cancellation-lab button:hover:not(:disabled) {
+  border-color: var(--color-highlight);
+}
+.cancellation-lab button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cancellation-lab :is(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-highlight);
+  outline-offset: 3px;
+}
+.cancellation-lab [hidden] {
+  display: none !important;
+}
+.variants,
+.lab-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.variants {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1rem;
+}
+.variants button {
+  border-color: transparent;
+  background: transparent;
+}
+.variants [aria-pressed="true"],
+.lab-controls .primary {
+  color: var(--color-onHighlight);
+  background: var(--color-highlight);
+}
+.lab-controls {
+  margin: 1rem 0;
+}
+.scenario-note {
+  max-width: 100ch;
+  line-height: 1.7;
+  margin-bottom: 1.5rem;
+}
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+.source-panel,
+.screen-panel,
+.activity-panel {
+  min-width: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+  background: var(--color-panel);
+}
+.source-panel {
+  position: sticky;
+  top: 1rem;
+  overflow: hidden;
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+.source-badge {
+  font-size: 0.65rem;
+}
+.code-caption {
+  padding: 0.65rem 1rem;
+  margin: 0;
+  line-height: 1.6;
+}
+.source-code,
+.helper-code {
+  overflow: auto;
+  max-height: 65svh;
+  background: #0b171d;
+}
+.cancellation-lab pre {
+  margin: 0;
+  padding: 1rem 0;
+  border: 0;
+  border-radius: 0;
+  font:
+    0.75rem/1.9 "JetBrains Mono",
+    monospace;
+  counter-reset: line;
+}
+.cancellation-lab pre code {
+  font: inherit;
+  background: transparent;
+  padding: 0;
+}
+.line {
+  display: inline-block;
+  width: 100%;
+  min-width: max-content;
+  padding-right: 1rem;
+  border-left: 3px solid transparent;
+}
+.line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 2.5rem;
+  margin-right: 1rem;
+  text-align: right;
+  color: #a6accd;
+  opacity: 0.55;
+  user-select: none;
+}
+.line.active-line {
+  background: rgb(245 213 71 / 0.1);
+  border-left-color: #f5d547;
+}
+.source-panel details {
+  border-top: 1px solid var(--color-border);
+}
+.source-panel summary {
+  padding: 0.8rem 1rem;
+  font-size: 0.7rem;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.execution-panel {
+  display: grid;
+  gap: 1rem;
+}
+.caller-state {
+  padding: 1rem;
+  font-size: 0.75rem;
+}
+.caller-state > span {
+  color: var(--color-white);
+}
+.caller-state p {
+  margin: 0.4rem 0 0.8rem;
+  color: var(--color-muted);
+}
+.screen-left > span {
+  color: var(--color-muted);
+}
+.operation-state {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  min-height: 4rem;
+  font-size: 0.8rem;
+}
+.operation-state p {
+  margin: 0;
+}
+.activity-light {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  flex-shrink: 0;
+}
+[data-phase="fetch"] > .activity-light,
+[data-phase="backoff"] > .activity-light {
+  background: var(--color-highlight);
+}
+.event-log {
+  margin: 0;
+  padding: 0 1rem;
+  list-style: none;
+  min-height: 6rem;
+}
+.event-log li {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.7rem;
+  line-height: 1.7;
+}
+.event-log time {
+  color: var(--color-muted);
+  font-size: 0.65rem;
+}
+.event-log [data-phase="left"] {
+  color: var(--color-white);
+}
+.verdict {
+  margin: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.75rem;
+  line-height: 1.8;
+}
+.lab-footnote {
+  margin-top: 1.5rem;
+  max-width: 100ch;
+  line-height: 1.8;
+}
+.lab-footnote p {
+  margin: 0.5rem 0;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.3;
+  }
+}
+@media (max-width: 800px) {
+  .cancellation-lab {
+    padding: 1rem;
+  }
+  .lab-grid {
+    display: block;
+  }
+  .source-panel {
+    top: 0;
+    z-index: 1;
+  }
+  .source-code {
+    max-height: 160px;
+  }
+  .execution-panel {
+    margin-top: 1rem;
+  }
+  .source-badge {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-phase="fetch"] > .activity-light,
+  [data-phase="backoff"] > .activity-light {
+    animation: breathe 1s infinite alternate;
+  }
+}
