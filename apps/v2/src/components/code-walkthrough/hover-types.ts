@@ -227,8 +227,11 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
               });
             }
             const text = yield* compilerCall("format type", () => checker.typeToString(type));
-            const documentation = declarationSymbol?.declarations.some((declaration) =>
-              files.has(declaration.path),
+            const documentation = declarationSymbol?.declarations.some(
+              (declaration) =>
+                files.has(declaration.path) ||
+                ((declarationSymbol.flags & SymbolFlags.Interface) !== 0 &&
+                  declaration.path.endsWith("/lib.dom.d.ts")),
             )
               ? yield* compilerCall("symbol documentation", () =>
                   checker.getDocumentationCommentOfSymbol(declarationSymbol),

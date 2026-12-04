@@ -259,7 +259,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     filename: "plain/get-with-retry.ts",
     explanation: "Request 1 gets a 503, so the loop waits 3s. The user leaves 1.2s into that wait.",
     implication:
-      "Nothing tells the loop. The timer runs out, request 2 goes out anyway, and the product arrives with nobody waiting for it.",
+      "The timer runs out and request 2 goes out anyway. Fetching data for absolutely nobody. Memory leak type beat.",
     lines: originalLines,
     focus: ["plain-sleep"],
     run: {

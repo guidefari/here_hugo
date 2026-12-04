@@ -86,6 +86,10 @@ it("binds AbortSignal in prose to its compiler hover and MDN documentation", asy
     (entry) => entry.title === "Pass a cancellation signal to fetch",
   );
   expect(frame?.references?.some((reference) => reference.text === "AbortSignal")).toBe(true);
+  const signalType = frame?.lines
+    .find((line) => line.id === "signal-start")
+    ?.tokens.find((token) => token.text === "AbortSignal");
+  expect(signalType?.hover).toContain("MDN Reference");
   expect(
     frame?.docs.some(
       (doc) =>
