@@ -200,7 +200,11 @@ const signalProse = {
 };
 const checkProse = {
   id: "abort-check",
-  text: "An aborted fetch rejects just like a dropped connection, so catch checks the signal first. Without that line, retryable would treat the abort as a NetworkError and try again.",
+  text: "Our catch turns every fetch failure into a NetworkError, including cancellation. Before retrying, check whether the request was cancelled.",
+};
+const abortExitProse = {
+  id: "abort-exit",
+  text: "If it was, throwIfAborted throws the cancellation reason and stops the loop. Otherwise, retry handling continues.",
 };
 const listenProse = {
   id: "sleep-listens",
@@ -298,7 +302,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     title: "Don't retry an abort",
     filename: "plain/get-with-retry.ts",
     group: "fetch-signal",
-    prose: [signalProse, checkProse],
+    prose: [signalProse, checkProse, abortExitProse],
     explanation: checkProse.text,
     implication: "",
     lines: fetchOnlyLines,
