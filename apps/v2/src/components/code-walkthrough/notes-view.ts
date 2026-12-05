@@ -12,8 +12,18 @@ export function notesView<Msg>(
   total: number,
   hover: HoverMessages<Msg>,
   outcome: "pending" | "confirmed" | "unexpected" | null = null,
+  previous?: Frame,
 ) {
   const prose = frame.prose;
+  const seen = new Set(
+    previous?.group !== undefined && previous.group === frame.group
+      ? (previous.prose ?? []).map(({ id, text }) => `${id}\n${text}`)
+      : [],
+  );
+  const fresh = (prose ?? []).filter(({ id, text }) => !seen.has(`${id}\n${text}`));
+  const currentIds = new Set(
+    (fresh.length > 0 ? fresh : (prose ?? []).slice(-1)).map(({ id }) => id),
+  );
   const references = [...(frame.references ?? []), ...(frame.links ?? [])];
   const proseKey = hover.active?.startsWith("prose:") ? normalizeHoverKey(hover.active) : undefined;
   return h.div
@@ -27,13 +37,13 @@ export function notesView<Msg>(
       ...(prose
         ? [
             h.div.class("walkthrough-prose").children(
-              ...prose.map((paragraph, position) =>
+              ...prose.map((paragraph) =>
                 h.p
                   .key(paragraph.id)
                   .class(
                     [
                       "walkthrough-explanation walkthrough-prose-paragraph",
-                      position === prose.length - 1 && "is-current",
+                      currentIds.has(paragraph.id) && "is-current",
                       proseKey !== undefined &&
                         !tokenizeProse(paragraph.text, references).some(
                           (part) => part.key === proseKey,

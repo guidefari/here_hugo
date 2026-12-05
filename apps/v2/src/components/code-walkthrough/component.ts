@@ -220,6 +220,7 @@ export const CodeWalkthroughNoDeps = Html.component({
               hide: (key) => Message.HidType({ key }),
             },
             outcome,
+            props.frames[model.index - 1],
           ),
           controlsView(
             h,

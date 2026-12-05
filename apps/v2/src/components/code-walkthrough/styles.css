@@ -915,16 +915,21 @@ code-walkthrough-player:defined {
 }
 
 .is-presentation .walkthrough-prose-paragraph {
-  opacity: 0.6;
+  margin-left: -0.75rem;
+  padding-left: calc(0.75rem - 3px);
+  border-left: 3px solid transparent;
+  opacity: 0.82;
   transition:
     opacity 240ms ease,
-    color 240ms ease;
+    color 240ms ease,
+    border-color 240ms ease;
   animation: walkthrough-step-enter 260ms ease backwards;
 }
 
 .is-presentation .walkthrough-prose-paragraph.is-current {
   opacity: 1;
   color: var(--color-white);
+  border-left-color: var(--color-white);
 }
 
 .is-presentation .walkthrough-prose-paragraph.is-dimmed {
