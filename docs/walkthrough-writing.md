@@ -17,6 +17,7 @@ Every step is one of a few kinds. Give each kind one title shape and keep it con
 | Kind | Title shape | Example |
 | --- | --- | --- |
 | Code step | A command naming the change visible in the code | `Pass the signal to runPromise` |
+| Concept step shown on code | A command naming what the code builds | `Build a pool from workers and a shared iterator` |
 | Scenario (live run) | `Scenario: user <does something> <when>` | `Scenario: user leaves during a request` |
 | Real-world case | `Example: user <does something>` | `Example: user cancels a big import` |
 | Section opener | A short label for what comes next | `Other times to cancel` |
@@ -25,6 +26,7 @@ Every step is one of a few kinds. Give each kind one title shape and keep it con
 - Name the change, not the topic: "Make sleep listen to the signal" beats "A sleep that listens".
 - Never tell steps apart with vague suffixes like ", again" or ", with a signal". Say what differs: "signal on fetch only", "signal on sleep too".
 - Lead examples with the user's action. It is the reason the reader should care.
+- Name the things on screen, not an abstraction of them: "while products 4–6 fetch", not "while the second group loads".
 - Renaming a title is a lookup change. Update tests, `scripts/verify-cancellation-demo.ts` and any `links[].target` in the same commit.
 
 ## Sentences
@@ -34,6 +36,11 @@ Every step is one of a few kinds. Give each kind one title shape and keep it con
 - Tease later topics in one short sentence ("We'll dig into how it works at a later stage.") and move on.
 - Check technical claims against the source before shipping them. If the reason is subtle, the wording usually needs a caveat.
 - Keep the author's voice where the post reacts ("idk about you, this is a very ugly function"). Tidy the sentences that make an argument, not the personality.
+
+## Earn every step
+
+- A step must answer a question the reader already has. If it corrects a mistake nobody made yet, cut it or set up the mistake first.
+- A live run needs something to compare against. Replaying the previous step's run with a different file open teaches nothing; fold the point into that step as one sentence.
 
 ## Shape of an example step
 
