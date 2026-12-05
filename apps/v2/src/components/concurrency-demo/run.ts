@@ -24,6 +24,11 @@ export const poolTiming: PoolTiming = {
   stopMs: 700,
 };
 
+const effect = (ids: ReadonlyArray<number>, importOne: ImportProduct, options: ImportOptions) =>
+  options.signal.aborted
+    ? Promise.reject(options.signal.reason)
+    : Effect.runPromise(effectProgram(ids, importOne, options), { signal: options.signal });
+
 export async function runPool(
   run: PoolRun,
   emit: (event: PoolEvent) => void,
@@ -104,10 +109,6 @@ export async function runPool(
     (id, operation) => stage(id, operation, "fetch", timing.fetchMs),
     (id, operation) => stage(id, operation, "save", timing.saveMs),
   );
-  const effect = (ids: ReadonlyArray<number>, importOne: ImportProduct, options: ImportOptions) =>
-    options.signal.aborted
-      ? Promise.reject(options.signal.reason)
-      : Effect.runPromise(effectProgram(ids, importOne, options), { signal: options.signal });
   const programs = { unbounded, typescript, effect };
   send({ type: "started" });
   try {
@@ -121,7 +122,9 @@ export async function runPool(
     send({ type: "settled", at: at(), outcome });
   } finally {
     // Effect.runPromise can reject before interrupted imports reach their catch blocks.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
     await Promise.all(stopping);
     clearInterval(ticker);
     timer.abort();

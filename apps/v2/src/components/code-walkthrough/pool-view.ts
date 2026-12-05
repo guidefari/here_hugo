@@ -14,6 +14,7 @@ export interface PoolMessages<Msg> {
 
 const active = (phase: string) => phase === "fetch" || phase === "save";
 const inSlot = (phase: string) => active(phase) || phase === "stopping";
+const plural = (count: number) => `${count} import${count === 1 ? "" : "s"}`;
 const label = (phase: string) => {
   if (phase === "fetch") {
     return "fetching";
@@ -75,7 +76,6 @@ export function poolView<Msg>(
     summary = `Product ${failed?.id ?? "?"} failed; ${saved} saved.`;
   }
   const stoppingNow = state.products.filter((product) => product.phase === "stopping").length;
-  const plural = (count: number) => `${count} import${count === 1 ? "" : "s"}`;
   if (state.outcome === null && stoppingNow > 0) {
     summary = `Stopping. Waiting for ${plural(stoppingNow)} to finish stopping…`;
   }

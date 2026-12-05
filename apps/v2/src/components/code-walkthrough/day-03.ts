@@ -25,7 +25,10 @@ const ref = (
   symbol: string,
   note: string,
   highlight?: ReadonlyArray<string>,
-) => ({ text, line: line(lines, at), symbol, note, ...(highlight ? { lines: highlight } : {}) });
+) => {
+  const reference = { text, line: line(lines, at), symbol, note };
+  return highlight === undefined ? reference : { ...reference, lines: highlight };
+};
 const span = (lines: ReadonlyArray<SourceLine>, from: string, to: string) => {
   const start = lines.findIndex((entry) => entry.text.includes(from));
   const end = lines.findIndex((entry, index) => index >= start && entry.text.includes(to));
@@ -73,12 +76,14 @@ function pool(
     focus.cancelled = find(product, "options");
     focus.failed = find(product, "options");
   }
-  const base = {
+  let base: PoolRun = {
     implementation,
     concurrency: implementation === "unbounded" ? 8 : (options.concurrency ?? 3),
     focus,
-    ...(options.concurrency === 1 ? { limits: false } : {}),
-  } satisfies PoolRun;
+  };
+  if (options.concurrency === 1) {
+    base = { ...base, limits: false };
+  }
   if (options.cancel) {
     return { ...base, cancelAt: 4000 };
   }

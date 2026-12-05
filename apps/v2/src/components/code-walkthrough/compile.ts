@@ -57,6 +57,12 @@ interface CompiledToken {
   readonly hover?: string;
 }
 
+interface CompiledReference {
+  readonly key: string;
+  note?: string;
+  lines?: ReadonlyArray<string>;
+}
+
 class FrameFailure extends Schema.TaggedError<FrameFailure>()("FrameFailure", {
   message: Schema.String,
 }) {}
@@ -232,10 +238,7 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             frameHovers.filter((hover) => hover.line === index),
           ),
         }));
-        const references = new Map<
-          string,
-          { key: string; note?: string; lines?: ReadonlyArray<string> }
-        >();
+        const references = new Map<string, CompiledReference>();
         for (const reference of frame.references ?? []) {
           const line = lines.find(({ id }) => id === reference.line);
           const tokenIndex =
@@ -258,11 +261,14 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
               message: `Unknown line in prose reference ${reference.text} in ${frame.title}`,
             });
           }
-          references.set(reference.text, {
-            key,
-            ...(reference.note === undefined ? {} : { note: reference.note }),
-            ...(reference.lines === undefined ? {} : { lines: reference.lines }),
-          });
+          const target: CompiledReference = { key };
+          if (reference.note !== undefined) {
+            target.note = reference.note;
+          }
+          if (reference.lines !== undefined) {
+            target.lines = reference.lines;
+          }
+          references.set(reference.text, target);
         }
         const links = [];
         for (const link of frame.links ?? []) {

@@ -88,16 +88,17 @@ export function mountPlayers() {
       let revealedRows = "";
       let following = true;
       let followedStep = location.search;
+      const within = (event: Event, selector: string) => {
+        const path = event.composedPath();
+        return [...this.querySelectorAll(selector)].some((element) => path.includes(element));
+      };
       const stopFollowing = (event: Event) => {
-        if (event.target instanceof Element && event.target.closest(".walkthrough-code-scroll")) {
+        if (within(event, ".walkthrough-code-scroll")) {
           following = false;
         }
       };
       const resumeFollowing = (event: Event) => {
-        if (
-          event.target instanceof Element &&
-          event.target.closest(".walkthrough-run-plot, .pool-history, .walkthrough-run-again")
-        ) {
+        if (within(event, ".walkthrough-run-plot, .pool-history, .walkthrough-run-again")) {
           following = true;
           revealedRows = "";
         }
