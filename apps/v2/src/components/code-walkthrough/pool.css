@@ -121,15 +121,10 @@
   gap: 0.22rem;
 }
 
-.pool-history > summary {
-  cursor: pointer;
-  padding: 0.25rem 0;
+.pool-history-title {
+  margin-bottom: 0.3rem;
   font-size: 0.65rem;
   color: var(--walkthrough-code-ink);
-}
-
-.pool-history[open] > summary {
-  margin-bottom: 0.35rem;
 }
 .pool-timeline-row {
   display: grid;

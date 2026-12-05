@@ -107,7 +107,6 @@ try {
       }
       if (document.querySelector(".pool-experience").dataset.outcome !== "cancelled") throw new Error("Wrong outcome");`,
     );
-    await browser("click", ".pool-history > summary");
     await browser("hover", ".pool-never");
     await check(
       `${implementation}: never-started products highlight admission, not the operation`,

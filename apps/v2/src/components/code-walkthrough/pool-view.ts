@@ -201,8 +201,8 @@ export function poolView<Msg>(
               );
           }),
         ),
-      h.details.class("pool-history").children(
-        h.summary.children("Product timelines · fetch / save"),
+      h.div.class("pool-history").children(
+        h.p.class("pool-history-title").children("Product timelines · fetch / save"),
         h.div
           .class("pool-timelines")
           .attr("aria-label", "Product execution timelines")
