@@ -536,6 +536,18 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
       expect: { outcome: "cancelled", attempts: 1, stops: "at once" },
     },
   },
+  text({
+    title: "Other times to cancel",
+    explanation:
+      "Leaving a page is one reason to cancel. More generally: when nobody needs the result anymore, stop the work.",
+    implication:
+      "In Effect, it's the same move every time: pass a `signal` to `runPromise` and abort it. Here are three common cases.",
+    points: [
+      "A user cancels a long import",
+      "A user leaves while a batch of requests is loading",
+      "A user closes a dashboard that refreshes itself",
+    ],
+  }),
   ...compositionFrames,
   text({
     title: "TL;DR",

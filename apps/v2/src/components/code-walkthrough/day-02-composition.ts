@@ -21,13 +21,39 @@ export declare const saveTracks: (tracks: ReadonlyArray<Track>) => Effect.Effect
   ],
 ]);
 
+const importSituation = {
+  id: "import-situation",
+  text: "A user starts importing a big export, then hits Cancel. Without cancellation, the import keeps going and saves tracks they asked you not to.",
+};
+const importOutcome = {
+  id: "import-outcome",
+  text: "Each stage is an `Effect`. Abort the `signal` while `validateTracks` runs: it's interrupted, and `saveTracks` never starts.",
+};
+const concurrentSituation = {
+  id: "concurrent-situation",
+  text: "A page loads three products, two at a time. The user leaves while the first two requests are in flight.",
+};
+const concurrentOutcome = {
+  id: "concurrent-outcome",
+  text: "Both active requests are interrupted, and the queued one is never sent. `concurrency: 2` and cancellation work together without extra code.",
+};
+const refreshSituation = {
+  id: "refresh-situation",
+  text: "A dashboard refreshes products every 30 seconds. The user closes it. A forgotten interval would keep polling for nobody.",
+};
+const refreshOutcome = {
+  id: "refresh-outcome",
+  text: "Abort the `signal` when the dashboard closes. Whatever is running stops: the request in flight, or the 30s wait before the next one.",
+};
+
 export const compositionFrames: ReadonlyArray<SourceFrame> = [
   {
-    title: "Cancel an import",
+    title: "Example: user cancels a big import",
     filename: "effect/import-tracks.ts",
-    explanation:
-      "These app functions return `Effect`s. Cancel the import and later stages don't start.",
+    prose: [importSituation, importOutcome],
+    explanation: importSituation.text,
     implication: "",
+    points: ["readExport: finished", "validateTracks: interrupted", "saveTracks: never starts"],
     lines: [
       effect,
       line(
@@ -45,11 +71,16 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
     focus: ["import-read", "import-validate", "import-save", "composition-boundary"],
   },
   {
-    title: "Cancel concurrent work",
+    title: "Example: user leaves while a batch loads",
     filename: "effect/load-products.ts",
-    explanation:
-      "Two requests at a time (`concurrency: 2`). Cancellation interrupts active requests; queued items don't start.",
+    prose: [concurrentSituation, concurrentOutcome],
+    explanation: concurrentSituation.text,
     implication: "",
+    points: [
+      "Product 1: request aborted",
+      "Product 2: request aborted",
+      "Product 3: never requested",
+    ],
     lines: [
       effect,
       products,
@@ -65,11 +96,16 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
     focus: ["concurrent-start", "concurrent-get", "concurrent-limit", "composition-boundary"],
   },
   {
-    title: "Stop background refresh",
+    title: "Example: user closes a live dashboard",
     filename: "effect/refresh-products.ts",
-    explanation:
-      "Refresh every 30 seconds. Cancellation stops the active request or the wait for the next refresh.",
+    prose: [refreshSituation, refreshOutcome],
+    explanation: refreshSituation.text,
     implication: "",
+    points: [
+      "Request in flight: aborted",
+      "Waiting for the next refresh: wait cancelled",
+      "No more refreshes",
+    ],
     lines: [
       line("refresh-import", 'import { Effect, Schedule } from "effect"'),
       products,

@@ -655,7 +655,8 @@ code-walkthrough-player:defined {
   }
 
   .walkthrough-explanation,
-  .walkthrough-implication {
+  .walkthrough-implication,
+  .walkthrough-points {
     font-size: 0.85rem;
     line-height: 1.55;
   }
@@ -900,7 +901,7 @@ code-walkthrough-player:defined {
 
 .is-text-only .walkthrough-explanation,
 .is-text-only .walkthrough-implication,
-.walkthrough-points {
+.is-text-only .walkthrough-points {
   font-size: clamp(1rem, 1.5vw, 1.2rem);
 }
 
