@@ -12,7 +12,7 @@ export interface PoolTiming {
   readonly saveMs: number;
   readonly tickMs: number;
 }
-export const poolTiming: PoolTiming = { leadMs: 700, fetchMs: 2000, saveMs: 1000, tickMs: 100 };
+export const poolTiming: PoolTiming = { leadMs: 1500, fetchMs: 2000, saveMs: 1000, tickMs: 100 };
 
 export async function runPool(
   run: PoolRun,
