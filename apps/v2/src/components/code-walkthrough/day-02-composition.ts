@@ -69,6 +69,14 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
       ...boundary,
     ],
     focus: ["import-read", "import-validate", "import-save", "composition-boundary"],
+    trace: {
+      scenario: "import",
+      focus: {
+        readExport: ["import-read"],
+        validateTracks: ["import-validate"],
+        saveTracks: ["import-save"],
+      },
+    },
   },
   {
     title: "Example: user leaves while a batch loads",
@@ -94,6 +102,14 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
       ...boundary,
     ],
     focus: ["concurrent-start", "concurrent-get", "concurrent-limit", "composition-boundary"],
+    trace: {
+      scenario: "batch",
+      focus: {
+        "product 1": ["concurrent-get", "concurrent-limit"],
+        "product 2": ["concurrent-get", "concurrent-limit"],
+        "product 3": ["concurrent-get", "concurrent-limit"],
+      },
+    },
   },
   {
     title: "Example: user closes a live dashboard",
@@ -116,5 +132,9 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
       ...boundary,
     ],
     focus: ["refresh-start", "refresh-repeat", "composition-boundary"],
+    trace: {
+      scenario: "refresh",
+      focus: { products: ["refresh-start"], "products:wait": ["refresh-repeat"] },
+    },
   },
 ];

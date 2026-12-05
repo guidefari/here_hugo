@@ -81,6 +81,12 @@ export const Frame = Schema.Struct({
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),
   run: Schema.optional(LiveRun),
+  trace: Schema.optional(
+    Schema.Struct({
+      scenario: Schema.Literals(["import", "batch", "refresh"]),
+      focus: Schema.Record(Schema.String, Schema.Array(Schema.String)),
+    }),
+  ),
 });
 
 export const Walkthrough = Schema.Struct({

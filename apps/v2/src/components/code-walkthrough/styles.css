@@ -1203,6 +1203,32 @@ code-walkthrough-player:defined {
   top: 0;
 }
 
+.walkthrough-run.is-trace .walkthrough-run-plot {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+}
+
+.code-walkthrough .walkthrough-run-segment.is-interrupted {
+  color: #e4f0fb;
+  background: rgb(208 103 157 / 0.35);
+  border-right: 2px solid var(--walkthrough-after);
+}
+
+.code-walkthrough .walkthrough-run-segment.is-wait.is-interrupted {
+  background: transparent;
+  border-color: var(--walkthrough-after);
+}
+
+.walkthrough-trace-never {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 0.5rem;
+  color: #8a9bb0;
+  font-style: italic;
+  border: 1px dashed rgb(166 172 205 / 0.25);
+}
+
 .walkthrough-run-note {
   color: #56677a;
   font-size: 0.68rem;

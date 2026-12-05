@@ -4,6 +4,7 @@ import { computeHovers } from "./hover-types";
 import type { Hover } from "./hover-types";
 import { Walkthrough } from "./schema";
 import type { LiveRun } from "./schema";
+import type { TraceScenarioId } from "../cancellation-demo/composition";
 
 export interface SourceLine {
   readonly id: string;
@@ -41,6 +42,10 @@ export interface SourceFrame {
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
   readonly run?: LiveRun;
+  readonly trace?: {
+    readonly scenario: TraceScenarioId;
+    readonly focus: Readonly<Record<string, ReadonlyArray<string>>>;
+  };
 }
 
 interface CompiledToken {
@@ -123,6 +128,13 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
       if (block.length === 0 || block.some((id) => !ids.has(id))) {
         return yield* new FrameFailure({
           message: `Run block ${phase} must name lines in ${frame.title}`,
+        });
+      }
+    }
+    for (const [lane, block] of Object.entries(frame.trace?.focus ?? {})) {
+      if (block.length === 0 || block.some((id) => !ids.has(id))) {
+        return yield* new FrameFailure({
+          message: `Trace focus ${lane} must name lines in ${frame.title}`,
         });
       }
     }

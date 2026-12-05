@@ -14,8 +14,9 @@ import {
   RunState,
   RunTarget,
 } from "./run-state";
-import { liveRun } from "./run-stream";
+import { liveRun, liveTrace } from "./run-stream";
 import { Walkthrough } from "./schema";
+import { applyTraceEvent, idleTrace, TraceEvent, TraceState } from "./trace-state";
 import type { Frame } from "./schema";
 import { TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { clampStep, STEP_EVENT, withStep } from "./url-state";
@@ -33,6 +34,7 @@ const Message = UiSchema.TaggedEnum({
   ShowedType: { key: Schema.String },
   HidType: { key: Schema.String },
   RunProgressed: { key: Schema.String, event: RunEvent },
+  TraceProgressed: { key: Schema.String, event: TraceEvent },
   ClickedRunAgain: {},
   PointedRun: { target: RunTarget },
   ClearedPhase: {},
@@ -44,10 +46,14 @@ const go = (
   index: number,
 ) => (index === model.index ? { index } : enterStep(frames, index, model.nonce + 1));
 
+const traceOf = (frame: Frame | undefined, key: string) =>
+  frame?.trace ? idleTrace(key, frame.trace.scenario) : null;
+
 const enterStep = (frames: ReadonlyArray<Frame>, index: number, nonce: number) => ({
   index,
   nonce,
   run: frames[index]?.run ? idleRun(`${index}:${nonce}`) : null,
+  trace: traceOf(frames[index], `${index}:${nonce}`),
   pointed: null,
 });
 
@@ -99,6 +105,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     hover: Schema.NullOr(Schema.String),
     nonce: Schema.Int,
     run: Schema.NullOr(RunState),
+    trace: Schema.NullOr(TraceState),
     pointed: Schema.NullOr(RunTarget),
   }),
   message: Message,
@@ -136,8 +143,14 @@ export const CodeWalkthroughNoDeps = Html.component({
       }),
     RunProgressed: ($, { key, event }) =>
       $.model.run?.key === key ? $.evolve({ run: applyRunEvent($.model.run, event) }) : $.model,
+    TraceProgressed: ($, { key, event }) =>
+      $.model.trace?.key === key
+        ? $.evolve({ trace: applyTraceEvent($.model.trace, event) })
+        : $.model,
     ClickedRunAgain: ($) =>
-      $.model.run ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1)) : $.model,
+      $.model.run || $.model.trace
+        ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1))
+        : $.model,
     PointedRun: ($, { target }) => $.evolve({ pointed: target }),
     ClearedPhase: ($) => ($.model.pointed === null ? $.model : $.evolve({ pointed: null })),
     ShowedType: ($, { key }) => $.evolve({ hover: key }),
@@ -159,6 +172,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     const typeText = hoverText(frame, model.hover);
     const hasCode = frame.lines.length > 0;
     const run = frame.run ? model.run : null;
+    const trace = frame.trace ? model.trace : null;
     const target = model.pointed ?? activeTarget(run);
     let outcome: "pending" | "confirmed" | "unexpected" | null = null;
     if (frame.run) {
@@ -175,7 +189,7 @@ export const CodeWalkthroughNoDeps = Html.component({
           model.expanded && "is-expanded",
           props.presentation && "is-presentation",
           !hasCode && "is-text-only",
-          run && "has-run",
+          (run || trace) && "has-run",
         ]
           .filter(Boolean)
           .join(" "),
@@ -194,7 +208,7 @@ export const CodeWalkthroughNoDeps = Html.component({
           if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
           }
-          if (key === "r" && run?.started) {
+          if (key === "r" && (run?.started || trace?.started)) {
             return Message.ClickedRunAgain();
           }
           if (key === "Escape" && model.hover !== null) {
@@ -245,6 +259,7 @@ export const CodeWalkthroughNoDeps = Html.component({
                   expanded: model.expanded,
                   presentation: props.presentation === true,
                   run,
+                  trace,
                   target,
                 },
                 {
@@ -276,6 +291,9 @@ export const CodeWalkthroughNoDeps = Html.component({
     ...(model.run && props.frames[model.index]?.run
       ? [liveRunSubscription(model.run.key, props.frames[model.index]?.run)]
       : []),
+    ...(model.trace && props.frames[model.index]?.trace
+      ? [liveTraceSubscription(model.trace.key, model.trace.scenario)]
+      : []),
     HtmlSubscription.onCustomEvent(props.typeDismissEvent ?? TYPE_DISMISS_EVENT, ({ detail }) =>
       Predicate.isString(detail) ? Message.HidType({ key: detail }) : undefined,
     ),
@@ -292,6 +310,14 @@ function liveRunSubscription(key: string, run: Frame["run"]) {
     run
       ? liveRun(run).pipe(Stream.map((event) => Message.RunProgressed({ key: runKey, event })))
       : Stream.empty,
+  );
+}
+
+function liveTraceSubscription(key: string, scenario: TraceState["scenario"]) {
+  return Subscription.make("live-trace", key, (traceKey) =>
+    liveTrace(scenario).pipe(
+      Stream.map((event) => Message.TraceProgressed({ key: traceKey, event })),
+    ),
   );
 }
 
