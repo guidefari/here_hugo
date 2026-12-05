@@ -251,7 +251,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "",
-      "`Promise.allSettled` waits until every worker has actually stopped. Promise.all would reject as soon as the first worker failed and return while the others were still mid-import.",
+      "`Promise.allSettled` waits until every worker has actually stopped. Promise.all would reject as soon as the first worker failed and return while the others were still stopping. The next two runs show it: the yellow ┃ marks when the import returns.",
       find(plain, "AbortSignal.any", "throwIfAborted", "failure.abort", "allSettled"),
     ),
     prose: [
@@ -305,7 +305,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "The import cancels at 4 seconds, or press Cancel import sooner. At 4 seconds, products 1 to 3 are saved and 4 to 6 are fetching.",
-      "Those fetches stop, and products 7 and 8 never start. Saved products stay saved.",
+      "Those fetches stop, and products 7 and 8 never start. Stopping takes a moment (the striped tails), and the import only returns once every worker has stopped.",
       find(plain, "throwIfAborted", "failure.abort", "allSettled"),
     ),
     references: [
@@ -323,6 +323,13 @@ const frames: ReadonlyArray<SourceFrame> = [
         "signal",
         "Workers check the signal before taking another product, so 7 and 8 are never taken.",
       ),
+      ref(
+        plain,
+        "only returns once every worker has stopped",
+        "Promise.allSettled",
+        "allSettled",
+        "allSettled waits for all three workers, including their stopping imports.",
+      ),
     ],
     pool: pool("typescript", plain, { cancel: true }),
   },
@@ -332,7 +339,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "Product 5's fetch fails a second in. Its worker aborts the shared signal, so the other workers stop too.",
-      "Products 4 and 6 are interrupted, and 7 and 8 never start. The import rejects once every worker has stopped.",
+      "Products 4 and 6 are interrupted, and 7 and 8 never start. The import rejects once every worker has stopped, so the ┃ lands after the striped tails.",
       find(plain, "failure.abort", "allSettled", "if (rejected)"),
     ),
     references: [
@@ -392,24 +399,23 @@ const frames: ReadonlyArray<SourceFrame> = [
       "effect/import-products.ts",
       effect,
       "Cancel at the same point: three saved, three interrupted, two never started.",
-      "Effect waits for the interrupted imports to stop before the run returns. The import still has to respect its signal, and nothing can undo a save that already finished.",
+      "Watch the ┃: this time it lands before the striped tails end. Effect aborts each import's signal and returns. `tryPromise` doesn't wait for a promise to finish stopping; it trusts the promise to respect its signal.",
       find(effect, "try: (signal)", "signal: options.signal"),
     ),
     references: [
       ref(
         effect,
-        "before the run returns",
-        "Effect.runPromise",
-        "runPromise",
-        "Cancelling the user's signal interrupts the forEach. runPromise settles after the interrupted imports stop.",
-        find(effect, "Effect.runPromise", "signal: options.signal"),
+        "aborts each import's signal",
+        "try: (signal)",
+        "signal",
+        "On interruption, Effect aborts this signal. importOne still has to pass it on to fetch and save.",
       ),
       ref(
         effect,
-        "respect its signal",
-        "try: (signal)",
-        "signal",
-        "Effect aborts this signal on interruption. importOne still has to pass it to fetch.",
+        "doesn't wait for a promise to finish stopping",
+        "Effect.tryPromise",
+        "tryPromise",
+        "tryPromise aborts the signal and moves on. It never awaits the promise again.",
       ),
     ],
     pool: pool("effect", effect, { cancel: true }),
@@ -420,7 +426,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "effect/import-products.ts",
       effect,
       "Product 5 fails at the same point. `Effect.forEach` interrupts the imports still running and starts no more.",
-      "Same outcome as the TypeScript pool, without the shared AbortController, the catch block or `Promise.allSettled`.",
+      "The same products are saved, stopped and never started as in the TypeScript pool, without the shared AbortController, the catch block or `Promise.allSettled`. One difference: the ┃ lands before the tails end, because Effect doesn't wait for wrapped promises to stop.",
       find(effect, "Effect.forEach", "catch: (cause)"),
     ),
     references: [
@@ -438,7 +444,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "TL;DR",
       "Limit the whole operation, not just the request inside it. In TypeScript, a worker holds its slot through fetch and save. With Effect, `forEach` with `concurrency` does that bookkeeping for you.",
-      "A concurrency limit isn't a rate limit, extra CPU cores or crash recovery. This import belongs to the page; a background job the user submits lives longer, and we'll cover that separately.",
+      "One catch: Effect waits for the work it runs, but a promise wrapped in `tryPromise` only has its signal aborted. If that work must finish stopping before you return, wait for it yourself. A concurrency limit isn't a rate limit, extra CPU cores or crash recovery. This import belongs to the page; a background job the user submits lives longer, and we'll cover that separately.",
     ),
     docs: [
       {
