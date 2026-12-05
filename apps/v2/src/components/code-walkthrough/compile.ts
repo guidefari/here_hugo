@@ -25,6 +25,13 @@ export interface SourceFrame {
     readonly note?: string;
   }>;
   readonly prose?: ReadonlyArray<{ readonly id: string; readonly text: string }>;
+  readonly figure?: {
+    readonly src: string;
+    readonly alt: string;
+    readonly width: number;
+    readonly height: number;
+    readonly caption?: string;
+  };
   readonly docs?: ReadonlyArray<{
     readonly label: string;
     readonly href: string;

@@ -60,6 +60,15 @@ export const Frame = Schema.Struct({
       }),
     ),
   ),
+  figure: Schema.optional(
+    Schema.Struct({
+      src: Schema.String,
+      alt: Schema.String,
+      width: Schema.Number,
+      height: Schema.Number,
+      caption: Schema.optional(Schema.String),
+    }),
+  ),
   docs: Schema.Array(
     Schema.Struct({
       label: Schema.String,

@@ -65,6 +65,21 @@ export function notesView<Msg>(
               .class("walkthrough-explanation")
               .children(...proseView(h, frame.explanation, references, hover, "explanation")),
           ]),
+      ...(frame.figure
+        ? [
+            h.figure
+              .class("walkthrough-figure")
+              .children(
+                h.img
+                  .attr("src", frame.figure.src)
+                  .attr("alt", frame.figure.alt)
+                  .attr("width", String(frame.figure.width))
+                  .attr("height", String(frame.figure.height))
+                  .attr("loading", "lazy"),
+                ...(frame.figure.caption ? [h.figcaption.children(frame.figure.caption)] : []),
+              ),
+          ]
+        : []),
       ...(frame.points?.length
         ? [
             h.ul
