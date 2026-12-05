@@ -5,12 +5,14 @@ import { Walkthrough } from "./schema";
 import { listenForTypeDismissal, TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { readStep, STEP_EVENT, withStep } from "./url-state";
 
-function revealHighlight(root: HTMLElement) {
-  const pane = root.querySelector<HTMLElement>(".walkthrough-code-scroll");
-  const pre = root.querySelector<HTMLElement>(".walkthrough-code");
-  const rows = [...root.querySelectorAll(".walkthrough-line.is-highlighted")].map((line) =>
+const highlightedRows = (root: HTMLElement) =>
+  [...root.querySelectorAll(".walkthrough-line.is-highlighted")].map((line) =>
     Number(line.querySelector(".walkthrough-line-number")?.textContent),
   );
+
+function revealHighlight(root: HTMLElement, rows: ReadonlyArray<number>) {
+  const pane = root.querySelector<HTMLElement>(".walkthrough-code-scroll");
+  const pre = root.querySelector<HTMLElement>(".walkthrough-code");
   if (!pane || !pre || rows.length === 0) {
     return;
   }
@@ -83,6 +85,29 @@ export function mountPlayers() {
       };
       this.addEventListener("focusin", rememberFocus);
       let revealed: HTMLElement | null = null;
+      let revealedRows = "";
+      let following = true;
+      let followedStep = location.search;
+      const stopFollowing = (event: Event) => {
+        if (event.target instanceof Element && event.target.closest(".walkthrough-code-scroll")) {
+          following = false;
+        }
+      };
+      const resumeFollowing = (event: Event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest(".walkthrough-run-plot, .pool-history, .walkthrough-run-again")
+        ) {
+          following = true;
+          revealedRows = "";
+        }
+      };
+      this.addEventListener("wheel", stopFollowing, { passive: true });
+      this.addEventListener("touchmove", stopFollowing, { passive: true });
+      this.addEventListener("pointerdown", stopFollowing);
+      this.addEventListener("keydown", stopFollowing);
+      this.addEventListener("pointerover", resumeFollowing);
+      this.addEventListener("click", resumeFollowing);
       const synchronize = () => {
         const region = this.querySelector<HTMLElement>(".code-walkthrough");
         const removedFocus =
@@ -93,7 +118,17 @@ export function mountPlayers() {
           focused = true;
           region.focus({ preventScroll: true });
         }
-        revealHighlight(this);
+        if (location.search !== followedStep) {
+          followedStep = location.search;
+          following = true;
+        }
+        const rows = highlightedRows(this);
+        if (rows.join(",") !== revealedRows) {
+          revealedRows = rows.join(",");
+          if (following) {
+            revealHighlight(this, rows);
+          }
+        }
         placeTooltip(this);
         const notes = this.querySelector<HTMLElement>(".walkthrough-step");
         const latest =
@@ -150,6 +185,12 @@ export function mountPlayers() {
       });
       this.dispose = () => {
         this.removeEventListener("focusin", rememberFocus);
+        this.removeEventListener("wheel", stopFollowing);
+        this.removeEventListener("touchmove", stopFollowing);
+        this.removeEventListener("pointerdown", stopFollowing);
+        this.removeEventListener("keydown", stopFollowing);
+        this.removeEventListener("pointerover", resumeFollowing);
+        this.removeEventListener("click", resumeFollowing);
         stopTypeDismissal();
         window.removeEventListener("popstate", restore);
         window.removeEventListener("scroll", reposition, { capture: true });
