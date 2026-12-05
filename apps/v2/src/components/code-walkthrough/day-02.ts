@@ -541,7 +541,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     explanation:
       "Leaving a page is one reason to cancel. More generally: when nobody needs the result anymore, stop the work.",
     implication:
-      "In Effect, it's the same move every time: pass a `signal` to `runPromise` and abort it. Here are three common cases.",
+      "In Effect, it's the same move every time: pass a `signal` to `runPromise` and abort it.",
     points: [
       "A user cancels a long import",
       "A user leaves while a batch of requests is loading",
