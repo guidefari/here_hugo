@@ -6,6 +6,7 @@ import { formatDuration } from "./run-state";
 export interface PoolMessages<Msg> {
   readonly again: Msg;
   readonly cancel: Msg;
+  readonly pause: Msg;
   readonly point: (stage: string) => Msg;
   readonly clear: Msg;
   readonly limit: (value: 1 | 2 | 3 | 4) => Msg;
@@ -57,6 +58,9 @@ export function poolView<Msg>(
   let summary = `${running} active / ${state.concurrency} slot${state.concurrency === 1 ? "" : "s"} · ${saved} / 8 saved`;
   if (!state.started) {
     summary = "Ready. Watch which products start.";
+  }
+  if (state.paused) {
+    summary = `Paused at ${formatDuration(state.now)}. ${summary}`;
   }
   if (state.outcome === "completed") {
     summary = `All 8 saved in ${formatDuration(state.now)}.`;
@@ -111,6 +115,13 @@ export function poolView<Msg>(
                 ),
             ]
           : []),
+        h.button
+          .class("pool-pause")
+          .attr("type", "button")
+          .attr("aria-pressed", state.paused ? "true" : "false")
+          .attr("disabled", !state.started || state.outcome !== null ? "" : undefined)
+          .on("click", messages.pause)
+          .children(state.paused ? "▶ Resume" : "❚❚ Pause"),
         ...(run.implementation !== "unbounded"
           ? [
               h.button

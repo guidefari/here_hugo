@@ -21,7 +21,7 @@ import type { Frame } from "./schema";
 import { TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { clampStep, STEP_EVENT, withStep } from "./url-state";
 import { applyPoolEvent, idlePool, PoolEvent, PoolState } from "./pool-state";
-import { livePool, POOL_CANCEL } from "./pool-stream";
+import { livePool, POOL_CANCEL, POOL_PAUSE } from "./pool-stream";
 
 const Message = UiSchema.TaggedEnum({
   ClickedNext: {},
@@ -40,6 +40,7 @@ const Message = UiSchema.TaggedEnum({
   PoolProgressed: { key: Schema.String, event: PoolEvent },
   SelectedPoolLimit: { value: Schema.Literals([1, 2, 3, 4]) },
   ClickedCancelPool: {},
+  ClickedPausePool: {},
   ClickedRunAgain: {},
   PointedRun: { target: RunTarget },
   PointedTrace: { key: Schema.String },
@@ -103,6 +104,18 @@ export class CancelPool extends Command.Service<CancelPool>()("walkthrough/Cance
     Effect.succeed(({ key }) =>
       Effect.sync(() => {
         document.dispatchEvent(new CustomEvent(POOL_CANCEL, { detail: key }));
+      }),
+    ),
+  );
+}
+
+export class PausePool extends Command.Service<PausePool>()("walkthrough/PausePool", {
+  args: { key: Schema.String },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.succeed(({ key }) =>
+      Effect.sync(() => {
+        document.dispatchEvent(new CustomEvent(POOL_PAUSE, { detail: key }));
       }),
     ),
   );
@@ -183,6 +196,8 @@ export const CodeWalkthroughNoDeps = Html.component({
     },
     ClickedCancelPool: ($) =>
       $.model.pool ? $.run(CancelPool.make({ key: $.model.pool.key })) : $.model,
+    ClickedPausePool: ($) =>
+      $.model.pool ? $.run(PausePool.make({ key: $.model.pool.key })) : $.model,
     ClickedRunAgain: ($) => {
       if ($.model.pool) {
         const nonce = $.model.nonce + 1;
@@ -322,6 +337,7 @@ export const CodeWalkthroughNoDeps = Html.component({
                   pool: {
                     again: Message.ClickedRunAgain(),
                     cancel: Message.ClickedCancelPool(),
+                    pause: Message.ClickedPausePool(),
                     point: (key) => Message.PointedTrace({ key }),
                     clear: Message.ClearedPhase(),
                     limit: (value) => Message.SelectedPoolLimit({ value }),
@@ -401,4 +417,5 @@ export const CodeWalkthrough = CodeWalkthroughNoDeps.pipe(
   Component.provide(CopyCode.layer),
   Component.provide(SyncStepUrl.layer),
   Component.provide(CancelPool.layer),
+  Component.provide(PausePool.layer),
 );

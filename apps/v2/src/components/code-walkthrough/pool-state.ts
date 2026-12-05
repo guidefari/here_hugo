@@ -28,6 +28,7 @@ export const PoolEvent = Schema.Union([
     outcome: Schema.Literals(["done", "interrupted", "failed"]),
   }),
   Schema.Struct({ type: Schema.Literal("cancel"), at: Schema.Number }),
+  Schema.Struct({ type: Schema.Literal("pause"), paused: Schema.Boolean }),
   Schema.Struct({
     type: Schema.Literal("settled"),
     at: Schema.Number,
@@ -52,6 +53,7 @@ export const PoolState = Schema.Struct({
   key: Schema.String,
   concurrency: Schema.Literals([1, 2, 3, 4, 8]),
   started: Schema.Boolean,
+  paused: Schema.Boolean,
   now: Schema.Number,
   cancelledAt: Schema.NullOr(Schema.Number),
   outcome: Schema.NullOr(Schema.Literals(["completed", "cancelled", "failed"])),
@@ -64,6 +66,7 @@ export const idlePool = (key: string, concurrency: PoolState["concurrency"]): Po
   key,
   concurrency,
   started: false,
+  paused: false,
   now: 0,
   cancelledAt: null,
   outcome: null,
@@ -78,6 +81,9 @@ export function applyPoolEvent(state: PoolState, event: PoolEvent): PoolState {
   if (event.type === "started") {
     return { ...state, started: true };
   }
+  if (event.type === "pause") {
+    return { ...state, paused: event.paused };
+  }
   const now = Math.max(state.now, event.at);
   switch (event.type) {
     case "tick":
@@ -85,7 +91,7 @@ export function applyPoolEvent(state: PoolState, event: PoolEvent): PoolState {
     case "cancel":
       return { ...state, now, cancelledAt: event.at };
     case "settled":
-      return { ...state, now, outcome: event.outcome };
+      return { ...state, now, paused: false, outcome: event.outcome };
     case "begin": {
       const active = state.products.filter(
         (product) =>

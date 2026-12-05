@@ -39,7 +39,7 @@
   background: var(--pool-fetch);
   color: #10212b;
 }
-.pool-controls .pool-cancel {
+.pool-controls .pool-pause {
   margin-left: auto;
 }
 .pool-controls button:disabled {

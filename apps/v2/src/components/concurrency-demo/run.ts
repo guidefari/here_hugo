@@ -1,4 +1,5 @@
-import { sleep } from "../cancellation-demo/network";
+import { pausableClock } from "./clock";
+import type { PausableClock } from "./clock";
 import { importProducts as typescript } from "./typescript";
 import { importProducts as effect } from "./effect";
 import { importProducts as unbounded } from "./unbounded";
@@ -17,9 +18,15 @@ export const poolTiming: PoolTiming = { leadMs: 1500, fetchMs: 2000, saveMs: 100
 export async function runPool(
   run: PoolRun,
   emit: (event: PoolEvent) => void,
-  options: { readonly lifetime: AbortSignal; readonly cancel: AbortSignal },
+  options: {
+    readonly lifetime: AbortSignal;
+    readonly cancel: AbortSignal;
+    readonly clock?: PausableClock;
+  },
   timing: PoolTiming = poolTiming,
 ): Promise<void> {
+  const clock = options.clock ?? pausableClock();
+  const sleep = clock.sleep;
   try {
     await sleep(timing.leadMs, { signal: options.lifetime });
   } catch {
@@ -28,8 +35,8 @@ export async function runPool(
   const caller = new AbortController();
   const timer = new AbortController();
   const signal = AbortSignal.any([options.lifetime, caller.signal]);
-  const started = performance.now();
-  const at = () => Math.round(performance.now() - started);
+  const started = clock.now();
+  const at = () => Math.round(clock.now() - started);
   const send = (event: PoolEvent) => {
     if (!options.lifetime.aborted) {
       emit(event);
