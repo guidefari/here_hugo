@@ -65,11 +65,11 @@ export const traceScenarios = {
     lanes: ["products"],
     leaveAtMs: 8500,
     scaleMs: 11000,
-    note: "Runs Effect.repeat live in your browser. Requests take 2s, and the 30s wait is shortened to 3s.",
+    note: "Runs Effect.repeat live in your browser. Each simulated request takes 2s.",
     program: (tracer: Tracer) =>
       work(tracer, "products", 2000).pipe(
         Effect.tap(() => Effect.sync(() => tracer.begin("products", "wait"))),
-        Effect.repeat(Schedule.spaced(3000)),
+        Effect.repeat(Schedule.spaced("3 seconds")),
       ),
   },
 } as const;

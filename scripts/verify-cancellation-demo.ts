@@ -320,7 +320,7 @@ try {
   for (const [title, operation] of [
     ["Example: user cancels a big import", "yield* saveTracks(validated)"],
     ["Example: user leaves while a batch loads", "concurrency: 2"],
-    ["Example: user closes a live dashboard", 'Schedule.spaced("30 seconds")'],
+    ["Example: user closes a live dashboard", 'Schedule.spaced("3 seconds")'],
   ]) {
     if (!title || !operation) {
       throw new Error("Missing composition example");

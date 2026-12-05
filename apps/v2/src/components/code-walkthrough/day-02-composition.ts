@@ -39,11 +39,11 @@ const concurrentOutcome = {
 };
 const refreshSituation = {
   id: "refresh-situation",
-  text: "A dashboard refreshes products every 30 seconds. The user closes it. A forgotten interval would keep polling for nobody.",
+  text: "A dashboard refreshes products every 3 seconds. The user closes it. A forgotten interval would keep polling for nobody.",
 };
 const refreshOutcome = {
   id: "refresh-outcome",
-  text: "Abort the `signal` when the dashboard closes. Whatever is running stops: the request in flight, or the 30s wait before the next one.",
+  text: "Abort the `signal` when the dashboard closes. Whatever is running stops: the request in flight, or the 3s wait before the next one.",
 };
 
 export const compositionFrames: ReadonlyArray<SourceFrame> = [
@@ -127,7 +127,7 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
       products,
       line("refresh-space", ""),
       line("refresh-start", 'const program = get("/api/products").pipe('),
-      line("refresh-repeat", '  Effect.repeat(Schedule.spaced("30 seconds")),'),
+      line("refresh-repeat", '  Effect.repeat(Schedule.spaced("3 seconds")),'),
       line("refresh-end", ")"),
       ...boundary,
     ],
