@@ -62,6 +62,10 @@ export async function runPool(
     operation.signal.throwIfAborted();
     send({ type: "begin", id, stage: name, at: at() });
     try {
+      if (name === "fetch" && run.fail?.id === id) {
+        await sleep(run.fail.afterMs, operation);
+        throw new Error(`Product ${id} could not be fetched`);
+      }
       await sleep(ms, operation);
       send({ type: "end", id, outcome: "done", at: at() });
     } catch (error) {

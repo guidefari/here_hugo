@@ -6,6 +6,8 @@ export const PoolRun = Schema.Struct({
   implementation: PoolImplementation,
   concurrency: Schema.Literals([1, 2, 3, 4, 8]),
   cancelAt: Schema.optional(Schema.Number),
+  fail: Schema.optional(Schema.Struct({ id: Schema.Int, afterMs: Schema.Number })),
+  limits: Schema.optional(Schema.Boolean),
   focus: Schema.Record(Schema.String, Schema.Array(Schema.String)),
 });
 export type PoolRun = typeof PoolRun.Type;

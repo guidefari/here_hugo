@@ -52,7 +52,7 @@ export function poolView<Msg>(
 ) {
   const saved = state.products.filter((product) => product.phase === "saved").length;
   const running = state.products.filter((product) => active(product.phase)).length;
-  let summary = `${running} active / ${state.concurrency} slots · ${saved} / 8 saved`;
+  let summary = `${running} active / ${state.concurrency} slot${state.concurrency === 1 ? "" : "s"} · ${saved} / 8 saved`;
   if (!state.started) {
     summary = "Ready. Watch which products start.";
   }
@@ -63,7 +63,8 @@ export function poolView<Msg>(
     summary = `Cancelled. ${saved} saved; completed saves are not undone.`;
   }
   if (state.outcome === "failed") {
-    summary = "Failed. Active work has settled.";
+    const failed = state.products.find((product) => product.phase === "failed");
+    summary = `Product ${failed?.id ?? "?"} failed. The rest stopped; ${saved} saved.`;
   }
   const scale = Math.ceil(8 / state.concurrency) * 3000;
   const percent = (ms: number) => `${Math.min(100, (ms / scale) * 100)}%`;
@@ -87,7 +88,10 @@ export function poolView<Msg>(
             ? "No admission limit"
             : `concurrency: ${state.concurrency}`,
         ),
-        ...(run.implementation !== "unbounded" && run.cancelAt === undefined
+        ...(run.implementation !== "unbounded" &&
+        run.cancelAt === undefined &&
+        run.fail === undefined &&
+        run.limits !== false
           ? [
               h.div
                 .class("pool-limits")
@@ -131,7 +135,11 @@ export function poolView<Msg>(
             .attr("x", "20")
             .attr("y", "19")
             .class("pool-heading")
-            .children(state.outcome === "cancelled" ? "NOT STARTED / STOPPED" : "WAITING"),
+            .children(
+              state.outcome === "cancelled" || state.outcome === "failed"
+                ? "NOT STARTED / STOPPED"
+                : "WAITING",
+            ),
           h.svgText
             .attr("x", "265")
             .attr("y", "19")
@@ -139,7 +147,7 @@ export function poolView<Msg>(
             .children(
               run.implementation === "unbounded"
                 ? "ALL START TOGETHER"
-                : `${state.concurrency} WORK SLOTS`,
+                : `${state.concurrency} WORK SLOT${state.concurrency === 1 ? "" : "S"}`,
             ),
           h.svgText.attr("x", "600").attr("y", "19").class("pool-heading").children("SAVED"),
           h.path.attr("d", "M165 76 H245 M535 76 H580").class("pool-flow"),
@@ -195,7 +203,7 @@ export function poolView<Msg>(
                         .attr("x", "14")
                         .attr("y", "44")
                         .attr("text-anchor", "middle")
-                        .children("stopped"),
+                        .children(product.phase === "failed" ? "failed" : "stopped"),
                     ]
                   : []),
               );
@@ -258,6 +266,9 @@ export function poolView<Msg>(
         .children(
           "Simulated I/O: fetch 2s, save 1s.",
           ...(run.cancelAt === undefined ? [] : [` Auto-cancel at ${run.cancelAt / 1000}s.`]),
+          ...(run.fail === undefined
+            ? []
+            : [` Product ${run.fail.id}'s fetch fails after ${run.fail.afterMs / 1000}s.`]),
         ),
     );
 }
