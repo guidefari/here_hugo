@@ -34,7 +34,11 @@ const work = (tracer: Tracer, lane: string, ms: number) =>
     });
   }).pipe(Effect.onExit((exit) => Effect.sync(() => tracer.end(lane, Exit.hasInterrupts(exit)))));
 
-const productMs: Record<string, number> = { "1": 4000, "2": 5000, "3": 3500 };
+const productIds = ["1", "2", "3"] as const;
+const productMs = { "1": 4000, "2": 5000, "3": 3500 } satisfies Record<
+  (typeof productIds)[number],
+  number
+>;
 
 export const traceScenarios = {
   import: {
@@ -55,16 +59,15 @@ export const traceScenarios = {
     scaleMs: 6000,
     note: "Runs Effect.forEach live in your browser. Simulated requests take 4s, 5s and 3.5s, two at a time.",
     program: (tracer: Tracer) =>
-      Effect.forEach(
-        ["1", "2", "3"],
-        (id) => work(tracer, `product ${id}`, productMs[id] ?? 4000),
-        { concurrency: 2, discard: true },
-      ),
+      Effect.forEach(productIds, (id) => work(tracer, `product ${id}`, productMs[id]), {
+        concurrency: 2,
+        discard: true,
+      }),
   },
   refresh: {
     lanes: ["products"],
     leaveAtMs: 8500,
-    scaleMs: 11000,
+    scaleMs: 11_000,
     note: "Runs Effect.repeat live in your browser. Each simulated request takes 2s.",
     program: (tracer: Tracer) =>
       work(tracer, "products", 2000).pipe(

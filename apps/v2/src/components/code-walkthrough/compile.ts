@@ -240,10 +240,10 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
               message: `Ambiguous prose reference ${reference.text} in ${frame.title}`,
             });
           }
-          references.set(reference.text, {
-            key,
-            ...(reference.note === undefined ? {} : { note: reference.note }),
-          });
+          references.set(
+            reference.text,
+            reference.note === undefined ? { key } : { key, note: reference.note },
+          );
         }
         const links = [];
         for (const link of frame.links ?? []) {
@@ -273,11 +273,11 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
           docs: frame.docs ?? [],
           code,
           lines,
-          references: [...references].map(([text, value]) => ({
-            text,
-            key: value.key,
-            ...(value.note === undefined ? {} : { note: value.note }),
-          })),
+          references: [...references].map(([text, value]) =>
+            value.note === undefined
+              ? { text, key: value.key }
+              : { text, key: value.key, note: value.note },
+          ),
           links,
         };
       }),
