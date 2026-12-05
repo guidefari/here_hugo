@@ -78,16 +78,24 @@ function symbolProseView<Msg>(
   hover: HoverMessages<Msg>,
   scope: string,
 ) {
-  return tokenizeProse(text, references).map((part, index) => {
+  const parts = tokenizeProse(text, references);
+  const glue = /^[.,;:!?)]+/u;
+  const trailing = (index: number) => {
+    const next = parts[index + 1];
+    return next && next.key === undefined && next.href === undefined
+      ? (glue.exec(next.text)?.[0] ?? "")
+      : "";
+  };
+  return parts.map((part, index) => {
     if (part.href !== undefined) {
       return h.a.attr("href", part.href).children(part.text);
     }
     if (part.key === undefined) {
-      return part.text;
+      return parts[index - 1]?.key === undefined ? part.text : part.text.replace(glue, "");
     }
     const key = `prose:${encodeURIComponent(part.key)}:${encodeURIComponent(scope)}:${index}`;
     const active = hover.active === key;
-    return h.button
+    const button = h.button
       .key(key)
       .class(
         active
@@ -107,5 +115,9 @@ function symbolProseView<Msg>(
       .on("focus", hover.show(key))
       .on("click", hover.show(key))
       .children(part.text);
+    const punctuation = trailing(index);
+    return punctuation === ""
+      ? button
+      : h.span.key(`${key}:glue`).class("walkthrough-prose-glue").children(button, punctuation);
   });
 }

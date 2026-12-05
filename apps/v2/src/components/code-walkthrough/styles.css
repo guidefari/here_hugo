@@ -496,6 +496,10 @@ code-walkthrough-player:defined {
   background: rgb(166 172 205 / 0.14);
 }
 
+.code-walkthrough .walkthrough-prose-glue {
+  white-space: nowrap;
+}
+
 .code-walkthrough .walkthrough-prose-hover {
   white-space: normal;
   text-decoration-color: currentColor;
