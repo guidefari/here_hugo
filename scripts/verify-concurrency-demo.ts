@@ -51,7 +51,7 @@ try {
   await browser("set", "viewport", "1440", "900");
   await browser("open", url);
   await browser("wait", "--fn", 'document.querySelector(".code-walkthrough") !== null');
-  await step("What is a worker pool?");
+  await step("Build a pool from workers and a shared iterator");
   await check(
     "explains async workers, I/O overlap and resource limits before the pool code",
     `const text = document.body.innerText;
@@ -61,12 +61,12 @@ try {
   );
 
   for (const title of [
-    "Start all the imports together",
-    "Let three workers share the input",
+    "Start every import at once with Promise.all",
+    "Run three workers over one iterator",
     "Give forEach a concurrency limit",
   ]) {
     await step(title);
-    const limit = title.includes("together") ? 8 : 3;
+    const limit = title.includes("Promise.all") ? 8 : 3;
     await browser(
       "wait",
       "--fn",
@@ -94,7 +94,7 @@ try {
 
   for (const implementation of ["TypeScript", "Effect"]) {
     await step(
-      `Scenario: user cancels while the second group loads${implementation === "Effect" ? ", in Effect" : ""}`,
+      `Scenario: user cancels while products 4–6 fetch${implementation === "Effect" ? ", and forEach interrupts them" : ""}`,
     );
     await settled();
     await check(
@@ -124,7 +124,7 @@ try {
     );
   }
 
-  await step("Let three workers share the input");
+  await step("Run three workers over one iterator");
   await browser("click", '[aria-label="1 work slots"]');
   await browser(
     "wait",

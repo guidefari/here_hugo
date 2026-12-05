@@ -113,16 +113,16 @@ export const day03HoverSymbols = [
 
 const frames: ReadonlyArray<SourceFrame> = [
   text(
-    "Limit how many products import at once",
+    "Cap how much work runs at once",
     "A user imports 5,000 products. I don't want 5,000 requests starting at once.",
     "We'll follow eight products so we can watch each one. First a TypeScript worker pool, then the same behaviour with Effect. About 10 minutes.",
   ),
   {
     ...code(
-      "Fetch a product, then save it",
+      "Import products one at a time",
       "shared/product.ts",
       product,
-      "Each product is fetched from a supplier, then saved to our catalogue. One import means both steps.",
+      "Each product is fetched from a supplier, then saved to our catalogue.",
       "Here they run one product at a time: 2 seconds fetching, then 1 second saving, before the next product starts.",
       find(product, "await fetchProduct", "await saveProduct"),
     ),
@@ -130,7 +130,7 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...code(
-      "Start all the imports together",
+      "Start every import at once with Promise.all",
       "plain/unbounded.ts",
       unbounded,
       "Calling `importOne` inside `ids.map` starts every import straight away. `Promise.all` only waits for them; it doesn't limit how many run.",
@@ -141,7 +141,7 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...code(
-      "What is a worker pool?",
+      "Build a pool from workers and a shared iterator",
       "plain/typescript.ts",
       plain,
       "A worker pool is a fixed number of workers taking jobs from a shared queue. A worker finishes one job before it takes the next, so the number of workers caps how much work runs at once. Here, a worker is an async function in a loop, and the queue is an iterator over product ids.",
@@ -182,28 +182,17 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...code(
-      "Let three workers share the input",
+      "Run three workers over one iterator",
       "plain/typescript.ts",
       plain,
       "Three async workers share one iterator. Each takes the next product, waits for its whole import, then takes another.",
-      "Only three products hold a slot at a time. When a save finishes, that worker takes the next product. Try one, two or four slots.",
+      "Only three products are in progress at a time. A product holds its slot through fetch and save, and only when the save finishes does that worker take the next one. Try one, two or four slots.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     pool: pool("typescript", plain),
   },
-  {
-    ...code(
-      "Keep the slot until saving finishes",
-      "shared/product.ts",
-      product,
-      "A product stays in its slot while its label changes from fetching to saving. Finishing the fetch doesn't free the slot.",
-      "We're limiting whole imports, not just requests. That includes anything awaited inside `importOne`, such as a retry wait.",
-      find(product, "await fetchProduct", "await saveProduct"),
-    ),
-    pool: pool("typescript", product),
-  },
   code(
-    "Stop the workers together",
+    "Abort every worker on failure or cancel",
     "plain/typescript.ts",
     plain,
     "If one import fails, abort the others. If the caller cancels, stop taking products. Either way, wait for every worker to stop before returning.",
@@ -220,7 +209,7 @@ const frames: ReadonlyArray<SourceFrame> = [
   ),
   {
     ...code(
-      "Scenario: user cancels while the second group loads",
+      "Scenario: user cancels while products 4–6 fetch",
       "plain/typescript.ts",
       plain,
       "The import cancels at 4 seconds, or press Cancel import sooner. At 4 seconds, products 1 to 3 are saved and 4 to 6 are fetching.",
@@ -231,7 +220,7 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...code(
-      "Scenario: product 5 fails while others are fetching",
+      "Scenario: product 5's fetch fails",
       "plain/typescript.ts",
       plain,
       "Product 5's fetch fails a second in. Its worker aborts the shared signal, so the other workers stop too.",
@@ -241,7 +230,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("typescript", plain, { fail: true }),
   },
   text(
-    "Now, the Effect way: bounded forEach",
+    "Now, the Effect way: forEach with a limit",
     "Same product import, same limit, same cancellation and failure behaviour.",
     "Effect already knows how to run a set of child tasks and clean them up together. We don't need to write the worker loop.",
   ),
@@ -258,7 +247,7 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...code(
-      "Scenario: user cancels while the second group loads, in Effect",
+      "Scenario: user cancels while products 4–6 fetch, and forEach interrupts them",
       "effect/import-products.ts",
       effect,
       "Cancel at the same point: three saved, three interrupted, two never started.",
@@ -269,7 +258,7 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...code(
-      "Scenario: product 5 fails while others are fetching, in Effect",
+      "Scenario: product 5's fetch fails, and forEach stops the rest",
       "effect/import-products.ts",
       effect,
       "Product 5 fails at the same point. `Effect.forEach` interrupts the imports still running and starts no more.",
