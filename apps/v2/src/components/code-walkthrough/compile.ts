@@ -110,6 +110,9 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
       }
     }
     for (const [phase, block] of Object.entries(frame.run?.blocks ?? {})) {
+      if (block === undefined) {
+        continue;
+      }
       if (block.length === 0 || block.some((id) => !ids.has(id))) {
         return yield* new FrameFailure({
           message: `Run block ${phase} must name lines in ${frame.title}`,

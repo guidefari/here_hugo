@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { codeView } from "./code-view";
 import type { HoverMessages } from "./code-view";
-import type { RunPhase, RunState } from "./run-state";
+import type { RunState, RunTarget } from "./run-state";
 import { runView } from "./run-view";
 import type { RunMessages } from "./run-view";
 import type { Frame, Walkthrough } from "./schema";
@@ -15,7 +15,7 @@ export function codePaneView<Msg>(
     readonly expanded: boolean;
     readonly presentation: boolean;
     readonly run: RunState | null;
-    readonly phase: RunPhase | null;
+    readonly target: RunTarget | null;
   },
   messages: {
     readonly copy: Msg;
@@ -26,7 +26,10 @@ export function codePaneView<Msg>(
   },
 ) {
   const run = frame.run && state.run;
-  const focus = frame.run && state.phase ? frame.run.blocks[state.phase] : undefined;
+  const focus =
+    frame.run && state.target
+      ? (frame.run.blocks[state.target] ?? frame.run.blocks.request)
+      : undefined;
   return h.div
     .class(["walkthrough-code-pane", run && "has-run"].filter(Boolean).join(" "))
     .children(
@@ -63,6 +66,6 @@ export function codePaneView<Msg>(
           : []),
       ),
       codeView(h, walkthrough, frame, messages.hover, focus),
-      ...(run ? [runView(h, run, state.phase, messages.run)] : []),
+      ...(run ? [runView(h, run, state.target, messages.run)] : []),
     );
 }

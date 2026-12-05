@@ -175,19 +175,28 @@ const text = (frame: Omit<SourceFrame, "filename" | "lines" | "focus">): SourceF
 });
 
 const plainBlocks = (wait: string, cancelled: ReadonlyArray<string>) => ({
-  request: ["plain-fetch", "network-error", "fetch-end"],
+  request: ["plain-fetch"],
+  response: ["plain-fetch", "return"],
+  rejected: ["plain-fetch", "http-error"],
+  failed: ["plain-fetch", "network-error", "fetch-end"],
   wait: [wait],
   cancelled,
   completed: ["return"],
 });
 const signalBlocks = (wait: string, cancelled: ReadonlyArray<string>) => ({
-  request: ["signal-fetch", "network-error", "fetch-end"],
+  request: ["signal-fetch"],
+  response: ["signal-fetch", "return"],
+  rejected: ["signal-fetch", "http-error"],
+  failed: ["signal-fetch", "network-error", "fetch-end", "catch", "abort-check"],
   wait: [wait],
   cancelled,
   completed: ["return"],
 });
 const effectBlocks = {
-  request: ["effect-promise", "effect-fetch", "effect-network", "effect-promise-end"],
+  request: ["effect-promise", "effect-fetch", "effect-promise-end"],
+  response: ["effect-promise", "effect-fetch", "effect-promise-end", "effect-return"],
+  rejected: ["effect-promise", "effect-fetch", "effect-promise-end", "effect-http"],
+  failed: ["effect-promise", "effect-fetch", "effect-run"],
   wait: ["effect-policy"],
   cancelled: ["effect-run"],
   completed: ["effect-return"],

@@ -1,11 +1,11 @@
 import type { Html } from "effect/ui/html";
-import { formatDuration, runSummary } from "./run-state";
-import type { RunPhase, RunState, Segment } from "./run-state";
+import { formatDuration, runSummary, segmentTarget } from "./run-state";
+import type { RunState, RunTarget, Segment } from "./run-state";
 
 export const RUN_SCALE_MS = 7200;
 
 export interface RunMessages<Msg> {
-  readonly point: (phase: RunPhase) => Msg;
+  readonly point: (target: RunTarget) => Msg;
   readonly clear: Msg;
 }
 
@@ -41,7 +41,7 @@ function segmentDescription(segment: Segment, now: number) {
 export function runView<Msg>(
   h: Html.H<Msg>,
   run: RunState,
-  phase: RunPhase | null,
+  target: RunTarget | null,
   messages: RunMessages<Msg>,
 ) {
   const end = run.settled?.at ?? run.now;
@@ -82,6 +82,11 @@ export function runView<Msg>(
           ...run.segments.map((segment) => {
             const open = segment.end === null && run.settled === null;
             const stop = segment.end ?? run.now;
+            const active =
+              target !== null &&
+              target !== "completed" &&
+              target !== "cancelled" &&
+              segmentTarget(segment) === target;
             return h.button
               .key(`${segment.kind}-${segment.attempt}`)
               .class(
@@ -89,7 +94,7 @@ export function runView<Msg>(
                   "walkthrough-run-segment",
                   `is-${segment.kind}`,
                   open && "is-open",
-                  phase === segment.kind && (open || run.settled !== null) && "is-active",
+                  active && "is-active",
                   segment.aborted && "is-aborted",
                   run.leftAt !== null && segment.start >= run.leftAt && "is-after-leave",
                 ]
@@ -103,12 +108,12 @@ export function runView<Msg>(
                 width: percent(Math.max(0, stop - segment.start)),
               })
               .on("pointerenter", ({ pointerType }) =>
-                pointerType === "mouse" ? messages.point(segment.kind) : undefined,
+                pointerType === "mouse" ? messages.point(segmentTarget(segment)) : undefined,
               )
               .on("pointerleave", ({ pointerType }) =>
                 pointerType === "mouse" ? messages.clear : undefined,
               )
-              .on("focus", messages.point(segment.kind))
+              .on("focus", messages.point(segmentTarget(segment)))
               .on("blur", messages.clear)
               .children(h.span.children(segmentLabel(segment)));
           }),

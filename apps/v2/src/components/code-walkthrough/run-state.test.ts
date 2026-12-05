@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { activePhase, applyRunEvent, idleRun, meetsExpectation, runSummary } from "./run-state";
+import {
+  activePhase,
+  activeTarget,
+  applyRunEvent,
+  idleRun,
+  meetsExpectation,
+  runSummary,
+  segmentTarget,
+} from "./run-state";
 import type { RunEvent, RunState } from "./run-state";
 
 const play = (events: ReadonlyArray<RunEvent>) =>
@@ -57,4 +65,17 @@ it("never confirms a conclusion before the run has settled", () => {
   ).toBe(false);
   expect(activePhase(idleRun("idle"))).toBeNull();
   expect(runSummary(null)).toBe("Opening the product screen…");
+});
+
+it("maps each timeline segment to the code path it actually took", () => {
+  const state = play(leftDuringWait);
+  const [request] = state.segments;
+  if (!request) {
+    throw new Error("Missing request segment");
+  }
+  expect(state.segments.map(segmentTarget)).toEqual(["rejected", "wait"]);
+  expect(activeTarget(state)).toBe("wait");
+  expect(segmentTarget({ ...request, status: 200 })).toBe("response");
+  expect(segmentTarget({ ...request, status: null })).toBe("request");
+  expect(segmentTarget({ ...request, status: null, aborted: true })).toBe("failed");
 });

@@ -6,13 +6,13 @@ import { codePaneView } from "./code-pane-view";
 import { controlsView } from "./controls-view";
 import { notesView } from "./notes-view";
 import {
-  activePhase,
+  activeTarget,
   applyRunEvent,
   idleRun,
   meetsExpectation,
   RunEvent,
-  RunPhase,
   RunState,
+  RunTarget,
 } from "./run-state";
 import { liveRun } from "./run-stream";
 import { Walkthrough } from "./schema";
@@ -34,7 +34,7 @@ const Message = UiSchema.TaggedEnum({
   HidType: { key: Schema.String },
   RunProgressed: { key: Schema.String, event: RunEvent },
   ClickedRunAgain: {},
-  PointedPhase: { phase: RunPhase },
+  PointedRun: { target: RunTarget },
   ClearedPhase: {},
 });
 
@@ -99,7 +99,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     hover: Schema.NullOr(Schema.String),
     nonce: Schema.Int,
     run: Schema.NullOr(RunState),
-    pointed: Schema.NullOr(RunPhase),
+    pointed: Schema.NullOr(RunTarget),
   }),
   message: Message,
 }).make({
@@ -138,7 +138,7 @@ export const CodeWalkthroughNoDeps = Html.component({
       $.model.run?.key === key ? $.evolve({ run: applyRunEvent($.model.run, event) }) : $.model,
     ClickedRunAgain: ($) =>
       $.model.run ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1)) : $.model,
-    PointedPhase: ($, { phase }) => $.evolve({ pointed: phase }),
+    PointedRun: ($, { target }) => $.evolve({ pointed: target }),
     ClearedPhase: ($) => ($.model.pointed === null ? $.model : $.evolve({ pointed: null })),
     ShowedType: ($, { key }) => $.evolve({ hover: key }),
     HidType: ($, { key }) => ($.model.hover === key ? $.evolve({ hover: null }) : $.model),
@@ -159,7 +159,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     const typeText = hoverText(frame, model.hover);
     const hasCode = frame.lines.length > 0;
     const run = frame.run ? model.run : null;
-    const phase = model.pointed ?? activePhase(run);
+    const target = model.pointed ?? activeTarget(run);
     let outcome: "pending" | "confirmed" | "unexpected" | null = null;
     if (frame.run) {
       if (!run?.settled) {
@@ -244,14 +244,14 @@ export const CodeWalkthroughNoDeps = Html.component({
                   expanded: model.expanded,
                   presentation: props.presentation === true,
                   run,
-                  phase,
+                  target,
                 },
                 {
                   copy: Message.ClickedCopy(),
                   toggle: Message.ToggledFocus(),
                   again: Message.ClickedRunAgain(),
                   run: {
-                    point: (phase) => Message.PointedPhase({ phase }),
+                    point: (target) => Message.PointedRun({ target }),
                     clear: Message.ClearedPhase(),
                   },
                   hover: {

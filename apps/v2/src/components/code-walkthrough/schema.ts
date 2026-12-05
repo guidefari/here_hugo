@@ -17,6 +17,9 @@ export const LiveRun = Schema.Struct({
   leave: Schema.Literals(["request", "wait"]),
   blocks: Schema.Struct({
     request: Schema.Array(Schema.String),
+    response: Schema.optional(Schema.Array(Schema.String)),
+    rejected: Schema.optional(Schema.Array(Schema.String)),
+    failed: Schema.optional(Schema.Array(Schema.String)),
     wait: Schema.Array(Schema.String),
     cancelled: Schema.Array(Schema.String),
     completed: Schema.Array(Schema.String),

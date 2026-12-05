@@ -47,6 +47,17 @@ export type RunState = typeof RunState.Type;
 export const RunPhase = Schema.Literals(["request", "wait", "cancelled", "completed"]);
 export type RunPhase = typeof RunPhase.Type;
 
+export const RunTarget = Schema.Literals([
+  "request",
+  "response",
+  "rejected",
+  "failed",
+  "wait",
+  "cancelled",
+  "completed",
+]);
+export type RunTarget = typeof RunTarget.Type;
+
 export const RunExpectation = Schema.Struct({
   outcome: Schema.Literals(["completed", "cancelled"]),
   attempts: Schema.Int,
@@ -138,6 +149,28 @@ export function activePhase(state: RunState | null): RunPhase | null {
   }
   const open = state.segments.find((segment) => segment.end === null);
   return open?.kind ?? null;
+}
+
+export function segmentTarget(segment: Segment): RunTarget {
+  if (segment.kind === "wait") {
+    return "wait";
+  }
+  if (segment.aborted) {
+    return "failed";
+  }
+  if (segment.status === null) {
+    return "request";
+  }
+  return segment.status >= 400 ? "rejected" : "response";
+}
+
+export function activeTarget(state: RunState | null): RunTarget | null {
+  const phase = activePhase(state);
+  if (phase === null || phase === "completed" || phase === "cancelled") {
+    return phase;
+  }
+  const open = state?.segments.find((segment) => segment.end === null);
+  return open ? segmentTarget(open) : phase;
 }
 
 export const requestCount = (state: RunState) =>
