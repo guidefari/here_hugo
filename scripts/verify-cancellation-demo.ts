@@ -98,7 +98,10 @@ async function firstPaint() {
       if (new URL(location.href).searchParams.get("step") !== "${fetchOnlyWait}") throw new Error(location.href)`,
     );
     await run("open", `${day2}?step=${fetchOnlyWait}`);
-    await run("eval", `document.querySelector("code-walkthrough-player").setAttribute("data-mount-failed", "")`);
+    await run(
+      "eval",
+      `document.querySelector("code-walkthrough-player").setAttribute("data-mount-failed", "")`,
+    );
     await expect(
       "a failed mount shows the fallback straight away",
       `const fallback = document.querySelector(".walkthrough-fallback");
@@ -117,17 +120,41 @@ async function firstPaint() {
   }
 }
 
-const originalWait = stepOf("Leave during the wait");
-const fetchOnlyWait = stepOf("Leave during the wait, with a signal");
-const correctedWait = stepOf("Leave during the wait, again");
+const originalWait = stepOf("Scenario: user leaves during the 3s sleep");
+const fetchOnlyWait = stepOf("Scenario: user leaves during the sleep, signal on fetch only");
+const correctedWait = stepOf("Scenario: user leaves during the sleep, signal on sleep too");
 
 const runs = [
-  { step: originalWait, status: /^Finished \d\.\ds after the user left\. 2 requests made\.$/, line: "return response" },
-  { step: stepOf("Leave during a request"), status: /^Stopped \d+ms after the user left\. 1 request made\.$/, line: "signal?.throwIfAborted()" },
-  { step: fetchOnlyWait, status: /^Stopped 1\.\ds after the user left\. 1 request made\.$/, line: "signal?.throwIfAborted()" },
-  { step: correctedWait, status: /^Stopped \d+ms after the user left\. 1 request made\.$/, line: "await sleep(3000, { signal })" },
-  { step: stepOf("Leave during a request, in Effect"), status: /^Stopped \d+ms after the user left\. 1 request made\.$/, line: "return Effect.runPromise(request, { signal })" },
-  { step: stepOf("Leave during the wait, in Effect"), status: /^Stopped \d+ms after the user left\. 1 request made\.$/, line: "return Effect.runPromise(request, { signal })" },
+  {
+    step: originalWait,
+    status: /^Finished \d\.\ds after the user left\. 2 requests made\.$/,
+    line: "return response",
+  },
+  {
+    step: stepOf("Scenario: user leaves during a request"),
+    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    line: "signal?.throwIfAborted()",
+  },
+  {
+    step: fetchOnlyWait,
+    status: /^Stopped 1\.\ds after the user left\. 1 request made\.$/,
+    line: "signal?.throwIfAborted()",
+  },
+  {
+    step: correctedWait,
+    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    line: "await sleep(3000, { signal })",
+  },
+  {
+    step: stepOf("Scenario: user leaves during a request, in Effect"),
+    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    line: "return Effect.runPromise(request, { signal })",
+  },
+  {
+    step: stepOf("Scenario: user leaves during the retry wait, in Effect"),
+    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    line: "return Effect.runPromise(request, { signal })",
+  },
 ];
 
 try {
@@ -149,7 +176,25 @@ try {
   }
 
   await open(originalWait);
-  await browser("wait", "--fn", `document.querySelector(".walkthrough-run-segment.is-wait.is-active") !== null`);
+  await browser("focus", 'button[aria-label="Type info for 503"]');
+  await browser(
+    "wait",
+    "--fn",
+    `document.querySelector("#walkthrough-type-tooltip:not([hidden])") !== null`,
+  );
+  await check(
+    "a literal status points at the line that throws",
+    `const note = document.querySelector("#walkthrough-type-tooltip").textContent;
+    if (note !== "503 is not ok, so this line throws HttpError.") throw new Error(note);
+    const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent);
+    if (lit.length !== 1 || !lit[0].includes("throw new HttpError(response.status)")) throw new Error(JSON.stringify(lit))`,
+  );
+  await browser("press", "Escape");
+  await browser(
+    "wait",
+    "--fn",
+    `document.querySelector(".walkthrough-run-segment.is-wait.is-active") !== null`,
+  );
   await check(
     "the active wait segment and the sleep line light up together",
     `const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent);
@@ -160,9 +205,11 @@ try {
   );
   await browser("hover", ".walkthrough-run-segment.is-request");
   await check(
-    "pointing at a request segment highlights the fetch block",
+    "pointing at the 503 request highlights the fetch and HttpError path",
     `const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent);
-    if (lit.length !== 3 || !lit[0].includes("await fetch(url)")) throw new Error(JSON.stringify(lit))`,
+    if (lit.length !== 2) throw new Error(JSON.stringify(lit));
+    if (!lit.some((line) => line.includes("await fetch(url)")) || !lit.some((line) => line.includes("throw new HttpError(response.status)"))) throw new Error(JSON.stringify(lit));
+    if (lit.some((line) => line.includes("NetworkError"))) throw new Error("highlighted a path that did not run")`,
   );
   await browser("hover", ".walkthrough-filename");
 
@@ -204,7 +251,11 @@ try {
   );
   await browser("press", "ArrowLeft");
   await browser("back");
-  await browser("wait", "--fn", `new URL(location.href).searchParams.get("step") === "${fetchOnlyWait}"`);
+  await browser(
+    "wait",
+    "--fn",
+    `new URL(location.href).searchParams.get("step") === "${fetchOnlyWait}"`,
+  );
   await settled();
   await check(
     "back restores the live step and reruns it",
@@ -261,15 +312,15 @@ try {
   await check(
     "Enter on Next step goes straight from the opening to the retry loop",
     `const title = document.querySelector(".walkthrough-step h3, .walkthrough-step h2").textContent;
-    if (title !== "A simpler version of Day 1") throw new Error("step 2 is " + title)`,
+    if (title !== "Start from a stripped-back Day 1") throw new Error("step 2 is " + title)`,
   );
 
   await firstPaint();
 
   for (const [title, operation] of [
-    ["Cancel an import", "yield* saveTracks(validated)"],
-    ["Cancel concurrent work", "concurrency: 2"],
-    ["Stop background refresh", 'Schedule.spaced("30 seconds")'],
+    ["Example: user cancels a big import", "yield* saveTracks(validated)"],
+    ["Example: user leaves while a batch loads", "concurrency: 2"],
+    ["Example: user closes a live dashboard", 'Schedule.spaced("30 seconds")'],
   ]) {
     if (!title || !operation) {
       throw new Error("Missing composition example");
