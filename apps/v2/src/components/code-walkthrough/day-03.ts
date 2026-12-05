@@ -133,8 +133,8 @@ export const day03HoverSymbols = [
 const frames: ReadonlyArray<SourceFrame> = [
   text(
     "Cap how much work runs at once",
-    "A user imports 5,000 products. I don't want 5,000 requests starting at once.",
-    "We'll follow eight products so we can watch each one. First a TypeScript worker pool, then the same behaviour with Effect. About 10 minutes.",
+    "Concurrency means operations overlap in time. Bounded concurrency limits how many can be in progress at once.",
+    "When the limit is reached, new work waits. When an operation finishes, another can start.",
   ),
   {
     ...code(
@@ -142,7 +142,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "shared/product.ts",
       product,
       "Each product is fetched from a supplier, then saved to our catalogue.",
-      "Here they run one product at a time: 2 seconds fetching, then 1 second saving, before the next product starts.",
+      "Here they run one product at a time.",
       find(product, "await fetchProduct", "await saveProduct"),
     ),
     references: [
@@ -207,9 +207,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       },
     ],
     points: [
-      "How it runs: each worker takes the next id from the iterator, imports that product, then loops. When the iterator is empty, the worker returns.",
       "One thread: when a worker reaches an await, it pauses and another worker carries on. That suits I/O like requests and database writes. It won't speed up CPU-heavy work.",
-      "Why no product is imported twice: the iterator gives each id to exactly one worker.",
       "What it limits: requests in flight, open connections, and memory held by imports in progress.",
       "What it doesn't limit: requests per second (that needs a rate limiter), or work that blocks the thread.",
       "Other kinds of pool: Web Workers and Node worker threads run CPU-heavy work on other threads. A job queue with separate worker processes keeps work going after a crash or restart. Libraries like p-limit package the same async pattern we're about to write.",
@@ -458,6 +456,12 @@ const frames: ReadonlyArray<SourceFrame> = [
       "One catch: Effect waits for the work it runs, but a promise wrapped in `tryPromise` only has its signal aborted. If that work must finish stopping before you return, wait for it yourself. A concurrency limit isn't a rate limit, extra CPU cores or crash recovery. This import belongs to the page; a background job the user submits lives longer, and we'll cover that separately.",
     ),
     docs: [
+      {
+        label: "Run the Day 3 examples",
+        href: "https://github.com/guidefari/effect-pilled/tree/main/packages/day-03-bounded-concurrency",
+        icon: "/walkthrough/github.svg",
+        description: "TypeScript worker pool, Effect, and a local HTTP demo",
+      },
       {
         label: "Bounded concurrency first",
         href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",

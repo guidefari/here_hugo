@@ -10,4 +10,10 @@ it("compiles the Day 3 experience with real source code and valid execution targ
       (frame) => frame.title === "Build a pool from workers and a shared iterator",
     ),
   ).toBe(true);
+  expect(walkthrough.frames.at(-1)?.docs).toContainEqual({
+    label: "Run the Day 3 examples",
+    href: "https://github.com/guidefari/effect-pilled/tree/main/packages/day-03-bounded-concurrency",
+    icon: "/walkthrough/github.svg",
+    description: "TypeScript worker pool, Effect, and a local HTTP demo",
+  });
 }, 30_000);
