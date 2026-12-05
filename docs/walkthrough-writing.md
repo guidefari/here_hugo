@@ -2,6 +2,14 @@
 
 How to write and present the step-by-step code walkthroughs (the "Day N" Effect posts). These rules come from editing Day 2 (cancellation). Steps live in `apps/v2/src/components/code-walkthrough/day-*.ts`.
 
+## Scope and reading time
+
+- Aim for a 10–15 minute commitment. Less is better.
+- Teach one concept thoroughly, not several concepts briefly. Leave the reader with one new way to see the problem.
+- Be comprehensive about that concept's behaviour, limits and fair comparison. Move adjacent topics to follow-ups instead of extending the lesson.
+- Choose the presentation to suit the concept. Effect UI-controlled SVGs, animation paths, counters and other interactive views are welcome when they explain more clearly than a code pane and timeline alone.
+- Visuals must explain actual behaviour, not just decorate it. Keep execution-linked views distinct from illustrative diagrams.
+
 ## Step types and titles
 
 Every step is one of a few kinds. Give each kind one title shape and keep it consistent, so the title list reads as the story.
