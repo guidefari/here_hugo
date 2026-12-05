@@ -3,7 +3,7 @@ import { getEntriesBySection } from "../../../lib/content.mjs";
 import ProjectSingle from "../../../components/ProjectSingle.astro";
 
 export async function getStaticPaths() {
-  const projects = await getEntriesBySection("projects");
+  const projects = await getEntriesBySection("projects", { includeDrafts: true });
   return projects.map((project) => ({
     params: { slug: project.slug },
     props: { project },

@@ -10,7 +10,6 @@ const recent = entries
   .filter(
     (entry) =>
       (homeWritingSections.includes(entry.section) || entry.section === "media") &&
-      !entry.draft &&
       !featuredPermalinks.has(entry.permalink)
   )
   .slice(0, 6);

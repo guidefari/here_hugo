@@ -14,6 +14,7 @@ import { getCollection, getEntry } from "astro:content";
 import { flattenedSections, getOgImageUrl, sectionMeta, site } from "./site.mjs";
 
 const collectionName = "entries";
+const showDrafts = import.meta.env.DEV;
 const indexPages = new Map();
 
 export function slugify(value) {
@@ -161,9 +162,9 @@ function sections() {
   return cachedSections;
 }
 
-export async function getAllEntries() {
+export async function getAllEntries({ includeDrafts = showDrafts } = {}) {
   await loadAll();
-  return allSorted();
+  return allSorted().filter((entry) => includeDrafts || !entry.draft);
 }
 
 export async function getEntryByPermalink(permalink) {
@@ -184,10 +185,10 @@ export async function getNestedEntries(section) {
   );
 }
 
-export async function getEntriesBySection(section) {
+export async function getEntriesBySection(section, { includeDrafts = showDrafts } = {}) {
   await loadAll();
   return cachedEntries
-    .filter((entry) => entry.section === section)
+    .filter((entry) => entry.section === section && (includeDrafts || !entry.draft))
     .sort(sortByDateDesc);
 }
 
@@ -206,10 +207,13 @@ export async function getSectionInfo(section) {
   };
 }
 
-export async function getAllTags() {
+export async function getAllTags({ includeDrafts = showDrafts } = {}) {
   await loadAll();
   const tags = new Map();
   for (const entry of cachedEntries) {
+    if (entry.draft && !includeDrafts) {
+      continue;
+    }
     for (const tag of entry.tags) {
       const slug = tagSlugify(tag);
       const current = tags.get(slug);
@@ -228,10 +232,10 @@ export async function getAllTags() {
   );
 }
 
-export async function getEntriesByTag(tagSlug) {
+export async function getEntriesByTag(tagSlug, { includeDrafts = showDrafts } = {}) {
   await loadAll();
   return cachedEntries
-    .filter((entry) => entry.tags.some((tag) => tagSlugify(tag) === tagSlug))
+    .filter((entry) => (includeDrafts || !entry.draft) && entry.tags.some((tag) => tagSlugify(tag) === tagSlug))
     .sort(sortByDateDesc);
 }
 
