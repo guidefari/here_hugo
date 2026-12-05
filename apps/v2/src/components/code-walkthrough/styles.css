@@ -1218,6 +1218,27 @@ code-walkthrough-player:defined {
   border-color: var(--walkthrough-after);
 }
 
+.code-walkthrough .walkthrough-run-segment.is-interrupted.is-active,
+.code-walkthrough .walkthrough-run-segment.is-interrupted:hover {
+  color: #0b171d;
+  background: var(--walkthrough-mark);
+}
+
+.code-walkthrough .walkthrough-trace-never {
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  background: transparent;
+}
+
+.code-walkthrough .walkthrough-trace-never.is-active,
+.code-walkthrough .walkthrough-trace-never:hover,
+.code-walkthrough .walkthrough-trace-never:focus-visible {
+  color: var(--walkthrough-mark);
+  border-color: var(--walkthrough-mark);
+  outline: none;
+}
+
 .walkthrough-trace-never {
   position: absolute;
   inset: 0;

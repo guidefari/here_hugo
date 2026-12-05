@@ -1,12 +1,13 @@
 import type { Html } from "effect/ui/html";
 import { traceScenarios } from "../cancellation-demo/composition";
 import { formatDuration } from "./run-state";
-import { traceSummary } from "./trace-state";
+import { focusKey, traceSummary } from "./trace-state";
 import type { TraceSegment, TraceState } from "./trace-state";
 
-export const TRACE_SCALE_MS = 6000;
-
-const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / TRACE_SCALE_MS) * 100))}%`;
+export interface TraceMessages<Msg> {
+  readonly point: (key: string) => Msg;
+  readonly clear: Msg;
+}
 
 function segmentLabel(segment: TraceSegment) {
   if (segment.kind === "wait") {
@@ -18,38 +19,79 @@ function segmentLabel(segment: TraceSegment) {
   return segment.end === null ? "running" : "done";
 }
 
-function laneView<Msg>(h: Html.H<Msg>, trace: TraceState, lane: string) {
-  const segments = trace.segments.filter((segment) => segment.lane === lane);
-  return h.div.class("walkthrough-run-lane is-work").children(
-    ...segments.map((segment, index) =>
-      h.span
-        .key(`${lane}-${index}`)
-        .class(
-          [
-            "walkthrough-run-segment",
-            segment.kind === "wait" && "is-wait",
-            segment.end === null && "is-open",
-            segment.interrupted && "is-interrupted",
-          ]
-            .filter(Boolean)
-            .join(" "),
-        )
-        .style({
-          left: percent(segment.start),
-          width: percent(Math.max(0, (segment.end ?? trace.now) - segment.start)),
-        })
-        .children(h.span.children(segmentLabel(segment))),
-    ),
-    ...(trace.settled && segments.length === 0
-      ? [h.span.key("never").class("walkthrough-trace-never").children("never started")]
-      : []),
-  );
+function segmentDescription(segment: TraceSegment, now: number) {
+  const span = `${formatDuration(segment.start)} to ${segment.end === null ? "now" : formatDuration(segment.end ?? now)}`;
+  return `${segment.lane} ${segmentLabel(segment)}, ${span}`;
 }
 
-export function traceView<Msg>(h: Html.H<Msg>, trace: TraceState) {
+const pointable = <Msg>(
+  element: Html.H<Msg>["button"],
+  key: string,
+  messages: TraceMessages<Msg>,
+) =>
+  element
+    .attr("type", "button")
+    .on("pointerenter", ({ pointerType }) =>
+      pointerType === "mouse" ? messages.point(key) : undefined,
+    )
+    .on("pointerleave", ({ pointerType }) => (pointerType === "mouse" ? messages.clear : undefined))
+    .on("focus", messages.point(key))
+    .on("blur", messages.clear);
+
+export function traceView<Msg>(
+  h: Html.H<Msg>,
+  trace: TraceState,
+  active: ReadonlyArray<string>,
+  messages: TraceMessages<Msg>,
+) {
+  const scale = traceScenarios[trace.scenario].scaleMs;
+  const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / scale) * 100))}%`;
   const end = trace.settled?.at ?? trace.now;
   const callerEnd = trace.leftAt ?? end;
   const rows = trace.lanes.length + 1;
+  const ticks = Array.from({ length: Math.floor(scale / 2000) + 1 }, (_, index) => index * 2000);
+
+  const laneView = (lane: string) => {
+    const segments = trace.segments.filter((segment) => segment.lane === lane);
+    return h.div.class("walkthrough-run-lane is-work").children(
+      ...segments.map((segment, index) => {
+        const key = focusKey(segment);
+        return pointable(h.button, key, messages)
+          .key(`${lane}-${index}`)
+          .class(
+            [
+              "walkthrough-run-segment",
+              segment.kind === "wait" && "is-wait",
+              segment.end === null && "is-open",
+              segment.interrupted && "is-interrupted",
+              active.includes(key) && "is-active",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          )
+          .attr("aria-label", segmentDescription(segment, trace.now))
+          .style({
+            left: percent(segment.start),
+            width: percent(Math.max(0, (segment.end ?? trace.now) - segment.start)),
+          })
+          .children(h.span.children(segmentLabel(segment)));
+      }),
+      ...(trace.settled && segments.length === 0
+        ? [
+            pointable(h.button, lane, messages)
+              .key("never")
+              .class(
+                ["walkthrough-trace-never", active.includes(lane) && "is-active"]
+                  .filter(Boolean)
+                  .join(" "),
+              )
+              .attr("aria-label", `${lane} never started`)
+              .children("never started"),
+          ]
+        : []),
+    );
+  };
+
   return h.div
     .class(["walkthrough-run is-trace", trace.settled ? "is-settled" : "is-running"].join(" "))
     .attr("role", "group")
@@ -77,7 +119,7 @@ export function traceView<Msg>(h: Html.H<Msg>, trace: TraceState) {
           ),
           ...trace.lanes.flatMap((lane) => [
             h.span.key(`label-${lane}`).class("walkthrough-run-label").children(lane),
-            laneView(h, trace, lane),
+            laneView(lane),
           ]),
           ...(trace.leftAt === null
             ? []
@@ -94,7 +136,7 @@ export function traceView<Msg>(h: Html.H<Msg>, trace: TraceState) {
             .attr("aria-hidden", "true")
             .style({ gridRow: String(rows + 1) })
             .children(
-              ...[0, 2000, 4000].map((ms) =>
+              ...ticks.map((ms) =>
                 h.span
                   .key(String(ms))
                   .style({ left: percent(ms) })

@@ -34,39 +34,42 @@ const work = (tracer: Tracer, lane: string, ms: number) =>
     });
   }).pipe(Effect.onExit((exit) => Effect.sync(() => tracer.end(lane, Exit.hasInterrupts(exit)))));
 
-const productMs: Record<string, number> = { "1": 2000, "2": 2600, "3": 1800 };
+const productMs: Record<string, number> = { "1": 4000, "2": 5000, "3": 3500 };
 
 export const traceScenarios = {
   import: {
     lanes: ["readExport", "validateTracks", "saveTracks"],
-    leaveAtMs: 2200,
-    note: "Runs the Effect program live in your browser. Each stage is a timer: 1.2s, 2.4s, then 1.5s.",
+    leaveAtMs: 5000,
+    scaleMs: 9000,
+    note: "Runs the Effect program live in your browser. Each stage is a timer: 2.5s, 4s, then 3s.",
     program: (tracer: Tracer) =>
       Effect.gen(function* () {
-        yield* work(tracer, "readExport", 1200);
-        yield* work(tracer, "validateTracks", 2400);
-        yield* work(tracer, "saveTracks", 1500);
+        yield* work(tracer, "readExport", 2500);
+        yield* work(tracer, "validateTracks", 4000);
+        yield* work(tracer, "saveTracks", 3000);
       }),
   },
   batch: {
     lanes: ["product 1", "product 2", "product 3"],
-    leaveAtMs: 1200,
-    note: "Runs Effect.forEach live in your browser. Simulated requests take 2.0s, 2.6s and 1.8s, two at a time.",
+    leaveAtMs: 2500,
+    scaleMs: 6000,
+    note: "Runs Effect.forEach live in your browser. Simulated requests take 4s, 5s and 3.5s, two at a time.",
     program: (tracer: Tracer) =>
       Effect.forEach(
         ["1", "2", "3"],
-        (id) => work(tracer, `product ${id}`, productMs[id] ?? 2000),
+        (id) => work(tracer, `product ${id}`, productMs[id] ?? 4000),
         { concurrency: 2, discard: true },
       ),
   },
   refresh: {
     lanes: ["products"],
-    leaveAtMs: 4000,
-    note: "Runs Effect.repeat live in your browser. Requests take 1s, and the 30s wait is shortened to 1.6s.",
+    leaveAtMs: 8500,
+    scaleMs: 11000,
+    note: "Runs Effect.repeat live in your browser. Requests take 2s, and the 30s wait is shortened to 3s.",
     program: (tracer: Tracer) =>
-      work(tracer, "products", 1000).pipe(
+      work(tracer, "products", 2000).pipe(
         Effect.tap(() => Effect.sync(() => tracer.begin("products", "wait"))),
-        Effect.repeat(Schedule.spaced(1600)),
+        Effect.repeat(Schedule.spaced(3000)),
       ),
   },
 } as const;

@@ -6,6 +6,7 @@ import { runView } from "./run-view";
 import { focusKey, openSegments } from "./trace-state";
 import type { TraceState } from "./trace-state";
 import { traceView } from "./trace-view";
+import type { TraceMessages } from "./trace-view";
 import type { RunMessages } from "./run-view";
 import type { Frame, Walkthrough } from "./schema";
 
@@ -19,6 +20,7 @@ export function codePaneView<Msg>(
     readonly presentation: boolean;
     readonly run: RunState | null;
     readonly trace: TraceState | null;
+    readonly tracePointed: string | null;
     readonly target: RunTarget | null;
   },
   messages: {
@@ -27,13 +29,17 @@ export function codePaneView<Msg>(
     readonly again: Msg;
     readonly hover: HoverMessages<Msg>;
     readonly run: RunMessages<Msg>;
+    readonly trace: TraceMessages<Msg>;
   },
 ) {
   const run = frame.run && state.run;
   const trace = frame.trace && state.trace;
-  const traceFocus = trace
-    ? openSegments(trace).flatMap((segment) => frame.trace?.focus[focusKey(segment)] ?? [])
-    : [];
+  const traceActive = !trace
+    ? []
+    : state.tracePointed !== null
+      ? [state.tracePointed]
+      : [...new Set(openSegments(trace).map(focusKey))];
+  const traceFocus = traceActive.flatMap((key) => frame.trace?.focus[key] ?? []);
   const focus =
     frame.run && state.target
       ? (frame.run.blocks[state.target] ?? frame.run.blocks.request)
@@ -77,6 +83,6 @@ export function codePaneView<Msg>(
       ),
       codeView(h, walkthrough, frame, messages.hover, focus),
       ...(run ? [runView(h, run, state.target, messages.run)] : []),
-      ...(trace ? [traceView(h, trace)] : []),
+      ...(trace ? [traceView(h, trace, traceActive, messages.trace)] : []),
     );
 }

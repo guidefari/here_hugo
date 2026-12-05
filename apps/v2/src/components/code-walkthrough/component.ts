@@ -37,6 +37,7 @@ const Message = UiSchema.TaggedEnum({
   TraceProgressed: { key: Schema.String, event: TraceEvent },
   ClickedRunAgain: {},
   PointedRun: { target: RunTarget },
+  PointedTrace: { key: Schema.String },
   ClearedPhase: {},
 });
 
@@ -54,6 +55,7 @@ const enterStep = (frames: ReadonlyArray<Frame>, index: number, nonce: number) =
   nonce,
   run: frames[index]?.run ? idleRun(`${index}:${nonce}`) : null,
   trace: traceOf(frames[index], `${index}:${nonce}`),
+  tracePointed: null,
   pointed: null,
 });
 
@@ -106,6 +108,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     nonce: Schema.Int,
     run: Schema.NullOr(RunState),
     trace: Schema.NullOr(TraceState),
+    tracePointed: Schema.NullOr(Schema.String),
     pointed: Schema.NullOr(RunTarget),
   }),
   message: Message,
@@ -152,7 +155,11 @@ export const CodeWalkthroughNoDeps = Html.component({
         ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1))
         : $.model,
     PointedRun: ($, { target }) => $.evolve({ pointed: target }),
-    ClearedPhase: ($) => ($.model.pointed === null ? $.model : $.evolve({ pointed: null })),
+    PointedTrace: ($, { key }) => $.evolve({ tracePointed: key }),
+    ClearedPhase: ($) =>
+      $.model.pointed === null && $.model.tracePointed === null
+        ? $.model
+        : $.evolve({ pointed: null, tracePointed: null }),
     ShowedType: ($, { key }) => $.evolve({ hover: key }),
     HidType: ($, { key }) => ($.model.hover === key ? $.evolve({ hover: null }) : $.model),
     ClickedCopy: ($) =>
@@ -260,6 +267,7 @@ export const CodeWalkthroughNoDeps = Html.component({
                   presentation: props.presentation === true,
                   run,
                   trace,
+                  tracePointed: model.tracePointed,
                   target,
                 },
                 {
@@ -268,6 +276,10 @@ export const CodeWalkthroughNoDeps = Html.component({
                   again: Message.ClickedRunAgain(),
                   run: {
                     point: (target) => Message.PointedRun({ target }),
+                    clear: Message.ClearedPhase(),
+                  },
+                  trace: {
+                    point: (key) => Message.PointedTrace({ key }),
                     clear: Message.ClearedPhase(),
                   },
                   hover: {
