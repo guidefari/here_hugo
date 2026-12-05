@@ -34,13 +34,15 @@ const keyFor = (phase: string) => {
   return "admit";
 };
 
-function position(product: PoolState["products"][number]) {
+function position(product: PoolState["products"][number], products: PoolState["products"]) {
   if (active(product.phase)) {
     return { x: 265 + (product.slot % 4) * 66, y: 44 + Math.floor(product.slot / 4) * 68 };
   }
-  const index = product.id - 1;
-  const x = product.phase === "saved" ? 600 : 20;
-  return { x: x + (index % 4) * 32, y: 46 + Math.floor(index / 4) * 64 };
+  const saved = product.phase === "saved";
+  const index = products
+    .filter((other) => !active(other.phase) && (other.phase === "saved") === saved)
+    .findIndex((other) => other.id === product.id);
+  return { x: (saved ? 600 : 20) + (index % 4) * 32, y: 46 + Math.floor(index / 4) * 64 };
 }
 
 export function poolView<Msg>(
@@ -162,7 +164,7 @@ export function poolView<Msg>(
               .attr("rx", "9"),
           ),
           ...state.products.map((product) => {
-            const { x, y } = position(product);
+            const { x, y } = position(product, state.products);
             const focus = keyFor(product.phase);
             return h.g
               .key(String(product.id))
@@ -194,16 +196,14 @@ export function poolView<Msg>(
                         .children(label(product.phase)),
                     ]
                   : []),
-                ...(!active(product.phase) &&
-                product.phase !== "waiting" &&
-                product.phase !== "saved"
+                ...(product.phase === "failed"
                   ? [
                       h.svgText
                         .class("pool-card-stage")
                         .attr("x", "14")
                         .attr("y", "44")
                         .attr("text-anchor", "middle")
-                        .children(product.phase === "failed" ? "failed" : "stopped"),
+                        .children("failed"),
                     ]
                   : []),
               );

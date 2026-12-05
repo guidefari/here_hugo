@@ -106,6 +106,15 @@
   stroke: #e49ea8;
   stroke-dasharray: 3 2;
 }
+.pool-product.is-failed rect {
+  fill: #8f2f45;
+  stroke: #ff8fa3;
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+.pool-board .pool-product.is-failed .pool-card-stage {
+  fill: #ff8fa3;
+}
 .pool-board .pool-product .pool-card-stage {
   font-size: 9px;
   font-weight: 400;
