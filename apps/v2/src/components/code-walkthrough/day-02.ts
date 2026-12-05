@@ -460,7 +460,15 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     explanation:
       "The TypeScript fix was a parameter, two arguments and a check. Each new `await` added to that loop needs the same care.",
     implication:
-      "Effect passes interruption through the whole program instead, so the request and the wait stop together.",
+      "Effect passes interruption through the whole program instead, so the request and the wait stop together. The Effect runtime makes that possible. We'll dig into how it works at a later stage.",
+    docs: [
+      {
+        label: "Effect runtime",
+        href: "https://effect.website/docs/v4/runtime/",
+        icon: "/walkthrough/effect.svg",
+        description: "Effect docs · what runs your program",
+      },
+    ],
   }),
   {
     title: "Reuse Day 1's fetch signal",
