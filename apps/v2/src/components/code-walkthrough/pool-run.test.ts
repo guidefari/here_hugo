@@ -6,7 +6,7 @@ import type { PoolEvent } from "./pool-state";
 afterEach(() => vi.useRealTimers());
 
 it.each(["typescript", "effect"] as const)(
-  "%s: a failed product stops its siblings and never starts the rest",
+  "%s: a failed product stops its siblings, and only the TypeScript pool waits for them",
   async (implementation) => {
     vi.useFakeTimers({
       toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"],
@@ -32,5 +32,13 @@ it.each(["typescript", "effect"] as const)(
       "waiting",
     ]);
     expect(vi.getTimerCount()).toBe(0);
+    const lastStop = Math.max(
+      ...state.segments.filter((segment) => segment.stopping !== null).map(({ end }) => end ?? 0),
+    );
+    if (implementation === "typescript") {
+      expect(state.settledAt).toBeGreaterThanOrEqual(lastStop);
+    } else {
+      expect(state.settledAt).toBeLessThan(lastStop);
+    }
   },
 );

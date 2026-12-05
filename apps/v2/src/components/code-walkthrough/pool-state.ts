@@ -28,6 +28,7 @@ export const PoolEvent = Schema.Union([
     outcome: Schema.Literals(["done", "interrupted", "failed"]),
   }),
   Schema.Struct({ type: Schema.Literal("cancel"), at: Schema.Number }),
+  Schema.Struct({ type: Schema.Literal("stopping"), at: Schema.Number, id: Schema.Int }),
   Schema.Struct({ type: Schema.Literal("pause"), paused: Schema.Boolean }),
   Schema.Struct({
     type: Schema.Literal("settled"),
@@ -40,13 +41,22 @@ export type PoolEvent = typeof PoolEvent.Type;
 const Product = Schema.Struct({
   id: Schema.Int,
   slot: Schema.Int,
-  phase: Schema.Literals(["waiting", "fetch", "save", "saved", "interrupted", "failed"]),
+  phase: Schema.Literals([
+    "waiting",
+    "fetch",
+    "save",
+    "stopping",
+    "saved",
+    "interrupted",
+    "failed",
+  ]),
 });
 const Segment = Schema.Struct({
   id: Schema.Int,
   stage: PoolStage,
   start: Schema.Number,
   end: Schema.NullOr(Schema.Number),
+  stopping: Schema.NullOr(Schema.Number),
   outcome: Schema.Literals(["running", "done", "interrupted", "failed"]),
 });
 export const PoolState = Schema.Struct({
@@ -56,6 +66,7 @@ export const PoolState = Schema.Struct({
   paused: Schema.Boolean,
   now: Schema.Number,
   cancelledAt: Schema.NullOr(Schema.Number),
+  settledAt: Schema.NullOr(Schema.Number),
   outcome: Schema.NullOr(Schema.Literals(["completed", "cancelled", "failed"])),
   products: Schema.Array(Product),
   segments: Schema.Array(Segment),
@@ -69,13 +80,14 @@ export const idlePool = (key: string, concurrency: PoolState["concurrency"]): Po
   paused: false,
   now: 0,
   cancelledAt: null,
+  settledAt: null,
   outcome: null,
   products: productIds.map((id) => ({ id, slot: 0, phase: "waiting" })),
   segments: [],
 });
 
 export function applyPoolEvent(state: PoolState, event: PoolEvent): PoolState {
-  if (state.outcome !== null) {
+  if (state.outcome !== null && !["tick", "stopping", "end"].includes(event.type)) {
     return state;
   }
   if (event.type === "started") {
@@ -91,11 +103,25 @@ export function applyPoolEvent(state: PoolState, event: PoolEvent): PoolState {
     case "cancel":
       return { ...state, now, cancelledAt: event.at };
     case "settled":
-      return { ...state, now, paused: false, outcome: event.outcome };
+      return { ...state, now, paused: false, settledAt: event.at, outcome: event.outcome };
+    case "stopping":
+      return {
+        ...state,
+        now,
+        products: state.products.map((product) =>
+          product.id === event.id ? { ...product, phase: "stopping" } : product,
+        ),
+        segments: state.segments.map((segment) =>
+          segment.id === event.id && segment.end === null
+            ? { ...segment, stopping: event.at }
+            : segment,
+        ),
+      };
     case "begin": {
       const active = state.products.filter(
         (product) =>
-          product.id !== event.id && (product.phase === "fetch" || product.phase === "save"),
+          product.id !== event.id &&
+          (product.phase === "fetch" || product.phase === "save" || product.phase === "stopping"),
       );
       const slot =
         Array.from({ length: state.concurrency }, (_, index) => index).find(
@@ -114,6 +140,7 @@ export function applyPoolEvent(state: PoolState, event: PoolEvent): PoolState {
             stage: event.stage,
             start: event.at,
             end: null,
+            stopping: null,
             outcome: "running",
           },
         ],

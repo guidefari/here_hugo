@@ -12,8 +12,15 @@ export interface PoolTiming {
   readonly fetchMs: number;
   readonly saveMs: number;
   readonly tickMs: number;
+  readonly stopMs: number;
 }
-export const poolTiming: PoolTiming = { leadMs: 1500, fetchMs: 2000, saveMs: 1000, tickMs: 100 };
+export const poolTiming: PoolTiming = {
+  leadMs: 1500,
+  fetchMs: 2000,
+  saveMs: 1000,
+  tickMs: 100,
+  stopMs: 700,
+};
 
 export async function runPool(
   run: PoolRun,
@@ -60,6 +67,7 @@ export async function runPool(
       : sleep(run.cancelAt, {
           signal: AbortSignal.any([timer.signal, options.lifetime]),
         }).then(cancel, () => {});
+  const stopping = new Set<Promise<void>>();
   const stage = async (
     id: number,
     operation: { readonly signal: AbortSignal },
@@ -76,8 +84,17 @@ export async function runPool(
       await sleep(ms, operation);
       send({ type: "end", id, outcome: "done", at: at() });
     } catch (error) {
-      const outcome = operation.signal.aborted ? "interrupted" : "failed";
-      send({ type: "end", id, outcome, at: at() });
+      if (!operation.signal.aborted) {
+        send({ type: "end", id, outcome: "failed", at: at() });
+        throw error;
+      }
+      send({ type: "stopping", id, at: at() });
+      const stopped = sleep(timing.stopMs, { signal: options.lifetime }).then(
+        () => send({ type: "end", id, outcome: "interrupted", at: at() }),
+        () => {},
+      );
+      stopping.add(stopped);
+      await stopped;
       throw error;
     }
   };
@@ -97,6 +114,9 @@ export async function runPool(
     const outcome = caller.signal.aborted ? "cancelled" : "failed";
     send({ type: "settled", at: at(), outcome });
   } finally {
+    // Effect.runPromise can reject before interrupted imports reach their catch blocks.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.all(stopping);
     clearInterval(ticker);
     timer.abort();
     options.cancel.removeEventListener("abort", cancel);

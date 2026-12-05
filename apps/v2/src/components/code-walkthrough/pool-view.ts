@@ -13,6 +13,7 @@ export interface PoolMessages<Msg> {
 }
 
 const active = (phase: string) => phase === "fetch" || phase === "save";
+const inSlot = (phase: string) => active(phase) || phase === "stopping";
 const label = (phase: string) => {
   if (phase === "fetch") {
     return "fetching";
@@ -26,7 +27,7 @@ const keyFor = (phase: string) => {
   if (phase === "saved") {
     return "completed";
   }
-  if (phase === "interrupted") {
+  if (phase === "interrupted" || phase === "stopping") {
     return "cancelled";
   }
   if (phase === "failed") {
@@ -36,12 +37,12 @@ const keyFor = (phase: string) => {
 };
 
 function position(product: PoolState["products"][number], products: PoolState["products"]) {
-  if (active(product.phase)) {
+  if (inSlot(product.phase)) {
     return { x: 265 + (product.slot % 4) * 66, y: 44 + Math.floor(product.slot / 4) * 68 };
   }
   const saved = product.phase === "saved";
   const index = products
-    .filter((other) => !active(other.phase) && (other.phase === "saved") === saved)
+    .filter((other) => !inSlot(other.phase) && (other.phase === "saved") === saved)
     .findIndex((other) => other.id === product.id);
   return { x: (saved ? 600 : 20) + (index % 4) * 32, y: 46 + Math.floor(index / 4) * 64 };
 }
@@ -70,7 +71,22 @@ export function poolView<Msg>(
   }
   if (state.outcome === "failed") {
     const failed = state.products.find((product) => product.phase === "failed");
-    summary = `Product ${failed?.id ?? "?"} failed. The rest stopped; ${saved} saved.`;
+    summary = `Product ${failed?.id ?? "?"} failed; ${saved} saved.`;
+  }
+  const stoppingNow = state.products.filter((product) => product.phase === "stopping").length;
+  const plural = (count: number) => `${count} import${count === 1 ? "" : "s"}`;
+  if (state.outcome === null && stoppingNow > 0) {
+    summary = `Stopping. Waiting for ${plural(stoppingNow)} to finish stopping…`;
+  }
+  const stopped = state.segments.filter((segment) => segment.stopping !== null);
+  if (state.settledAt !== null && stopped.length > 0) {
+    const late = stopped.filter(
+      (segment) => segment.end === null || segment.end > (state.settledAt ?? 0),
+    ).length;
+    summary +=
+      late === 0
+        ? ` It returned at ${formatDuration(state.settledAt)}, after every import stopped.`
+        : ` It returned at ${formatDuration(state.settledAt)}, while ${plural(late)} ${late === 1 ? "was" : "were"} still stopping.`;
   }
   const scale = Math.ceil(8 / state.concurrency) * 3000;
   const percent = (ms: number) => `${Math.min(100, (ms / scale) * 100)}%`;
@@ -199,7 +215,7 @@ export function poolView<Msg>(
                   .attr("y", "20")
                   .attr("text-anchor", "middle")
                   .children(String(product.id)),
-                ...(active(product.phase)
+                ...(inSlot(product.phase)
                   ? [
                       h.svgText
                         .class("pool-card-stage")
@@ -223,7 +239,14 @@ export function poolView<Msg>(
           }),
         ),
       h.div.class("pool-history").children(
-        h.p.class("pool-history-title").children("Product timelines · fetch / save"),
+        h.p
+          .class("pool-history-title")
+          .children(
+            "Product timelines · fetch / save / stopping",
+            ...(state.settledAt === null
+              ? []
+              : [h.span.class("pool-returned-key").children(" · ┃ import returned")]),
+          ),
         h.div
           .class("pool-timelines")
           .attr("aria-label", "Product execution timelines")
@@ -249,8 +272,25 @@ export function poolView<Msg>(
                           left: percent(segment.start),
                           width: percent((segment.end ?? state.now) - segment.start),
                         })
-                        .children(segment.stage);
+                        .children(
+                          segment.stage,
+                          ...(segment.stopping === null
+                            ? []
+                            : [
+                                h.span.class("pool-segment-tail").style({
+                                  left: `${((segment.stopping - segment.start) / Math.max(1, (segment.end ?? state.now) - segment.start)) * 100}%`,
+                                }),
+                              ]),
+                        );
                     }),
+                    ...(state.settledAt === null
+                      ? []
+                      : [
+                          h.span
+                            .class("pool-returned")
+                            .attr("aria-hidden", "true")
+                            .style({ left: percent(state.settledAt) }),
+                        ]),
                     ...(segments.length === 0
                       ? [
                           pointable(h.button, "admit")
@@ -277,7 +317,7 @@ export function poolView<Msg>(
       h.p
         .class("pool-note")
         .children(
-          "Simulated I/O: fetch 2s, save 1s.",
+          "Simulated I/O: fetch 2s, save 1s. An interrupted import takes 0.7s to stop.",
           ...(run.cancelAt === undefined ? [] : [` Auto-cancel at ${run.cancelAt / 1000}s.`]),
           ...(run.fail === undefined
             ? []

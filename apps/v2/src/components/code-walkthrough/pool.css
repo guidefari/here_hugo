@@ -179,6 +179,31 @@
     #10212b44 7px
   );
 }
+.pool-segment-tail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, #61404c, #61404c 3px, #e49ea8 3px, #e49ea8 5px);
+}
+.pool-returned {
+  position: absolute;
+  top: -0.15rem;
+  bottom: -0.15rem;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--walkthrough-mark);
+  z-index: 2;
+  pointer-events: none;
+}
+.pool-returned-key {
+  color: var(--walkthrough-mark);
+}
+.pool-product.is-stopping rect {
+  fill: #61404c;
+  stroke: #e49ea8;
+  stroke-dasharray: 3 2;
+}
 .pool-segment.is-active,
 .pool-segment:hover {
   outline: 1px solid var(--color-white);

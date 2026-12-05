@@ -43,7 +43,7 @@ async function settled() {
     "--timeout",
     "30000",
     "--fn",
-    'document.querySelector(".pool-experience") && document.querySelector(".pool-experience").dataset.outcome !== "running"',
+    'document.querySelector(".pool-experience") && document.querySelector(".pool-experience").dataset.outcome !== "running" && !document.querySelector(".pool-product.is-stopping")',
   );
 }
 
