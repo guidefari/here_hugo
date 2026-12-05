@@ -14,7 +14,7 @@ it.effect("gives live steps one run control and hides their conclusion until a r
     const props = yield* Effect.promise(() =>
       compile("Day 2", day02Frames, day02HoverSymbols, day02SharedFiles),
     );
-    const before = stepIndex("Wait a fixed 3s");
+    const before = stepIndex("Sleep a fixed 3s");
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
       ...props,
       start: before,
@@ -24,7 +24,7 @@ it.effect("gives live steps one run control and hides their conclusion until a r
     scene.expect(L.role("group", { name: "Live run" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(SyncStepUrl.make({ index: before + 1 })).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "Leave during the wait" })).toExist();
+    scene.expect(L.role("heading", { name: "Leave during the 3s sleep" })).toExist();
     scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");
     scene.expect(Locator.text("Opening the product screen…")).toExist();
     scene

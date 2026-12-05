@@ -26,7 +26,7 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
     title: "Cancel an import",
     filename: "effect/import-tracks.ts",
     explanation:
-      "These app functions return Effects. Cancel the import and later stages don't start.",
+      "These app functions return `Effect`s. Cancel the import and later stages don't start.",
     implication: "",
     lines: [
       effect,
@@ -48,7 +48,7 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
     title: "Cancel concurrent work",
     filename: "effect/load-products.ts",
     explanation:
-      "Two requests at a time. Cancellation interrupts active requests; queued items don't start.",
+      "Two requests at a time (`concurrency: 2`). Cancellation interrupts active requests; queued items don't start.",
     implication: "",
     lines: [
       effect,

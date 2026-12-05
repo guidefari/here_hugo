@@ -3,7 +3,11 @@ import { compositionFrames, compositionSharedFiles } from "./day-02-composition"
 
 const line = (id: string, text: string): SourceLine => ({ id, text });
 
-export const SLEEP_SOURCE = `export function sleep(ms: number, { signal }: { signal?: AbortSignal } = {}) {
+export const SLEEP_SOURCE = `/**
+ * Waits the given number of milliseconds unless the signal aborts first.
+ * Aborting clears the timer and rejects with the signal's reason.
+ */
+export function sleep(ms: number, { signal }: { signal?: AbortSignal } = {}) {
   return new Promise<void>((resolve, reject) => {
     signal?.throwIfAborted()
     const abort = () => {
@@ -36,6 +40,8 @@ export const day02HoverSymbols = [
   "addEventListener",
   "removeEventListener",
   "AbortSignal",
+  "NetworkError",
+  "setTimeout",
   "forEach",
   "repeat",
   "readExport",
@@ -192,42 +198,42 @@ const loopProse = {
 };
 const sleepProse = {
   id: "fixed-sleep",
-  text: "For this demo, we also swap the jittered timer for a fixed 3s sleep so the wait is long enough to watch.",
+  text: "For this demo, the jittered retry wait becomes a fixed 3s `sleep(3000)`, long enough to watch.",
 };
 const signalProse = {
   id: "fetch-signal",
-  text: "AbortController sends the cancellation; AbortSignal carries it. Pass the signal to fetch, then call controller.abort() to stop the request.",
+  text: "`AbortController` sends the cancellation; `AbortSignal` carries it. Pass the `signal` to `fetch`, then call `controller.abort()` to stop the request.",
 };
 const checkProse = {
   id: "abort-check",
-  text: "Our catch turns every fetch failure into a NetworkError, including cancellation. Before retrying, check whether the request was cancelled.",
+  text: "Our `catch` turns every `fetch` failure into a `NetworkError`, including cancellation. Before retrying, check whether the request was cancelled.",
 };
 const abortExitProse = {
   id: "abort-exit",
-  text: "If it was, throwIfAborted throws the cancellation reason and stops the loop. Otherwise, retry handling continues.",
+  text: "If it was, `throwIfAborted` throws the cancellation reason and stops the loop. Otherwise, retry handling continues.",
 };
 const listenProse = {
   id: "sleep-listens",
-  text: "setTimeout knows nothing about AbortSignal, so sleep connects the two. If the signal is already aborted, it rejects straight away. If it aborts later, sleep clears the timer and rejects with the signal's reason.",
+  text: "`setTimeout` knows nothing about `AbortSignal`, so `sleep` connects the two. If the `signal` is already aborted, it rejects straight away. If it aborts later, `sleep` clears the `timer` and rejects with the reason from the `signal`.",
 };
 const sleepSignalProse = {
   id: "sleep-signal",
-  text: "Now pass the same signal to sleep. Both the request and the retry wait can stop when the user leaves.",
+  text: "Now pass the same `signal` to `sleep`. Both the request and `sleep(3000)` can stop when the user leaves.",
 };
 const effectGetProse = {
   id: "effect-get-signal",
-  text: "The Effect version in Day 1 already passed the signal from Effect.tryPromise to fetch. That connection lets interruption abort the request.",
+  text: "The Effect version in Day 1 already passed the `signal` from `Effect.tryPromise` to `fetch`. That connection lets interruption abort the request.",
 };
 const effectRunProse = {
   id: "effect-run-signal",
-  text: "Pass the cancellation signal to Effect.runPromise. Aborting it interrupts the whole program, including the request in flight and the schedule's wait. There is no sleep to remember.",
+  text: "Pass the cancellation `signal` to `Effect.runPromise`. Aborting it interrupts the whole program, including the request in flight and the schedule's wait. There is no `sleep` to remember.",
 };
 
 export const day02Frames: ReadonlyArray<SourceFrame> = [
   text({
     title: "Cancelling a request",
     explanation:
-      "In Day 1, we added retries to a fetch request. Now I want to cancel the request when I navigate away from the page.",
+      "In Day 1, we added retries to a `fetch` request. Now I want to cancel the request when I navigate away from the page.",
     implication: "I'll start with the TypeScript version, then do the same with Effect.",
     docs: [
       {
@@ -249,7 +255,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     focus: ["delay", "timeout"],
   },
   {
-    title: "Wait a fixed 3s",
+    title: "Sleep a fixed 3s",
     filename: "plain/get-with-retry.ts",
     group: "plain",
     prose: [loopProse, sleepProse],
@@ -257,13 +263,15 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     implication: "",
     lines: originalLines,
     focus: ["sleep-import", "plain-sleep"],
+    references: [{ text: "sleep", line: "plain-sleep", symbol: "sleep" }],
   },
   {
-    title: "Leave during the wait",
+    title: "Leave during the 3s sleep",
     filename: "plain/get-with-retry.ts",
-    explanation: "Request 1 gets a 503, so the loop waits 3s. The user leaves 1.2s into that wait.",
+    explanation:
+      "Request 1 gets a `503`, so the loop calls `sleep(3000)`. The user leaves 1.2s into the sleep.",
     implication:
-      "The timer runs out and request 2 goes out anyway. Fetching data for absolutely nobody. Memory leak type beat.",
+      "The 3s sleep finishes and request 2 goes out anyway. Fetching data for absolutely nobody. Memory leak type beat.",
     lines: originalLines,
     focus: ["plain-sleep"],
     run: {
@@ -282,7 +290,11 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     implication: "",
     lines: fetchOnlyLines.filter(({ id }) => id !== "abort-check"),
     focus: ["signal-start", "signal-fetch"],
-    references: [{ text: "AbortSignal", line: "signal-start", symbol: "AbortSignal" }],
+    references: [
+      { text: "AbortSignal", line: "signal-start", symbol: "AbortSignal" },
+      { text: "signal", line: "signal-fetch", symbol: "signal" },
+      { text: "fetch", line: "signal-fetch", symbol: "fetch" },
+    ],
     docs: [
       {
         label: "AbortSignal",
@@ -307,16 +319,26 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     implication: "",
     lines: fetchOnlyLines,
     focus: ["abort-check"],
-    references: [{ text: "AbortSignal", line: "signal-start", symbol: "AbortSignal" }],
+    references: [
+      { text: "AbortSignal", line: "signal-start", symbol: "AbortSignal" },
+      { text: "signal", line: "signal-fetch", symbol: "signal" },
+      { text: "fetch", line: "signal-fetch", symbol: "fetch" },
+      { text: "NetworkError", line: "network-error", symbol: "NetworkError" },
+      { text: "throwIfAborted", line: "abort-check", symbol: "throwIfAborted" },
+    ],
   },
   {
     title: "Leave during a request",
     filename: "plain/get-with-retry.ts",
     explanation: "The user leaves 1.2s into request 1.",
     implication:
-      "fetch rejects, signal?.throwIfAborted() rethrows the abort, and the loop stops at once. Looks fixed.",
+      "`fetch` rejects, `signal?.throwIfAborted()` rethrows the abort, and the loop stops at once. Looks fixed.",
     lines: fetchOnlyLines,
     focus: ["signal-fetch"],
+    references: [
+      { text: "fetch", line: "signal-fetch", symbol: "fetch" },
+      { text: "throwIfAborted", line: "abort-check", symbol: "throwIfAborted" },
+    ],
     run: {
       example: "fetch-only",
       leave: "request",
@@ -325,13 +347,14 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
-    title: "Leave during the wait, with a signal",
+    title: "Leave during the 3s sleep, with a signal",
     filename: "plain/get-with-retry.ts",
-    explanation: "Same code. This time the user leaves 1.2s into the 3s wait.",
+    explanation: "Same code. This time the user leaves 1.2s into the 3s sleep.",
     implication:
-      "No second request goes out, but the operation settles only when the timer runs out, nearly 2s after the user left. sleep never heard about the signal.",
+      "No second request goes out, but the operation settles only when the sleep finishes, nearly 2s after the user left. `sleep` never heard about the signal.",
     lines: fetchOnlyLines,
     focus: ["plain-sleep"],
+    references: [{ text: "sleep", line: "plain-sleep", symbol: "sleep" }],
     run: {
       example: "fetch-only",
       leave: "wait",
@@ -340,13 +363,20 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
-    title: "A wait that listens",
+    title: "A sleep that listens",
     filename: "shared/sleep.ts",
     prose: [listenProse],
     explanation: listenProse.text,
     implication: "",
     lines: sleepLines,
-    focus: sleepLines.slice(2, 11).map(({ id }) => id),
+    focus: sleepLines.slice(6, 15).map(({ id }) => id),
+    references: [
+      { text: "setTimeout", line: "sleep-12", symbol: "setTimeout" },
+      { text: "AbortSignal", line: "sleep-4", symbol: "AbortSignal" },
+      { text: "sleep", line: "sleep-4", symbol: "sleep" },
+      { text: "signal", line: "sleep-4", symbol: "signal" },
+      { text: "timer", line: "sleep-12", symbol: "timer" },
+    ],
   },
   {
     title: "Pass the signal to sleep too",
@@ -356,15 +386,20 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     implication: "",
     lines: typescriptLines,
     focus: ["signal-sleep"],
+    references: [
+      { text: "signal", line: "signal-sleep", symbol: "signal" },
+      { text: "sleep", line: "signal-sleep", symbol: "sleep" },
+    ],
   },
   {
-    title: "Leave during the wait, again",
+    title: "Leave during the 3s sleep, again",
     filename: "plain/get-with-retry.ts",
-    explanation: "The user leaves 1.2s into the 3s wait, as before.",
+    explanation: "The user leaves 1.2s into the 3s sleep, as before.",
     implication:
-      "sleep clears its timer and rejects, and the operation settles straight away. One request and no wasted waiting.",
+      "`sleep` clears its `timer` and rejects, and the operation settles straight away. One request and no wasted waiting.",
     lines: typescriptLines,
     focus: ["signal-sleep"],
+    references: [{ text: "sleep", line: "signal-sleep", symbol: "sleep" }],
     run: {
       example: "typescript",
       leave: "wait",
@@ -375,7 +410,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
   text({
     title: "Now, the Effect way",
     explanation:
-      "The TypeScript fix was a parameter, two arguments and a check. Each new await added to that loop needs the same care.",
+      "The TypeScript fix was a parameter, two arguments and a check. Each new `await` added to that loop needs the same care.",
     implication:
       "Effect passes interruption through the whole program instead, so the request and the wait stop together.",
   }),
@@ -388,6 +423,11 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     implication: "",
     lines: effectBase,
     focus: ["effect-fetch"],
+    references: [
+      { text: "Effect.tryPromise", line: "effect-promise", symbol: "tryPromise" },
+      { text: "signal", line: "effect-fetch", symbol: "signal" },
+      { text: "fetch", line: "effect-fetch", symbol: "fetch" },
+    ],
   },
   {
     title: "Run it with the cancellation signal",
@@ -398,15 +438,26 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     implication: "",
     lines: effectLines,
     focus: ["effect-run"],
+    references: [
+      { text: "Effect.tryPromise", line: "effect-promise", symbol: "tryPromise" },
+      { text: "Effect.runPromise", line: "effect-run", symbol: "runPromise" },
+      { text: "signal", line: "effect-fetch", symbol: "signal" },
+      { text: "fetch", line: "effect-fetch", symbol: "fetch" },
+    ],
   },
   {
     title: "Leave during a request, in Effect",
     filename: "effect/get-with-retry.ts",
     explanation: "The user leaves 1.2s into request 1.",
     implication:
-      "runPromise interrupts the program, tryPromise aborts its signal, and fetch rejects. Nothing is retried.",
+      "`runPromise` interrupts the program, `tryPromise` aborts its `signal`, and `fetch` rejects. Nothing is retried.",
     lines: effectLines,
     focus: ["effect-fetch"],
+    references: [
+      { text: "runPromise", line: "effect-run", symbol: "runPromise" },
+      { text: "tryPromise", line: "effect-promise", symbol: "tryPromise" },
+      { text: "fetch", line: "effect-fetch", symbol: "fetch" },
+    ],
     run: {
       example: "effect",
       leave: "request",
@@ -415,11 +466,11 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
-    title: "Leave during the wait, in Effect",
+    title: "Leave during the retry wait, in Effect",
     filename: "effect/get-with-retry.ts",
     explanation: "The user leaves 1.2s into the schedule's 3s wait.",
     implication:
-      "Interrupting the retry cancels the scheduled wait too. That's the same result as the corrected TypeScript, without passing signal to every await.",
+      "Interrupting the retry cancels the scheduled wait too. That's the same result as the corrected TypeScript, without passing `signal` to every `await`.",
     lines: effectLines,
     focus: ["effect-policy"],
     run: {
@@ -433,7 +484,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
   text({
     title: "TL;DR",
     explanation:
-      "Pass the signal at the boundary. Effect carries interruption through its operations. Connect the signal when wrapping a Promise API, as we did with fetch.",
+      "Pass the `signal` at the boundary. Effect carries interruption through its operations. Connect the `signal` when wrapping a `Promise` API, as we did with `fetch`.",
     implication: "",
     docs: [
       {

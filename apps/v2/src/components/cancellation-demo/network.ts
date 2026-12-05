@@ -12,6 +12,10 @@ export type NetworkEvent =
   | { readonly type: "response"; readonly attempt: number; readonly status: number }
   | { readonly type: "aborted"; readonly attempt: number };
 
+/**
+ * Waits the given number of milliseconds unless the signal aborts first.
+ * Aborting clears the timer and rejects with the signal's reason.
+ */
 export function sleep(ms: number, { signal }: { signal?: AbortSignal } = {}) {
   return new Promise<void>((resolve, reject) => {
     signal?.throwIfAborted();
