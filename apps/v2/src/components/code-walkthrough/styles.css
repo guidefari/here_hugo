@@ -1255,10 +1255,37 @@ code-walkthrough-player:defined {
   font-size: 0.68rem;
 }
 
-.walkthrough-toolbar .walkthrough-run-again {
+.walkthrough-run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.code-walkthrough .walkthrough-run-again {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  font: inherit;
+  font-size: 0.75rem;
   white-space: nowrap;
   color: var(--walkthrough-mark);
+  background: transparent;
+  border: 1px solid rgb(245 213 71 / 0.45);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.code-walkthrough .walkthrough-run-again:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.walkthrough-run-again-icon {
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .walkthrough-code-pane.has-run .walkthrough-toolbar button {
@@ -1266,8 +1293,11 @@ code-walkthrough-player:defined {
   white-space: nowrap;
 }
 
-.walkthrough-toolbar .walkthrough-run-again:hover:not(:disabled) {
+.code-walkthrough .walkthrough-run-again:hover:not(:disabled),
+.code-walkthrough .walkthrough-run-again:focus-visible {
   color: #0b171d;
+  background: var(--walkthrough-mark);
+  outline: none;
 }
 
 .walkthrough-outcome {

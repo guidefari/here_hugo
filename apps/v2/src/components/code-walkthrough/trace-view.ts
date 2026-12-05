@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { traceScenarios } from "../cancellation-demo/composition";
 import { formatDuration } from "./run-state";
+import { runHead } from "./run-view";
 import { focusKey, traceSummary } from "./trace-state";
 import type { TraceSegment, TraceState } from "./trace-state";
 
@@ -43,6 +44,7 @@ export function traceView<Msg>(
   trace: TraceState,
   active: ReadonlyArray<string>,
   messages: TraceMessages<Msg>,
+  again: Msg,
 ) {
   const scale = traceScenarios[trace.scenario].scaleMs;
   const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / scale) * 100))}%`;
@@ -97,11 +99,7 @@ export function traceView<Msg>(
     .attr("role", "group")
     .attr("aria-label", "Live run")
     .children(
-      h.p
-        .class("walkthrough-run-status")
-        .attr("role", "status")
-        .attr("aria-live", "polite")
-        .children(traceSummary(trace)),
+      runHead(h, traceSummary(trace), trace.started, again),
       h.div
         .class("walkthrough-run-plot")
         .style({ gridTemplateRows: `repeat(${rows}, 1.6rem) 1rem` })

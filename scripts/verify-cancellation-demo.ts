@@ -275,7 +275,7 @@ try {
     if (getComputedStyle(document.querySelector(".walkthrough-run")).animationName !== "none") throw new Error("reduced motion ignored");
     if (getComputedStyle(document.querySelector(".walkthrough-run-segment")).transitionDuration !== "0s") throw new Error("segment transition kept");
     const again = document.querySelector(".walkthrough-run-again").getBoundingClientRect();
-    if (again.height > 40) throw new Error("toolbar wraps")`,
+    if (again.height > 40) throw new Error("run again button wraps")`,
   );
   await browser("set", "media", "light");
   await check(

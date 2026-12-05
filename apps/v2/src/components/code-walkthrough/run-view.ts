@@ -9,6 +9,28 @@ export interface RunMessages<Msg> {
   readonly clear: Msg;
 }
 
+export function runHead<Msg>(h: Html.H<Msg>, status: string, started: boolean, again: Msg) {
+  return h.div.class("walkthrough-run-head").children(
+    h.p
+      .class("walkthrough-run-status")
+      .attr("role", "status")
+      .attr("aria-live", "polite")
+      .children(status),
+    h.button
+      .class("walkthrough-run-again")
+      .attr("type", "button")
+      .attr("aria-label", "Run again")
+      .attr("aria-keyshortcuts", "r")
+      .attr("title", "Run again (r)")
+      .attr("disabled", started ? undefined : "")
+      .on("click", again)
+      .children(
+        h.span.class("walkthrough-run-again-icon").attr("aria-hidden", "true").children("↻"),
+        h.span.children("Run again"),
+      ),
+  );
+}
+
 const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / RUN_SCALE_MS) * 100))}%`;
 
 function segmentLabel(segment: Segment) {
@@ -43,6 +65,7 @@ export function runView<Msg>(
   run: RunState,
   target: RunTarget | null,
   messages: RunMessages<Msg>,
+  again: Msg,
 ) {
   const end = run.settled?.at ?? run.now;
   const callerEnd = run.leftAt ?? end;
@@ -51,11 +74,7 @@ export function runView<Msg>(
     .attr("role", "group")
     .attr("aria-label", "Live run")
     .children(
-      h.p
-        .class("walkthrough-run-status")
-        .attr("role", "status")
-        .attr("aria-live", "polite")
-        .children(runSummary(run)),
+      runHead(h, runSummary(run), run.started, again),
       h.div.class("walkthrough-run-plot").children(
         h.span.class("walkthrough-run-label").attr("aria-hidden", "true").children("screen"),
         h.div.class("walkthrough-run-lane is-caller").children(

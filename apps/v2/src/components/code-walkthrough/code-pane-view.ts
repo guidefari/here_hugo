@@ -58,17 +58,6 @@ export function codePaneView<Msg>(
             state.copy === "Copied" ? "Copied" : "",
             state.copy === "Failed" ? "Clipboard unavailable, select the code instead" : "",
           ),
-        ...(run || trace
-          ? [
-              h.button
-                .class("walkthrough-run-again")
-                .attr("type", "button")
-                .attr("aria-keyshortcuts", "r")
-                .attr("disabled", (run || trace)?.started ? undefined : "")
-                .on("click", messages.again)
-                .children("Run again"),
-            ]
-          : []),
         h.button.attr("type", "button").on("click", messages.copy).children("Copy code"),
         ...(!state.presentation
           ? [
@@ -82,7 +71,7 @@ export function codePaneView<Msg>(
           : []),
       ),
       codeView(h, walkthrough, frame, messages.hover, focus),
-      ...(run ? [runView(h, run, state.target, messages.run)] : []),
-      ...(trace ? [traceView(h, trace, traceActive, messages.trace)] : []),
+      ...(run ? [runView(h, run, state.target, messages.run, messages.again)] : []),
+      ...(trace ? [traceView(h, trace, traceActive, messages.trace, messages.again)] : []),
     );
 }
