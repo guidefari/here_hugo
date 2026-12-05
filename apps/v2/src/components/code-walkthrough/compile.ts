@@ -5,6 +5,7 @@ import type { Hover } from "./hover-types";
 import { Walkthrough } from "./schema";
 import type { LiveRun } from "./schema";
 import type { TraceScenarioId } from "../cancellation-demo/composition";
+import type { PoolRun } from "./pool-state";
 
 export interface SourceLine {
   readonly id: string;
@@ -42,6 +43,7 @@ export interface SourceFrame {
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
   readonly run?: LiveRun;
+  readonly pool?: PoolRun;
   readonly trace?: {
     readonly scenario: TraceScenarioId;
     readonly focus: Readonly<Record<string, ReadonlyArray<string>>>;
@@ -135,6 +137,13 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
       if (block.length === 0 || block.some((id) => !ids.has(id))) {
         return yield* new FrameFailure({
           message: `Trace focus ${lane} must name lines in ${frame.title}`,
+        });
+      }
+    }
+    for (const [stage, block] of Object.entries(frame.pool?.focus ?? {})) {
+      if (block.length === 0 || block.some((id) => !ids.has(id))) {
+        return yield* new FrameFailure({
+          message: `Pool focus ${stage} must name lines in ${frame.title}`,
         });
       }
     }

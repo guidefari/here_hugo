@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { RunExpectation } from "./run-state";
+import { PoolRun } from "./pool-state";
 
 export const Token = Schema.Struct({
   text: Schema.String,
@@ -81,6 +82,7 @@ export const Frame = Schema.Struct({
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),
   run: Schema.optional(LiveRun),
+  pool: Schema.optional(PoolRun),
   trace: Schema.optional(
     Schema.Struct({
       scenario: Schema.Literals(["import", "batch", "refresh"]),

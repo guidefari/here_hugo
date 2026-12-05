@@ -9,6 +9,10 @@ import { traceView } from "./trace-view";
 import type { TraceMessages } from "./trace-view";
 import type { RunMessages } from "./run-view";
 import type { Frame, Walkthrough } from "./schema";
+import { poolFocus } from "./pool-state";
+import type { PoolState } from "./pool-state";
+import { poolView } from "./pool-view";
+import type { PoolMessages } from "./pool-view";
 
 export function codePaneView<Msg>(
   h: Html.H<Msg>,
@@ -20,6 +24,7 @@ export function codePaneView<Msg>(
     readonly presentation: boolean;
     readonly run: RunState | null;
     readonly trace: TraceState | null;
+    readonly pool: PoolState | null;
     readonly tracePointed: string | null;
     readonly target: RunTarget | null;
   },
@@ -30,6 +35,7 @@ export function codePaneView<Msg>(
     readonly hover: HoverMessages<Msg>;
     readonly run: RunMessages<Msg>;
     readonly trace: TraceMessages<Msg>;
+    readonly pool: PoolMessages<Msg>;
   },
 ) {
   const run = frame.run && state.run;
@@ -40,14 +46,23 @@ export function codePaneView<Msg>(
       ? [state.tracePointed]
       : [...new Set(openSegments(trace).map(focusKey))];
   const traceFocus = traceActive.flatMap((key) => frame.trace?.focus[key] ?? []);
-  const focus =
+  let focus =
     frame.run && state.target
       ? (frame.run.blocks[state.target] ?? frame.run.blocks.request)
       : traceFocus.length > 0
         ? [...new Set(traceFocus)]
         : undefined;
+  if (state.pool && frame.pool) {
+    focus = poolFocus(state.pool, state.tracePointed).flatMap(
+      (key) => frame.pool?.focus[key] ?? [],
+    );
+  }
   return h.div
-    .class(["walkthrough-code-pane", (run || trace) && "has-run"].filter(Boolean).join(" "))
+    .class(
+      ["walkthrough-code-pane", (run || trace || state.pool) && "has-run"]
+        .filter(Boolean)
+        .join(" "),
+    )
     .children(
       h.div.class("walkthrough-toolbar").children(
         h.span.class("walkthrough-filename").children(frame.filename),
@@ -73,5 +88,8 @@ export function codePaneView<Msg>(
       codeView(h, walkthrough, frame, messages.hover, focus),
       ...(run ? [runView(h, run, state.target, messages.run, messages.again)] : []),
       ...(trace ? [traceView(h, trace, traceActive, messages.trace, messages.again)] : []),
+      ...(state.pool && frame.pool
+        ? [poolView(h, state.pool, frame.pool, state.tracePointed, messages.pool)]
+        : []),
     );
 }

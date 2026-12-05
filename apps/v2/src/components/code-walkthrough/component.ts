@@ -20,6 +20,8 @@ import { applyTraceEvent, idleTrace, TraceEvent, TraceState } from "./trace-stat
 import type { Frame } from "./schema";
 import { TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { clampStep, STEP_EVENT, withStep } from "./url-state";
+import { applyPoolEvent, idlePool, PoolEvent, PoolState } from "./pool-state";
+import { livePool, POOL_CANCEL } from "./pool-stream";
 
 const Message = UiSchema.TaggedEnum({
   ClickedNext: {},
@@ -35,6 +37,9 @@ const Message = UiSchema.TaggedEnum({
   HidType: { key: Schema.String },
   RunProgressed: { key: Schema.String, event: RunEvent },
   TraceProgressed: { key: Schema.String, event: TraceEvent },
+  PoolProgressed: { key: Schema.String, event: PoolEvent },
+  SelectedPoolLimit: { value: Schema.Literals([1, 2, 3, 4]) },
+  ClickedCancelPool: {},
   ClickedRunAgain: {},
   PointedRun: { target: RunTarget },
   PointedTrace: { key: Schema.String },
@@ -55,6 +60,7 @@ const enterStep = (frames: ReadonlyArray<Frame>, index: number, nonce: number) =
   nonce,
   run: frames[index]?.run ? idleRun(`${index}:${nonce}`) : null,
   trace: traceOf(frames[index], `${index}:${nonce}`),
+  pool: frames[index]?.pool ? idlePool(`${index}:${nonce}`, frames[index].pool.concurrency) : null,
   tracePointed: null,
   pointed: null,
 });
@@ -90,6 +96,18 @@ export class SyncStepUrl extends Command.Service<SyncStepUrl>()("walkthrough/Syn
   );
 }
 
+export class CancelPool extends Command.Service<CancelPool>()("walkthrough/CancelPool", {
+  args: { key: Schema.String },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.succeed(({ key }) =>
+      Effect.sync(() => {
+        document.dispatchEvent(new CustomEvent(POOL_CANCEL, { detail: key }));
+      }),
+    ),
+  );
+}
+
 export const PlayerProps = Schema.Struct({
   ...Walkthrough.fields,
   start: Schema.optional(Schema.Int),
@@ -108,6 +126,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     nonce: Schema.Int,
     run: Schema.NullOr(RunState),
     trace: Schema.NullOr(TraceState),
+    pool: Schema.NullOr(PoolState),
     tracePointed: Schema.NullOr(Schema.String),
     pointed: Schema.NullOr(RunTarget),
   }),
@@ -150,10 +169,33 @@ export const CodeWalkthroughNoDeps = Html.component({
       $.model.trace?.key === key
         ? $.evolve({ trace: applyTraceEvent($.model.trace, event) })
         : $.model,
-    ClickedRunAgain: ($) =>
-      $.model.run || $.model.trace
+    PoolProgressed: ($, { key, event }) =>
+      $.model.pool?.key === key ? $.evolve({ pool: applyPoolEvent($.model.pool, event) }) : $.model,
+    SelectedPoolLimit: ($, { value }) => {
+      const nonce = $.model.nonce + 1;
+      return $.model.pool
+        ? $.evolve({
+            nonce,
+            pool: idlePool(`${$.model.index}:${nonce}`, value),
+            tracePointed: null,
+          })
+        : $.model;
+    },
+    ClickedCancelPool: ($) =>
+      $.model.pool ? $.run(CancelPool.make({ key: $.model.pool.key })) : $.model,
+    ClickedRunAgain: ($) => {
+      if ($.model.pool) {
+        const nonce = $.model.nonce + 1;
+        return $.evolve({
+          nonce,
+          pool: idlePool(`${$.model.index}:${nonce}`, $.model.pool.concurrency),
+          tracePointed: null,
+        });
+      }
+      return $.model.run || $.model.trace
         ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1))
-        : $.model,
+        : $.model;
+    },
     PointedRun: ($, { target }) => $.evolve({ pointed: target }),
     PointedTrace: ($, { key }) => $.evolve({ tracePointed: key }),
     ClearedPhase: ($) =>
@@ -180,6 +222,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     const hasCode = frame.lines.length > 0;
     const run = frame.run ? model.run : null;
     const trace = frame.trace ? model.trace : null;
+    const pool = frame.pool ? model.pool : null;
     const target = model.pointed ?? activeTarget(run);
     let outcome: "pending" | "confirmed" | "unexpected" | null = null;
     if (frame.run) {
@@ -196,7 +239,8 @@ export const CodeWalkthroughNoDeps = Html.component({
           model.expanded && "is-expanded",
           props.presentation && "is-presentation",
           !hasCode && "is-text-only",
-          (run || trace) && "has-run",
+          (run || trace || pool) && "has-run",
+          pool && "has-pool",
         ]
           .filter(Boolean)
           .join(" "),
@@ -215,7 +259,7 @@ export const CodeWalkthroughNoDeps = Html.component({
           if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
           }
-          if (key === "r" && (run?.started || trace?.started)) {
+          if (key === "r" && (run?.started || trace?.started || pool?.started)) {
             return Message.ClickedRunAgain();
           }
           if (key === "Escape" && model.hover !== null) {
@@ -267,6 +311,7 @@ export const CodeWalkthroughNoDeps = Html.component({
                   presentation: props.presentation === true,
                   run,
                   trace,
+                  pool,
                   tracePointed: model.tracePointed,
                   target,
                 },
@@ -274,6 +319,13 @@ export const CodeWalkthroughNoDeps = Html.component({
                   copy: Message.ClickedCopy(),
                   toggle: Message.ToggledFocus(),
                   again: Message.ClickedRunAgain(),
+                  pool: {
+                    again: Message.ClickedRunAgain(),
+                    cancel: Message.ClickedCancelPool(),
+                    point: (key) => Message.PointedTrace({ key }),
+                    clear: Message.ClearedPhase(),
+                    limit: (value) => Message.SelectedPoolLimit({ value }),
+                  },
                   run: {
                     point: (target) => Message.PointedRun({ target }),
                     clear: Message.ClearedPhase(),
@@ -300,6 +352,18 @@ export const CodeWalkthroughNoDeps = Html.component({
       );
   },
   subscriptions: ({ props, model }) => [
+    ...(model.pool && props.frames[model.index]?.pool
+      ? [
+          Subscription.make("live-pool", model.pool.key, (key) => {
+            const pool = props.frames[model.index]?.pool;
+            return pool && model.pool
+              ? livePool(key, { ...pool, concurrency: model.pool.concurrency }).pipe(
+                  Stream.map((event) => Message.PoolProgressed({ key, event })),
+                )
+              : Stream.empty;
+          }),
+        ]
+      : []),
     ...(model.run && props.frames[model.index]?.run
       ? [liveRunSubscription(model.run.key, props.frames[model.index]?.run)]
       : []),
@@ -336,4 +400,5 @@ function liveTraceSubscription(key: string, scenario: TraceState["scenario"]) {
 export const CodeWalkthrough = CodeWalkthroughNoDeps.pipe(
   Component.provide(CopyCode.layer),
   Component.provide(SyncStepUrl.layer),
+  Component.provide(CancelPool.layer),
 );

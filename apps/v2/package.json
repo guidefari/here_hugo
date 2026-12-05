@@ -6,8 +6,9 @@
     "sync": "astro sync",
     "typecheck": "tsc --noEmit",
     "test": "bun --bun run vitest run src/components/code-walkthrough src/components/cancellation-demo",
-    "check:walkthrough": "bun run typecheck && bun run test && oxfmt --check src/components/code-walkthrough src/components/cancellation-demo",
+    "check:walkthrough": "bun run typecheck && bun run test && oxfmt --check src/components/code-walkthrough src/components/cancellation-demo src/components/concurrency-demo",
     "check:cancellation-browser": "bun ../../scripts/verify-cancellation-demo.ts",
+    "check:concurrency-browser": "bun ../../scripts/verify-concurrency-demo.ts",
     "dev": "astro dev --port 1414",
     "build": "bun run --cwd ../../packages/theme build:css && astro build",
     "preview": "astro preview --port 1414"
