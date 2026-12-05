@@ -274,6 +274,9 @@ export const CodeWalkthroughNoDeps = Html.component({
           if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
           }
+          if (key === " " && pool?.started && pool.outcome === null) {
+            return Message.ClickedPausePool();
+          }
           if (key === "r" && (run?.started || trace?.started || pool?.started)) {
             return Message.ClickedRunAgain();
           }

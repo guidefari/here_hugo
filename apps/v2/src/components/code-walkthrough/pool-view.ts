@@ -119,6 +119,8 @@ export function poolView<Msg>(
           .class("pool-pause")
           .attr("type", "button")
           .attr("aria-pressed", state.paused ? "true" : "false")
+          .attr("aria-keyshortcuts", "Space")
+          .attr("title", state.paused ? "Resume (space)" : "Pause (space)")
           .attr("disabled", !state.started || state.outcome !== null ? "" : undefined)
           .on("click", messages.pause)
           .children(state.paused ? "▶ Resume" : "❚❚ Pause"),
