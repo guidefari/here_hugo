@@ -55,18 +55,18 @@ try {
   await check(
     "explains async workers, I/O overlap and resource limits before the pool code",
     `const text = document.body.innerText;
-    for (const phrase of ["async loop", "isn't CPU parallelism", "temporary per-import data"]) {
+    for (const phrase of ["async function in a loop", "won't speed up CPU-heavy work", "Other kinds of pool"]) {
       if (!text.includes(phrase)) throw new Error("Missing explanation: " + phrase);
     }`,
   );
 
   for (const title of [
-    "Scenario: user imports eight products at once",
-    "Scenario: user imports eight products with three workers",
-    "Scenario: user imports eight products with Effect",
+    "Start all the imports together",
+    "Let three workers share the input",
+    "Give forEach a concurrency limit",
   ]) {
     await step(title);
-    const limit = title.includes("at once") ? 8 : 3;
+    const limit = title.includes("together") ? 8 : 3;
     await browser(
       "wait",
       "--fn",
@@ -93,7 +93,9 @@ try {
   }
 
   for (const implementation of ["TypeScript", "Effect"]) {
-    await step(`Scenario: user cancels while the second group loads, in ${implementation}`);
+    await step(
+      `Scenario: user cancels while the second group loads${implementation === "Effect" ? ", in Effect" : ""}`,
+    );
     await settled();
     await check(
       `${implementation}: auto-cancel preserves 3 saves, interrupts 3, never starts 2`,
@@ -122,7 +124,7 @@ try {
     );
   }
 
-  await step("Scenario: user imports eight products with three workers");
+  await step("Let three workers share the input");
   await browser("click", '[aria-label="1 work slots"]');
   await browser(
     "wait",
@@ -164,7 +166,7 @@ try {
 
   await browser("set", "viewport", "390", "844");
   await browser("set", "media", "light", "reduced-motion");
-  await step("Scenario: user imports eight products with Effect");
+  await step("Give forEach a concurrency limit");
   await browser(
     "wait",
     "--fn",

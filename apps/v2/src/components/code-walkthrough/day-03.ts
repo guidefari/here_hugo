@@ -19,10 +19,16 @@ const product = sourceLines("pool-product", productSource);
 const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
   lines.flatMap((line) => (texts.some((text) => line.text.includes(text)) ? [line.id] : []));
 
+interface PoolOptions {
+  readonly cancel?: boolean;
+  readonly fail?: boolean;
+  readonly concurrency?: 1 | 3;
+}
+
 function pool(
   implementation: PoolRun["implementation"],
   lines: ReadonlyArray<SourceLine>,
-  cancel = false,
+  options: PoolOptions = {},
 ): PoolRun {
   const admit = find(lines, "remaining.next()", "concurrency:", "length: Math.min", "ids.map");
   const operation = find(lines, "await importOne", "try: (signal)", "ids.map");
@@ -48,10 +54,14 @@ function pool(
   }
   const base = {
     implementation,
-    concurrency: implementation === "unbounded" ? 8 : 3,
+    concurrency: implementation === "unbounded" ? 8 : (options.concurrency ?? 3),
     focus,
+    ...(options.concurrency === 1 ? { limits: false } : {}),
   } satisfies PoolRun;
-  return cancel ? { ...base, cancelAt: 4000 } : base;
+  if (options.cancel) {
+    return { ...base, cancelAt: 4000 };
+  }
+  return options.fail ? { ...base, fail: { id: 5, afterMs: 1000 } } : base;
 }
 
 const text = (title: string, explanation: string, implication: string): SourceFrame => ({
@@ -96,65 +106,55 @@ export const day03HoverSymbols = [
 
 const frames: ReadonlyArray<SourceFrame> = [
   text(
-    "Eight products. Three work slots.",
+    "Limit how many products import at once",
     "A user imports 5,000 products. I don't want 5,000 requests starting at once.",
-    "We'll use eight products so we can follow each one. First TypeScript, then the same behaviour with Effect.",
-  ),
-  code(
-    "Fetch a product, then save it",
-    "shared/product.ts",
-    product,
-    "Each product needs fetching from a supplier and saving to our catalogue. One import means both operations.",
-    "Fetch and save are simulated with timers: 2 seconds to fetch, 1 second to save.",
-    find(product, "await fetchProduct", "await saveProduct"),
-  ),
-  code(
-    "Start all the imports together",
-    "plain/unbounded.ts",
-    unbounded,
-    "Calling `importOne` in `ids.map` starts every import. `Promise.all` collects the promises. It doesn't limit concurrency.",
-    "Eight products means eight active imports. With 5,000 products, the same code would try to start 5,000.",
-    find(unbounded, "Promise.all", "ids.map"),
+    "We'll follow eight products so we can watch each one. First a TypeScript worker pool, then the same behaviour with Effect. About 10 minutes.",
   ),
   {
     ...code(
-      "Scenario: user imports eight products at once",
+      "Fetch a product, then save it",
+      "shared/product.ts",
+      product,
+      "Each product is fetched from a supplier, then saved to our catalogue. One import means both steps.",
+      "Here they run one product at a time: 2 seconds fetching, then 1 second saving, before the next product starts.",
+      find(product, "await fetchProduct", "await saveProduct"),
+    ),
+    pool: pool("typescript", product, { concurrency: 1 }),
+  },
+  {
+    ...code(
+      "Start all the imports together",
       "plain/unbounded.ts",
       unbounded,
-      "Watch the middle fill up. Every product starts fetching before any finishes.",
-      "Input size decides the concurrency. Hover a product or a timeline segment to connect it to the code.",
-      find(unbounded, "ids.map"),
+      "Calling `importOne` inside `ids.map` starts every import straight away. `Promise.all` only waits for them; it doesn't limit how many run.",
+      "All eight start fetching together and finish together. With 5,000 products, this line would start 5,000 requests.",
+      find(unbounded, "Promise.all", "ids.map"),
     ),
     pool: pool("unbounded", unbounded),
   },
   {
     ...text(
       "What is a worker pool?",
-      "A worker pool is a fixed number of workers taking jobs from shared input. Here, each worker is an async loop: take a product, fetch it, save it, then take another.",
-      "JavaScript still executes one piece of code at a time on this thread. While one worker awaits I/O, another can run. The work overlaps; it isn't CPU parallelism.",
+      "A worker pool is a fixed number of workers taking jobs from a shared queue. A worker finishes one job before it takes the next, so the number of workers caps how much work runs at once. Here, a worker is an async function in a loop, and the queue is an iterator over product ids.",
+      "",
     ),
     points: [
-      "Three workers means at most three product imports in flight.",
-      "That limits simultaneous requests, connection use and temporary per-import data.",
-      "A worker keeps its slot through fetch and save. Waiting products don't start requests.",
+      "How it runs: each worker takes the next id from the iterator, imports that product, then loops. When the iterator is empty, the worker returns.",
+      "One thread: when a worker reaches an await, it pauses and another worker carries on. That suits I/O like requests and database writes. It won't speed up CPU-heavy work.",
+      "Why no product is imported twice: the iterator gives each id to exactly one worker.",
+      "What it limits: requests in flight, open connections, and memory held by imports in progress.",
+      "What it doesn't limit: requests per second (that needs a rate limiter), or work that blocks the thread.",
+      "Other kinds of pool: Web Workers and Node worker threads run CPU-heavy work on other threads. A job queue with separate worker processes keeps work going after a crash or restart. Libraries like p-limit package the same async pattern we're about to write.",
     ],
   },
-  code(
-    "Let three workers share the input",
-    "plain/typescript.ts",
-    plain,
-    "Three async workers share one iterator. Each takes the next product, waits for its whole import, then takes another.",
-    "These are async loops in one JavaScript process, not worker threads. A maintained concurrency library is a valid alternative to this small pool.",
-    find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
-  ),
   {
     ...code(
-      "Scenario: user imports eight products with three workers",
+      "Let three workers share the input",
       "plain/typescript.ts",
       plain,
-      "Only three products can occupy work slots. When a save finishes, its worker takes the next product.",
-      "Try one, two or four slots. Changing the limit disposes the old run and starts a fresh one.",
-      find(plain, "remaining.next", "await importOne", "length: Math.min"),
+      "Three async workers share one iterator. Each takes the next product, waits for its whole import, then takes another.",
+      "Only three products hold a slot at a time. When a save finishes, that worker takes the next product. Try one, two or four slots.",
+      find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     pool: pool("typescript", plain),
   },
@@ -163,8 +163,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Keep the slot until saving finishes",
       "shared/product.ts",
       product,
-      "The product stays in its slot while the label changes from fetching to save. Finishing the fetch doesn't free the slot.",
-      "We're bounding whole imports, not just requests. That includes anything awaited inside `importOne`, such as a retry wait.",
+      "A product stays in its slot while its label changes from fetching to saving. Finishing the fetch doesn't free the slot.",
+      "We're limiting whole imports, not just requests. That includes anything awaited inside `importOne`, such as a retry wait.",
       find(product, "await fetchProduct", "await saveProduct"),
     ),
     pool: pool("typescript", product),
@@ -173,8 +173,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     "Stop the workers together",
     "plain/typescript.ts",
     plain,
-    "If one import fails, abort the others. If the caller cancels, stop taking products. In either case, wait for every worker to settle before returning.",
-    "`Promise.allSettled` observes cleanup, not partial-success handling. This version stops the batch on a permanent failure.",
+    "If one import fails, abort the others. If the caller cancels, stop taking products. Either way, wait for every worker to stop before returning.",
+    "`Promise.allSettled` is there to wait for every worker to stop, not to collect partial results. One permanent failure stops the whole batch.",
     find(
       plain,
       "AbortController",
@@ -185,57 +185,71 @@ const frames: ReadonlyArray<SourceFrame> = [
       "if (rejected)",
     ),
   ),
-  text(
-    "Now, the Effect way",
-    "Keep the same product operation. Keep the same limit and cancellation behaviour.",
-    "Effect already knows how to own concurrent child computations. We don't need to write another worker loop.",
-  ),
-  code(
-    "Give forEach a concurrency limit",
-    "effect/import-products.ts",
-    effect,
-    "`Effect.forEach` runs the product operation with `concurrency: options.concurrency`. A slot stays occupied until the operation completes.",
-    "`tryPromise` connects interruption to the Promise API's signal, as in Day 2. `discard: true` avoids collecting unused results.",
-    find(effect, "Effect.forEach", "try: (signal)", "concurrency:"),
-  ),
   {
     ...code(
-      "Scenario: user imports eight products with Effect",
-      "effect/import-products.ts",
-      effect,
-      "Same eight products. Same 2-second fetch and 1-second save. Same three slots.",
-      "Effect supplies the worker and sibling-cleanup coordination.",
-      find(effect, "Effect.forEach", "concurrency:"),
+      "Scenario: user cancels while the second group loads",
+      "plain/typescript.ts",
+      plain,
+      "The import cancels at 4 seconds, or press Cancel import sooner. At 4 seconds, products 1 to 3 are saved and 4 to 6 are fetching.",
+      "Those fetches stop, and products 7 and 8 never start. Saved products stay saved.",
+      find(plain, "throwIfAborted", "failure.abort", "allSettled"),
     ),
-    pool: pool("effect", effect),
+    pool: pool("typescript", plain, { cancel: true }),
   },
   {
     ...code(
-      "Scenario: user cancels while the second group loads, in TypeScript",
+      "Scenario: product 5 fails while others are fetching",
       "plain/typescript.ts",
       plain,
-      "Auto-cancel at 4 seconds, or use Cancel import sooner. At 4 seconds, the first three products are saved; the next three are fetching.",
-      "Those active fetches stop. Products 7 and 8 never start. Completed saves stay saved.",
-      find(plain, "throwIfAborted", "failure.abort", "allSettled"),
+      "Product 5's fetch fails a second in. Its worker aborts the shared signal, so the other workers stop too.",
+      "Products 4 and 6 are interrupted, and 7 and 8 never start. The import rejects once every worker has stopped.",
+      find(plain, "failure.abort", "allSettled", "if (rejected)"),
     ),
-    pool: pool("typescript", plain, true),
+    pool: pool("typescript", plain, { fail: true }),
+  },
+  text(
+    "Now, the Effect way: bounded forEach",
+    "Same product import, same limit, same cancellation and failure behaviour.",
+    "Effect already knows how to run a set of child tasks and clean them up together. We don't need to write the worker loop.",
+  ),
+  {
+    ...code(
+      "Give forEach a concurrency limit",
+      "effect/import-products.ts",
+      effect,
+      "`Effect.forEach` runs the product import with `concurrency: options.concurrency`. A slot stays taken until that import finishes.",
+      "Same eight products, same timings, same three slots. `tryPromise` passes interruption on to the import's signal, as in Day 2, and `discard: true` skips collecting results we don't use.",
+      find(effect, "Effect.forEach", "try: (signal)", "concurrency:"),
+    ),
+    pool: pool("effect", effect),
   },
   {
     ...code(
       "Scenario: user cancels while the second group loads, in Effect",
       "effect/import-products.ts",
       effect,
-      "Cancel at the same point. Three saved, three interrupted, two never started.",
-      "Effect settles the active children before the run returns. External operations still have to support cancellation; interruption cannot undo a completed write.",
+      "Cancel at the same point: three saved, three interrupted, two never started.",
+      "Effect waits for the interrupted imports to stop before the run returns. The import still has to respect its signal, and nothing can undo a save that already finished.",
       find(effect, "try: (signal)", "signal: options.signal"),
     ),
-    pool: pool("effect", effect, true),
+    pool: pool("effect", effect, { cancel: true }),
+  },
+  {
+    ...code(
+      "Scenario: product 5 fails while others are fetching, in Effect",
+      "effect/import-products.ts",
+      effect,
+      "Product 5 fails at the same point. `Effect.forEach` interrupts the imports still running and starts no more.",
+      "Same outcome as the TypeScript pool, without the shared AbortController, the catch block or `Promise.allSettled`.",
+      find(effect, "Effect.forEach", "catch: (cause)"),
+    ),
+    pool: pool("effect", effect, { fail: true }),
   },
   {
     ...text(
       "TL;DR",
-      "Bound the whole operation you mean to limit. In TypeScript, a worker holds its slot through fetch and save. With Effect, bounded `forEach` owns that coordination.",
-      "Concurrency isn't requests per second, extra CPU cores, or crash recovery. This is page-owned work; a submitted background job has a different lifetime. We'll cover that separately.",
+      "Limit the whole operation, not just the request inside it. In TypeScript, a worker holds its slot through fetch and save. With Effect, `forEach` with `concurrency` does that bookkeeping for you.",
+      "A concurrency limit isn't a rate limit, extra CPU cores or crash recovery. This import belongs to the page; a background job the user submits lives longer, and we'll cover that separately.",
     ),
     docs: [
       {
