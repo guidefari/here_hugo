@@ -226,6 +226,10 @@ const listenProse = {
   id: "sleep-listens",
   text: "`setTimeout` knows nothing about `AbortSignal`, so `sleep` connects the two. If the `signal` is already aborted, it rejects straight away. If it aborts later, `sleep` clears the `timer` and rejects with the reason from the `signal`.",
 };
+const uglyProse = {
+  id: "sleep-ugly",
+  text: "It works. But idk about you, this is a very ugly function. Reading it makes me feel like this:",
+};
 const sleepSignalProse = {
   id: "sleep-signal",
   text: "Now pass the same `signal` to `sleep`. Both the request and `sleep(3000)` can stop when the user leaves.",
@@ -383,6 +387,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
   {
     title: "Make sleep listen to the signal",
     filename: "shared/sleep.ts",
+    group: "sleep",
     prose: [listenProse],
     explanation: listenProse.text,
     implication: "",
@@ -395,6 +400,31 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
       { text: "signal", line: "sleep-4", symbol: "signal" },
       { text: "timer", line: "sleep-12", symbol: "timer" },
     ],
+  },
+  {
+    title: "Count the cost of this plumbing",
+    filename: "shared/sleep.ts",
+    group: "sleep",
+    prose: [listenProse, uglyProse],
+    explanation: uglyProse.text,
+    implication:
+      "Each project and team ends up with its own slightly different way of writing this kind of plumbing. It takes a lot of discipline to set up, and even more to maintain.",
+    lines: sleepLines,
+    focus: sleepLines.slice(4).map(({ id }) => id),
+    references: [
+      { text: "setTimeout", line: "sleep-12", symbol: "setTimeout" },
+      { text: "AbortSignal", line: "sleep-4", symbol: "AbortSignal" },
+      { text: "sleep", line: "sleep-4", symbol: "sleep" },
+      { text: "signal", line: "sleep-4", symbol: "signal" },
+      { text: "timer", line: "sleep-12", symbol: "timer" },
+    ],
+    figure: {
+      src: "https://media.guidefari.com/effect-pilled/day-02/shape-sorter-meme.png",
+      alt: "Crying cartoon character forcing a square block into the round hole of a shape-sorter toy",
+      width: 698,
+      height: 500,
+      caption: "Meme template via imgflip",
+    },
   },
   {
     title: "Pass the signal to sleep too",
