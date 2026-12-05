@@ -18,6 +18,14 @@ const unbounded = sourceLines("pool-unbounded", unboundedSource);
 const product = sourceLines("pool-product", productSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
   lines.find((entry) => entry.text.includes(text))?.id ?? text;
+const ref = (
+  lines: ReadonlyArray<SourceLine>,
+  text: string,
+  at: string,
+  symbol: string,
+  note: string,
+  highlight?: ReadonlyArray<string>,
+) => ({ text, line: line(lines, at), symbol, note, ...(highlight ? { lines: highlight } : {}) });
 const span = (lines: ReadonlyArray<SourceLine>, from: string, to: string) => {
   const start = lines.findIndex((entry) => entry.text.includes(from));
   const end = lines.findIndex((entry, index) => index >= start && entry.text.includes(to));
@@ -126,6 +134,22 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Here they run one product at a time: 2 seconds fetching, then 1 second saving, before the next product starts.",
       find(product, "await fetchProduct", "await saveProduct"),
     ),
+    references: [
+      ref(
+        product,
+        "fetched from a supplier",
+        "await fetchProduct",
+        "fetchProduct",
+        "Wait for the supplier's response before doing anything else.",
+      ),
+      ref(
+        product,
+        "saved to our catalogue",
+        "await saveProduct",
+        "saveProduct",
+        "The import only finishes once this save does.",
+      ),
+    ],
     pool: pool("typescript", product, { concurrency: 1 }),
   },
   {
@@ -189,24 +213,92 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Only three products are in progress at a time. A product holds its slot through fetch and save, and only when the save finishes does that worker take the next one. Try one, two or four slots.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
+    references: [
+      ref(
+        plain,
+        "Three async workers",
+        "const workers",
+        "worker",
+        "concurrency is 3, so this starts three workers.",
+      ),
+      ref(
+        plain,
+        "one iterator",
+        "const remaining",
+        "remaining",
+        "Every worker pulls from this same iterator.",
+      ),
+      ref(
+        plain,
+        "takes the next product",
+        "remaining.next()",
+        "next",
+        "Hands this worker an id no other worker has.",
+      ),
+      ref(
+        plain,
+        "waits for its whole import",
+        "await importOne",
+        "importOne",
+        "The worker is stuck here through fetch and save. That's what holds the slot.",
+      ),
+    ],
     pool: pool("typescript", plain),
   },
-  code(
-    "Abort every worker on failure or cancel",
-    "plain/typescript.ts",
-    plain,
-    "If one import fails, abort the others. If the caller cancels, stop taking products. Either way, wait for every worker to stop before returning.",
-    "`Promise.allSettled` is there to wait for every worker to stop, not to collect partial results. One permanent failure stops the whole batch.",
-    find(
+  {
+    ...code(
+      "Stop every worker when one fails or the user cancels",
+      "plain/typescript.ts",
       plain,
-      "AbortController",
-      "AbortSignal.any",
-      "throwIfAborted",
-      "failure.abort",
-      "allSettled",
-      "if (rejected)",
+      "",
+      "`Promise.allSettled` waits until every worker has actually stopped. Promise.all would reject as soon as the first worker failed and return while the others were still mid-import.",
+      find(plain, "AbortSignal.any", "throwIfAborted", "failure.abort", "allSettled"),
     ),
-  ),
+    prose: [
+      {
+        id: "stop-why",
+        text: "Two things should end the whole import: the user cancels, or one product fails. Either way, the other workers shouldn't keep importing products nobody will use.",
+      },
+      {
+        id: "stop-how",
+        text: "All workers watch one shared signal that fires when either happens. A worker checks it before taking the next product, and a failing worker fires it for the rest. The same signal goes into importOne, so fetches already running stop too.",
+      },
+    ],
+    explanation:
+      "Two things should end the whole import: the user cancels, or one product fails. Either way, the other workers shouldn't keep importing products nobody will use. All workers watch one shared signal that fires when either happens. A worker checks it before taking the next product, and a failing worker fires it for the rest. The same signal goes into importOne, so fetches already running stop too.",
+    references: [
+      ref(
+        plain,
+        "one shared signal",
+        "const signal",
+        "signal",
+        "Fires if the user cancels (options.signal) or any worker fails (failure.signal).",
+        find(plain, "const failure", "const signal"),
+      ),
+      ref(
+        plain,
+        "checks it before taking the next product",
+        "throwIfAborted",
+        "signal",
+        "Once the signal fires, no worker takes another product.",
+      ),
+      ref(
+        plain,
+        "a failing worker fires it",
+        "failure.abort",
+        "failure",
+        "The first error aborts the shared signal for every other worker.",
+        span(plain, "} catch (error)", "throw error"),
+      ),
+      ref(
+        plain,
+        "fetches already running stop too",
+        "await importOne",
+        "signal",
+        "importOne gets the shared signal, so an in-flight fetch aborts with it.",
+      ),
+    ],
+  },
   {
     ...code(
       "Scenario: user cancels while products 4–6 fetch",
@@ -216,6 +308,22 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Those fetches stop, and products 7 and 8 never start. Saved products stay saved.",
       find(plain, "throwIfAborted", "failure.abort", "allSettled"),
     ),
+    references: [
+      ref(
+        plain,
+        "Those fetches stop",
+        "await importOne",
+        "signal",
+        "The running imports got the shared signal, so their fetches abort.",
+      ),
+      ref(
+        plain,
+        "never start",
+        "throwIfAborted",
+        "signal",
+        "Workers check the signal before taking another product, so 7 and 8 are never taken.",
+      ),
+    ],
     pool: pool("typescript", plain, { cancel: true }),
   },
   {
@@ -227,6 +335,23 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Products 4 and 6 are interrupted, and 7 and 8 never start. The import rejects once every worker has stopped.",
       find(plain, "failure.abort", "allSettled", "if (rejected)"),
     ),
+    references: [
+      ref(
+        plain,
+        "aborts the shared signal",
+        "failure.abort",
+        "failure",
+        "Product 5's error lands in this catch and aborts the signal.",
+      ),
+      ref(
+        plain,
+        "rejects once every worker has stopped",
+        "throw signal.reason",
+        "signal",
+        "allSettled has waited for every worker, so the import rejects with product 5's error.",
+        span(plain, "const results", "throw signal.reason"),
+      ),
+    ],
     pool: pool("typescript", plain, { fail: true }),
   },
   text(
@@ -243,6 +368,22 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Same eight products, same timings, same three slots. `tryPromise` passes interruption on to the import's signal, as in Day 2, and `discard: true` skips collecting results we don't use.",
       find(effect, "Effect.forEach", "try: (signal)", "concurrency:"),
     ),
+    references: [
+      ref(
+        effect,
+        "concurrency: options.concurrency",
+        "concurrency:",
+        "concurrency",
+        "At most this many imports run at once. forEach starts the next id when one finishes.",
+      ),
+      ref(
+        effect,
+        "until that import finishes",
+        "try: (signal)",
+        "importOne",
+        "The slot is held while this promise runs: fetch and save.",
+      ),
+    ],
     pool: pool("effect", effect),
   },
   {
@@ -254,6 +395,23 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Effect waits for the interrupted imports to stop before the run returns. The import still has to respect its signal, and nothing can undo a save that already finished.",
       find(effect, "try: (signal)", "signal: options.signal"),
     ),
+    references: [
+      ref(
+        effect,
+        "before the run returns",
+        "Effect.runPromise",
+        "runPromise",
+        "Cancelling the user's signal interrupts the forEach. runPromise settles after the interrupted imports stop.",
+        find(effect, "Effect.runPromise", "signal: options.signal"),
+      ),
+      ref(
+        effect,
+        "respect its signal",
+        "try: (signal)",
+        "signal",
+        "Effect aborts this signal on interruption. importOne still has to pass it to fetch.",
+      ),
+    ],
     pool: pool("effect", effect, { cancel: true }),
   },
   {
@@ -265,6 +423,15 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Same outcome as the TypeScript pool, without the shared AbortController, the catch block or `Promise.allSettled`.",
       find(effect, "Effect.forEach", "catch: (cause)"),
     ),
+    references: [
+      ref(
+        effect,
+        "Product 5 fails",
+        "catch: (cause)",
+        "cause",
+        "The rejection becomes a failure here, and forEach fails with it.",
+      ),
+    ],
     pool: pool("effect", effect, { fail: true }),
   },
   {
@@ -309,7 +476,8 @@ export const day03Frames: ReadonlyArray<SourceFrame> = frames.map((frame) => {
     if (!prose.includes(`\`${text}\``)) {
       return [];
     }
-    const line = frame.lines.find((entry) => entry.text.includes(symbol));
+    const word = new RegExp(`\\b${symbol}\\b`);
+    const line = frame.lines.find((entry) => word.test(entry.text));
     return line ? [{ text, symbol, line: line.id }] : [];
   });
   return { ...frame, references: [...(frame.references ?? []), ...references] };
