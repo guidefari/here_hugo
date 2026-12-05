@@ -1,9 +1,19 @@
 import { expect, it } from "vitest";
 import { importProducts as typescript } from "../concurrency-demo/typescript";
-import { importProducts as effect } from "../concurrency-demo/effect";
+import { Effect } from "effect";
+import { importProducts as effectProgram } from "../concurrency-demo/effect";
 import { makeImportOne } from "../concurrency-demo/product";
 import type { ImportProduct } from "../concurrency-demo/contracts";
 import { applyPoolEvent, idlePool, productIds } from "./pool-state";
+
+const effect = (
+  ids: ReadonlyArray<number>,
+  importOne: ImportProduct,
+  options: { readonly concurrency: number; readonly signal: AbortSignal },
+) =>
+  options.signal.aborted
+    ? Promise.reject(options.signal.reason)
+    : Effect.runPromise(effectProgram(ids, importOne, options), { signal: options.signal });
 
 function controlledProducts() {
   const started: Array<string> = [];

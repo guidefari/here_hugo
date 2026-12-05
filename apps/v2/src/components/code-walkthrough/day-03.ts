@@ -47,13 +47,19 @@ function pool(
 ): PoolRun {
   const admit = find(lines, "remaining.next()", "concurrency:", "length: Math.min", "ids.map");
   const operation = find(lines, "await importOne", "try: (signal)", "ids.map");
-  const finish = find(lines, "await Promise.all", "if (rejected)", "Effect.runPromise");
+  const finish = find(lines, "await Promise.all", "if (rejected)", "Effect.forEach(");
   const focus = {
     admit,
     fetch: operation,
     save: operation,
     completed: finish,
-    cancelled: find(lines, "failure.abort", "if (rejected)", "signal: options.signal"),
+    cancelled: find(
+      lines,
+      "failure.abort",
+      "if (rejected)",
+      "signal: options.signal",
+      "try: (signal)",
+    ),
     failed: find(lines, "failure.abort", "if (rejected)", "catch: (cause)"),
   };
   if (focus.failed.length === 0) {
@@ -372,7 +378,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "effect/import-products.ts",
       effect,
       "`Effect.forEach` runs the product import with `concurrency: options.concurrency`. A slot stays taken until that import finishes.",
-      "Same eight products, same timings, same three slots. `tryPromise` passes interruption on to the import's signal, as in Day 2, and `discard: true` skips collecting results we don't use.",
+      "Same eight products, same timings, same three slots. `tryPromise` passes interruption on to the import's signal, as in Day 2, and `discard: true` skips collecting results we don't use. There's no signal option: whoever runs this Effect cancels it by interrupting it.",
       find(effect, "Effect.forEach", "try: (signal)", "concurrency:"),
     ),
     references: [
@@ -400,7 +406,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       effect,
       "Cancel at the same point: three saved, three interrupted, two never started.",
       "Watch the ┃: this time it lands before the striped tails end. Effect aborts each import's signal and returns. `tryPromise` doesn't wait for a promise to finish stopping; it trusts the promise to respect its signal.",
-      find(effect, "try: (signal)", "signal: options.signal"),
+      find(effect, "try: (signal)"),
     ),
     references: [
       ref(

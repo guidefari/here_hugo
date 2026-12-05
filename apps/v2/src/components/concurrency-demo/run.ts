@@ -1,7 +1,9 @@
 import { pausableClock } from "./clock";
 import type { PausableClock } from "./clock";
 import { importProducts as typescript } from "./typescript";
-import { importProducts as effect } from "./effect";
+import { Effect } from "effect";
+import { importProducts as effectProgram } from "./effect";
+import type { ImportOptions, ImportProduct } from "./contracts";
 import { importProducts as unbounded } from "./unbounded";
 import { makeImportOne } from "./product";
 import { productIds } from "../code-walkthrough/pool-state";
@@ -102,6 +104,10 @@ export async function runPool(
     (id, operation) => stage(id, operation, "fetch", timing.fetchMs),
     (id, operation) => stage(id, operation, "save", timing.saveMs),
   );
+  const effect = (ids: ReadonlyArray<number>, importOne: ImportProduct, options: ImportOptions) =>
+    options.signal.aborted
+      ? Promise.reject(options.signal.reason)
+      : Effect.runPromise(effectProgram(ids, importOne, options), { signal: options.signal });
   const programs = { unbounded, typescript, effect };
   send({ type: "started" });
   try {
