@@ -82,9 +82,7 @@ it("rejects a run block that names a line the step doesn't show", async () => {
 
 it("binds AbortSignal in prose to its compiler hover and MDN documentation", async () => {
   const walkthrough = await compile("Day 2", day02Frames, day02HoverSymbols, day02SharedFiles);
-  const frame = walkthrough.frames.find(
-    (entry) => entry.title === "Pass a cancellation signal to fetch",
-  );
+  const frame = walkthrough.frames.find((entry) => entry.title === "Pass a signal to fetch");
   expect(frame?.references?.some((reference) => reference.text === "AbortSignal")).toBe(true);
   const signalType = frame?.lines
     .find((line) => line.id === "signal-start")

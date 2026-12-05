@@ -241,7 +241,7 @@ const effectRunProse = {
 
 export const day02Frames: ReadonlyArray<SourceFrame> = [
   text({
-    title: "Cancelling a request",
+    title: "Cancel the request when the user leaves",
     explanation:
       "In Day 1, we added retries to a `fetch` request. Now I want to cancel the request when I navigate away from the page.",
     implication: "I'll start with the TypeScript version, then do the same with Effect.",
@@ -255,7 +255,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   }),
   {
-    title: "A simpler version of Day 1",
+    title: "Start from a stripped-back Day 1",
     filename: "plain/get-with-retry.ts",
     group: "plain",
     prose: [loopProse],
@@ -265,7 +265,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     focus: ["delay", "timeout"],
   },
   {
-    title: "Sleep a fixed 3s",
+    title: "Swap the jittered wait for a fixed 3s sleep",
     filename: "plain/get-with-retry.ts",
     group: "plain",
     prose: [loopProse, sleepProse],
@@ -276,7 +276,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     references: [{ text: "sleep", line: "plain-sleep", symbol: "sleep" }],
   },
   {
-    title: "Leave during the 3s sleep",
+    title: "Scenario: user leaves during the 3s sleep",
     filename: "plain/get-with-retry.ts",
     explanation:
       "Request 1 gets a `503`, so the loop calls `sleep(3000)`. The user leaves 1.2s into the sleep.",
@@ -300,7 +300,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
-    title: "Pass a cancellation signal to fetch",
+    title: "Pass a signal to fetch",
     filename: "plain/get-with-retry.ts",
     group: "fetch-signal",
     prose: [signalProse],
@@ -346,11 +346,11 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
-    title: "Leave during a request",
+    title: "Scenario: user leaves during a request",
     filename: "plain/get-with-retry.ts",
     explanation: "The user leaves 1.2s into request 1.",
     implication:
-      "`fetch` rejects, `signal?.throwIfAborted()` rethrows the abort, and the loop stops at once. Looks fixed.",
+      "`fetch` rejects, `signal?.throwIfAborted()` rethrows the abort, and the loop stops at once. Looks fixed...right?",
     lines: fetchOnlyLines,
     focus: ["signal-fetch"],
     references: [
@@ -365,7 +365,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
-    title: "Leave during the 3s sleep, with a signal",
+    title: "Scenario: user leaves during the sleep, signal on fetch only",
     filename: "plain/get-with-retry.ts",
     explanation: "Same code. This time the user leaves 1.2s into the 3s sleep.",
     implication:
@@ -381,7 +381,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
-    title: "A sleep that listens",
+    title: "Make sleep listen to the signal",
     filename: "shared/sleep.ts",
     prose: [listenProse],
     explanation: listenProse.text,
@@ -410,7 +410,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
-    title: "Leave during the 3s sleep, again",
+    title: "Scenario: user leaves during the sleep, signal on sleep too",
     filename: "plain/get-with-retry.ts",
     explanation: "The user leaves 1.2s into the 3s sleep, as before.",
     implication:
@@ -426,14 +426,14 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   text({
-    title: "Now, the Effect way",
+    title: "Now, the Effect way: interruption",
     explanation:
       "The TypeScript fix was a parameter, two arguments and a check. Each new `await` added to that loop needs the same care.",
     implication:
       "Effect passes interruption through the whole program instead, so the request and the wait stop together.",
   }),
   {
-    title: "The fetch signal is already connected",
+    title: "Reuse Day 1's fetch signal",
     filename: "effect/get-with-retry.ts",
     group: "effect",
     prose: [effectGetProse],
@@ -448,7 +448,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
-    title: "Run it with the cancellation signal",
+    title: "Pass the signal to runPromise",
     filename: "effect/get-with-retry.ts",
     group: "effect",
     prose: [effectGetProse, effectRunProse],
@@ -464,7 +464,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
-    title: "Leave during a request, in Effect",
+    title: "Scenario: user leaves during a request, in Effect",
     filename: "effect/get-with-retry.ts",
     explanation: "The user leaves 1.2s into request 1.",
     implication:
@@ -484,7 +484,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
-    title: "Leave during the retry wait, in Effect",
+    title: "Scenario: user leaves during the retry wait, in Effect",
     filename: "effect/get-with-retry.ts",
     explanation: "The user leaves 1.2s into the schedule's 3s wait.",
     implication:
