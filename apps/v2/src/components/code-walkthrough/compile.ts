@@ -25,6 +25,7 @@ export interface SourceFrame {
     readonly line: string;
     readonly symbol: string;
     readonly note?: string;
+    readonly lines?: ReadonlyArray<string>;
   }>;
   readonly prose?: ReadonlyArray<{ readonly id: string; readonly text: string }>;
   readonly figure?: {
@@ -231,7 +232,10 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             frameHovers.filter((hover) => hover.line === index),
           ),
         }));
-        const references = new Map<string, { key: string; note?: string }>();
+        const references = new Map<
+          string,
+          { key: string; note?: string; lines?: ReadonlyArray<string> }
+        >();
         for (const reference of frame.references ?? []) {
           const line = lines.find(({ id }) => id === reference.line);
           const tokenIndex =
@@ -249,10 +253,16 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
               message: `Ambiguous prose reference ${reference.text} in ${frame.title}`,
             });
           }
-          references.set(
-            reference.text,
-            reference.note === undefined ? { key } : { key, note: reference.note },
-          );
+          if (reference.lines?.some((id) => !lines.some((entry) => entry.id === id))) {
+            return yield* new FrameFailure({
+              message: `Unknown line in prose reference ${reference.text} in ${frame.title}`,
+            });
+          }
+          references.set(reference.text, {
+            key,
+            ...(reference.note === undefined ? {} : { note: reference.note }),
+            ...(reference.lines === undefined ? {} : { lines: reference.lines }),
+          });
         }
         const links = [];
         for (const link of frame.links ?? []) {
@@ -282,11 +292,7 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
           docs: frame.docs ?? [],
           code,
           lines,
-          references: [...references].map(([text, value]) =>
-            value.note === undefined
-              ? { text, key: value.key }
-              : { text, key: value.key, note: value.note },
-          ),
+          references: [...references].map(([text, value]) => ({ text, ...value })),
           links,
         };
       }),

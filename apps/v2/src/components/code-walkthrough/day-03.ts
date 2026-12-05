@@ -16,6 +16,13 @@ const plain = sourceLines("pool-ts", typescriptSource);
 const effect = sourceLines("pool-effect", effectSource);
 const unbounded = sourceLines("pool-unbounded", unboundedSource);
 const product = sourceLines("pool-product", productSource);
+const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
+  lines.find((entry) => entry.text.includes(text))?.id ?? text;
+const span = (lines: ReadonlyArray<SourceLine>, from: string, to: string) => {
+  const start = lines.findIndex((entry) => entry.text.includes(from));
+  const end = lines.findIndex((entry, index) => index >= start && entry.text.includes(to));
+  return lines.slice(start, end + 1).map((entry) => entry.id);
+};
 const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
   lines.flatMap((line) => (texts.some((text) => line.text.includes(text)) ? [line.id] : []));
 
@@ -133,11 +140,37 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("unbounded", unbounded),
   },
   {
-    ...text(
+    ...code(
       "What is a worker pool?",
+      "plain/typescript.ts",
+      plain,
       "A worker pool is a fixed number of workers taking jobs from a shared queue. A worker finishes one job before it takes the next, so the number of workers caps how much work runs at once. Here, a worker is an async function in a loop, and the queue is an iterator over product ids.",
       "",
+      [],
     ),
+    references: [
+      {
+        text: "fixed number of workers",
+        line: line(plain, "const workers"),
+        symbol: "worker",
+        note: "Start one worker per slot, never more than there are products. That count is the limit.",
+        lines: find(plain, "const workers"),
+      },
+      {
+        text: "async function in a loop",
+        line: line(plain, "async function worker"),
+        symbol: "worker",
+        note: "Take the next id, await its whole import, repeat. Return when there are no ids left.",
+        lines: span(plain, "async function worker", "await importOne"),
+      },
+      {
+        text: "iterator over product ids",
+        line: line(plain, "const remaining"),
+        symbol: "remaining",
+        note: "One iterator shared by every worker. Each next() hands out a different id, so no product is imported twice.",
+        lines: find(plain, "const remaining", "remaining.next()"),
+      },
+    ],
     points: [
       "How it runs: each worker takes the next id from the iterator, imports that product, then loops. When the iterator is empty, the worker returns.",
       "One thread: when a worker reaches an await, it pauses and another worker carries on. That suits I/O like requests and database writes. It won't speed up CPU-heavy work.",
@@ -290,5 +323,5 @@ export const day03Frames: ReadonlyArray<SourceFrame> = frames.map((frame) => {
     const line = frame.lines.find((entry) => entry.text.includes(symbol));
     return line ? [{ text, symbol, line: line.id }] : [];
   });
-  return { ...frame, references };
+  return { ...frame, references: [...(frame.references ?? []), ...references] };
 });

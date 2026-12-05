@@ -97,7 +97,11 @@ export function codeView<Msg>(
       (token, index) => token.hover !== undefined && `${line.id}:${index}` === proseKey,
     ),
   );
-  const focus = targetLine ? [targetLine.id] : (focusOverride ?? frame.focus);
+  const referenced = frame.references?.find((reference) => reference.key === proseKey)?.lines;
+  let focus = focusOverride ?? frame.focus;
+  if (targetLine) {
+    focus = referenced ?? [targetLine.id];
+  }
   const hasFocus = focus.length > 0;
 
   return h.div
