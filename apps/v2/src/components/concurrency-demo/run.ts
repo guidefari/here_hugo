@@ -17,7 +17,7 @@ export interface PoolTiming {
   readonly stopMs: number;
 }
 export const poolTiming: PoolTiming = {
-  leadMs: 1500,
+  leadMs: 400,
   fetchMs: 2000,
   saveMs: 1000,
   tickMs: 100,

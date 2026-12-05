@@ -42,6 +42,7 @@ const Message = UiSchema.TaggedEnum({
   ClickedCancelPool: {},
   ClickedPausePool: {},
   ClickedRunAgain: {},
+  ClickedPlay: {},
   PointedRun: { target: RunTarget },
   PointedTrace: { key: Schema.String },
   ClearedPhase: {},
@@ -56,9 +57,15 @@ const go = (
 const traceOf = (frame: Frame | undefined, key: string) =>
   frame?.trace ? idleTrace(key, frame.trace.scenario) : null;
 
-const enterStep = (frames: ReadonlyArray<Frame>, index: number, nonce: number) => ({
+const enterStep = (
+  frames: ReadonlyArray<Frame>,
+  index: number,
+  nonce: number,
+  playing = false,
+) => ({
   index,
   nonce,
+  playing,
   run: frames[index]?.run ? idleRun(`${index}:${nonce}`) : null,
   trace: traceOf(frames[index], `${index}:${nonce}`),
   pool: frames[index]?.pool ? idlePool(`${index}:${nonce}`, frames[index].pool.concurrency) : null,
@@ -142,6 +149,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     pool: Schema.NullOr(PoolState),
     tracePointed: Schema.NullOr(Schema.String),
     pointed: Schema.NullOr(RunTarget),
+    playing: Schema.Boolean,
   }),
   message: Message,
 }).make({
@@ -190,6 +198,7 @@ export const CodeWalkthroughNoDeps = Html.component({
         ? $.evolve({
             nonce,
             pool: idlePool(`${$.model.index}:${nonce}`, value),
+            playing: true,
             tracePointed: null,
           })
         : $.model;
@@ -205,12 +214,14 @@ export const CodeWalkthroughNoDeps = Html.component({
           nonce,
           pool: idlePool(`${$.model.index}:${nonce}`, $.model.pool.concurrency),
           tracePointed: null,
+          playing: true,
         });
       }
       return $.model.run || $.model.trace
-        ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1))
+        ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1, true))
         : $.model;
     },
+    ClickedPlay: ($) => $.evolve({ playing: true }),
     PointedRun: ($, { target }) => $.evolve({ pointed: target }),
     PointedTrace: ($, { key }) => $.evolve({ tracePointed: key }),
     ClearedPhase: ($) =>
@@ -274,6 +285,9 @@ export const CodeWalkthroughNoDeps = Html.component({
           if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
           }
+          if (key === " " && (run || trace || pool) && !model.playing) {
+            return Message.ClickedPlay();
+          }
           if (key === " " && pool?.started && pool.outcome === null) {
             return Message.ClickedPausePool();
           }
@@ -332,13 +346,14 @@ export const CodeWalkthroughNoDeps = Html.component({
                   pool,
                   tracePointed: model.tracePointed,
                   target,
+                  playing: model.playing,
                 },
                 {
                   copy: Message.ClickedCopy(),
                   toggle: Message.ToggledFocus(),
                   again: Message.ClickedRunAgain(),
+                  play: Message.ClickedPlay(),
                   pool: {
-                    again: Message.ClickedRunAgain(),
                     cancel: Message.ClickedCancelPool(),
                     pause: Message.ClickedPausePool(),
                     point: (key) => Message.PointedTrace({ key }),
@@ -371,7 +386,7 @@ export const CodeWalkthroughNoDeps = Html.component({
       );
   },
   subscriptions: ({ props, model }) => [
-    ...(model.pool && props.frames[model.index]?.pool
+    ...(model.playing && model.pool && props.frames[model.index]?.pool
       ? [
           Subscription.make("live-pool", model.pool.key, (key) => {
             const pool = props.frames[model.index]?.pool;
@@ -383,10 +398,10 @@ export const CodeWalkthroughNoDeps = Html.component({
           }),
         ]
       : []),
-    ...(model.run && props.frames[model.index]?.run
+    ...(model.playing && model.run && props.frames[model.index]?.run
       ? [liveRunSubscription(model.run.key, props.frames[model.index]?.run)]
       : []),
-    ...(model.trace && props.frames[model.index]?.trace
+    ...(model.playing && model.trace && props.frames[model.index]?.trace
       ? [liveTraceSubscription(model.trace.key, model.trace.scenario)]
       : []),
     HtmlSubscription.onCustomEvent(props.typeDismissEvent ?? TYPE_DISMISS_EVENT, ({ detail }) =>

@@ -35,6 +35,7 @@ async function step(title: string) {
   }
   await browser("open", `${url}?step=${index}`);
   await browser("wait", "--fn", 'document.querySelector(".code-walkthrough") !== null');
+  await browser("eval", 'document.querySelector(".walkthrough-run-again.is-play")?.click()');
 }
 
 async function settled() {

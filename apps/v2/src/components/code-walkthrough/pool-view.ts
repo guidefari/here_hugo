@@ -1,10 +1,10 @@
 import type { Html } from "effect/ui/html";
 import type { PoolRun, PoolState } from "./pool-state";
 import { runHead } from "./run-view";
+import type { RunControls } from "./run-view";
 import { formatDuration } from "./run-state";
 
 export interface PoolMessages<Msg> {
-  readonly again: Msg;
   readonly cancel: Msg;
   readonly pause: Msg;
   readonly point: (stage: string) => Msg;
@@ -53,6 +53,7 @@ export function poolView<Msg>(
   run: PoolRun,
   pointed: string | null,
   messages: PoolMessages<Msg>,
+  controls: RunControls<Msg>,
 ) {
   const saved = state.products.filter((product) => product.phase === "saved").length;
   const running = state.products.filter((product) => active(product.phase)).length;
@@ -103,7 +104,7 @@ export function poolView<Msg>(
     .attr("data-active", String(running))
     .attr("data-saved", String(saved))
     .children(
-      runHead(h, summary, state.started, messages.again),
+      runHead(h, summary, state.started, controls),
       h.div.class("pool-controls").children(
         h.span.children(
           run.implementation === "unbounded"

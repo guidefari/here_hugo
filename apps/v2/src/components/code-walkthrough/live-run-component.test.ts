@@ -9,7 +9,7 @@ import { day02Frames, day02HoverSymbols, day02SharedFiles } from "./day-02";
 
 const stepIndex = (title: string) => day02Frames.findIndex((frame) => frame.title === title);
 
-it.effect("gives live steps one run control and hides their conclusion until a run settles", () =>
+it.effect("waits for Play on live steps and hides their conclusion until a run settles", () =>
   Effect.gen(function* () {
     const props = yield* Effect.promise(() =>
       compile("Day 2", day02Frames, day02HoverSymbols, day02SharedFiles),
@@ -27,6 +27,9 @@ it.effect("gives live steps one run control and hides their conclusion until a r
     scene
       .expect(L.role("heading", { name: "Scenario: user leaves during the 3s sleep" }))
       .toExist();
+    scene.expect(L.role("button", { name: "Run again" })).toHaveCount(0);
+    scene.expect(Locator.text("Read the code, then press Play.")).toExist();
+    scene.click(L.role("button", { name: "Play" }));
     scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");
     scene.expect(Locator.text("Opening the product screen…")).toExist();
     scene

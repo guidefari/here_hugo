@@ -27,11 +27,13 @@ export function codePaneView<Msg>(
     readonly pool: PoolState | null;
     readonly tracePointed: string | null;
     readonly target: RunTarget | null;
+    readonly playing: boolean;
   },
   messages: {
     readonly copy: Msg;
     readonly toggle: Msg;
     readonly again: Msg;
+    readonly play: Msg;
     readonly hover: HoverMessages<Msg>;
     readonly run: RunMessages<Msg>;
     readonly trace: TraceMessages<Msg>;
@@ -57,6 +59,7 @@ export function codePaneView<Msg>(
       (key) => frame.pool?.focus[key] ?? [],
     );
   }
+  const controls = { playing: state.playing, play: messages.play, again: messages.again };
   return h.div
     .class(
       ["walkthrough-code-pane", (run || trace || state.pool) && "has-run"]
@@ -86,10 +89,10 @@ export function codePaneView<Msg>(
           : []),
       ),
       codeView(h, walkthrough, frame, messages.hover, focus),
-      ...(run ? [runView(h, run, state.target, messages.run, messages.again)] : []),
-      ...(trace ? [traceView(h, trace, traceActive, messages.trace, messages.again)] : []),
+      ...(run ? [runView(h, run, state.target, messages.run, controls)] : []),
+      ...(trace ? [traceView(h, trace, traceActive, messages.trace, controls)] : []),
       ...(state.pool && frame.pool
-        ? [poolView(h, state.pool, frame.pool, state.tracePointed, messages.pool)]
+        ? [poolView(h, state.pool, frame.pool, state.tracePointed, messages.pool, controls)]
         : []),
     );
 }

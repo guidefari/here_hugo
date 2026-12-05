@@ -38,6 +38,7 @@ async function settled() {
 async function open(step: number) {
   await browser("open", `${day2}?step=${step}`);
   await browser("wait", "--fn", `document.querySelector(".code-walkthrough") !== null`);
+  await browser("eval", 'document.querySelector(".walkthrough-run-again.is-play")?.click()');
 }
 
 function stepOf(title: string) {
@@ -217,6 +218,11 @@ try {
   await browser("press", "ArrowRight");
   await browser("wait", "800");
   await browser("press", "ArrowLeft");
+  await check(
+    "returning to a live step waits for Play",
+    `if (!document.querySelector(".walkthrough-run-again.is-play")) throw new Error("started without Play")`,
+  );
+  await browser("press", "Space");
   await settled();
   await check(
     "leaving a live step mid-run and returning starts a clean run",
@@ -256,9 +262,11 @@ try {
     "--fn",
     `new URL(location.href).searchParams.get("step") === "${fetchOnlyWait}"`,
   );
+  await browser("focus", ".code-walkthrough");
+  await browser("press", "Space");
   await settled();
   await check(
-    "back restores the live step and reruns it",
+    "back restores the live step and Play reruns it",
     `if (!document.querySelector(".walkthrough-outcome")) throw new Error("no outcome")`,
   );
 

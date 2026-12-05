@@ -84,7 +84,7 @@ export interface TraceTiming {
   readonly tickMs: number;
 }
 
-export const traceTiming: TraceTiming = { leadMs: 900, tickMs: 100 };
+export const traceTiming: TraceTiming = { leadMs: 400, tickMs: 100 };
 
 export async function runTrace(
   id: TraceScenarioId,

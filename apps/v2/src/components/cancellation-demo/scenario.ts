@@ -25,7 +25,7 @@ export interface Timing {
 }
 
 export const teachingTiming: Timing = {
-  leadMs: 900,
+  leadMs: 400,
   requestMs: 1800,
   leaveAfterMs: 1200,
   tickMs: 100,
