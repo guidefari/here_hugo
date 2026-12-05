@@ -58,6 +58,14 @@ export function hoverText(frame: Frame, key: string | null) {
   if (codeKey === undefined) {
     return undefined;
   }
+  if (key?.startsWith("prose:")) {
+    const note = frame.references?.find(
+      (reference) => reference.key === codeKey && reference.note !== undefined,
+    )?.note;
+    if (note !== undefined) {
+      return note;
+    }
+  }
   for (const line of frame.lines) {
     for (const [index, token] of line.tokens.entries()) {
       if (`${line.id}:${index}` === codeKey) {

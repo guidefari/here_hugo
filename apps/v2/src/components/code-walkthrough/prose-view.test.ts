@@ -89,6 +89,43 @@ const source: SourceFrame = {
   focus: ["value"],
 };
 
+it.effect("lets a prose reference explain a literal while pointing at the line it affects", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() => {
+      const { prose: _prose, ...base } = source;
+      return compile("Annotated literal", [
+        {
+          ...base,
+          explanation: "The request returns 503.",
+          implication: "",
+          references: [
+            {
+              text: "503",
+              line: "result",
+              symbol: "result",
+              note: "503 is not ok.",
+            },
+          ],
+        },
+      ]);
+    });
+    const frame = props.frames[0];
+    const reference = frame.references?.find(({ text }) => text === "503");
+    if (!reference) {
+      throw new Error("Missing compiled note reference");
+    }
+    const proseKey = `prose:${encodeURIComponent(reference.key)}:explanation:0`;
+    expect(hoverText(frame, proseKey)).toBe("503 is not ok.");
+    expect(hoverText(frame, reference.key)).toBe(
+      frame.lines.find(({ id }) => id === "result")?.tokens.find(({ text }) => text === "result")
+        ?.hover,
+    );
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    scene.focus(L.role("button", { name: "Type info for 503" }));
+    scene.expect(Locator.attr("id", "walkthrough-type-tooltip")).toHaveText("503 is not ok.");
+  }),
+);
+
 it.effect("prose focus and taps share compiler info but keep the tooltip anchored in prose", () =>
   Effect.gen(function* () {
     const props = yield* Effect.promise(() => compile("Prose types", [source]));

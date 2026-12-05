@@ -22,6 +22,7 @@ export interface SourceFrame {
     readonly text: string;
     readonly line: string;
     readonly symbol: string;
+    readonly note?: string;
   }>;
   readonly prose?: ReadonlyArray<{ readonly id: string; readonly text: string }>;
   readonly docs?: ReadonlyArray<{
@@ -199,7 +200,7 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             frameHovers.filter((hover) => hover.line === index),
           ),
         }));
-        const references = new Map<string, string>();
+        const references = new Map<string, { key: string; note?: string }>();
         for (const reference of frame.references ?? []) {
           const line = lines.find(({ id }) => id === reference.line);
           const tokenIndex =
@@ -212,12 +213,15 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             });
           }
           const key = `${reference.line}:${tokenIndex}`;
-          if (references.has(reference.text) && references.get(reference.text) !== key) {
+          if (references.has(reference.text) && references.get(reference.text)?.key !== key) {
             return yield* new FrameFailure({
               message: `Ambiguous prose reference ${reference.text} in ${frame.title}`,
             });
           }
-          references.set(reference.text, key);
+          references.set(reference.text, {
+            key,
+            ...(reference.note === undefined ? {} : { note: reference.note }),
+          });
         }
         const links = [];
         for (const link of frame.links ?? []) {
@@ -247,7 +251,11 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
           docs: frame.docs ?? [],
           code,
           lines,
-          references: [...references].map(([text, key]) => ({ text, key })),
+          references: [...references].map(([text, value]) => ({
+            text,
+            key: value.key,
+            ...(value.note === undefined ? {} : { note: value.note }),
+          })),
           links,
         };
       }),

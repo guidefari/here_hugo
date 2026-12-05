@@ -45,6 +45,7 @@ export const Frame = Schema.Struct({
       Schema.Struct({
         text: Schema.String,
         key: Schema.String,
+        note: Schema.optional(Schema.String),
       }),
     ),
   ),

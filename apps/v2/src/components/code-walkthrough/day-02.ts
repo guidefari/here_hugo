@@ -41,6 +41,7 @@ export const day02HoverSymbols = [
   "removeEventListener",
   "AbortSignal",
   "NetworkError",
+  "HttpError",
   "setTimeout",
   "forEach",
   "repeat",
@@ -274,6 +275,14 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
       "The 3s sleep finishes and request 2 goes out anyway. Fetching data for absolutely nobody. Memory leak type beat.",
     lines: originalLines,
     focus: ["plain-sleep"],
+    references: [
+      {
+        text: "503",
+        line: "http-error",
+        symbol: "HttpError",
+        note: "503 is not ok, so this line throws HttpError.",
+      },
+    ],
     run: {
       example: "original",
       leave: "wait",
