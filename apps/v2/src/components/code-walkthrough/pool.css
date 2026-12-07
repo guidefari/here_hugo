@@ -2,6 +2,14 @@
   --pool-fetch: #79b8f3;
   --pool-save: #d9b47b;
   --pool-saved: #99c794;
+  --pool-chip-ink: #10212b;
+  --pool-card: #203a49;
+  --pool-card-line: #66818e;
+  --pool-card-text: #dceaf2;
+  --pool-stop: #61404c;
+  --pool-stop-line: #e49ea8;
+  --pool-fail: #8f2f45;
+  --pool-fail-line: #ff8fa3;
   display: grid;
   gap: 0.35rem;
   padding: 0.7rem 1.25rem 0.6rem;
@@ -11,6 +19,19 @@
     0.75rem/1.4 "JetBrains Mono",
     ui-monospace,
     monospace;
+}
+
+:root[data-theme="light"] .pool-experience {
+  --pool-fetch: #6aa7e6;
+  --pool-save: #d1a35d;
+  --pool-saved: #7fb276;
+  --pool-card: #efe3c6;
+  --pool-card-line: #8a7b5e;
+  --pool-card-text: #20242c;
+  --pool-stop: #f1cdd3;
+  --pool-stop-line: #b8505f;
+  --pool-fail: #f6b8c3;
+  --pool-fail-line: #a3263b;
 }
 
 .pool-experience .walkthrough-run-status {
@@ -61,7 +82,7 @@
   position: relative;
   border-color: var(--walkthrough-mark);
   background: var(--walkthrough-mark);
-  color: #0b171d;
+  color: var(--walkthrough-on-mark);
 }
 .pool-board {
   width: 100%;
@@ -94,12 +115,12 @@
   outline: none;
 }
 .pool-product rect {
-  fill: #203a49;
-  stroke: #66818e;
+  fill: var(--pool-card);
+  stroke: var(--pool-card-line);
   stroke-width: 1.5;
 }
 .pool-product > text {
-  fill: #dceaf2;
+  fill: var(--pool-card-text);
   font-size: 14px;
   font-weight: 600;
 }
@@ -116,26 +137,26 @@
   stroke: var(--pool-saved);
 }
 .pool-product:is(.is-fetch, .is-save, .is-saved) > text {
-  fill: #10212b;
+  fill: var(--pool-chip-ink);
 }
 .pool-product:is(.is-interrupted, .is-failed) rect {
-  fill: #61404c;
-  stroke: #e49ea8;
+  fill: var(--pool-stop);
+  stroke: var(--pool-stop-line);
   stroke-dasharray: 3 2;
 }
 .pool-product.is-failed rect {
-  fill: #8f2f45;
-  stroke: #ff8fa3;
+  fill: var(--pool-fail);
+  stroke: var(--pool-fail-line);
   stroke-dasharray: none;
   stroke-width: 2;
 }
 .pool-board .pool-product.is-failed .pool-card-stage {
-  fill: #ff8fa3;
+  fill: var(--pool-fail-line);
 }
 .pool-board .pool-product .pool-card-stage {
   font-size: 9px;
   font-weight: 400;
-  fill: #a6accd;
+  fill: var(--walkthrough-code-muted);
 }
 .pool-product:focus-visible rect,
 .pool-product:hover rect {
@@ -179,7 +200,7 @@
   font-size: 0.58rem;
   text-align: left;
   padding-left: 3px;
-  color: #10212b;
+  color: var(--pool-chip-ink);
 }
 .pool-segment.is-fetch {
   background: var(--pool-fetch);
@@ -192,8 +213,8 @@
     135deg,
     transparent,
     transparent 4px,
-    #10212b44 4px,
-    #10212b44 7px
+    color-mix(in oklab, var(--pool-chip-ink) 27%, transparent) 4px,
+    color-mix(in oklab, var(--pool-chip-ink) 27%, transparent) 7px
   );
 }
 .pool-segment-tail {
@@ -201,7 +222,13 @@
   top: 0;
   right: 0;
   bottom: 0;
-  background: repeating-linear-gradient(135deg, #61404c, #61404c 3px, #e49ea8 3px, #e49ea8 5px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--pool-stop),
+    var(--pool-stop) 3px,
+    var(--pool-stop-line) 3px,
+    var(--pool-stop-line) 5px
+  );
 }
 .pool-returned {
   position: absolute;
@@ -217,8 +244,8 @@
   color: var(--walkthrough-mark);
 }
 .pool-product.is-stopping rect {
-  fill: #61404c;
-  stroke: #e49ea8;
+  fill: var(--pool-stop);
+  stroke: var(--pool-stop-line);
   stroke-dasharray: 3 2;
 }
 .pool-segment.is-active,
