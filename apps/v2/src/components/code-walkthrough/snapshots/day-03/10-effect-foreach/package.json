@@ -1,0 +1,14 @@
+{
+  "name": "effect-pilled-day-03-10-effect-foreach",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "effect-pilled-day-03-08-pool-failure",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

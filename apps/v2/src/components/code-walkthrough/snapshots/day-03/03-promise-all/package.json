@@ -1,0 +1,11 @@
+{
+  "name": "effect-pilled-day-03-03-promise-all",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

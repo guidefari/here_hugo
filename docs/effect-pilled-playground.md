@@ -14,7 +14,11 @@ apps/v2/src/components/code-walkthrough/snapshots/<day>/<slug>/
                     dependencies pinned (effect 4.2.0 when used, tsx)
   main.ts           entry point; prints what happens, then exits
   *.ts              any other files the concept needs, nothing more
+  tsconfig.json     strict editor settings, no @types/node needed
 ```
+
+- Relative imports use the `.ts` extension, so a snapshot also runs with
+  plain `node main.ts` on Node 22.18+.
 
 - Snapshot ids are `<day>/<slug>`, for example `day-03/04-worker-pool`.
 - Snapshots are self-contained. Shared helpers are copied into each folder.
