@@ -165,13 +165,31 @@
   const pagefindCss = "/pagefind/pagefind-ui.css";
   const pagefindJs = "/pagefind/pagefind-ui.js";
 
+  let activeDialog = null;
+  let cleanup = () => {};
+
   function init() {
     const dialog = document.getElementById(dialogId);
     const root = document.getElementById(rootId);
+    if (dialog === activeDialog) return;
+    cleanup();
     if (!dialog || !root) return;
+
+    activeDialog = dialog;
+    const controller = new AbortController();
+    const { signal } = controller;
 
     let pagefindUI = null;
     let initializing = null;
+
+    cleanup = () => {
+      if (signal.aborted) return;
+      controller.abort();
+      if (dialog.open) dialog.close();
+      pagefindUI?.destroy();
+      activeDialog = null;
+      cleanup = () => {};
+    };
 
     function ensurePagefind() {
       if (pagefindUI) return pagefindUI;
@@ -187,6 +205,8 @@
           if (!window.PagefindUI) {
             await import(/* @vite-ignore */ pagefindJs);
           }
+          // A navigation may have removed this root while the script was loading.
+          if (signal.aborted) return null;
           pagefindUI = new window.PagefindUI({
             element: root,
             showImages: false,
@@ -201,6 +221,7 @@
             },
           });
         } catch (error) {
+          if (signal.aborted) return null;
           console.error("Pagefind UI failed to load", error);
           if (root) {
             root.innerHTML =
@@ -231,7 +252,7 @@
       if (event.key === "Escape" && dialog.open) {
         close();
       }
-    });
+    }, { signal });
 
     document.addEventListener("click", (event) => {
       const trigger = event.target instanceof Element
@@ -243,11 +264,15 @@
         return;
       }
       if (event.target === dialog) close();
-    });
+    }, { signal });
   }
 
+  // ClientRouter keeps this module and document alive but replaces the body.
+  document.addEventListener("astro:before-swap", () => cleanup());
+  document.addEventListener("astro:page-load", init);
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
     init();
   }
