@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import contractsSource from "../../concurrency-demo/contracts.ts?raw";
+import effectSource from "../../concurrency-demo/effect.ts?raw";
+import productSource from "../../concurrency-demo/product.ts?raw";
+import typescriptSource from "../../concurrency-demo/typescript.ts?raw";
+import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
+import { findSnapshot, snapshots } from "./index";
+
+const demoSource = (source: string) => source.replaceAll('"./contracts.ts"', '"./contracts"');
+
+const conceptSources: Readonly<Record<string, string>> = {
+  "day-03/03-promise-all": unboundedSource,
+  "day-03/04-worker-pool": typescriptSource,
+  "day-03/07-pool-cancel": typescriptSource,
+  "day-03/08-pool-failure": typescriptSource,
+  "day-03/10-effect-foreach": effectSource,
+  "day-03/11-effect-cancel": effectSource,
+  "day-03/12-effect-failure": effectSource,
+};
+
+describe("snapshots", () => {
+  it("lists every Day 3 snapshot with a title", () => {
+    expect(snapshots.map((snapshot) => snapshot.id)).toEqual([
+      "day-03/02-one-at-a-time",
+      "day-03/03-promise-all",
+      "day-03/04-worker-pool",
+      "day-03/07-pool-cancel",
+      "day-03/08-pool-failure",
+      "day-03/10-effect-foreach",
+      "day-03/11-effect-cancel",
+      "day-03/12-effect-failure",
+    ]);
+    for (const snapshot of snapshots) {
+      expect(snapshot.title).not.toBe(snapshot.id);
+    }
+    expect(findSnapshot("day-03/04-worker-pool")?.entry).toBe("main.ts");
+    expect(findSnapshot("day-03/missing")).toBeUndefined();
+  });
+
+  it.each(snapshots)("$id has a runnable package and entry", (snapshot) => {
+    expect(snapshot.files[snapshot.entry]).toBeDefined();
+    const manifest: unknown = JSON.parse(snapshot.files["package.json"] ?? "null");
+    const usesEffect = Object.values(snapshot.files).some((source) =>
+      source.includes('from "effect"'),
+    );
+    expect(manifest).toEqual({
+      name: expect.any(String),
+      private: true,
+      type: "module",
+      scripts: { start: "tsx main.ts" },
+      ...(usesEffect ? { dependencies: { effect: "4.2.0" } } : {}),
+      devDependencies: { tsx: "4.23.15" },
+    });
+    for (const source of Object.values(snapshot.files)) {
+      expect(source).not.toMatch(/\bBun\b|from "bun"|\bfetch\(/);
+    }
+  });
+
+  it.each(snapshots)("$id copies the shared files unchanged", (snapshot) => {
+    const [first] = snapshots;
+    for (const name of ["simulate.ts", "tsconfig.json"]) {
+      expect(snapshot.files[name]).toBe(first?.files[name]);
+    }
+    expect(demoSource(snapshot.files["contracts.ts"] ?? "")).toBe(contractsSource);
+    expect(demoSource(snapshot.files["product.ts"] ?? "")).toBe(productSource);
+  });
+
+  it.each(Object.entries(conceptSources))(
+    "%s shows the same code as the walkthrough",
+    (id, source) => {
+      const snapshot = findSnapshot(id);
+      expect(demoSource(snapshot?.files["import-products.ts"] ?? "")).toBe(source);
+    },
+  );
+});
