@@ -396,6 +396,7 @@ code-walkthrough-player:defined {
   min-width: 0;
   max-width: 120px;
   overflow-x: auto;
+  scrollbar-width: none;
   gap: 0;
   padding: 0;
   list-style: none;
@@ -1125,7 +1126,7 @@ code-walkthrough-player:defined {
 .is-presentation .walkthrough-dots {
   justify-content: flex-start;
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .is-presentation .walkthrough-step {
