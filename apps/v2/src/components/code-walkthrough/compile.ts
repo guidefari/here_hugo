@@ -6,6 +6,7 @@ import { Walkthrough } from "./schema";
 import type { LiveRun } from "./schema";
 import type { TraceScenarioId } from "../cancellation-demo/composition";
 import type { PoolRun } from "./pool-state";
+import { findSnapshot } from "./snapshots";
 
 export interface SourceLine {
   readonly id: string;
@@ -46,6 +47,7 @@ export interface SourceFrame {
   }>;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
+  readonly snapshot?: string;
   readonly run?: LiveRun;
   readonly pool?: PoolRun;
   readonly trace?: {
@@ -313,6 +315,9 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             });
           }
           links.push({ text: link.text, href: `?step=${target + 1}` });
+        }
+        if (frame.snapshot !== undefined && findSnapshot(frame.snapshot) === undefined) {
+          return yield* new FrameFailure({ message: `Unknown snapshot ${frame.snapshot}` });
         }
         return {
           ...frame,

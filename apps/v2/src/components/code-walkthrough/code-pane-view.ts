@@ -12,6 +12,7 @@ import type { Frame, Walkthrough } from "./schema";
 import { poolFocus } from "./pool-state";
 import type { PoolState } from "./pool-state";
 import { poolView } from "./pool-view";
+import { playgroundHref } from "./playground-link";
 import type { PoolMessages } from "./pool-view";
 
 export function codePaneView<Msg>(
@@ -76,6 +77,17 @@ export function codePaneView<Msg>(
             state.copy === "Copied" ? "Copied" : "",
             state.copy === "Failed" ? "Clipboard unavailable, select the code instead" : "",
           ),
+        ...(frame.snapshot !== undefined
+          ? [
+              h.a
+                .class("walkthrough-run-link")
+                .attr("href", playgroundHref(frame.snapshot))
+                .attr("target", "_blank")
+                .attr("rel", "noopener")
+                .attr("aria-label", "Run this code in the playground (opens in a new tab)")
+                .children("Run this ↗"),
+            ]
+          : []),
         h.button.attr("type", "button").on("click", messages.copy).children("Copy code"),
         ...(!state.presentation
           ? [

@@ -386,6 +386,20 @@ code-walkthrough-player:defined {
   border: 1px solid var(--walkthrough-code-rule) !important;
 }
 
+.walkthrough-run-link {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--walkthrough-mark);
+  color: var(--walkthrough-mark);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.walkthrough-run-link:hover,
+.walkthrough-run-link:focus-visible {
+  color: #0b171d;
+  background: var(--walkthrough-mark);
+}
+
 .walkthrough-toolbar button:hover {
   color: #0b171d;
   background: var(--walkthrough-mark);

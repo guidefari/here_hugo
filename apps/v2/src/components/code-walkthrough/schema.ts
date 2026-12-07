@@ -82,6 +82,7 @@ export const Frame = Schema.Struct({
   code: Schema.String,
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),
+  snapshot: Schema.optional(Schema.String),
   run: Schema.optional(LiveRun),
   pool: Schema.optional(PoolRun),
   trace: Schema.optional(
