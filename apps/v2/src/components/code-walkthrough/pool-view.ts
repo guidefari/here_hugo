@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html";
 import type { PoolRun, PoolState } from "./pool-state";
-import { runHead } from "./run-view";
+import { runButton, runStatusLine } from "./run-view";
 import type { RunControls } from "./run-view";
 import { formatDuration } from "./run-state";
 
@@ -104,34 +104,9 @@ export function poolView<Msg>(
     .attr("data-active", String(running))
     .attr("data-saved", String(saved))
     .children(
-      runHead(h, summary, state.started, controls),
+      runStatusLine(h, summary, controls.playing),
       h.div.class("pool-controls").children(
-        h.span.children(
-          run.implementation === "unbounded"
-            ? "No admission limit"
-            : `concurrency: ${state.concurrency}`,
-        ),
-        ...(run.implementation !== "unbounded" &&
-        run.cancelAt === undefined &&
-        run.fail === undefined &&
-        run.limits !== false
-          ? [
-              h.div
-                .class("pool-limits")
-                .attr("aria-label", "Concurrency")
-                .children(
-                  ...([1, 2, 3, 4] as const).map((value) =>
-                    h.button
-                      .key(String(value))
-                      .attr("type", "button")
-                      .attr("aria-label", `${value} work slots`)
-                      .attr("aria-pressed", state.concurrency === value ? "true" : "false")
-                      .on("click", messages.limit(value))
-                      .children(String(value)),
-                  ),
-                ),
-            ]
-          : []),
+        runButton(h, state.started, controls),
         h.button
           .class("pool-pause")
           .attr("type", "button")
@@ -156,6 +131,34 @@ export function poolView<Msg>(
                 .children("Cancel import"),
             ]
           : []),
+        h.div.class("pool-concurrency").children(
+          h.span.children(
+            run.implementation === "unbounded"
+              ? "No admission limit"
+              : `concurrency: ${state.concurrency}`,
+          ),
+          ...(run.implementation !== "unbounded" &&
+          run.cancelAt === undefined &&
+          run.fail === undefined &&
+          run.limits !== false
+            ? [
+                h.div
+                  .class("pool-limits")
+                  .attr("aria-label", "Concurrency")
+                  .children(
+                    ...([1, 2, 3, 4] as const).map((value) =>
+                      h.button
+                        .key(String(value))
+                        .attr("type", "button")
+                        .attr("aria-label", `${value} work slots`)
+                        .attr("aria-pressed", state.concurrency === value ? "true" : "false")
+                        .on("click", messages.limit(value))
+                        .children(String(value)),
+                    ),
+                  ),
+              ]
+            : []),
+        ),
       ),
       h.svg
         .class("pool-board")

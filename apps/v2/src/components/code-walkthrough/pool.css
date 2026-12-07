@@ -18,33 +18,50 @@
 }
 .pool-controls {
   display: flex;
-  gap: 0.7rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   align-items: center;
   min-height: 1.75rem;
 }
-.pool-controls > span {
-  opacity: 0.7;
-}
-.pool-limits {
-  display: flex;
-  gap: 0.25rem;
-}
 .pool-controls button {
+  padding: 0.2rem 0.6rem;
   border: 1px solid var(--walkthrough-code-rule);
-  padding: 0.15rem 0.5rem;
-  border-radius: 0.35rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  white-space: nowrap;
   cursor: pointer;
 }
-.pool-controls button[aria-pressed="true"] {
-  background: var(--pool-fetch);
-  color: #10212b;
-}
-.pool-controls .pool-pause {
-  margin-left: auto;
+.pool-controls button:hover:not(:disabled) {
+  border-color: var(--walkthrough-code-text);
 }
 .pool-controls button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+.pool-concurrency {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+.pool-concurrency > span {
+  opacity: 0.7;
+}
+.pool-limits {
+  display: flex;
+}
+.pool-limits button + button {
+  margin-left: -1px;
+}
+.pool-controls .pool-limits button {
+  min-width: 1.75rem;
+  padding-inline: 0.4rem;
+}
+.pool-controls .pool-limits button[aria-pressed="true"] {
+  position: relative;
+  border-color: var(--walkthrough-mark);
+  background: var(--walkthrough-mark);
+  color: #0b171d;
 }
 .pool-board {
   width: 100%;

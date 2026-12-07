@@ -15,49 +15,51 @@ export interface RunControls<Msg> {
   readonly again: Msg;
 }
 
+export function runStatusLine<Msg>(h: Html.H<Msg>, status: string, playing: boolean) {
+  return h.p
+    .class("walkthrough-run-status")
+    .attr("role", "status")
+    .attr("aria-live", "polite")
+    .children(playing ? status : "Read the code, then press Play.");
+}
+
+export function runButton<Msg>(h: Html.H<Msg>, started: boolean, controls: RunControls<Msg>) {
+  if (!controls.playing) {
+    return h.button
+      .class("walkthrough-run-again is-play")
+      .attr("type", "button")
+      .attr("aria-label", "Play")
+      .attr("aria-keyshortcuts", "Space")
+      .attr("title", "Play (space)")
+      .on("click", controls.play)
+      .children(
+        h.span.class("walkthrough-run-again-icon").attr("aria-hidden", "true").children("▶"),
+        h.span.children("Play"),
+      );
+  }
+  return h.button
+    .class("walkthrough-run-again")
+    .attr("type", "button")
+    .attr("aria-label", "Run again")
+    .attr("aria-keyshortcuts", "r")
+    .attr("title", "Run again (r)")
+    .attr("disabled", started ? undefined : "")
+    .on("click", controls.again)
+    .children(
+      h.span.class("walkthrough-run-again-icon").attr("aria-hidden", "true").children("↻"),
+      h.span.children("Run again"),
+    );
+}
+
 export function runHead<Msg>(
   h: Html.H<Msg>,
   status: string,
   started: boolean,
   controls: RunControls<Msg>,
 ) {
-  const statusLine = h.p
-    .class("walkthrough-run-status")
-    .attr("role", "status")
-    .attr("aria-live", "polite");
-  if (!controls.playing) {
-    return h.div
-      .class("walkthrough-run-head")
-      .children(
-        statusLine.children("Read the code, then press Play."),
-        h.button
-          .class("walkthrough-run-again is-play")
-          .attr("type", "button")
-          .attr("aria-label", "Play")
-          .attr("aria-keyshortcuts", "Space")
-          .attr("title", "Play (space)")
-          .on("click", controls.play)
-          .children(
-            h.span.class("walkthrough-run-again-icon").attr("aria-hidden", "true").children("▶"),
-            h.span.children("Play"),
-          ),
-      );
-  }
-  return h.div.class("walkthrough-run-head").children(
-    statusLine.children(status),
-    h.button
-      .class("walkthrough-run-again")
-      .attr("type", "button")
-      .attr("aria-label", "Run again")
-      .attr("aria-keyshortcuts", "r")
-      .attr("title", "Run again (r)")
-      .attr("disabled", started ? undefined : "")
-      .on("click", controls.again)
-      .children(
-        h.span.class("walkthrough-run-again-icon").attr("aria-hidden", "true").children("↻"),
-        h.span.children("Run again"),
-      ),
-  );
+  return h.div
+    .class("walkthrough-run-head")
+    .children(runStatusLine(h, status, controls.playing), runButton(h, started, controls));
 }
 
 const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / RUN_SCALE_MS) * 100))}%`;
