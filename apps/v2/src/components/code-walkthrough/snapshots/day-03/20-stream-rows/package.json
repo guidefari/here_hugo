@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-03-20-stream-rows",
+  "private": true,
+  "description": "Day 3: import a CSV export row by row, three at a time",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

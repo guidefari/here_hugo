@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-03-22-weighted-imports",
+  "private": true,
+  "description": "Day 3: share 4 units of supplier capacity, gallery products cost 2",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

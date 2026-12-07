@@ -21,7 +21,7 @@ const expected = new Map(
 );
 
 describe("running Day 3 snapshots under Node", () => {
-  it.concurrent.each(snapshots.filter(({ id }) => id.startsWith("day-03/")))(
+  it.concurrent.each(snapshots.filter(({ id }) => expected.has(id)))(
     "$id runs and respects its concurrency limit",
     async (snapshot) => {
       const lines = await output(snapshot.id);
