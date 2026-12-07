@@ -342,7 +342,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "The import cancels at 4 seconds, or press Cancel import sooner. At 4 seconds, products 1 to 3 are saved and 4 to 6 are fetching.",
-      "Those fetches stop, and products 7 and 8 never start. Stopping takes a moment (the striped tails), and the import only returns once every worker has stopped.",
+      "Those fetches stop, and products 7 and 8 never start. The import only returns once every worker has stopped.",
       find(plain, "throwIfAborted", "failure.abort", "allSettled"),
     ),
     references: [
@@ -378,7 +378,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "Product 5's fetch fails a second in. Its worker aborts the shared signal, so the other workers stop too.",
-      "Products 4 and 6 are interrupted, and 7 and 8 never start. The import rejects once every worker has stopped, so the ┃ lands after the striped tails.",
+      "Products 4 and 6 stop, and 7 and 8 never start. The import reports the error once every worker has stopped.",
       find(plain, "failure.abort", "allSettled", "if (rejected)"),
     ),
     references: [
@@ -391,7 +391,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       ),
       ref(
         plain,
-        "rejects once every worker has stopped",
+        "reports the error once every worker has stopped",
         "throw signal.reason",
         "signal",
         "allSettled has waited for every worker, so the import rejects with product 5's error.",
@@ -444,21 +444,21 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Scenario: user cancels the Effect import",
       "effect/import-products.ts",
       effect,
-      "Cancel at the same point: three saved, three interrupted, two never started.",
-      "Like the TypeScript version, Effect cancels the running imports and waits for each import to stop. The ┃ lands after the striped tails end.",
+      "The user cancels while products 4–6 are loading. Products 1–3 are already saved.",
+      "Products 4–6 stop, and 7–8 never start. Effect waits for the running imports to stop before returning.",
       find(effect, "Effect.forEach", "importOne,"),
     ),
     references: [
       ref(
         effect,
-        "cancels the running imports",
+        "Products 4–6 stop",
         "Effect.forEach",
         "forEach",
         "Cancelling forEach cancels each product import it started.",
       ),
       ref(
         effect,
-        "waits for each import to stop",
+        "waits for the running imports to stop",
         "Effect.forEach",
         "forEach",
         "forEach waits for the running Effects and their cleanup before returning.",
@@ -473,8 +473,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Scenario: product 5's fetch fails, and forEach stops the rest",
       "effect/import-products.ts",
       effect,
-      "Product 5 fails at the same point. `Effect.forEach` interrupts the imports still running and starts no more.",
-      "Both versions wait for the other imports to stop before reporting the error. The same products are saved, stopped and never started, and the ┃ lands after the striped tails end.",
+      "Product 5 fails while products 4 and 6 are loading.",
+      "Products 4 and 6 stop, and 7 and 8 never start. Effect reports product 5's error after the running imports stop.",
       find(effect, "Effect.forEach", "importOne,"),
     ),
     references: [

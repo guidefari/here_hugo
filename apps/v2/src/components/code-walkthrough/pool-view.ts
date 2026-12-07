@@ -249,7 +249,7 @@ export function poolView<Msg>(
             "Product timelines · fetch / save / stopping",
             ...(state.settledAt === null
               ? []
-              : [h.span.class("pool-returned-key").children(" · ┃ import returned")]),
+              : [h.span.class("pool-returned-key").children(" · import returned")]),
           ),
         h.div
           .class("pool-timelines")
