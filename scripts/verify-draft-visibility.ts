@@ -47,6 +47,17 @@ for (const path of [...listings, ...feeds, "/sitemap.xml"]) {
   );
 }
 
+const snapshotList = await read("/play/snapshots/index.json");
+if (snapshotList.includes('"day-03/') !== draftsVisible) {
+  throw new Error(
+    `The playground snapshot list should ${draftsVisible ? "include" : "exclude"} Day 3`,
+  );
+}
+if (!snapshotList.includes('"day-02/')) {
+  throw new Error("The playground snapshot list lost the published Day 2 snapshots");
+}
+console.log(`✓ the playground list ${draftsVisible ? "includes" : "excludes"} Day 3 snapshots`);
+
 const sibling = await read(published);
 if (sibling.includes(draft) !== draftsVisible) {
   throw new Error(
