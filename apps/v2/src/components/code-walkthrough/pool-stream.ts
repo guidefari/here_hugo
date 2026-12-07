@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from "effect";
+import { Effect, Exit, Queue, Scope, Stream } from "effect";
 import { pausableClock } from "../concurrency-demo/clock";
 import { runPool } from "../concurrency-demo/run";
 import type { PoolEvent, PoolRun } from "./pool-state";
@@ -6,10 +6,10 @@ import type { PoolEvent, PoolRun } from "./pool-state";
 export const POOL_CANCEL = "walkthrough-pool-cancel";
 export const POOL_PAUSE = "walkthrough-pool-pause";
 
-export const livePool = (key: string, run: PoolRun) =>
+export const livePool = (key: string, run: PoolRun, events: EventTarget = document) =>
   Stream.callback<PoolEvent>((queue) =>
     Effect.acquireRelease(
-      Effect.sync(() => {
+      Effect.gen(function* () {
         const lifetime = new AbortController();
         const cancel = new AbortController();
         const listener = (event: Event) => {
@@ -29,21 +29,26 @@ export const livePool = (key: string, run: PoolRun) =>
           }
           Queue.offerUnsafe(queue, { type: "pause", paused: clock.paused() });
         };
-        document.addEventListener(POOL_CANCEL, listener);
-        document.addEventListener(POOL_PAUSE, toggle);
-        const completion = runPool(run, (event) => Queue.offerUnsafe(queue, event), {
+        events.addEventListener(POOL_CANCEL, listener);
+        events.addEventListener(POOL_PAUSE, toggle);
+        const scope = yield* Scope.make();
+        yield* runPool(run, (event) => Queue.offerUnsafe(queue, event), {
           lifetime: lifetime.signal,
           cancel: cancel.signal,
           clock,
-        }).finally(() => Queue.endUnsafe(queue));
-        return { lifetime, completion, listener, toggle };
+        }).pipe(
+          Effect.ensuring(Effect.sync(() => Queue.endUnsafe(queue))),
+          Effect.interruptible,
+          Effect.forkIn(scope),
+        );
+        return { lifetime, scope, listener, toggle };
       }),
       (resource) =>
-        Effect.promise(async () => {
+        Effect.gen(function* () {
           resource.lifetime.abort();
-          document.removeEventListener(POOL_CANCEL, resource.listener);
-          document.removeEventListener(POOL_PAUSE, resource.toggle);
-          await resource.completion;
+          events.removeEventListener(POOL_CANCEL, resource.listener);
+          events.removeEventListener(POOL_PAUSE, resource.toggle);
+          yield* Scope.close(resource.scope, Exit.void);
         }),
     ),
   );
