@@ -2,7 +2,7 @@
 
 Where the "Day N of sales till BK is effect pilled" walkthroughs stand. Writing rules live in [walkthrough-writing.md](walkthrough-writing.md). Steps live in `apps/v2/src/components/code-walkthrough/day-*.ts`.
 
-Last updated 2026-12-05.
+Last updated 2026-12-07.
 
 ## Days
 
@@ -30,6 +30,15 @@ Open:
 - Owner to read the page end to end and judge whether it feels intuitive.
 - Push the local commits once approved, then decide when to publish Day 3.
 - Candidate citations for the TL;DR: Rob Pike's "Concurrency is not Parallelism", MDN's JavaScript execution model, p-limit, Netflix's "Performance Under Load".
+
+## Playground and navigation (2026-12-07)
+
+On branch `feat/effect-pilled-playground`, not pushed. Design and snapshot contract: [effect-pilled-playground.md](effect-pilled-playground.md).
+
+- Post header switches between days in the series; the step bar lists every step by section ("Step 4 of 13").
+- Day 3 code steps have a "Run this" link to `/play/?snapshot=<id>`: a WebContainer playground with an editor and terminal, isolated by headers on `/play/` only.
+- Snapshots are minimal, Node-runnable copies of each concept under `code-walkthrough/snapshots/day-03/`; tests run them all.
+- Open: Day 1 and 2 snapshots; trace viewer reading playground output.
 
 ## Day 4 outline (undecided)
 
