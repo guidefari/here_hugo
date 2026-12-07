@@ -2,12 +2,17 @@
 import "../styles/global.css";
 import Head from "../components/Head.astro";
 import Walkthrough from "../components/code-walkthrough/Walkthrough.astro";
-import WalkthroughSeriesNav from "../components/WalkthroughSeriesNav.astro";
 import { getCanonicalUrl, getOgImage } from "../lib/content.mjs";
-import { getSeriesForEntry } from "../lib/series.mjs";
+import { getSeriesForEntry, seriesLabel, seriesSteps } from "../lib/series.mjs";
 
 const { entry } = Astro.props;
 const series = await getSeriesForEntry(entry);
+const seriesNav = series
+  ? {
+      label: seriesLabel(series),
+      days: seriesSteps(series, entry).map((day) => ({ href: day.permalink, title: day.title, current: day.permalink === entry.permalink })),
+    }
+  : undefined;
 ---
 
 <!doctype html>
@@ -24,11 +29,10 @@ const series = await getSeriesForEntry(entry);
     </script>
     <header class="walkthrough-post-header">
       <a href="/note/" class="walkthrough-back">← Notes</a>
-      {series && <WalkthroughSeriesNav series={series} current={entry} />}
       <h1>{entry.title}</h1>
     </header>
     <main id="main-content" data-pagefind-body>
-      <Walkthrough presentation title={entry.title} walkthrough={entry.data.code_walkthrough} />
+      <Walkthrough presentation title={entry.title} walkthrough={entry.data.code_walkthrough} series={seriesNav} />
     </main>
   </body>
 </html>

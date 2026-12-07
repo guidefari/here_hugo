@@ -14,6 +14,7 @@ export function stepIndexView<Msg>(
     .class("walkthrough-step-index")
     .attr("id", id)
     .attr("popover", "auto")
+    .on("keydown", () => undefined)
     .attr("role", "group")
     .attr("aria-label", "All steps")
     .children(

@@ -7,8 +7,9 @@ import { day03Frames, day03HoverSymbols, day03SharedFiles } from "./day-03";
 import "./styles.css";
 import "./pool.css";
 import "./demo-layout.css";
+import "./series-nav.css";
 
-const { presentation = false, title = "One request. Two ways to retry.", walkthrough: id = "day-01-fetch-retry" } = Astro.props;
+const { presentation = false, title = "One request. Two ways to retry.", walkthrough: id = "day-01-fetch-retry", series } = Astro.props;
 const definitions = new Map([
   ["day-02-cancellation", { frames: day02Frames, symbols: day02HoverSymbols, shared: day02SharedFiles }],
   ["day-03-bounded-concurrency", { frames: day03Frames, symbols: day03HoverSymbols, shared: day03SharedFiles }],
@@ -19,7 +20,7 @@ const walkthrough = definition
   : await compile(title, presentation ? day01PostFrames : day01Frames, day01HoverSymbols);
 ---
 
-<code-walkthrough-player data-walkthrough={JSON.stringify(walkthrough)} data-presentation={presentation ? "" : undefined} class="not-prose">
+<code-walkthrough-player data-walkthrough={JSON.stringify(walkthrough)} data-presentation={presentation ? "" : undefined} data-series={series ? JSON.stringify(series) : undefined} class="not-prose">
   <section class="walkthrough-fallback" aria-label={walkthrough.title}>
     <h2>{walkthrough.title}</h2>
     <ol>

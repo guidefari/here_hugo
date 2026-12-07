@@ -5,6 +5,7 @@ import { hoverText, TOOLTIP_ID } from "./code-view";
 import { codePaneView, demoViews, paneMessages } from "./code-pane-view";
 import type { PaneState } from "./code-pane-view";
 import { controlsView } from "./controls-view";
+import { SeriesNav } from "./series-nav";
 import { notesView } from "./notes-view";
 import {
   activeTarget,
@@ -134,6 +135,7 @@ export const PlayerProps = Schema.Struct({
   start: Schema.optional(Schema.Int),
   presentation: Schema.optional(Schema.Boolean),
   typeDismissEvent: Schema.optional(Schema.String),
+  series: Schema.optional(SeriesNav),
 });
 
 export const CodeWalkthroughNoDeps = Html.component({
@@ -369,6 +371,7 @@ export const CodeWalkthroughNoDeps = Html.component({
               select: (index) => Message.SelectedStep({ index }),
             },
             `${props.typeDismissEvent ?? "walkthrough"}-steps`,
+            props.series,
           ),
         ),
         ...(hasCode ? [codePaneView(h, props, frame, paneState, messages)] : []),

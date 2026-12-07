@@ -2,6 +2,7 @@ import { Effect, Exit, Fiber, Layer, Schema } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import { CodeWalkthrough } from "./component";
 import { Walkthrough } from "./schema";
+import { SeriesNav } from "./series-nav";
 import { listenForTypeDismissal, TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { readStep, STEP_EVENT, withStep } from "./url-state";
 
@@ -73,9 +74,13 @@ export function mountPlayers() {
       this.replaceChildren();
       const typeDismissEvent = `${TYPE_DISMISS_EVENT}:${playerId++}`;
       const presentation = this.hasAttribute("data-presentation");
+      const seriesExit = this.dataset.series
+        ? Schema.decodeUnknownExit(Schema.fromJsonString(SeriesNav))(this.dataset.series)
+        : undefined;
+      const series = seriesExit && Exit.isSuccess(seriesExit) ? seriesExit.value : undefined;
       const fiber = BrowserHost.mount(
         CodeWalkthrough,
-        { ...props.value, start, typeDismissEvent, presentation },
+        { ...props.value, start, typeDismissEvent, presentation, series },
         this,
       ).pipe(Layer.launch, Effect.runFork);
       let focused = false;

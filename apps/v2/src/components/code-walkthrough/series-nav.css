@@ -1,0 +1,80 @@
+.walkthrough-stepper:has(.walkthrough-days) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+.walkthrough-days {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+}
+
+.walkthrough-days-label {
+  opacity: 0.65;
+}
+
+.walkthrough-days ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.walkthrough-days a {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--color-border-strong);
+  color: inherit;
+  text-decoration: none;
+}
+
+.walkthrough-days li + li a {
+  margin-left: -1px;
+}
+
+.walkthrough-days a:hover {
+  color: var(--color-white);
+}
+
+.walkthrough-days a[aria-current="page"] {
+  position: relative;
+  border-color: var(--color-highlight);
+  background: var(--color-highlight);
+  color: var(--color-onHighlight);
+}
+
+.walkthrough-days a:focus-visible {
+  position: relative;
+  outline: 1px solid var(--color-highlight);
+  outline-offset: 1px;
+}
+
+.walkthrough-stepper a.walkthrough-step-button {
+  display: inline-grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+@container (max-width: 26rem) {
+  .walkthrough-days-label,
+  .walkthrough-section-label,
+  .walkthrough-stepper:has(.walkthrough-days) .walkthrough-dots {
+    display: none;
+  }
+
+  .walkthrough-stepper:has(.walkthrough-days) {
+    gap: 0.6rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .walkthrough-post-header .walkthrough-back::after {
+    content: none;
+  }
+}

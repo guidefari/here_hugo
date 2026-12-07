@@ -10,6 +10,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 
 @media (max-width: 56rem) and (orientation: portrait) {
