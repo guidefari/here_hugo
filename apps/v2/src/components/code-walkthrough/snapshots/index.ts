@@ -5,17 +5,6 @@ export interface Snapshot {
   readonly files: Readonly<Record<string, string>>;
 }
 
-const snapshotTitles: Readonly<Record<string, string>> = {
-  "day-03/02-one-at-a-time": "Day 3: import products one at a time",
-  "day-03/03-promise-all": "Day 3: start every import at once with Promise.all",
-  "day-03/04-worker-pool": "Day 3: a worker pool with three workers",
-  "day-03/07-pool-cancel": "Day 3: the worker pool when the user cancels",
-  "day-03/08-pool-failure": "Day 3: the worker pool when product 5 fails",
-  "day-03/10-effect-foreach": "Day 3: Effect.forEach with a concurrency limit",
-  "day-03/11-effect-cancel": "Day 3: Effect.forEach when the user cancels",
-  "day-03/12-effect-failure": "Day 3: Effect.forEach when product 5 fails",
-};
-
 const sources = import.meta.glob<string>("./*/*/**", {
   query: "?raw",
   import: "default",
@@ -39,8 +28,16 @@ function groupSnapshotFiles(
   return grouped;
 }
 
+function describe(files: Readonly<Record<string, string>>): string | undefined {
+  const manifest: unknown = JSON.parse(files["package.json"] ?? "null");
+  if (typeof manifest !== "object" || manifest === null || !("description" in manifest)) {
+    return undefined;
+  }
+  return typeof manifest.description === "string" ? manifest.description : undefined;
+}
+
 export const snapshots: ReadonlyArray<Snapshot> = [...groupSnapshotFiles(sources)]
-  .map(([id, files]) => ({ id, title: snapshotTitles[id] ?? id, entry: "main.ts", files }))
+  .map(([id, files]) => ({ id, title: describe(files) ?? id, entry: "main.ts", files }))
   .sort((left, right) => left.id.localeCompare(right.id));
 
 export function findSnapshot(id: string): Snapshot | undefined {

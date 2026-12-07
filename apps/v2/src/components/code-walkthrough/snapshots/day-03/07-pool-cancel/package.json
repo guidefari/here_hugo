@@ -1,6 +1,7 @@
 {
   "name": "effect-pilled-day-03-07-pool-cancel",
   "private": true,
+  "description": "Day 3: the worker pool when the user cancels",
   "type": "module",
   "scripts": {
     "start": "tsx main.ts"

@@ -1,6 +1,7 @@
 {
   "name": "effect-pilled-day-03-12-effect-failure",
   "private": true,
+  "description": "Day 3: Effect.forEach when product 5 fails",
   "type": "module",
   "scripts": {
     "start": "tsx main.ts"

@@ -10,7 +10,8 @@ A snapshot is the minimum code needed for one concept, runnable under Node.
 
 ```
 apps/v2/src/components/code-walkthrough/snapshots/<day>/<slug>/
-  package.json      name, "type": "module", scripts.start = "tsx main.ts",
+  package.json      name, description (the title, "Day N: ..."),
+                    "type": "module", scripts.start = "tsx main.ts",
                     dependencies pinned (effect 4.2.0 when used, tsx)
   main.ts           entry point; prints what happens, then exits
   *.ts              any other files the concept needs, nothing more
@@ -23,14 +24,18 @@ apps/v2/src/components/code-walkthrough/snapshots/<day>/<slug>/
 - Snapshot ids are `<day>/<slug>`, for example `day-03/04-worker-pool`.
 - Snapshots are self-contained. Shared helpers are copied into each folder.
 - No Bun APIs. Everything must run with `npx tsx main.ts` on Node.
-- Simulated I/O uses timers, not network calls.
+- Simulated I/O uses timers, not network calls. Code that calls `fetch`
+  keeps the call as the walkthrough shows it; `simulate.ts` replaces
+  `globalThis.fetch` with a scripted fake server that honours `signal`.
+- Each day has a `run-day-NN.test.ts` that runs its snapshots under Node
+  via `run-snapshot.ts` and checks the output tells the step's story.
 
 `snapshots/index.ts` exports the registry:
 
 ```ts
 interface Snapshot {
   readonly id: string;            // "day-03/04-worker-pool"
-  readonly title: string;         // human label
+  readonly title: string;         // package.json description
   readonly entry: string;         // "main.ts"
   readonly files: Readonly<Record<string, string>>; // path -> contents, includes package.json
 }

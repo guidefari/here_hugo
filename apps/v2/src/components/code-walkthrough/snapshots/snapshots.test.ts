@@ -6,6 +6,8 @@ import typescriptSource from "../../concurrency-demo/typescript.ts?raw";
 import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
 import { findSnapshot, snapshots } from "./index";
 
+const day03 = snapshots.filter(({ id }) => id.startsWith("day-03/"));
+
 const demoSource = (source: string) => source.replaceAll('"./contracts.ts"', '"./contracts"');
 
 const conceptSources: Readonly<Record<string, string>> = {
@@ -20,7 +22,7 @@ const conceptSources: Readonly<Record<string, string>> = {
 
 describe("snapshots", () => {
   it("lists every Day 3 snapshot with a title", () => {
-    expect(snapshots.map((snapshot) => snapshot.id)).toEqual([
+    expect(day03.map((snapshot) => snapshot.id)).toEqual([
       "day-03/02-one-at-a-time",
       "day-03/03-promise-all",
       "day-03/04-worker-pool",
@@ -44,20 +46,25 @@ describe("snapshots", () => {
       source.includes('from "effect"'),
     );
     expect(manifest).toEqual({
-      name: expect.any(String),
+      name: `effect-pilled-${snapshot.id.replace("/", "-")}`,
+      description: expect.stringMatching(/^Day \d: /),
       private: true,
       type: "module",
       scripts: { start: "tsx main.ts" },
       ...(usesEffect ? { dependencies: { effect: "4.2.0" } } : {}),
       devDependencies: { tsx: "4.23.15" },
     });
-    for (const source of Object.values(snapshot.files)) {
-      expect(source).not.toMatch(/\bBun\b|from "bun"|\bfetch\(/);
+    const sources = Object.values(snapshot.files);
+    for (const source of sources) {
+      expect(source).not.toMatch(/\bBun\b|from "bun"|https?:\/\//);
+    }
+    if (sources.some((source) => /\bfetch\(/.test(source))) {
+      expect(sources.some((source) => source.includes("globalThis.fetch ="))).toBe(true);
     }
   });
 
-  it.each(snapshots)("$id copies the shared files unchanged", (snapshot) => {
-    const [first] = snapshots;
+  it.each(day03)("$id copies the shared files unchanged", (snapshot) => {
+    const [first] = day03;
     for (const name of ["simulate.ts", "tsconfig.json"]) {
       expect(snapshot.files[name]).toBe(first?.files[name]);
     }

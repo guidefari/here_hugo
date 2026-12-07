@@ -1,6 +1,7 @@
 {
   "name": "effect-pilled-day-03-03-promise-all",
   "private": true,
+  "description": "Day 3: start every import at once with Promise.all",
   "type": "module",
   "scripts": {
     "start": "tsx main.ts"
