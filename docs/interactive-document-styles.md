@@ -9,6 +9,10 @@ Links have theme colours, an underline, a visited state and keyboard focus.
 Headings, paragraphs, lists, emphasis, monospace elements and form controls
 retain their basic semantics even outside `.prose`.
 
+Lists get bullets, numbers and spacing only when they have no class and sit
+outside a `nav`. A classed or navigation list is a component, so it keeps the
+Tailwind reset.
+
 Use classes for deliberate differences: navigation chips, resource cards,
 syntax highlighting, diagrams and compact controls. Override only the
 properties that differ. Do not reset all elements inside an interactive doc.

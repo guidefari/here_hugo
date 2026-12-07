@@ -43,7 +43,7 @@
     font-size: 1em;
   }
 
-  :is(p, ul, ol, pre, blockquote) {
+  :is(p, pre, blockquote) {
     margin-block: 1em;
   }
 
@@ -51,14 +51,15 @@
     text-wrap: pretty;
   }
 
-  :is(ul, ol) {
+  :is(ul, ol):not([class], nav *) {
+    margin-block: 1em;
     padding-inline-start: 1.5em;
   }
 
-  ul {
+  ul:not([class], nav *) {
     list-style-type: disc;
   }
-  ol {
+  ol:not([class], nav *) {
     list-style-type: decimal;
   }
   :is(strong, b) {
