@@ -328,7 +328,7 @@ export const CodeWalkthroughNoDeps = Html.component({
               next: Message.ClickedNext(),
               select: (index) => Message.SelectedStep({ index }),
             },
-            `${props.typeDismissEvent ?? "walkthrough"}-sections`,
+            `${props.typeDismissEvent ?? "walkthrough"}-steps`,
           ),
         ),
         ...(hasCode

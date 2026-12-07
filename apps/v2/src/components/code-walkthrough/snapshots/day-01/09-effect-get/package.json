@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-01-09-effect-get",
+  "private": true,
+  "description": "Day 1: one fetch attempt as an Effect with named failures",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

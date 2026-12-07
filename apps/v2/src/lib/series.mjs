@@ -7,7 +7,9 @@ function seriesOf(entry) {
 
 function orderOf(entry) {
   const raw = entry?.data?.series_order;
-  if (raw === undefined || raw === null || raw === "") return Number.MAX_SAFE_INTEGER;
+  if (raw === undefined || raw === null || raw === "") {
+    return Number.MAX_SAFE_INTEGER;
+  }
   const n = Number(raw);
   return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
 }
@@ -18,14 +20,18 @@ function isHub(entry) {
 
 function sortByOrderAscDateAsc(a, b) {
   const byOrder = orderOf(a) - orderOf(b);
-  if (byOrder !== 0) return byOrder;
+  if (byOrder !== 0) {
+    return byOrder;
+  }
   return (a.date?.valueOf() ?? 0) - (b.date?.valueOf() ?? 0);
 }
 
 const cache = new Map();
 
 async function loadSeries(id) {
-  if (cache.has(id)) return cache.get(id);
+  if (cache.has(id)) {
+    return cache.get(id);
+  }
   const all = await getAllEntries();
   const members = all.filter((entry) => seriesOf(entry) === id);
   const hub = members.find(isHub);
@@ -49,8 +55,26 @@ export async function getSeries(id) {
 
 export async function getSeriesForEntry(entry) {
   const id = seriesOf(entry);
-  if (!id) return null;
+  if (!id) {
+    return null;
+  }
   return loadSeries(id);
+}
+
+export function seriesLabel(series) {
+  if (series.hub?.title) {
+    return series.hub.title;
+  }
+  const words = series.id.replaceAll(/[-_]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function seriesSteps(series, current) {
+  const children = series.children;
+  if (children.some((entry) => entry.permalink === current.permalink)) {
+    return children;
+  }
+  return [...children, current].sort(sortByOrderAscDateAsc);
 }
 
 export function entrySeriesId(entry) {

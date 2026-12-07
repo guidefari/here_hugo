@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-01-08-retry-telemetry",
+  "private": true,
+  "description": "Day 1: trace attempts and scheduled retries in plain TypeScript",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

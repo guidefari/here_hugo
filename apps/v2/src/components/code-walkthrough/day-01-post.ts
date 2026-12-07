@@ -10,6 +10,7 @@ const text = (frame: Omit<SourceFrame, "filename" | "lines" | "focus">): SourceF
 
 export const day01PostFrames: ReadonlyArray<SourceFrame> = [
   text({
+    section: "The problem",
     title: "TypeScript's missing standard library",
     explanation:
       "I've heard a few people say this over the years: \"Effect is TypeScript's missing standard library.\" Over this series of posts, I'm going to try to show you why.",
@@ -17,6 +18,7 @@ export const day01PostFrames: ReadonlyArray<SourceFrame> = [
       "I've also said a few times that Effect is the first dependency I install in any new TypeScript codebase.",
   }),
   text({
+    section: "The problem",
     title: "Retrying a GET",
     explanation: "I'll write it in plain TypeScript first, then with Effect.",
     points: [
@@ -29,6 +31,7 @@ export const day01PostFrames: ReadonlyArray<SourceFrame> = [
   }),
   ...day01Frames,
   text({
+    section: "Wrap up",
     title: "Less project-specific plumbing",
     links: [
       { text: "retry loop", target: "Compose them at the call site" },
@@ -45,6 +48,7 @@ export const day01PostFrames: ReadonlyArray<SourceFrame> = [
     ],
   }),
   text({
+    section: "Wrap up",
     title: "Someone has to keep that list up to date",
     explanation:
       "Promise<Response> has no type parameter for rejections. You can list the possible errors yourself, in a doc comment or as an explicit Result union that TypeScript will check.",
@@ -52,6 +56,7 @@ export const day01PostFrames: ReadonlyArray<SourceFrame> = [
       "But when the function gains a new failure or a new dependency, someone has to update that list by hand. That takes discipline, and discipline doesn't scale.",
   }),
   text({
+    section: "Wrap up",
     title: "Discipline doesn't scale",
     explanation:
       "Dillon Mulroy makes this point about server-side TypeScript around seven minutes into his Effect podcast episode: it works when everyone stays disciplined, and that doesn't hold across an organization.",

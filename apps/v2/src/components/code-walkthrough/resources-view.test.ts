@@ -66,8 +66,8 @@ it.effect(
           ),
         )
         .toHaveCount(3);
-      scene.expect(Locator.attr("target", "_blank")).toHaveCount(0);
-      scene.expect(Locator.attr("rel", "noopener noreferrer")).toHaveCount(0);
+      scene.expect(Locator.attr("target", "_blank")).toHaveCount(3);
+      scene.expect(Locator.attr("rel", "noopener noreferrer")).toHaveCount(3);
     }),
 );
 

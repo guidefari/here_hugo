@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-01-11-effect-retry-telemetry",
+  "private": true,
+  "description": "Day 1: trace the retried request and log each scheduled retry",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

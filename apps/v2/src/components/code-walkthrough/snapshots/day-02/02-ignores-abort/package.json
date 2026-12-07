@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-02-02-ignores-abort",
+  "private": true,
+  "description": "Day 2: a fixed 3s sleep that ignores the user leaving",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

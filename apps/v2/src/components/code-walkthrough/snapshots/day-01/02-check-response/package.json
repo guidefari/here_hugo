@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-01-02-check-response",
+  "private": true,
+  "description": "Day 1: turn HTTP error statuses into HttpError",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

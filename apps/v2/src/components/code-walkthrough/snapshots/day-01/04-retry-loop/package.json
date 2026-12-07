@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-01-04-retry-loop",
+  "private": true,
+  "description": "Day 1: a retry loop with no limit and no wait",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

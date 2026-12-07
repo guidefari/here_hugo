@@ -1,15 +1,13 @@
 .immersive-host { inline-size: 100%; margin: 0; padding: 0; min-block-size: 100dvh; }
 .immersive-host:focus, .cover-room:focus { outline: none; }
-.cover-room { position: relative; isolation: isolate; overflow: clip; min-block-size: 100dvh; background: var(--room-field); color: var(--room-ink); display: grid; grid-template-rows: auto 1fr auto; padding: 1.75rem 2.5rem; font-family: var(--font-sans); }
-.cover-room a { color: inherit; text-decoration: none; }
-.cover-room a:hover { text-decoration: underline; }
+.cover-room { --theme-highlight: var(--room-ink); --theme-accentText: var(--room-ink); --theme-white: var(--room-ink); position: relative; isolation: isolate; overflow: clip; min-block-size: 100dvh; background: var(--room-field); color: var(--room-ink); display: grid; grid-template-rows: auto 1fr auto; padding: 1.75rem 2.5rem; font-family: var(--font-sans); }
 .cover-room :is(a, section):focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
 .room-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; z-index: 2; }
 .room-header h1 { margin: 0; font: 500 clamp(.85rem, 1.3vw, 1rem)/1.5 var(--font-sans); color: inherit; letter-spacing: -.02em; }
 .room-header h1 span { font: italic 400 1em var(--font-display); white-space: nowrap; }
 .cover-dock { position: absolute; inset-inline-start: 2rem; inset-block-start: 50%; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .65rem; border: 1px solid #ffffff24; border-radius: 1.2rem; background: #111b; color: #fff; box-shadow: 0 .75rem 2.5rem #0002; z-index: 3; }
-.dock-arrow { display: grid; place-items: center; inline-size: 3rem; min-block-size: 2rem; font-size: 1rem; }
-.dock-cover { position: relative; display: grid; place-items: center; inline-size: 3rem; block-size: 4rem; border: 1px solid transparent; border-radius: .3rem; padding: .3rem; opacity: .55; }
+.dock-arrow { display: grid; place-items: center; inline-size: 3rem; min-block-size: 2rem; font-size: 1rem; color: inherit; text-decoration: none; }
+.dock-cover { position: relative; display: grid; place-items: center; inline-size: 3rem; block-size: 4rem; border: 1px solid transparent; border-radius: .3rem; padding: .3rem; opacity: .55; color: inherit; text-decoration: none; }
 .dock-cover img { display: block; block-size: 100%; max-inline-size: 100%; object-fit: contain; box-shadow: 0 .2rem .4rem #0005; }
 .dock-cover[aria-current="true"] { opacity: 1; border-color: #fffd; background: #ffffff18; }
 .dock-cover:hover, .dock-cover:focus-visible { opacity: 1; }

@@ -36,6 +36,7 @@ export const Frame = Schema.Struct({
   implication: Schema.String,
   points: Schema.optional(Schema.Array(Schema.String)),
   group: Schema.optional(Schema.String),
+  section: Schema.optional(Schema.String),
   links: Schema.optional(
     Schema.Array(
       Schema.Struct({
@@ -82,6 +83,7 @@ export const Frame = Schema.Struct({
   code: Schema.String,
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),
+  snapshot: Schema.optional(Schema.String),
   run: Schema.optional(LiveRun),
   pool: Schema.optional(PoolRun),
   trace: Schema.optional(

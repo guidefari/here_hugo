@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-03-04-worker-pool",
+  "private": true,
+  "description": "Day 3: a worker pool with three workers",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

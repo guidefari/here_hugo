@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-02-01-jittered-retry",
+  "private": true,
+  "description": "Day 2: Day 1's retry loop with a jittered wait",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

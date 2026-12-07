@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-01-01-bare-fetch",
+  "private": true,
+  "description": "Day 1: a plain fetch resolves even when the server returns 503",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

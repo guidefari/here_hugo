@@ -6,6 +6,7 @@ import { Walkthrough } from "./schema";
 import type { LiveRun } from "./schema";
 import type { TraceScenarioId } from "../cancellation-demo/composition";
 import type { PoolRun } from "./pool-state";
+import { findSnapshot } from "./snapshots";
 
 export interface SourceLine {
   readonly id: string;
@@ -19,7 +20,11 @@ export interface SourceFrame {
   readonly implication: string;
   readonly points?: ReadonlyArray<string>;
   readonly group?: string;
-  readonly links?: ReadonlyArray<{ readonly text: string; readonly target: string }>;
+  readonly section?: string;
+  readonly links?: ReadonlyArray<
+    | { readonly text: string; readonly target: string }
+    | { readonly text: string; readonly href: string }
+  >;
   readonly references?: ReadonlyArray<{
     readonly text: string;
     readonly line: string;
@@ -43,6 +48,7 @@ export interface SourceFrame {
   }>;
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
+  readonly snapshot?: string;
   readonly run?: LiveRun;
   readonly pool?: PoolRun;
   readonly trace?: {
@@ -272,6 +278,24 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
         }
         const links = [];
         for (const link of frame.links ?? []) {
+          if ("href" in link) {
+            if (
+              !link.text ||
+              ![
+                frame.explanation,
+                frame.implication,
+                ...(frame.prose ?? []).map(({ text }) => text),
+              ].some((text) => text.includes(link.text)) ||
+              !URL.canParse(link.href) ||
+              new URL(link.href).protocol !== "https:"
+            ) {
+              return yield* new FrameFailure({
+                message: `Invalid external link ${link.text} to ${link.href}`,
+              });
+            }
+            links.push({ text: link.text, href: link.href });
+            continue;
+          }
           const targets = frames.flatMap((entry, index) =>
             entry.title === link.target ? [index] : [],
           );
@@ -292,6 +316,9 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             });
           }
           links.push({ text: link.text, href: `?step=${target + 1}` });
+        }
+        if (frame.snapshot !== undefined && findSnapshot(frame.snapshot) === undefined) {
+          return yield* new FrameFailure({ message: `Unknown snapshot ${frame.snapshot}` });
         }
         return {
           ...frame,

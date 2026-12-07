@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-03-11-effect-cancel",
+  "private": true,
+  "description": "Day 3: Effect.forEach when the user cancels",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

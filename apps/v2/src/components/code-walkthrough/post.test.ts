@@ -7,7 +7,8 @@ import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01PostFrames } from "./day-01-post";
 import { day01Frames } from "./day-01";
-import { navigationGroups } from "./navigation";
+import { day02Frames } from "./day-02";
+import { stepSections } from "./navigation";
 
 const stepIndex = (title: string) => {
   const index = day01PostFrames.findIndex((frame) => frame.title === title);
@@ -16,24 +17,12 @@ const stepIndex = (title: string) => {
   }
   return index;
 };
-const stepButton = (title: string) =>
-  L.role("button", { name: `Step ${stepIndex(title) + 1}: ${title}` });
-const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) => {
-  const index = stepIndex(title);
-  const group = navigationGroups(day01PostFrames).find(
-    (group) => index >= group.start && index < group.end,
-  );
-  if (!group) {
-    throw new Error(`Missing section for ${title}`);
-  }
+const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) =>
   scene.fire(
-    L.role("button", { name: `Go to section: ${group.label}`, hidden: true }),
+    L.role("button", { name: `Go to step ${stepIndex(title) + 1}: ${title}`, hidden: true }),
     "click",
     {},
   );
-  scene.expectExact(SyncStepUrl.make({ index: group.start })).resolve(SyncStepUrl, Component.noop);
-  scene.click(stepButton(title));
-};
 
 it.effect("presents the whole post with real text-only steps and no focus-mode gate", () =>
   Effect.gen(function* () {
@@ -98,3 +87,22 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
     expect(props.frames).toHaveLength(day01Frames.length + 5);
   }),
 );
+
+it("labels every step of the Day 1 post and Day 2 with a section", () => {
+  for (const frames of [day01PostFrames, day02Frames]) {
+    expect(frames.every((frame) => frame.section !== undefined)).toBe(true);
+  }
+  expect(stepSections(day01PostFrames).map(({ label }) => label)).toEqual([
+    "The problem",
+    "Plain TypeScript",
+    "Effect",
+    "Wrap up",
+  ]);
+  expect(stepSections(day02Frames).map(({ label }) => label)).toEqual([
+    "The problem",
+    "Plain TypeScript",
+    "Effect",
+    "Other times to cancel",
+    "Wrap up",
+  ]);
+});

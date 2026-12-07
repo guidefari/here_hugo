@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { TOOLTIP_ID } from "./code-view";
 import type { HoverMessages } from "./code-view";
+import { externalLinkAttrs } from "./external-link";
 
 interface ProseReference {
   readonly text: string;
@@ -88,7 +89,12 @@ function symbolProseView<Msg>(
   };
   return parts.map((part, index) => {
     if (part.href !== undefined) {
-      return h.a.attr("href", part.href).children(part.text);
+      const { target, rel } = externalLinkAttrs(part.href);
+      return h.a
+        .attr("href", part.href)
+        .attr("target", target)
+        .attr("rel", rel)
+        .children(part.text);
     }
     if (part.key === undefined) {
       return parts[index - 1]?.key === undefined ? part.text : part.text.replace(glue, "");

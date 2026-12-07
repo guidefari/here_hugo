@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-02-06-cancel-import",
+  "private": true,
+  "description": "Day 2: cancel a big import between stages",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

@@ -195,10 +195,22 @@ code-walkthrough-player:defined {
   color: var(--color-text);
 }
 
+.walkthrough-step-position {
+  flex: none;
+  color: var(--color-muted-strong);
+  font-variant-numeric: tabular-nums;
+}
+
 .walkthrough-section-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.walkthrough-step-position + .walkthrough-section-label::before {
+  content: "·";
+  margin-right: 0.5rem;
+  color: var(--color-muted);
 }
 
 .walkthrough-section-chevron {
@@ -217,16 +229,14 @@ code-walkthrough-player:defined {
   background: color-mix(in oklab, var(--color-text) 8%, transparent);
 }
 
-.walkthrough-section-menu {
+.walkthrough-step-index {
   position: fixed;
   inset: auto;
   bottom: 4rem;
   left: 1rem;
   box-sizing: border-box;
-  width: max-content;
-  min-width: 12rem;
-  max-width: min(24rem, calc(100vw - 2rem));
-  max-height: min(24rem, calc(100dvh - 6rem));
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: min(32rem, calc(100dvh - 6rem));
   margin: 0;
   padding: 0.35rem;
   overflow-y: auto;
@@ -238,32 +248,93 @@ code-walkthrough-player:defined {
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }
 
-.walkthrough-stepper .walkthrough-section-menu button {
-  display: block;
+.walkthrough-step-index ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.walkthrough-step-index li {
+  margin: 0;
+  padding: 0;
+}
+
+.walkthrough-step-index li::before {
+  content: none;
+}
+
+.walkthrough-step-index-sections > li + li {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.walkthrough-step-index-heading {
+  margin: 0;
+  padding: 0.45rem 0.75rem 0.25rem;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted-strong);
+}
+
+.walkthrough-stepper .walkthrough-step-index button {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  place-items: baseline start;
   width: 100%;
-  padding: 0.6rem 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem calc(0.75rem - 2px);
   font: inherit;
   font-size: 0.8rem;
   line-height: 1.4;
   text-align: left;
+  border-width: 0 0 0 2px;
 }
 
-.walkthrough-section-menu button:hover,
-.walkthrough-section-menu button[aria-current="true"] {
+.walkthrough-step-index-number {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.walkthrough-step-index button:hover,
+.walkthrough-step-index button[aria-current="step"] {
   color: var(--color-white);
   background: color-mix(in oklab, var(--color-text) 8%, transparent);
 }
 
-.walkthrough-section-menu button[aria-current="true"] {
+.walkthrough-step-index button[aria-current="step"] {
   border-left-color: var(--color-highlight);
 }
 
+.walkthrough-step-index button[aria-current="step"] .walkthrough-step-index-number {
+  color: var(--color-highlight);
+}
+
 @supports (position-area: top) {
-  .walkthrough-section-menu {
+  .walkthrough-step-index {
     inset: auto;
     position-area: top span-right;
     position-try-fallbacks: flip-block, flip-inline;
     margin-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .walkthrough-step-index {
+    position-area: none;
+    inset: auto 0.5rem 0.5rem;
+    width: auto;
+    max-height: 70dvh;
+    margin: 0;
+  }
+}
+
+@container (max-width: 22rem) {
+  .walkthrough-section-label {
+    display: none;
   }
 }
 
@@ -384,6 +455,20 @@ code-walkthrough-player:defined {
 .walkthrough-toolbar button {
   padding: 0.3rem 0.55rem;
   border: 1px solid var(--walkthrough-code-rule) !important;
+}
+
+.walkthrough-run-link {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--walkthrough-mark);
+  color: var(--walkthrough-mark);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.walkthrough-run-link:hover,
+.walkthrough-run-link:focus-visible {
+  color: #0b171d;
+  background: var(--walkthrough-mark);
 }
 
 .walkthrough-toolbar button:hover {
@@ -802,6 +887,98 @@ code-walkthrough-player:defined {
 
 .walkthrough-post .walkthrough-back:not(:hover, :focus-visible) {
   text-decoration-color: transparent;
+}
+
+.walkthrough-post-header h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.walkthrough-series {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.walkthrough-back::after,
+.walkthrough-series::after {
+  content: "/";
+  margin-left: 1.5rem;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.walkthrough-series::after {
+  margin-left: 0.9rem;
+}
+
+.walkthrough-post-header .walkthrough-back {
+  display: inline-flex;
+  text-decoration-line: none;
+}
+
+.walkthrough-series-label {
+  color: var(--color-muted-strong);
+  white-space: nowrap;
+}
+
+.walkthrough-series-days {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  list-style: none;
+}
+
+.walkthrough-series-days li {
+  margin: 0;
+  padding: 0;
+}
+
+.walkthrough-series-days li + li {
+  border-left: 1px solid var(--color-border-strong);
+}
+
+.walkthrough-series-days a {
+  display: grid;
+  place-items: center;
+  min-width: 1.6rem;
+  min-height: 1.5rem;
+  padding: 0 0.4rem;
+  color: var(--color-muted-strong);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.walkthrough-series-days a:hover {
+  color: var(--color-white);
+  background: color-mix(in oklab, var(--color-text) 8%, transparent);
+}
+
+.walkthrough-series-days a[aria-current="page"] {
+  color: var(--color-onHighlight, #0b171d);
+  background: var(--color-highlight);
+  font-weight: 700;
+}
+
+@media (max-width: 40rem) {
+  .walkthrough-post .walkthrough-post-header {
+    flex-wrap: wrap;
+    row-gap: 0.45rem;
+  }
+
+  .walkthrough-post-header h1 {
+    flex-basis: 100%;
+  }
+
+  .walkthrough-series::after {
+    content: none;
+  }
 }
 
 .walkthrough-post main {
@@ -1378,4 +1555,8 @@ code-walkthrough-player:defined {
   .code-walkthrough .walkthrough-run-segment {
     transition: none;
   }
+}
+
+.walkthrough-post-header .walkthrough-back:hover {
+  color: var(--color-white);
 }

@@ -49,6 +49,7 @@ const refreshOutcome = {
 export const compositionFrames: ReadonlyArray<SourceFrame> = [
   {
     title: "Example: user cancels a big import",
+    snapshot: "day-02/06-cancel-import",
     filename: "effect/import-tracks.ts",
     prose: [importSituation, importOutcome],
     explanation: importSituation.text,
@@ -80,6 +81,7 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     title: "Example: user leaves while a batch loads",
+    snapshot: "day-02/07-cancel-batch",
     filename: "effect/load-products.ts",
     prose: [concurrentSituation, concurrentOutcome],
     explanation: concurrentSituation.text,
@@ -113,6 +115,7 @@ export const compositionFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     title: "Example: user closes a live dashboard",
+    snapshot: "day-02/08-cancel-refresh",
     filename: "effect/refresh-products.ts",
     prose: [refreshSituation, refreshOutcome],
     explanation: refreshSituation.text,

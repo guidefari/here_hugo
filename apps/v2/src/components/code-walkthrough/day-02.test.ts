@@ -119,3 +119,31 @@ it.each(
   await done;
   expect(meetsExpectation(state, run.expect), runSummary(state)).toBe(true);
 });
+
+it("links every Day 2 code step to the snapshot that runs its concept", async () => {
+  const walkthrough = await compile("Day 2", day02Frames, day02HoverSymbols, day02SharedFiles);
+  expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
+    undefined,
+    "day-02/01-jittered-retry",
+    "day-02/02-ignores-abort",
+    "day-02/02-ignores-abort",
+    "day-02/03-signal-on-fetch",
+    "day-02/03-signal-on-fetch",
+    "day-02/03-signal-on-fetch",
+    "day-02/03-signal-on-fetch",
+    "day-02/04-signal-on-sleep",
+    "day-02/04-signal-on-sleep",
+    "day-02/04-signal-on-sleep",
+    "day-02/04-signal-on-sleep",
+    undefined,
+    "day-02/05-effect-interruption",
+    "day-02/05-effect-interruption",
+    "day-02/05-effect-interruption",
+    "day-02/05-effect-interruption",
+    undefined,
+    "day-02/06-cancel-import",
+    "day-02/07-cancel-batch",
+    "day-02/08-cancel-refresh",
+    undefined,
+  ]);
+}, 30_000);

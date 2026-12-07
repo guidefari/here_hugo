@@ -1,0 +1,78 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import "../../components/playground/playground.css";
+---
+
+<BaseLayout
+  title="Playground"
+  description="Run the Effect pilled walkthrough code in your browser."
+  noindex={true}
+  hideFooter={true}
+  viewTransitions={false}
+  bare={true}
+>
+  <main class="playground" data-playground data-pagefind-ignore>
+    <header class="playground-bar">
+      <a class="playground-back" href="/" data-play-back>
+        <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+        <span data-play-back-label>Home</span>
+      </a>
+      <div class="playground-title">
+        <span class="playground-name">Playground</span>
+        <h1 class="playground-subtitle" data-play-subtitle>Run the Effect pilled code in your browser</h1>
+      </div>
+      <div class="playground-actions" data-play-actions hidden>
+        <button type="button" class="playground-button" data-play-reset>
+          <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" /></svg>
+          Reset
+        </button>
+        <button type="button" class="playground-button playground-button-primary" data-play-run>
+          <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" /></svg>
+          Run
+          <kbd class="playground-kbd" data-play-shortcut>Ctrl ⏎</kbd>
+        </button>
+      </div>
+    </header>
+
+    <section class="playground-picker" data-play-picker hidden>
+      <h2>Pick a snapshot</h2>
+      <p>
+        Each code step in the Effect pilled walkthrough opens here with a small, runnable copy of its code. Edit it and run it with Node, right in
+        this tab.
+      </p>
+      <div data-play-list hidden></div>
+      <p data-play-empty hidden>
+        No snapshots are published yet. Look for the "Run this" links on code steps in the <a href="/effect-pilled-day-1-typed-errors/">Effect pilled</a> series.
+      </p>
+    </section>
+
+    <p class="playground-error" data-play-error hidden></p>
+
+    <section class="playground-workspace" data-play-workspace hidden>
+      <nav class="playground-pane playground-sidebar" aria-label="Files">
+        <h2 class="playground-pane-head">Files</h2>
+        <div class="playground-files" data-play-files></div>
+      </nav>
+      <div class="playground-pane playground-source">
+        <div class="playground-pane-head">
+          <span class="playground-filename" data-play-filename></span>
+          <span class="playground-saved" data-play-saved></span>
+        </div>
+        <div class="playground-editor" data-play-editor></div>
+      </div>
+      <div class="playground-pane playground-output">
+        <div class="playground-pane-head">
+          <h2 class="playground-pane-title">Terminal</h2>
+          <span class="playground-status" data-play-status role="status" aria-live="polite"><span class="playground-status-text" data-play-status-text>Loading</span></span>
+        </div>
+        <div class="playground-notice" data-play-notice hidden></div>
+        <div class="playground-terminal" data-play-terminal></div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { startPlayground } from "../../components/playground/main";
+  startPlayground();
+</script>

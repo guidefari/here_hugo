@@ -131,12 +131,27 @@ export const day03HoverSymbols = [
 ];
 
 const frames: ReadonlyArray<SourceFrame> = [
-  text(
-    "Cap how much work runs at once",
-    "Concurrency means operations overlap in time. Bounded concurrency limits how many can be in progress at once.",
-    "When the limit is reached, new work waits. When an operation finishes, another can start.",
-  ),
   {
+    section: "The problem",
+    ...text(
+      "Today's subject: bounded concurrency",
+      "Taking it full circle to a concept I learnt from BK.",
+      "Concurrency means operations overlap in time. Bounded concurrency limits how many can be in progress at once. When one finishes, another can start.",
+    ),
+    links: [
+      {
+        text: "Taking it full circle",
+        href: "https://guidefari.com/bounded-concurrency-first/",
+      },
+      {
+        text: "a concept I learnt from BK",
+        href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
+      },
+    ],
+  },
+  {
+    snapshot: "day-03/02-one-at-a-time",
+    section: "The problem",
     ...code(
       "Import products one at a time",
       "shared/product.ts",
@@ -164,6 +179,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("typescript", product, { concurrency: 1 }),
   },
   {
+    snapshot: "day-03/03-promise-all",
+    section: "The problem",
     ...code(
       "Start every import at once with Promise.all",
       "plain/unbounded.ts",
@@ -175,6 +192,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("unbounded", unbounded),
   },
   {
+    snapshot: "day-03/04-worker-pool",
+    section: "Plain TypeScript",
     ...code(
       "Build a pool from workers and a shared iterator",
       "plain/typescript.ts",
@@ -214,6 +233,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    snapshot: "day-03/04-worker-pool",
+    section: "Plain TypeScript",
     ...code(
       "Run three workers over one iterator",
       "plain/typescript.ts",
@@ -255,6 +276,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("typescript", plain),
   },
   {
+    snapshot: "day-03/07-pool-cancel",
+    section: "Plain TypeScript",
     ...code(
       "Stop every worker when one fails or the user cancels",
       "plain/typescript.ts",
@@ -309,6 +332,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    snapshot: "day-03/07-pool-cancel",
+    section: "Plain TypeScript",
     ...code(
       "Scenario: user cancels while products 4–6 fetch",
       "plain/typescript.ts",
@@ -343,6 +368,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("typescript", plain, { cancel: true }),
   },
   {
+    snapshot: "day-03/08-pool-failure",
+    section: "Plain TypeScript",
     ...code(
       "Scenario: product 5's fetch fails",
       "plain/typescript.ts",
@@ -370,12 +397,17 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
     pool: pool("typescript", plain, { fail: true }),
   },
-  text(
-    "Now, the Effect way: forEach with a limit",
-    "Same product import, same limit, same cancellation and failure behaviour.",
-    "Effect already knows how to run a set of child tasks and clean them up together. We don't need to write the worker loop.",
-  ),
   {
+    section: "Effect",
+    ...text(
+      "Now, the Effect way: forEach with a limit",
+      "Same product import, same limit, same cancellation and failure behaviour.",
+      "Effect already knows how to run a set of child tasks and clean them up together. We don't need to write the worker loop.",
+    ),
+  },
+  {
+    snapshot: "day-03/10-effect-foreach",
+    section: "Effect",
     ...code(
       "Give forEach a concurrency limit",
       "effect/import-products.ts",
@@ -403,6 +435,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("effect", effect),
   },
   {
+    snapshot: "day-03/11-effect-cancel",
+    section: "Effect",
     ...code(
       "Scenario: user cancels while products 4–6 fetch, and forEach interrupts them",
       "effect/import-products.ts",
@@ -430,6 +464,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("effect", effect, { cancel: true }),
   },
   {
+    snapshot: "day-03/12-effect-failure",
+    section: "Effect",
     ...code(
       "Scenario: product 5's fetch fails, and forEach stops the rest",
       "effect/import-products.ts",
@@ -450,6 +486,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("effect", effect, { fail: true }),
   },
   {
+    section: "Wrap up",
     ...text(
       "TL;DR",
       "Limit the whole operation, not just the request inside it. In TypeScript, a worker holds its slot through fetch and save. With Effect, `forEach` with `concurrency` does that bookkeeping for you.",
