@@ -2,21 +2,28 @@
   "name": "here_hugo",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "bun@1.4.4",
   "description": "- [ ] 404 page",
-  "main": "index.js",
+  "keywords": [],
+  "homepage": "https://github.com/guidefari/here_hugo#readme",
+  "bugs": {
+    "url": "https://github.com/guidefari/here_hugo/issues"
+  },
+  "license": "ISC",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guidefari/here_hugo.git"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
-  "overrides": {
-    "@effect/platform-node-shared": "4.2.0",
-    "@effect/sql-d1": "4.2.0",
-    "@effect/sql-sqlite-do": "4.2.0"
-  },
+  "main": "index.js",
   "scripts": {
     "lint": "bun run --cwd apps/v2 sync && bun run --cwd apps/research content:build && bun scripts/lint.ts && bun run --cwd apps/research lint:gpu",
     "lint:audit": "oxlint .",
+    "lint:effect": "effect-tsgo oxlint --type-aware --config oxlint.effect.json apps/v2/src/components/concurrency-demo/effect*.ts apps/v2/src/components/cancellation-demo/effect.ts apps/v2/src/components/code-walkthrough/snapshots",
+    "check:effect-lint": "bun scripts/verify-effect-lint.ts",
     "build": "cd apps/v2 && bun run build",
     "content:new": "bun run apps/content-cli/src/main.ts",
     "content:check": "bun x tsc --project apps/content-cli/tsconfig.json && bun run content:lint-tags",
@@ -35,17 +42,6 @@
     "dev:cloud": "bun run build:og && alchemy dev",
     "deploy": "bun run build:og && alchemy deploy"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/guidefari/here_hugo.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/guidefari/here_hugo/issues"
-  },
-  "homepage": "https://github.com/guidefari/here_hugo#readme",
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@effect/platform-bun": "4.2.0",
@@ -55,6 +51,7 @@
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "0.2.0",
+    "@effect/tsgo": "0.76.0",
     "@effect/vitest": "4.2.0",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/sdk-trace": "3.1.2",
@@ -65,5 +62,11 @@
     "tsrs": "7.1.0-beta.tsrs9",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
-  }
+  },
+  "overrides": {
+    "@effect/platform-node-shared": "4.2.0",
+    "@effect/sql-d1": "4.2.0",
+    "@effect/sql-sqlite-do": "4.2.0"
+  },
+  "packageManager": "bun@1.4.4"
 }

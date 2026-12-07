@@ -8,7 +8,7 @@
     "test": "bun --bun run vitest run src/components/code-walkthrough src/components/cancellation-demo src/components/playground src/components/search-modal.test.ts src/site-worker",
     "format:walkthrough": "oxfmt src/components/code-walkthrough src/components/cancellation-demo src/components/concurrency-demo",
     "check:walkthrough-format": "oxfmt --check src/components/code-walkthrough src/components/cancellation-demo src/components/concurrency-demo",
-    "check:walkthrough": "bun run typecheck && bun run test && bun run check:walkthrough-format",
+    "check:walkthrough": "bun run typecheck && bun run test && bun run check:walkthrough-format && bun run --cwd ../.. lint:effect && bun run --cwd ../.. check:effect-lint",
     "check:cancellation-browser": "bun ../../scripts/verify-cancellation-demo.ts",
     "check:concurrency-browser": "bun ../../scripts/verify-concurrency-demo.ts",
     "check:drafts": "bun ../../scripts/verify-draft-visibility.ts --include-drafts",
