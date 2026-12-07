@@ -17,7 +17,7 @@ Every step is one of a few kinds. Give each kind one title shape and keep it con
 | Kind | Title shape | Example |
 | --- | --- | --- |
 | Code step | A command naming the change visible in the code | `Pass the signal to runPromise` |
-| Concept step shown on code | A command naming what the code builds | `Build a pool from workers and a shared iterator` |
+| Concept step shown on code | A command describing what the code does | `Process up to three products at a time` |
 | Scenario (live run) | `Scenario: user <does something> <when>` | `Scenario: user leaves during a request` |
 | Real-world case | `Example: user <does something>` | `Example: user cancels a big import` |
 | Section opener | A short label for what comes next | `Other times to cancel` |

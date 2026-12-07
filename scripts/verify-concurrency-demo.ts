@@ -52,18 +52,18 @@ try {
   await browser("set", "viewport", "1440", "900");
   await browser("open", url);
   await browser("wait", "--fn", 'document.querySelector(".code-walkthrough") !== null');
-  await step("Build a pool from workers and a shared iterator");
+  await step("Process up to three products at a time");
   await check(
-    "explains async workers, I/O overlap and resource limits before the pool code",
+    "explains async workers, waiting and concurrency limits before the pool code",
     `const text = document.body.innerText;
-    for (const phrase of ["async function in a loop", "won't speed up CPU-heavy work", "Other kinds of pool"]) {
+    for (const phrase of ["Start three async functions", "While one request waits for a response, another can start.", "JavaScript still runs one piece of code at a time"]) {
       if (!text.includes(phrase)) throw new Error("Missing explanation: " + phrase);
     }`,
   );
 
   for (const title of [
     "Start every import at once with Promise.all",
-    "Run three workers over one iterator",
+    "Fetch and save up to three products at a time",
     "Give forEach a concurrency limit",
   ]) {
     await step(title);
@@ -95,7 +95,9 @@ try {
 
   for (const implementation of ["TypeScript", "Effect"]) {
     await step(
-      `Scenario: user cancels while products 4–6 fetch${implementation === "Effect" ? ", and forEach interrupts them" : ""}`,
+      implementation === "Effect"
+        ? "Scenario: user cancels the Effect import"
+        : "Scenario: user cancels while products 4–6 fetch",
     );
     await settled();
     await check(
@@ -125,7 +127,7 @@ try {
     );
   }
 
-  await step("Run three workers over one iterator");
+  await step("Fetch and save up to three products at a time");
   await browser("click", '[aria-label="1 work slots"]');
   await browser(
     "wait",

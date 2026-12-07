@@ -136,7 +136,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "Today's subject: bounded concurrency",
       "Taking it full circle to a concept I learnt from BK.",
-      "Concurrency means operations overlap in time. Bounded concurrency limits how many can be in progress at once. When one finishes, another can start.",
+      "Run a few imports at a time. When one finishes, start the next. That's bounded concurrency.",
     ),
     links: [
       {
@@ -195,68 +195,65 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/04-worker-pool",
     section: "Plain TypeScript",
     ...code(
-      "Build a pool from workers and a shared iterator",
+      "Process up to three products at a time",
       "plain/typescript.ts",
       plain,
-      "A worker pool is a fixed number of workers taking jobs from a shared queue. A worker finishes one job before it takes the next, so the number of workers caps how much work runs at once. Here, a worker is an async function in a loop, and the queue is an iterator over product ids.",
+      "Start three async functions. Each fetches and saves one product, then takes the next product from the list. This keeps at most three imports running at once. These functions are called workers. Together, they form a worker pool. They share one list so each product gets processed once.",
       "",
       [],
     ),
     references: [
       {
-        text: "fixed number of workers",
+        text: "Start three async functions",
         line: line(plain, "const workers"),
         symbol: "worker",
         note: "Start one worker per slot, never more than there are products. That count is the limit.",
         lines: find(plain, "const workers"),
       },
       {
-        text: "async function in a loop",
+        text: "Each fetches and saves one product",
         line: line(plain, "async function worker"),
         symbol: "worker",
         note: "Take the next id, await its whole import, repeat. Return when there are no ids left.",
         lines: span(plain, "async function worker", "await importOne"),
       },
       {
-        text: "iterator over product ids",
+        text: "They share one list",
         line: line(plain, "const remaining"),
         symbol: "remaining",
-        note: "One iterator shared by every worker. Each next() hands out a different id, so no product is imported twice.",
+        note: "Keeps track of the next product for all three workers, so no product is imported twice.",
         lines: find(plain, "const remaining", "remaining.next()"),
       },
     ],
     points: [
-      "One thread: when a worker reaches an await, it pauses and another worker carries on. That suits I/O like requests and database writes. It won't speed up CPU-heavy work.",
-      "What it limits: requests in flight, open connections, and memory held by imports in progress.",
-      "What it doesn't limit: requests per second (that needs a rate limiter), or work that blocks the thread.",
-      "Other kinds of pool: Web Workers and Node worker threads run CPU-heavy work on other threads. A job queue with separate worker processes keeps work going after a crash or restart. Libraries like p-limit package the same async pattern we're about to write.",
+      "While one request waits for a response, another can start. JavaScript still runs one piece of code at a time, so this won't make calculations run faster.",
     ],
   },
   {
     snapshot: "day-03/04-worker-pool",
     section: "Plain TypeScript",
     ...code(
-      "Run three workers over one iterator",
+      "Fetch and save up to three products at a time",
       "plain/typescript.ts",
       plain,
-      "Three async workers share one iterator. Each takes the next product, waits for its whole import, then takes another.",
-      "Only three products are in progress at a time. A product holds its slot through fetch and save, and only when the save finishes does that worker take the next one. Try one, two or four slots.",
+      "Three workers take products from the same list. Each takes the next product, fetches it and saves it, then takes another.",
+      "When one product finishes saving, the next can start. Change the limit below to try one, two or four products at a time.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
       ref(
         plain,
-        "Three async workers",
+        "Three workers",
         "const workers",
         "worker",
         "concurrency is 3, so this starts three workers.",
       ),
       ref(
         plain,
-        "one iterator",
+        "same list",
         "const remaining",
         "remaining",
-        "Every worker pulls from this same iterator.",
+        "Keeps track of which product comes next for all three workers.",
       ),
       ref(
         plain,
@@ -267,10 +264,10 @@ const frames: ReadonlyArray<SourceFrame> = [
       ),
       ref(
         plain,
-        "waits for its whole import",
+        "fetches it and saves it",
         "await importOne",
         "importOne",
-        "The worker is stuck here through fetch and save. That's what holds the slot.",
+        "This worker waits until the product is fetched and saved before taking another.",
       ),
     ],
     pool: pool("typescript", plain),
@@ -283,7 +280,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "",
-      "`Promise.allSettled` waits until every worker has actually stopped. Promise.all would reject as soon as the first worker failed and return while the others were still stopping. The next two runs show it: the yellow ┃ marks when the import returns.",
+      "Use `Promise.allSettled` to wait for every worker to stop before reporting the error.",
       find(plain, "AbortSignal.any", "throwIfAborted", "failure.abort", "allSettled"),
     ),
     prose: [
@@ -293,18 +290,18 @@ const frames: ReadonlyArray<SourceFrame> = [
       },
       {
         id: "stop-how",
-        text: "All workers watch one shared signal that fires when either happens. A worker checks it before taking the next product, and a failing worker fires it for the rest. The same signal goes into importOne, so fetches already running stop too.",
+        text: "All workers use one shared signal to know when to stop. Each checks it before taking the next product. If one product fails, cancel the other imports too. Pass the same signal to importOne so fetches already running stop too.",
       },
     ],
     explanation:
-      "Two things should end the whole import: the user cancels, or one product fails. Either way, the other workers shouldn't keep importing products nobody will use. All workers watch one shared signal that fires when either happens. A worker checks it before taking the next product, and a failing worker fires it for the rest. The same signal goes into importOne, so fetches already running stop too.",
+      "Two things should end the whole import: the user cancels, or one product fails. Either way, the other workers shouldn't keep importing products nobody will use. All workers use one shared signal to know when to stop. Each checks it before taking the next product. If one product fails, cancel the other imports too. Pass the same signal to importOne so fetches already running stop too.",
     references: [
       ref(
         plain,
         "one shared signal",
         "const signal",
         "signal",
-        "Fires if the user cancels (options.signal) or any worker fails (failure.signal).",
+        "Combines user cancellation (options.signal) and worker failure (failure.signal) into one stop signal.",
         find(plain, "const failure", "const signal"),
       ),
       ref(
@@ -312,14 +309,14 @@ const frames: ReadonlyArray<SourceFrame> = [
         "checks it before taking the next product",
         "throwIfAborted",
         "signal",
-        "Once the signal fires, no worker takes another product.",
+        "Once cancelled, no worker takes another product.",
       ),
       ref(
         plain,
-        "a failing worker fires it",
+        "cancel the other imports too",
         "failure.abort",
         "failure",
-        "The first error aborts the shared signal for every other worker.",
+        "The first error cancels the other workers through the shared signal.",
         span(plain, "} catch (error)", "throw error"),
       ),
       ref(
@@ -401,8 +398,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     section: "Effect",
     ...text(
       "Now, the Effect way: forEach with a limit",
-      "Same product import, same limit, same cancellation and failure behaviour.",
-      "Effect already knows how to run a set of child tasks and clean them up together. We don't need to write the worker loop.",
+      "Same product import, same limit.",
+      "Effect handles starting the next product and cancelling the others if one fails. We don't need our own worker loop.",
     ),
   },
   {
@@ -438,24 +435,24 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/11-effect-cancel",
     section: "Effect",
     ...code(
-      "Scenario: user cancels while products 4–6 fetch, and forEach interrupts them",
+      "Scenario: user cancels the Effect import",
       "effect/import-products.ts",
       effect,
       "Cancel at the same point: three saved, three interrupted, two never started.",
-      "Watch the ┃: this time it lands before the striped tails end. Effect aborts each import's signal and returns. `tryPromise` doesn't wait for a promise to finish stopping; it trusts the promise to respect its signal.",
+      "Watch the ┃: this time it lands before the striped tails end. Effect sends the cancellation signal and returns. The fetching or saving code may still need time to stop. `tryPromise` doesn't wait for that.",
       find(effect, "try: (signal)"),
     ),
     references: [
       ref(
         effect,
-        "aborts each import's signal",
+        "sends the cancellation signal",
         "try: (signal)",
         "signal",
         "On interruption, Effect aborts this signal. importOne still has to pass it on to fetch and save.",
       ),
       ref(
         effect,
-        "doesn't wait for a promise to finish stopping",
+        "doesn't wait for that",
         "Effect.tryPromise",
         "tryPromise",
         "tryPromise aborts the signal and moves on. It never awaits the promise again.",
@@ -471,7 +468,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "effect/import-products.ts",
       effect,
       "Product 5 fails at the same point. `Effect.forEach` interrupts the imports still running and starts no more.",
-      "The same products are saved, stopped and never started as in the TypeScript pool, without the shared AbortController, the catch block or `Promise.allSettled`. One difference: the ┃ lands before the tails end, because Effect doesn't wait for wrapped promises to stop.",
+      "The same products are saved, stopped and never started as in the TypeScript pool, without the shared AbortController, the catch block or `Promise.allSettled`. Effect sends the cancellation signal and returns before the other imports finish stopping, so the ┃ lands before the striped tails end.",
       find(effect, "Effect.forEach", "catch: (cause)"),
     ),
     references: [
@@ -489,8 +486,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     section: "Wrap up",
     ...text(
       "TL;DR",
-      "Limit the whole operation, not just the request inside it. In TypeScript, a worker holds its slot through fetch and save. With Effect, `forEach` with `concurrency` does that bookkeeping for you.",
-      "One catch: Effect waits for the work it runs, but a promise wrapped in `tryPromise` only has its signal aborted. If that work must finish stopping before you return, wait for it yourself. A concurrency limit isn't a rate limit, extra CPU cores or crash recovery. This import belongs to the page; a background job the user submits lives longer, and we'll cover that separately.",
+      "Count each product as in progress until it has been fetched and saved. Start the next product only when one finishes. In TypeScript, we wrote a worker loop. With Effect, we used `forEach` with a concurrency limit.",
+      "One catch: on cancellation, `tryPromise` sends the cancellation signal and returns. The fetching or saving code may still need time to stop. If you need to wait until it has stopped, add that wait explicitly.",
     ),
     docs: [
       {

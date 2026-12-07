@@ -30,9 +30,7 @@ it("compiles the Day 3 experience with real source code and valid execution targ
   });
   expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(8);
   expect(
-    walkthrough.frames.some(
-      (frame) => frame.title === "Build a pool from workers and a shared iterator",
-    ),
+    walkthrough.frames.some((frame) => frame.title === "Process up to three products at a time"),
   ).toBe(true);
   expect(walkthrough.frames.at(-1)?.docs).toContainEqual({
     label: "Run the Day 3 examples",
