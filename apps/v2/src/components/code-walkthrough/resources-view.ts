@@ -1,4 +1,5 @@
 import type { Html } from "effect/ui/html";
+import { externalLinkAttrs } from "./external-link";
 import type { Frame } from "./schema";
 
 export function resourcesView<Msg>(h: Html.H<Msg>, docs: Frame["docs"]) {
@@ -12,7 +13,7 @@ export function resourcesView<Msg>(h: Html.H<Msg>, docs: Frame["docs"]) {
     return [
       nav
         .class("walkthrough-docs")
-        .children(...docs.map((doc) => h.a.attr("href", doc.href).children(doc.label))),
+        .children(...docs.map((doc) => link(h, doc.href).children(doc.label))),
     ];
   }
 
@@ -21,9 +22,8 @@ export function resourcesView<Msg>(h: Html.H<Msg>, docs: Frame["docs"]) {
       h.ul.class("walkthrough-resource-list").children(
         ...docs.map((doc) =>
           h.li.children(
-            h.a
+            link(h, doc.href)
               .class("walkthrough-resource")
-              .attr("href", doc.href)
               .attr("aria-label", doc.label)
               .children(
                 ...(doc.icon
@@ -54,4 +54,9 @@ export function resourcesView<Msg>(h: Html.H<Msg>, docs: Frame["docs"]) {
       ),
     ),
   ];
+}
+
+function link<Msg>(h: Html.H<Msg>, href: string) {
+  const { target, rel } = externalLinkAttrs(href);
+  return h.a.attr("href", href).attr("target", target).attr("rel", rel);
 }
