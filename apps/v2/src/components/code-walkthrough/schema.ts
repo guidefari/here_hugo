@@ -36,6 +36,7 @@ export const Frame = Schema.Struct({
   implication: Schema.String,
   points: Schema.optional(Schema.Array(Schema.String)),
   group: Schema.optional(Schema.String),
+  section: Schema.optional(Schema.String),
   links: Schema.optional(
     Schema.Array(
       Schema.Struct({

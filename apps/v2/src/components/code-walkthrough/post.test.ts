@@ -7,7 +7,6 @@ import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01PostFrames } from "./day-01-post";
 import { day01Frames } from "./day-01";
-import { navigationGroups } from "./navigation";
 
 const stepIndex = (title: string) => {
   const index = day01PostFrames.findIndex((frame) => frame.title === title);
@@ -16,24 +15,12 @@ const stepIndex = (title: string) => {
   }
   return index;
 };
-const stepButton = (title: string) =>
-  L.role("button", { name: `Step ${stepIndex(title) + 1}: ${title}` });
-const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) => {
-  const index = stepIndex(title);
-  const group = navigationGroups(day01PostFrames).find(
-    (group) => index >= group.start && index < group.end,
-  );
-  if (!group) {
-    throw new Error(`Missing section for ${title}`);
-  }
+const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) =>
   scene.fire(
-    L.role("button", { name: `Go to section: ${group.label}`, hidden: true }),
+    L.role("button", { name: `Go to step ${stepIndex(title) + 1}: ${title}`, hidden: true }),
     "click",
     {},
   );
-  scene.expectExact(SyncStepUrl.make({ index: group.start })).resolve(SyncStepUrl, Component.noop);
-  scene.click(stepButton(title));
-};
 
 it.effect("presents the whole post with real text-only steps and no focus-mode gate", () =>
   Effect.gen(function* () {

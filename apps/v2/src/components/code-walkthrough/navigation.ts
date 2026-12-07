@@ -1,33 +1,31 @@
 import type { Frame } from "./schema";
 
-export interface NavigationGroup {
-  readonly key: string;
-  readonly label: string;
+export interface StepSection {
+  readonly label: string | undefined;
   readonly start: number;
   readonly end: number;
 }
 
-export function navigationGroups(frames: ReadonlyArray<Pick<Frame, "title" | "group">>) {
-  const groups: Array<NavigationGroup> = [];
+export function stepSections(frames: ReadonlyArray<Pick<Frame, "section">>) {
+  const sections: Array<StepSection> = [];
   for (const [index, frame] of frames.entries()) {
-    const key = frame.group ?? frame.title;
-    const previous = groups.at(-1);
-    if (previous?.key === key) {
-      groups[groups.length - 1] = { ...previous, end: index + 1 };
+    const previous = sections.at(-1);
+    if (previous && previous.label === frame.section) {
+      sections[sections.length - 1] = { ...previous, end: index + 1 };
     } else {
-      groups.push({ key, label: frame.title, start: index, end: index + 1 });
+      sections.push({ label: frame.section, start: index, end: index + 1 });
     }
   }
-  return groups;
+  return sections;
 }
 
-export function sectionIndex(value: string, groups: ReadonlyArray<NavigationGroup>) {
-  if (!/^\d+$/.test(value)) {
-    return undefined;
-  }
-  const index = Number(value);
-  if (!Number.isSafeInteger(index)) {
-    return undefined;
-  }
-  return groups.some((group) => group.start === index) ? index : undefined;
+export function sectionAt(sections: ReadonlyArray<StepSection>, index: number) {
+  return sections.find((section) => index >= section.start && index < section.end);
+}
+
+export function inSection<A extends { readonly section?: string }>(
+  label: string,
+  frames: ReadonlyArray<A>,
+): ReadonlyArray<A> {
+  return frames.map((frame) => ({ ...frame, section: label }));
 }

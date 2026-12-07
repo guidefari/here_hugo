@@ -8,7 +8,6 @@ import { compile } from "./compile";
 import { day01Frames, day01HoverSymbols } from "./day-01";
 import { STEP_EVENT } from "./url-state";
 import { TYPE_DISMISS_EVENT } from "./type-dismissal";
-import { navigationGroups } from "./navigation";
 
 const synced = (index: number) => SyncStepUrl.make({ index });
 const stepIndex = (title: string) => {
@@ -21,22 +20,12 @@ const stepIndex = (title: string) => {
 const stepButton = (title: string) =>
   L.role("button", { name: `Step ${stepIndex(title) + 1}: ${title}` });
 const paragraph = (id: string) => Locator.attr("data-prose-id", id);
-const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) => {
-  const index = stepIndex(title);
-  const group = navigationGroups(day01Frames).find(
-    (group) => index >= group.start && index < group.end,
-  );
-  if (!group) {
-    throw new Error(`Missing section for ${title}`);
-  }
+const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) =>
   scene.fire(
-    L.role("button", { name: `Go to section: ${group.label}`, hidden: true }),
+    L.role("button", { name: `Go to step ${stepIndex(title) + 1}: ${title}`, hidden: true }),
     "click",
     {},
   );
-  scene.expectExact(synced(group.start)).resolve(SyncStepUrl, Component.noop);
-  scene.click(stepButton(title));
-};
 
 it.effect(
   "adds status and connection handling with cumulative prose, and removes both going back",

@@ -20,6 +20,7 @@ export interface SourceFrame {
   readonly implication: string;
   readonly points?: ReadonlyArray<string>;
   readonly group?: string;
+  readonly section?: string;
   readonly links?: ReadonlyArray<
     | { readonly text: string; readonly target: string }
     | { readonly text: string; readonly href: string }

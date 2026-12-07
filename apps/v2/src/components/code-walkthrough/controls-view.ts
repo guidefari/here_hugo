@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html";
 import type { Frame } from "./schema";
-import { navigationGroups } from "./navigation";
+import { stepIndexView } from "./step-index-view";
+import { sectionAt, stepSections } from "./navigation";
 
 export interface ControlMessages<Msg> {
   readonly previous: Msg;
@@ -13,11 +14,13 @@ export function controlsView<Msg>(
   frames: ReadonlyArray<Frame>,
   index: number,
   messages: ControlMessages<Msg>,
-  sectionsId: string,
+  indexId: string,
 ) {
   const finalIndex = frames.length - 1;
-  const groups = navigationGroups(frames);
-  const current = groups.find((group) => index >= group.start && index < group.end);
+  const sections = stepSections(frames);
+  const current = sectionAt(sections, index);
+  const position = `Step ${index + 1} of ${frames.length}`;
+  const summary = current?.label === undefined ? position : `${position}, ${current.label}`;
   return h.div.class("walkthrough-controls").children(
     h.nav
       .class("walkthrough-stepper")
@@ -30,32 +33,16 @@ export function controlsView<Msg>(
             h.button
               .class("walkthrough-section-toggle")
               .attr("type", "button")
-              .attr("aria-label", `Current section: ${current?.label ?? "Sections"}`)
-              .attr("popovertarget", sectionsId)
+              .attr("aria-label", `${summary}: show all steps`)
+              .attr("popovertarget", indexId)
               .children(
-                h.span.class("walkthrough-section-label").children(current?.label ?? "Sections"),
+                h.span.class("walkthrough-step-position").children(position),
+                ...(current?.label === undefined
+                  ? []
+                  : [h.span.class("walkthrough-section-label").children(current.label)]),
                 h.span.class("walkthrough-section-chevron").attr("aria-hidden", "true").children(),
               ),
-            h.div
-              .class("walkthrough-section-menu")
-              .attr("id", sectionsId)
-              .attr("popover", "auto")
-              .attr("role", "group")
-              .attr("aria-label", "Walkthrough sections")
-              .children(
-                groups.map((group) =>
-                  h.button
-                    .key(String(group.start))
-                    .attr("type", "button")
-                    .attr("aria-label", `Go to section: ${group.label}`)
-                    .attr("aria-current", group === current ? "true" : undefined)
-                    .attr("autofocus", group === current ? "" : undefined)
-                    .attr("popovertarget", sectionsId)
-                    .attr("popovertargetaction", "hide")
-                    .on("click", messages.select(group.start))
-                    .children(group.label),
-                ),
-              ),
+            stepIndexView(h, frames, sections, index, messages.select, indexId),
           ),
         h.div.class("walkthrough-local-navigation").children(
           h.button
@@ -67,13 +54,13 @@ export function controlsView<Msg>(
             .children(h.span.attr("aria-hidden", "true").children("←")),
           h.ol.class("walkthrough-dots").children(
             frames.slice(current?.start ?? 0, current?.end ?? 0).map((entry, offset) => {
-              const position = (current?.start ?? 0) + offset;
-              return h.li.key(String(position)).children(
+              const step = (current?.start ?? 0) + offset;
+              return h.li.key(String(step)).children(
                 h.button
                   .attr("type", "button")
-                  .attr("aria-label", `Step ${position + 1}: ${entry.title}`)
-                  .attr("aria-current", position === index ? "step" : "false")
-                  .on("click", messages.select(position))
+                  .attr("aria-label", `Step ${step + 1}: ${entry.title}`)
+                  .attr("aria-current", step === index ? "step" : "false")
+                  .on("click", messages.select(step))
                   .children(h.span.attr("aria-hidden", "true").children()),
               );
             }),
