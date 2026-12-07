@@ -2,7 +2,7 @@ import { requireButton, requireElement } from "./dom";
 import { createEditor } from "./editor";
 import { applyEdits, browserStore, changedFiles, clearEdits, readEdits, writeEdits } from "./edits";
 import { renderFallback, unsupportedReason } from "./fallback";
-import { renderFileTabs } from "./file-tabs";
+import { renderFileTree } from "./file-tree-view";
 import { createRuntime } from "./runtime";
 import { orderedPaths } from "./snapshot";
 import type { Snapshot } from "./snapshot";
@@ -16,6 +16,7 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
   const workspace = requireElement(root, "[data-play-workspace]");
   const actions = requireElement(root, "[data-play-actions]");
   const status = requireElement(root, "[data-play-status]");
+  const statusText = requireElement(root, "[data-play-status-text]");
   const notice = requireElement(root, "[data-play-notice]");
   const terminalHost = requireElement(root, "[data-play-terminal]");
   const runButton = requireButton(root, "[data-play-run]");
@@ -23,27 +24,40 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
 
   const store = browserStore();
   const paths = orderedPaths(snapshot);
+  const filename = requireElement(root, "[data-play-filename]");
+  const saved = requireElement(root, "[data-play-saved]");
   const editor = createEditor(
     requireElement(root, "[data-play-editor]"),
     applyEdits(snapshot.files, readEdits(store, snapshot.id)),
     scheduleSave,
   );
-  const tabs = renderFileTabs(requireElement(root, "[data-play-files]"), paths, (path) =>
-    editor.open(path),
-  );
+  const tree = renderFileTree(requireElement(root, "[data-play-files]"), paths, open);
+
+  function open(path: string): void {
+    filename.textContent = path;
+    editor.open(path);
+  }
+
+  function edited(): ReadonlyArray<string> {
+    return Object.keys(changedFiles(snapshot.files, editor.contents()));
+  }
 
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   function scheduleSave(): void {
+    saved.textContent = "Editing";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, saveDelayMs);
   }
   function save(): void {
     clearTimeout(saveTimer);
     writeEdits(store, snapshot.id, snapshot.files, editor.contents());
+    const changed = edited();
+    tree.markModified(changed);
+    saved.textContent = changed.length > 0 ? "Edits saved in this browser" : "";
   }
 
   function setStatus(next: RunStatusValue): void {
-    status.textContent = statusLabel(next);
+    statusText.textContent = statusLabel(next);
     status.dataset["status"] = next;
     root.setAttribute("aria-busy", String(isBusy(next)));
   }
@@ -51,16 +65,21 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
   workspace.hidden = false;
   actions.hidden = false;
   const firstPath = paths[0];
-  if (firstPath) {
-    editor.open(firstPath);
-    tabs.select(firstPath);
-  }
+  if (firstPath) open(firstPath);
+  tree.markModified(edited());
+  if (edited().length > 0) saved.textContent = "Edits saved in this browser";
 
   resetButton.addEventListener("click", () => {
-    const edited = Object.keys(changedFiles(snapshot.files, editor.contents())).length > 0;
-    if (edited && !window.confirm("Discard your edits and restore the original files?")) return;
+    if (
+      edited().length > 0 &&
+      !window.confirm("Discard your edits and restore the original files?")
+    ) {
+      return;
+    }
     clearEdits(store, snapshot.id);
     editor.replaceAll(snapshot.files);
+    tree.markModified([]);
+    saved.textContent = "";
   });
   window.addEventListener("pagehide", save);
 
@@ -92,11 +111,15 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
   }
 
   runButton.addEventListener("click", run);
-  workspace.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+  root.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
-      run();
-    }
-  });
+      event.stopPropagation();
+      if (!runButton.disabled) run();
+    },
+    { capture: true },
+  );
   run();
 }

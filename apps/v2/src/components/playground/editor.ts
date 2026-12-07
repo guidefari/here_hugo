@@ -1,11 +1,6 @@
-import { javascript } from "@codemirror/lang-javascript";
-import { json } from "@codemirror/lang-json";
-import { EditorState } from "@codemirror/state";
-import type { Extension } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
-import { basicSetup } from "codemirror";
+import { File } from "@pierre/diffs";
+import { Editor } from "@pierre/diffs/edit";
 import type { Files } from "./edits";
-import { editorTheme } from "./editor-theme";
 
 export interface PlaygroundEditor {
   open(path: string): void;
@@ -13,64 +8,92 @@ export interface PlaygroundEditor {
   replaceAll(files: Files): void;
 }
 
-function languageFor(path: string): Extension {
-  if (path.endsWith(".json")) return json();
-  return javascript({
-    typescript: /\.(c|m)?tsx?$/.test(path),
-    jsx: /\.(j|t)sx$/.test(path),
-  });
+const darkScheme = "(prefers-color-scheme: dark)";
+
+const shellCSS = `
+:host {
+  display: block;
+  height: 100%;
+  --diffs-dark-bg: var(--play-code-dark-bg);
+  --diffs-light-bg: var(--play-code-light-bg);
+}
+pre {
+  height: 100%;
+}
+[data-code] {
+  height: 100%;
+  align-content: start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--play-scrollbar) transparent;
+}
+`;
+
+function themeType(): "dark" | "light" {
+  return matchMedia(darkScheme).matches ? "dark" : "light";
 }
 
 export function createEditor(
   parent: HTMLElement,
   files: Files,
-  onChange: () => void,
+  onChange: (path: string) => void,
 ): PlaygroundEditor {
-  const states = new Map<string, EditorState>();
+  const documents = new Map<string, string>(Object.entries(files));
   let activePath: string | undefined;
+  let generation = 0;
+  let finish: (() => void) | undefined;
 
-  const view = new EditorView({ parent });
+  const view = new File({
+    theme: { dark: "pierre-dark", light: "pierre-light" },
+    themeType: themeType(),
+    disableFileHeader: true,
+    overflow: "scroll",
+    unsafeCSS: shellCSS,
+    onEditChange(event) {
+      if (activePath === undefined) return;
+      documents.set(activePath, event.file.contents);
+      onChange(activePath);
+    },
+    onEditComplete() {
+      return "accept";
+    },
+  });
 
-  function createState(path: string, doc: string): EditorState {
-    return EditorState.create({
-      doc,
-      extensions: [
-        basicSetup,
-        languageFor(path),
-        editorTheme,
-        EditorView.contentAttributes.of({ "aria-label": `Edit ${path}` }),
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) onChange();
-        }),
-      ],
-    });
-  }
-
-  function replaceAll(next: Files): void {
-    states.clear();
-    for (const [path, contents] of Object.entries(next)) {
-      states.set(path, createState(path, contents));
-    }
-    if (activePath) show(activePath);
-  }
+  matchMedia(darkScheme).addEventListener("change", () => view.setThemeType(themeType()));
 
   function show(path: string): void {
-    const state = states.get(path);
-    if (!state) return;
+    const contents = documents.get(path);
+    if (contents === undefined) return;
+    finish?.();
+    finish = undefined;
     activePath = path;
-    view.setState(state);
+    view.render({ file: { name: path, contents }, containerWrapper: parent });
+    const editor = new Editor("file", {}, `playground:${generation}:${path}`);
+    finish = editor.edit(view);
+    parent.scrollTo({ top: 0, left: 0 });
   }
 
   function open(path: string): void {
-    if (activePath) states.set(activePath, view.state);
-    show(path);
+    if (path !== activePath) show(path);
+  }
+
+  function replaceAll(next: Files): void {
+    finish?.();
+    finish = undefined;
+    generation += 1;
+    documents.clear();
+    for (const [path, contents] of Object.entries(next)) {
+      documents.set(path, contents);
+    }
+    const path = activePath;
+    activePath = undefined;
+    if (path !== undefined) show(path);
   }
 
   function contents(): Files {
-    if (activePath) states.set(activePath, view.state);
-    return Object.fromEntries([...states].map(([path, state]) => [path, state.doc.toString()]));
+    return Object.fromEntries(documents);
   }
 
-  replaceAll(files);
   return { open, contents, replaceAll };
 }

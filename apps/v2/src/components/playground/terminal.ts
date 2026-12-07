@@ -12,7 +12,7 @@ function themeFromPage(element: HTMLElement): ITheme {
   const style = getComputedStyle(element);
   const read = (name: string) => style.getPropertyValue(name).trim();
   return {
-    background: read("--theme-panel-sunken"),
+    background: read("--play-surface"),
     foreground: read("--theme-text"),
     cursor: read("--theme-highlight"),
     selectionBackground: read("--theme-hovercolor"),
@@ -43,7 +43,9 @@ export function createTerminal(parent: HTMLElement): PlaygroundTerminal {
   refit();
   new ResizeObserver(refit).observe(parent);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    terminal.options.theme = themeFromPage(parent);
+    requestAnimationFrame(() => {
+      terminal.options.theme = themeFromPage(parent);
+    });
   });
 
   return {

@@ -9,39 +9,60 @@ import "../../components/playground/playground.css";
   noindex={true}
   hideFooter={true}
   viewTransitions={false}
+  bare={true}
 >
   <main class="playground" data-playground data-pagefind-ignore>
-    <header class="playground-header">
-      <div class="playground-heading">
-        <h1>Playground</h1>
-        <p class="playground-subtitle" data-play-subtitle>Node in your browser, no install needed.</p>
+    <header class="playground-bar">
+      <a class="playground-back" href="/" data-play-back>
+        <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+        <span data-play-back-label>Home</span>
+      </a>
+      <div class="playground-title">
+        <span class="playground-name">Playground</span>
+        <h1 class="playground-subtitle" data-play-subtitle>Run the Effect pilled code in your browser</h1>
       </div>
       <div class="playground-actions" data-play-actions hidden>
-        <span class="playground-status" data-play-status role="status" aria-live="polite">Loading</span>
-        <button type="button" class="playground-button playground-button-primary" data-play-run title="Run (Ctrl or Cmd + Enter)">Run</button>
-        <button type="button" class="playground-button" data-play-reset>Reset</button>
+        <span class="playground-status" data-play-status role="status" aria-live="polite"><span class="playground-status-text" data-play-status-text>Loading</span></span>
+        <button type="button" class="playground-button" data-play-reset>
+          <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" /></svg>
+          Reset
+        </button>
+        <button type="button" class="playground-button playground-button-primary" data-play-run>
+          <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" /></svg>
+          Run
+          <kbd class="playground-kbd" data-play-shortcut>Ctrl ⏎</kbd>
+        </button>
       </div>
     </header>
 
     <section class="playground-picker" data-play-picker hidden>
+      <h2>Pick a snapshot</h2>
       <p>
-        Each code step in the Effect pilled walkthrough can open here with a small, runnable snapshot of its code. Pick one to edit
-        it and run it with Node, right in this tab.
+        Each code step in the Effect pilled walkthrough opens here with a small, runnable copy of its code. Edit it and run it with Node, right in
+        this tab.
       </p>
-      <ul class="playground-snapshots" data-play-list hidden></ul>
+      <div data-play-list hidden></div>
       <p data-play-empty hidden>
-        No snapshots are published yet. Look for the "Run this" links on code steps in the <a href="/note/effect-pilled-day-1-typed-errors/">Effect pilled</a> series.
+        No snapshots are published yet. Look for the "Run this" links on code steps in the <a href="/effect-pilled-day-1-typed-errors/">Effect pilled</a> series.
       </p>
     </section>
 
     <p class="playground-error" data-play-error hidden></p>
 
     <section class="playground-workspace" data-play-workspace hidden>
-      <div class="playground-code">
+      <nav class="playground-pane playground-sidebar" aria-label="Files">
+        <h2 class="playground-pane-head">Files</h2>
         <div class="playground-files" data-play-files></div>
+      </nav>
+      <div class="playground-pane playground-source">
+        <div class="playground-pane-head">
+          <span class="playground-filename" data-play-filename></span>
+          <span class="playground-saved" data-play-saved></span>
+        </div>
         <div class="playground-editor" data-play-editor></div>
       </div>
-      <div class="playground-output">
+      <div class="playground-pane playground-output">
+        <h2 class="playground-pane-head">Terminal</h2>
         <div class="playground-notice" data-play-notice hidden></div>
         <div class="playground-terminal" data-play-terminal></div>
       </div>

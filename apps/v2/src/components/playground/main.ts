@@ -2,6 +2,7 @@ import { requireElement } from "./dom";
 import { renderPicker } from "./picker";
 import { isSnapshotId, parseSnapshot, snapshotUrl } from "./snapshot";
 import type { Snapshot } from "./snapshot";
+import { snapshotOrigin } from "./origin";
 import { mountWorkspace } from "./workspace";
 
 async function fetchSnapshot(id: string): Promise<Snapshot | undefined> {
@@ -27,7 +28,10 @@ export async function startPlayground(): Promise<void> {
   const root = document.querySelector("[data-playground]");
   if (!(root instanceof HTMLElement)) return;
 
-  const id = new URLSearchParams(window.location.search).get("snapshot");
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("snapshot");
+  const shortcut = root.querySelector("[data-play-shortcut]");
+  if (shortcut && /Mac|iPhone|iPad/.test(navigator.platform)) shortcut.textContent = "⌘ ⏎";
   if (!id) {
     requireElement(root, "[data-play-picker]").hidden = false;
     await renderPicker(
@@ -43,7 +47,18 @@ export async function startPlayground(): Promise<void> {
     return;
   }
 
+  const origin = snapshotOrigin(snapshot.id, params.get("from"));
+  const back = requireElement(root, "[data-play-back]");
+  back.setAttribute("href", origin.href);
+  requireElement(root, "[data-play-back-label]").textContent = origin.label;
   document.title = `${snapshot.title} | Playground`;
   requireElement(root, "[data-play-subtitle]").textContent = snapshot.title;
-  mountWorkspace(root, snapshot);
+  try {
+    mountWorkspace(root, snapshot);
+  } catch (error) {
+    showError(
+      root,
+      `Couldn't open the editor: ${error instanceof Error ? error.message : String(error)}.`,
+    );
+  }
 }
