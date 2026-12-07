@@ -3,10 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "sideEffects": ["./styles/theme.css"],
+  "sideEffects": ["./styles/theme.css", "./styles/elements.css"],
   "exports": {
     ".": "./src/palette.ts",
-    "./styles.css": "./styles/theme.css"
+    "./styles.css": "./styles/theme.css",
+    "./elements.css": "./styles/elements.css"
   },
   "scripts": {
     "build:css": "bun src/build-css.ts"
