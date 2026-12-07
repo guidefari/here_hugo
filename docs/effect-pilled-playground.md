@@ -57,3 +57,18 @@ untouched.
 
 A code step may name a snapshot. Its code pane then shows a
 "Run this ↗" link to `/play/?snapshot=<id>`, opening in a new tab.
+
+## WebContainer licensing
+
+The `@webcontainer/api` npm package is MIT licensed, but it boots a hosted
+runtime from StackBlitz, and using that runtime has its own terms. The
+commercial usage page (https://webcontainers.io/enterprise) says: "Licensing
+is required for production usage of the API in a commercial, for-profit
+setting", and "Prototypes or POCs do not require a commercial license." It
+does not spell out terms for personal or non-commercial sites.
+
+This playground is a free page on a personal blog: no paid product, no
+customers, no employees served through it. That reads as outside the
+"commercial, for-profit" condition, but the page is not an explicit grant. If
+the blog ever sells something through the playground, or if StackBlitz
+changes those terms, check again or ask StackBlitz sales.
