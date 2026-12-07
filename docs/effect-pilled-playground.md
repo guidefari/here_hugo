@@ -1,0 +1,55 @@
+# Effect pilled playground
+
+Readers asked to run the walkthrough code without cloning a repo. Walkthrough
+pages stay as they are. Each code step links out to a playground on
+guidefari.com with a minimal snapshot of that step's code loaded.
+
+## Snapshots
+
+A snapshot is the minimum code needed for one concept, runnable under Node.
+
+```
+apps/v2/src/components/code-walkthrough/snapshots/<day>/<slug>/
+  package.json      name, "type": "module", scripts.start = "tsx main.ts",
+                    dependencies pinned (effect 4.2.0 when used, tsx)
+  main.ts           entry point; prints what happens, then exits
+  *.ts              any other files the concept needs, nothing more
+```
+
+- Snapshot ids are `<day>/<slug>`, for example `day-03/04-worker-pool`.
+- Snapshots are self-contained. Shared helpers are copied into each folder.
+- No Bun APIs. Everything must run with `npx tsx main.ts` on Node.
+- Simulated I/O uses timers, not network calls.
+
+`snapshots/index.ts` exports the registry:
+
+```ts
+interface Snapshot {
+  readonly id: string;            // "day-03/04-worker-pool"
+  readonly title: string;         // human label
+  readonly entry: string;         // "main.ts"
+  readonly files: Readonly<Record<string, string>>; // path -> contents, includes package.json
+}
+export const snapshots: ReadonlyArray<Snapshot>;
+export function findSnapshot(id: string): Snapshot | undefined;
+```
+
+The site serves each snapshot as static JSON at
+`/play/snapshots/<day>/<slug>.json` with the `Snapshot` shape.
+
+## Playground
+
+`/play/?snapshot=<id>` loads that snapshot into an editor, file list and
+terminal backed by a WebContainer (Node in the browser), installs
+dependencies and runs `npm start`. Edits autosave per snapshot in
+localStorage. Without `?snapshot`, it lists the available snapshots.
+
+WebContainers need cross-origin isolation. Only `/play/` responses get
+`Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: require-corp`; the rest of the site is
+untouched.
+
+## Walkthrough link
+
+A code step may name a snapshot. Its code pane then shows a
+"Run this ↗" link to `/play/?snapshot=<id>`, opening in a new tab.
