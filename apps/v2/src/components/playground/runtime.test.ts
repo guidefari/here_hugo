@@ -3,14 +3,25 @@ import { describe, expect, it } from "vitest";
 import { createRuntime } from "./runtime";
 import type { RuntimeContainer } from "./runtime";
 
-const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
+const tick = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 5);
+  });
+
+const ignoreExit = (_code: number) => undefined;
+
+const files = (version: string) => ({
+  "package.json": "{}",
+  "main.ts": version,
+  "other.ts": version,
+});
 
 function fakeContainer() {
   const events: Array<string> = [];
-  const files = new Map<string, string>();
+  const written = new Map<string, string>();
 
   function spawnProcess(name: string): WebContainerProcess {
-    let finish: (code: number) => void = () => undefined;
+    let finish: (code: number) => void = ignoreExit;
     const exit = new Promise<number>((resolve) => {
       finish = resolve;
     });
@@ -18,7 +29,7 @@ function fakeContainer() {
       void tick().then(() => finish(0));
     } else {
       void tick().then(() => {
-        events.push(`start ran main.ts=${files.get("main.ts") ?? ""}`);
+        events.push(`start ran main.ts=${written.get("main.ts") ?? ""}`);
         finish(0);
       });
     }
@@ -38,7 +49,7 @@ function fakeContainer() {
     async mount(tree) {
       for (const [name, node] of Object.entries(tree)) {
         if ("file" in node && "contents" in node.file && typeof node.file.contents === "string") {
-          files.set(name, node.file.contents);
+          written.set(name, node.file.contents);
         }
       }
     },
@@ -48,13 +59,13 @@ function fakeContainer() {
       return spawnProcess(name);
     },
     fs: {
-      async mkdir() {
-        return undefined;
+      async mkdir(path) {
+        return path;
       },
       async writeFile(path, contents) {
         events.push(`write ${path}=${contents} begin`);
         await tick();
-        files.set(path, contents);
+        written.set(path, contents);
         events.push(`write ${path}=${contents} end`);
       },
     },
@@ -71,11 +82,6 @@ describe("playground runtime", () => {
       (status) => statuses.push(status),
       async () => container,
     );
-    const files = (version: string) => ({
-      "package.json": "{}",
-      "main.ts": version,
-      "other.ts": version,
-    });
 
     await runtime.run(files("first"));
     events.length = 0;
@@ -89,7 +95,9 @@ describe("playground runtime", () => {
     const lastA = writes.findLastIndex((event) => event.includes("=a "));
     const firstB = writes.findIndex((event) => event.includes("=b "));
     expect(firstB).toBeGreaterThan(lastA);
-    expect(events.filter((event) => event.startsWith("start ran"))).toEqual(["start ran main.ts=b"]);
+    expect(events.filter((event) => event.startsWith("start ran"))).toEqual([
+      "start ran main.ts=b",
+    ]);
     expect(statuses.at(-1)).toBe("finished");
   });
 });

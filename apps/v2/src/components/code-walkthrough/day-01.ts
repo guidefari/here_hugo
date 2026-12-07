@@ -378,37 +378,39 @@ const day01Steps: ReadonlyArray<SourceFrame> = [
   },
 ];
 
-const snapshotByTitle: Readonly<Record<string, string>> = {
-  "Define the shared failures": "03-classify-failures",
-  "Regular TypeScript fetch": "01-bare-fetch",
-  "Check the response": "02-check-response",
-  "Handle a failed connection": "03-classify-failures",
-  "Wrap the request in a retry loop": "04-retry-loop",
-  "Filter retryable failures": "05-retry-budget",
-  "Cap the loop at three retries": "05-retry-budget",
-  "Space the retries out": "06-jittered-retry",
-  "Name the configurable retry options": "07-with-retry",
-  "Choose which errors to retry": "07-with-retry",
-  "Choose the delay callback": "07-with-retry",
-  "Implement the generic retry operation": "07-with-retry",
-  "Choose GET and full jitter at the caller": "07-with-retry",
-  "Trace the request": "08-retry-telemetry",
-  "Record attempts and scheduled retries": "08-retry-telemetry",
-  "Use fetch inside Effect": "09-effect-get",
-  "Name the connection error": "09-effect-get",
-  "Check the HTTP response": "09-effect-get",
-  "Read the inferred type": "09-effect-get",
-  "Start the backoff at 250ms": "10-effect-retry",
-  "Randomize each delay": "10-effect-retry",
-  "Stop after three retries": "10-effect-retry",
-  "Compose them at the call site": "10-effect-retry",
-  "Opt into tracing": "11-effect-retry-telemetry",
-  "Trace the whole retried operation": "11-effect-retry-telemetry",
-  "Observe scheduled retries separately": "11-effect-retry-telemetry",
-  "Change one caller, not the request": "12-single-retry",
-};
+const snapshotByTitle = new Map(
+  Object.entries({
+    "Define the shared failures": "03-classify-failures",
+    "Regular TypeScript fetch": "01-bare-fetch",
+    "Check the response": "02-check-response",
+    "Handle a failed connection": "03-classify-failures",
+    "Wrap the request in a retry loop": "04-retry-loop",
+    "Filter retryable failures": "05-retry-budget",
+    "Cap the loop at three retries": "05-retry-budget",
+    "Space the retries out": "06-jittered-retry",
+    "Name the configurable retry options": "07-with-retry",
+    "Choose which errors to retry": "07-with-retry",
+    "Choose the delay callback": "07-with-retry",
+    "Implement the generic retry operation": "07-with-retry",
+    "Choose GET and full jitter at the caller": "07-with-retry",
+    "Trace the request": "08-retry-telemetry",
+    "Record attempts and scheduled retries": "08-retry-telemetry",
+    "Use fetch inside Effect": "09-effect-get",
+    "Name the connection error": "09-effect-get",
+    "Check the HTTP response": "09-effect-get",
+    "Read the inferred type": "09-effect-get",
+    "Start the backoff at 250ms": "10-effect-retry",
+    "Randomize each delay": "10-effect-retry",
+    "Stop after three retries": "10-effect-retry",
+    "Compose them at the call site": "10-effect-retry",
+    "Opt into tracing": "11-effect-retry-telemetry",
+    "Trace the whole retried operation": "11-effect-retry-telemetry",
+    "Observe scheduled retries separately": "11-effect-retry-telemetry",
+    "Change one caller, not the request": "12-single-retry",
+  }),
+);
 
 export const day01Frames: ReadonlyArray<SourceFrame> = day01Steps.map((frame) => {
-  const snapshot = snapshotByTitle[frame.title];
+  const snapshot = snapshotByTitle.get(frame.title);
   return snapshot ? { ...frame, snapshot: `day-01/${snapshot}` } : frame;
 });

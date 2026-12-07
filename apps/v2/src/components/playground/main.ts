@@ -8,7 +8,9 @@ import { mountWorkspace } from "./workspace";
 async function fetchSnapshot(id: string): Promise<Snapshot | undefined> {
   try {
     const response = await fetch(snapshotUrl(id));
-    if (!response.ok) return undefined;
+    if (!response.ok) {
+      return undefined;
+    }
     return parseSnapshot(await response.json());
   } catch {
     return undefined;
@@ -25,13 +27,17 @@ function showError(root: HTMLElement, message: string): void {
 }
 
 export async function startPlayground(): Promise<void> {
-  const root = document.querySelector("[data-playground]");
-  if (!(root instanceof HTMLElement)) return;
+  const root = document.querySelector<HTMLElement>("[data-playground]");
+  if (!root) {
+    return;
+  }
 
   const params = new URLSearchParams(window.location.search);
   const id = params.get("snapshot");
   const shortcut = root.querySelector("[data-play-shortcut]");
-  if (shortcut && /Mac|iPhone|iPad/.test(navigator.platform)) shortcut.textContent = "⌘ ⏎";
+  if (shortcut && /Mac|iPhone|iPad/.test(navigator.platform)) {
+    shortcut.textContent = "⌘ ⏎";
+  }
   if (!id) {
     requireElement(root, "[data-play-picker]").hidden = false;
     await renderPicker(

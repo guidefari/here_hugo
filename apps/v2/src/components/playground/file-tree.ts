@@ -6,7 +6,9 @@ export function toFileSystemTree(files: Files): FileSystemTree {
   for (const [path, contents] of Object.entries(files)) {
     const parts = path.split("/");
     const name = parts.pop();
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     let directory = root;
     for (const part of parts) {
       const existing = directory[part];

@@ -32,9 +32,8 @@ it("groups consecutive steps by section and keeps unlabelled runs together", () 
 });
 
 function frame(title: string, section?: string): Frame {
-  return {
+  const base: Frame = {
     title,
-    ...(section === undefined ? {} : { section }),
     filename: "request.ts",
     explanation: title,
     implication: "",
@@ -43,6 +42,7 @@ function frame(title: string, section?: string): Frame {
     lines: [],
     focus: [],
   };
+  return section === undefined ? base : { ...base, section };
 }
 
 const frames: readonly [Frame, ...Array<Frame>] = [

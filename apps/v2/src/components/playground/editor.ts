@@ -51,7 +51,9 @@ export function createEditor(
     overflow: "scroll",
     unsafeCSS: shellCSS,
     onEditChange(event) {
-      if (activePath === undefined) return;
+      if (activePath === undefined) {
+        return;
+      }
       documents.set(activePath, event.file.contents);
       onChange(activePath);
     },
@@ -64,7 +66,9 @@ export function createEditor(
 
   function show(path: string): void {
     const contents = documents.get(path);
-    if (contents === undefined) return;
+    if (contents === undefined) {
+      return;
+    }
     finish?.();
     finish = undefined;
     activePath = path;
@@ -75,7 +79,9 @@ export function createEditor(
   }
 
   function open(path: string): void {
-    if (path !== activePath) show(path);
+    if (path !== activePath) {
+      show(path);
+    }
   }
 
   function replaceAll(next: Files): void {
@@ -88,7 +94,9 @@ export function createEditor(
     }
     const path = activePath;
     activePath = undefined;
-    if (path !== undefined) show(path);
+    if (path !== undefined) {
+      show(path);
+    }
   }
 
   function contents(): Files {

@@ -41,7 +41,12 @@ export default defineConfig({
       rules: { curly: "off", "unicorn/catch-error-name": "off" },
     },
     {
-      files: ["scripts/**", "apps/content-cli/src/*main.ts", "packages/theme/src/build-css.ts"],
+      files: [
+        "scripts/**",
+        "apps/*/scripts/**",
+        "apps/content-cli/src/*main.ts",
+        "packages/theme/src/build-css.ts",
+      ],
       rules: { "no-console": "off" },
     },
   ],

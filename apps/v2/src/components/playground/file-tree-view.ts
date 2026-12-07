@@ -36,7 +36,9 @@ export function renderFileTree(
     labels: { gitStatusTitles: { modified: "Edited" } },
     onSelectionChange(selected) {
       const path = selected.at(-1);
-      if (path !== undefined && files.has(path)) onSelect(path);
+      if (path !== undefined && files.has(path)) {
+        onSelect(path);
+      }
     },
   });
   tree.render({ containerWrapper: container });

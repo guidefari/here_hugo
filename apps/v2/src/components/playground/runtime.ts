@@ -23,7 +23,7 @@ export interface RuntimeContainer {
     options: { readonly terminal: { readonly cols: number; readonly rows: number } },
   ): Promise<WebContainerProcess>;
   readonly fs: {
-    mkdir(path: string, options: { recursive: true }): Promise<unknown>;
+    mkdir(path: string, options: { recursive: true }): Promise<string>;
     writeFile(path: string, contents: string): Promise<void>;
   };
 }
@@ -104,43 +104,59 @@ export function createRuntime(
       args: Array<string>,
     ) => Promise<WebContainerProcess | undefined>,
   ): Promise<void> {
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
     const container = await boot();
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
     try {
       await sync(container, files);
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        return;
+      }
 
       const packageJson = files["package.json"] ?? "";
       if (installedPackageJson !== packageJson) {
         onStatus(RunStatus.installing);
-        output.write("\x1b[2m$ npm install\x1b[0m\r\n");
+        output.write("\u001b[2m$ npm install\u001b[0m\r\n");
         const install = await start(container, ["install"]);
-        if (!install) return;
+        if (!install) {
+          return;
+        }
         const installCode = await install.exit;
-        if (!isCurrent()) return;
+        if (!isCurrent()) {
+          return;
+        }
         if (installCode !== 0) {
           onStatus(RunStatus.failed);
-          output.write(`\r\n\x1b[31mnpm install exited with code ${installCode}\x1b[0m\r\n`);
+          output.write(`\r\n\u001b[31mnpm install exited with code ${installCode}\u001b[0m\r\n`);
           return;
         }
         installedPackageJson = packageJson;
       }
 
       onStatus(RunStatus.running);
-      output.write("\x1b[2m$ npm start\x1b[0m\r\n");
+      output.write("\u001b[2m$ npm start\u001b[0m\r\n");
       const program = await start(container, ["start"]);
-      if (!program) return;
+      if (!program) {
+        return;
+      }
       const code = await program.exit;
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        return;
+      }
       current = undefined;
       onStatus(code === 0 ? RunStatus.finished : RunStatus.failed);
-      output.write(`\r\n\x1b[2mProcess exited with code ${code}\x1b[0m\r\n`);
+      output.write(`\r\n\u001b[2mProcess exited with code ${code}\u001b[0m\r\n`);
     } catch (error) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        return;
+      }
       onStatus(RunStatus.failed);
       output.write(
-        `\r\n\x1b[31m${error instanceof Error ? error.message : String(error)}\x1b[0m\r\n`,
+        `\r\n\u001b[31m${error instanceof Error ? error.message : String(error)}\u001b[0m\r\n`,
       );
     }
   }

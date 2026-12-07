@@ -5,7 +5,9 @@ import type { SnapshotSummary } from "./snapshot";
 async function fetchIndex(): Promise<ReadonlyArray<SnapshotSummary>> {
   try {
     const response = await fetch(snapshotIndexUrl);
-    if (!response.ok) return [];
+    if (!response.ok) {
+      return [];
+    }
     return parseSnapshotIndex(await response.json());
   } catch {
     return [];

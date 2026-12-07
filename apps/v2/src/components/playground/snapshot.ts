@@ -26,7 +26,7 @@ export function playgroundUrl(id: string): string {
   return `/play/?snapshot=${id}`;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is object {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -39,28 +39,48 @@ function isSafeFilePath(path: string): boolean {
 }
 
 function parseFiles(value: unknown): Record<string, string> | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isRecord(value)) {
+    return undefined;
+  }
   const files: Record<string, string> = {};
   for (const [path, contents] of Object.entries(value)) {
-    if (typeof contents !== "string" || !isSafeFilePath(path)) return undefined;
+    if (typeof contents !== "string" || !isSafeFilePath(path)) {
+      return undefined;
+    }
     files[path] = contents;
   }
   return Object.keys(files).length > 0 ? files : undefined;
 }
 
 export function parseSnapshot(value: unknown): Snapshot | undefined {
-  if (!isRecord(value)) return undefined;
+  if (
+    !isRecord(value) ||
+    !("id" in value) ||
+    !("title" in value) ||
+    !("entry" in value) ||
+    !("files" in value)
+  ) {
+    return undefined;
+  }
   const { id, title, entry } = value;
-  const files = parseFiles(value["files"]);
-  if (typeof id !== "string" || !isSnapshotId(id)) return undefined;
-  if (typeof title !== "string" || typeof entry !== "string" || !files) return undefined;
+  const files = parseFiles(value.files);
+  if (typeof id !== "string" || !isSnapshotId(id)) {
+    return undefined;
+  }
+  if (typeof title !== "string" || typeof entry !== "string" || !files) {
+    return undefined;
+  }
   return { id, title, entry, files };
 }
 
 export function parseSnapshotIndex(value: unknown): ReadonlyArray<SnapshotSummary> {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   return value.flatMap((item): Array<SnapshotSummary> => {
-    if (!isRecord(item)) return [];
+    if (!isRecord(item) || !("id" in item) || !("title" in item)) {
+      return [];
+    }
     const { id, title } = item;
     return typeof id === "string" && isSnapshotId(id) && typeof title === "string"
       ? [{ id, title }]

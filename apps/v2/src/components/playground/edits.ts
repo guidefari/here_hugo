@@ -21,9 +21,13 @@ export function browserStore(): EditStore | undefined {
 export function readEdits(store: EditStore | undefined, snapshotId: string): Files {
   try {
     const raw = store?.getItem(editsKey(snapshotId));
-    if (!raw) return {};
+    if (!raw) {
+      return {};
+    }
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return {};
+    }
     return Object.fromEntries(
       Object.entries(parsed).filter(
         (entry): entry is [string, string] => typeof entry[1] === "string",

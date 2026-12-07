@@ -28,41 +28,34 @@ const summary = (lines: ReadonlyArray<string>) => {
 
 const day02 = snapshots.filter(({ id }) => id.startsWith("day-02/"));
 
-const expected: Readonly<
-  Record<
-    string,
-    ReadonlyArray<{
-      readonly outcome: string;
-      readonly requests: number;
-      readonly settles: "at once" | "late";
-    }>
-  >
-> = {
-  "day-02/01-jittered-retry": [{ outcome: "completed", requests: 3, settles: "at once" }],
-  "day-02/02-ignores-abort": [{ outcome: "completed", requests: 2, settles: "late" }],
-  "day-02/03-signal-on-fetch": [
-    { outcome: "cancelled", requests: 1, settles: "at once" },
-    { outcome: "cancelled", requests: 1, settles: "late" },
-  ],
-  "day-02/04-signal-on-sleep": [
-    { outcome: "cancelled", requests: 1, settles: "at once" },
-    { outcome: "cancelled", requests: 1, settles: "at once" },
-  ],
-  "day-02/05-effect-interruption": [
-    { outcome: "cancelled", requests: 1, settles: "at once" },
-    { outcome: "cancelled", requests: 1, settles: "at once" },
-  ],
-  "day-02/06-cancel-import": [{ outcome: "cancelled", requests: 0, settles: "at once" }],
-  "day-02/07-cancel-batch": [{ outcome: "cancelled", requests: 2, settles: "at once" }],
-  "day-02/08-cancel-refresh": [
-    { outcome: "cancelled", requests: 1, settles: "at once" },
-    { outcome: "cancelled", requests: 1, settles: "at once" },
-  ],
-};
+const expected = new Map(
+  Object.entries({
+    "day-02/01-jittered-retry": [{ outcome: "completed", requests: 3, settles: "at once" }],
+    "day-02/02-ignores-abort": [{ outcome: "completed", requests: 2, settles: "late" }],
+    "day-02/03-signal-on-fetch": [
+      { outcome: "cancelled", requests: 1, settles: "at once" },
+      { outcome: "cancelled", requests: 1, settles: "late" },
+    ],
+    "day-02/04-signal-on-sleep": [
+      { outcome: "cancelled", requests: 1, settles: "at once" },
+      { outcome: "cancelled", requests: 1, settles: "at once" },
+    ],
+    "day-02/05-effect-interruption": [
+      { outcome: "cancelled", requests: 1, settles: "at once" },
+      { outcome: "cancelled", requests: 1, settles: "at once" },
+    ],
+    "day-02/06-cancel-import": [{ outcome: "cancelled", requests: 0, settles: "at once" }],
+    "day-02/07-cancel-batch": [{ outcome: "cancelled", requests: 2, settles: "at once" }],
+    "day-02/08-cancel-refresh": [
+      { outcome: "cancelled", requests: 1, settles: "at once" },
+      { outcome: "cancelled", requests: 1, settles: "at once" },
+    ],
+  }),
+);
 
 describe("running Day 2 snapshots under Node", () => {
   it("covers every Day 2 snapshot", () => {
-    expect(day02.map(({ id }) => id)).toEqual(Object.keys(expected));
+    expect(day02.map(({ id }) => id)).toEqual([...expected.keys()]);
   });
 
   it.concurrent.each(day02)(
@@ -77,7 +70,7 @@ describe("running Day 2 snapshots under Node", () => {
           requests,
           settles: afterLeaving < 0.5 ? "at once" : "late",
         })),
-      ).toEqual(expected[snapshot.id]);
+      ).toEqual(expected.get(snapshot.id));
     },
     20_000,
   );

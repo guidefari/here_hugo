@@ -7,7 +7,7 @@ export type RunStatusValue =
   | "failed"
   | "unsupported";
 
-export const RunStatus: { readonly [Status in RunStatusValue]: Status } = {
+export const RunStatus = {
   idle: "idle",
   booting: "booting",
   installing: "installing",
@@ -15,7 +15,7 @@ export const RunStatus: { readonly [Status in RunStatusValue]: Status } = {
   finished: "finished",
   failed: "failed",
   unsupported: "unsupported",
-};
+} as const satisfies { readonly [Status in RunStatusValue]: Status };
 
 const labels: Record<RunStatusValue, string> = {
   idle: "Ready to run",

@@ -65,9 +65,13 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
   workspace.hidden = false;
   actions.hidden = false;
   const firstPath = paths[0];
-  if (firstPath) open(firstPath);
+  if (firstPath) {
+    open(firstPath);
+  }
   tree.markModified(edited());
-  if (edited().length > 0) saved.textContent = "Edits saved in this browser";
+  if (edited().length > 0) {
+    saved.textContent = "Edits saved in this browser";
+  }
 
   resetButton.addEventListener("click", () => {
     if (
@@ -114,10 +118,14 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
   root.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+      if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
-      if (!runButton.disabled) run();
+      if (!runButton.disabled) {
+        run();
+      }
     },
     { capture: true },
   );

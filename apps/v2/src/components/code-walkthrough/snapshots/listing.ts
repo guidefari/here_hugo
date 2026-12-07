@@ -15,14 +15,23 @@ export function listedSnapshots(
   });
 }
 
-export function seriesDays(
-  entries: ReadonlyArray<{ readonly data: unknown }>,
-  series: string,
-): ReadonlySet<number> {
+export function seriesDays(entries: unknown, series: string): ReadonlySet<number> {
   const days = new Set<number>();
-  for (const { data } of entries) {
-    if (typeof data !== "object" || data === null) continue;
-    if (!("series" in data) || data.series !== series) continue;
+  if (!Array.isArray(entries)) {
+    return days;
+  }
+  const list: ReadonlyArray<unknown> = entries;
+  for (const entry of list) {
+    if (typeof entry !== "object" || entry === null || !("data" in entry)) {
+      continue;
+    }
+    const { data } = entry;
+    if (typeof data !== "object" || data === null) {
+      continue;
+    }
+    if (!("series" in data) || data.series !== series) {
+      continue;
+    }
     if ("series_order" in data && typeof data.series_order === "number") {
       days.add(data.series_order);
     }
