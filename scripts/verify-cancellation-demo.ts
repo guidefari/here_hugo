@@ -262,6 +262,11 @@ try {
     "--fn",
     `new URL(location.href).searchParams.get("step") === "${fetchOnlyWait}"`,
   );
+  await browser(
+    "wait",
+    "--fn",
+    'document.querySelector(".walkthrough-run-again.is-play") !== null',
+  );
   await browser("focus", ".code-walkthrough");
   await browser("press", "Space");
   await settled();
