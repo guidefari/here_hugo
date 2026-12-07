@@ -1,5 +1,5 @@
 import { WebContainer } from "@webcontainer/api";
-import type { WebContainerProcess } from "@webcontainer/api";
+import type { FileSystemTree, WebContainerProcess } from "@webcontainer/api";
 import type { Files } from "./edits";
 import { parentDirectories, toFileSystemTree } from "./file-tree";
 import { RunStatus } from "./status";
@@ -15,15 +15,28 @@ export interface Runtime {
   stop(): void;
 }
 
+export interface RuntimeContainer {
+  mount(tree: FileSystemTree): Promise<void>;
+  spawn(
+    command: string,
+    args: Array<string>,
+    options: { readonly terminal: { readonly cols: number; readonly rows: number } },
+  ): Promise<WebContainerProcess>;
+  readonly fs: {
+    mkdir(path: string, options: { recursive: true }): Promise<unknown>;
+    writeFile(path: string, contents: string): Promise<void>;
+  };
+}
+
 let bootPromise: Promise<WebContainer> | undefined;
 
-function bootOnce(): Promise<WebContainer> {
+function bootOnce(): Promise<RuntimeContainer> {
   bootPromise ??= WebContainer.boot({ workdirName: "playground" });
   return bootPromise;
 }
 
 async function spawnStreaming(
-  container: WebContainer,
+  container: RuntimeContainer,
   command: string,
   args: Array<string>,
   output: RuntimeOutput,
@@ -36,13 +49,21 @@ async function spawnStreaming(
 export function createRuntime(
   output: RuntimeOutput,
   onStatus: (status: RunStatusValue) => void,
+  boot: () => Promise<RuntimeContainer> = bootOnce,
 ): Runtime {
   let current: WebContainerProcess | undefined;
+  let queue: Promise<void> = Promise.resolve();
   let installedPackageJson: string | undefined;
   let mounted = false;
   let generation = 0;
 
-  async function sync(container: WebContainer, files: Files): Promise<void> {
+  function exclusive(task: () => Promise<void>): Promise<void> {
+    const next = queue.then(task, task);
+    queue = next.catch(() => undefined);
+    return next;
+  }
+
+  async function sync(container: RuntimeContainer, files: Files): Promise<void> {
     if (!mounted) {
       await container.mount(toFileSystemTree(files));
       mounted = true;
@@ -61,7 +82,7 @@ export function createRuntime(
     const runId = ++generation;
     const isCurrent = () => runId === generation;
 
-    async function start(container: WebContainer, args: Array<string>) {
+    async function start(container: RuntimeContainer, args: Array<string>) {
       const child = await spawnStreaming(container, "npm", args, output);
       if (!isCurrent()) {
         child.kill();
@@ -72,10 +93,23 @@ export function createRuntime(
     }
 
     onStatus(RunStatus.booting);
-    const container = await bootOnce();
+    await exclusive(() => execute(files, isCurrent, start));
+  }
+
+  async function execute(
+    files: Files,
+    isCurrent: () => boolean,
+    start: (
+      container: RuntimeContainer,
+      args: Array<string>,
+    ) => Promise<WebContainerProcess | undefined>,
+  ): Promise<void> {
+    if (!isCurrent()) return;
+    const container = await boot();
     if (!isCurrent()) return;
     try {
       await sync(container, files);
+      if (!isCurrent()) return;
 
       const packageJson = files["package.json"] ?? "";
       if (installedPackageJson !== packageJson) {
