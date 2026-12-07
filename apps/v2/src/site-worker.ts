@@ -1,3 +1,5 @@
+import { isPlaygroundPath, withPlaygroundIsolation } from "./play-isolation";
+
 type SiteAssets = {
   fetch(request: Request): Promise<Response>;
 };
@@ -17,6 +19,7 @@ export default {
       return Response.redirect(url, 301);
     }
 
-    return environment.ASSETS.fetch(request);
+    const response = await environment.ASSETS.fetch(request);
+    return isPlaygroundPath(url.pathname) ? withPlaygroundIsolation(response) : response;
   },
 };
