@@ -131,11 +131,23 @@ export const day03HoverSymbols = [
 ];
 
 const frames: ReadonlyArray<SourceFrame> = [
-  text(
-    "Cap how much work runs at once",
-    "Concurrency means operations overlap in time. Bounded concurrency limits how many can be in progress at once.",
-    "When the limit is reached, new work waits. When an operation finishes, another can start.",
-  ),
+  {
+    ...text(
+      "Today's subject: bounded concurrency",
+      "Taking it full circle to a concept I learnt from BK.",
+      "Concurrency means operations overlap in time. Bounded concurrency limits how many can be in progress at once. When one finishes, another can start.",
+    ),
+    links: [
+      {
+        text: "Taking it full circle",
+        href: "https://guidefari.com/bounded-concurrency-first/",
+      },
+      {
+        text: "a concept I learnt from BK",
+        href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
+      },
+    ],
+  },
   {
     ...code(
       "Import products one at a time",
