@@ -3,35 +3,21 @@ import { seriesLabel, seriesSteps } from "../lib/series.mjs";
 
 const { series, current } = Astro.props;
 const days = seriesSteps(series, current);
-const index = days.findIndex((entry) => entry.permalink === current.permalink);
-const previous = index > 0 ? days[index - 1] : undefined;
-const next = index >= 0 && index < days.length - 1 ? days[index + 1] : undefined;
 const label = seriesLabel(series);
 const labelId = `series-${series.id}-label`;
-const dayName = (entry) => `Day ${days.indexOf(entry) + 1}`;
 ---
 
 {days.length > 1 && (
   <nav class="walkthrough-series" aria-labelledby={labelId}>
     <span class="walkthrough-series-label" id={labelId}>{label}</span>
-    {previous ? (
-      <a class="walkthrough-series-step" href={previous.permalink} rel="prev" aria-label={`Previous: ${dayName(previous)}`}>←</a>
-    ) : (
-      <span class="walkthrough-series-step" aria-hidden="true">←</span>
-    )}
     <ol class="walkthrough-series-days">
-      {days.map((entry) => (
+      {days.map((entry, index) => (
         <li>
-          <a href={entry.permalink} title={entry.title} aria-current={entry.permalink === current.permalink ? "page" : undefined}>
-            {dayName(entry)}
+          <a href={entry.permalink} title={entry.title} aria-label={`Day ${index + 1}`} aria-current={entry.permalink === current.permalink ? "page" : undefined}>
+            {index + 1}
           </a>
         </li>
       ))}
     </ol>
-    {next ? (
-      <a class="walkthrough-series-step" href={next.permalink} rel="next" aria-label={`Next: ${dayName(next)}`}>→</a>
-    ) : (
-      <span class="walkthrough-series-step" aria-hidden="true">→</span>
-    )}
   </nav>
 )}

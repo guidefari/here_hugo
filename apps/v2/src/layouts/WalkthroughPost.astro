@@ -23,9 +23,9 @@ const series = await getSeriesForEntry(entry);
       })();
     </script>
     <header class="walkthrough-post-header">
-      <a href="/note/" class="walkthrough-back">← Back to notes</a>
-      <h1>{entry.title}</h1>
+      <a href="/note/" class="walkthrough-back">← Notes</a>
       {series && <WalkthroughSeriesNav series={series} current={entry} />}
+      <h1>{entry.title}</h1>
     </header>
     <main id="main-content" data-pagefind-body>
       <Walkthrough presentation title={entry.title} walkthrough={entry.data.code_walkthrough} />
