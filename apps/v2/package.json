@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "sync": "astro sync",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && bun scripts/typecheck-snapshots.ts",
     "test": "bun --bun run vitest run src/components/code-walkthrough src/components/cancellation-demo src/components/playground src/site-worker",
     "check:walkthrough": "bun run typecheck && bun run test && oxfmt --check src/components/code-walkthrough src/components/cancellation-demo src/components/concurrency-demo",
     "check:cancellation-browser": "bun ../../scripts/verify-cancellation-demo.ts",
