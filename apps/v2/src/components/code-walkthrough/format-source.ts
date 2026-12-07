@@ -3,27 +3,33 @@ import { format } from "oxfmt";
 import type { SourceFrame, SourceLine } from "./compile";
 
 const significant = (character: string) => !/[\s;,'"]/u.test(character);
-const canonical = (text: string) => [...text].filter(significant).join("");
+const canonical = (text: string) => Array.from(text).filter(significant).join("");
 
 export async function formatSource(frame: SourceFrame): Promise<SourceFrame> {
-  if (frame.lines.length === 0) return frame;
+  if (frame.lines.length === 0) {
+    return frame;
+  }
   const source = frame.lines.map(({ text }) => text).join("\n");
   const result = await format("walkthrough.ts", source, { printWidth: 80 });
   if (result.errors.length > 0) {
     throw new Error(`Cannot format ${frame.title}: ${JSON.stringify(result.errors)}`);
   }
   const output = result.code.trimEnd().split("\n");
-  if (output.join("\n") === source) return frame;
+  if (output.join("\n") === source) {
+    return frame;
+  }
 
   const characters = frame.lines.flatMap((line) =>
-    [...line.text].filter(significant).map((character) => ({ character, id: line.id })),
+    Array.from(line.text).flatMap((character) =>
+      significant(character) ? [{ character, id: line.id }] : [],
+    ),
   );
   const targets = new Map<string, Array<string>>();
   const occurrences = new Map<string, number>();
   let position = 0;
   const lines: Array<SourceLine> = output.map((text) => {
     const origins = new Set<string>();
-    for (const character of [...text].filter(significant)) {
+    for (const character of Array.from(text).filter(significant)) {
       const original = characters[position++];
       if (original?.character !== character) {
         throw new Error(`Formatting changed tokens in ${frame.title}; use a file-backed source`);
@@ -60,44 +66,51 @@ export async function formatSource(frame: SourceFrame): Promise<SourceFrame> {
     const line = lines.find(
       ({ id, text }) => candidates.includes(id) && text.includes(reference.symbol),
     );
-    if (!line) throw new Error(`Missing compiler hover for ${reference.symbol} in ${frame.title}`);
-    return {
+    if (!line) {
+      throw new Error(`Missing compiler hover for ${reference.symbol} in ${frame.title}`);
+    }
+    const mapped = {
       ...reference,
       line: line.id,
-      ...(reference.lines === undefined ? {} : { lines: remap(reference.lines) }),
     };
+    if (reference.lines !== undefined) {
+      mapped.lines = remap(reference.lines);
+    }
+    return mapped;
   });
   const run = frame.run;
-  return {
+  const formatted = {
     ...frame,
     lines,
     focus: remap(frame.focus),
-    ...(references === undefined ? {} : { references }),
-    ...(run === undefined
-      ? {}
-      : {
-          run: {
-            ...run,
-            blocks: {
-              request: remap(run.blocks.request),
-              wait: remap(run.blocks.wait),
-              cancelled: remap(run.blocks.cancelled),
-              completed: remap(run.blocks.completed),
-              ...(run.blocks.response === undefined
-                ? {}
-                : { response: remap(run.blocks.response) }),
-              ...(run.blocks.rejected === undefined
-                ? {}
-                : { rejected: remap(run.blocks.rejected) }),
-              ...(run.blocks.failed === undefined ? {} : { failed: remap(run.blocks.failed) }),
-            },
-          },
-        }),
-    ...(frame.pool === undefined
-      ? {}
-      : { pool: { ...frame.pool, focus: remapBlocks(frame.pool.focus) } }),
-    ...(frame.trace === undefined
-      ? {}
-      : { trace: { ...frame.trace, focus: remapBlocks(frame.trace.focus) } }),
   };
+  if (references !== undefined) {
+    formatted.references = references;
+  }
+  if (run !== undefined) {
+    const blocks = {
+      ...run.blocks,
+      request: remap(run.blocks.request),
+      wait: remap(run.blocks.wait),
+      cancelled: remap(run.blocks.cancelled),
+      completed: remap(run.blocks.completed),
+    };
+    if (run.blocks.response !== undefined) {
+      blocks.response = remap(run.blocks.response);
+    }
+    if (run.blocks.rejected !== undefined) {
+      blocks.rejected = remap(run.blocks.rejected);
+    }
+    if (run.blocks.failed !== undefined) {
+      blocks.failed = remap(run.blocks.failed);
+    }
+    formatted.run = { ...run, blocks };
+  }
+  if (frame.pool !== undefined) {
+    formatted.pool = { ...frame.pool, focus: remapBlocks(frame.pool.focus) };
+  }
+  if (frame.trace !== undefined) {
+    formatted.trace = { ...frame.trace, focus: remapBlocks(frame.trace.focus) };
+  }
+  return formatted;
 }

@@ -10,15 +10,23 @@ for (const [day, frames] of Object.entries({ day01Frames, day02Frames, day03Fram
     const contents = new Map<string, string>();
     for (const frame of frames) {
       const formatted = await formatSource(frame);
-      if (formatted.lines.length === 0) continue;
+      if (formatted.lines.length === 0) {
+        continue;
+      }
       const code = formatted.lines.map(({ text }) => text).join("\n");
       const result = await format("walkthrough.ts", code, { printWidth: 80 });
       expect(result.errors, frame.title).toEqual([]);
       expect(result.code.trimEnd(), frame.title).toBe(code);
+      expect(await formatSource(formatted), frame.title).toEqual(formatted);
+      if (frame.focus.length > 0) {
+        expect(formatted.focus.length, frame.title).toBeGreaterThan(0);
+      }
       const ids = formatted.lines.map(({ id }) => id);
       expect(new Set(ids).size, frame.title).toBe(ids.length);
       for (const line of formatted.lines) {
-        if (contents.has(line.id)) expect(contents.get(line.id), line.id).toBe(line.text);
+        if (contents.has(line.id)) {
+          expect(contents.get(line.id), line.id).toBe(line.text);
+        }
         contents.set(line.id, line.text);
       }
       const targets = [
@@ -31,7 +39,9 @@ for (const [day, frames] of Object.entries({ day01Frames, day02Frames, day03Fram
         ...Object.values(formatted.pool?.focus ?? {}).flat(),
         ...Object.values(formatted.trace?.focus ?? {}).flat(),
       ];
-      for (const target of targets) expect(ids, `${frame.title}: ${target}`).toContain(target);
+      for (const target of targets) {
+        expect(ids, `${frame.title}: ${target}`).toContain(target);
+      }
     }
   });
 }

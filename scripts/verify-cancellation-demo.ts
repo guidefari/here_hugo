@@ -170,7 +170,7 @@ try {
       `const text = document.querySelector(".walkthrough-run-status").textContent;
       if (!${status}.test(text)) throw new Error("status: " + text);
       if (!document.querySelector(".walkthrough-outcome:not(.is-unexpected)")) throw new Error("conclusion hidden");
-      const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent.replace(/^\\d+/, "").trim());
+      const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent.replace(/^\\d+/, "").trim().replace(/;$/, ""));
       if (lit.length !== 1 || lit[0] !== ${JSON.stringify(line)}) throw new Error("highlight: " + JSON.stringify(lit));
       if (!document.querySelector(".walkthrough-run-rule")) throw new Error("missing caller-left rule")`,
     );
