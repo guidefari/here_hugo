@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import "../../components/playground/playground.css";
+---
+
+<BaseLayout
+  title="Playground"
+  description="Run the Effect pilled walkthrough code in your browser."
+  noindex={true}
+  hideFooter={true}
+  viewTransitions={false}
+>
+  <main class="playground" data-playground data-pagefind-ignore>
+    <header class="playground-header">
+      <div class="playground-heading">
+        <h1>Playground</h1>
+        <p class="playground-subtitle" data-play-subtitle>Node in your browser, no install needed.</p>
+      </div>
+      <div class="playground-actions" data-play-actions hidden>
+        <span class="playground-status" data-play-status role="status" aria-live="polite">Loading</span>
+        <button type="button" class="playground-button playground-button-primary" data-play-run title="Run (Ctrl or Cmd + Enter)">Run</button>
+        <button type="button" class="playground-button" data-play-reset>Reset</button>
+      </div>
+    </header>
+
+    <section class="playground-picker" data-play-picker hidden>
+      <p>
+        Each code step in the Effect pilled walkthrough can open here with a small, runnable snapshot of its code. Pick one to edit
+        it and run it with Node, right in this tab.
+      </p>
+      <ul class="playground-snapshots" data-play-list hidden></ul>
+      <p data-play-empty hidden>
+        No snapshots are published yet. Look for the "Run this" links on code steps in the <a href="/note/effect-pilled-day-1-typed-errors/">Effect pilled</a> series.
+      </p>
+    </section>
+
+    <p class="playground-error" data-play-error hidden></p>
+
+    <section class="playground-workspace" data-play-workspace hidden>
+      <div class="playground-code">
+        <div class="playground-files" data-play-files></div>
+        <div class="playground-editor" data-play-editor></div>
+      </div>
+      <div class="playground-output">
+        <div class="playground-notice" data-play-notice hidden></div>
+        <div class="playground-terminal" data-play-terminal></div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { startPlayground } from "../../components/playground/main";
+  startPlayground();
+</script>

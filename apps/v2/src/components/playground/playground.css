@@ -1,0 +1,238 @@
+.playground {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  min-width: 0;
+  padding: 1rem;
+  color: var(--theme-text);
+}
+
+.playground-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.playground-heading h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--theme-white);
+}
+
+.playground-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--theme-accentText);
+}
+
+.playground-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.playground-actions[hidden],
+.playground-workspace[hidden],
+.playground-picker[hidden],
+.playground-notice[hidden],
+.playground-terminal[hidden],
+.playground [data-play-error][hidden] {
+  display: none;
+}
+
+.playground-status {
+  font-size: 0.875rem;
+  color: var(--theme-muted-strong);
+}
+
+.playground-status::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--theme-muted);
+  vertical-align: middle;
+}
+
+.playground-status:is(
+    [data-status="booting"],
+    [data-status="installing"],
+    [data-status="running"]
+  )::before {
+  background: var(--theme-highlight);
+  animation: playground-pulse 1s ease-in-out infinite alternate;
+}
+
+.playground-status[data-status="finished"]::before {
+  background: var(--theme-quote-rule);
+}
+
+.playground-status:is([data-status="failed"], [data-status="unsupported"])::before {
+  background: #d9534f;
+}
+
+@keyframes playground-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playground-status::before {
+    animation: none !important;
+  }
+}
+
+.playground-button {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 0.25rem;
+  background: var(--theme-panel);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.playground-button:hover:not(:disabled) {
+  border-color: var(--theme-highlight);
+}
+
+.playground-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.playground-button-primary {
+  border-color: var(--theme-highlight);
+  background: var(--theme-highlight);
+  color: var(--theme-onHighlight);
+  font-weight: 600;
+}
+
+.playground-picker {
+  max-width: 42rem;
+}
+
+.playground-snapshots {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.playground-snapshots code {
+  margin-left: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--theme-muted-strong);
+}
+
+.playground-workspace {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.playground-code,
+.playground-output {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 0.375rem;
+  background: var(--theme-panel-sunken);
+}
+
+.playground-files {
+  flex: none;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--theme-border);
+  background: var(--theme-panel);
+}
+
+.playground-file-list {
+  display: flex;
+  width: max-content;
+}
+
+.playground-file {
+  padding: 0.5rem 0.875rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--theme-muted-strong);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.playground-file[aria-selected="true"] {
+  border-bottom-color: var(--theme-highlight);
+  color: var(--theme-white);
+}
+
+.playground-editor {
+  height: 55dvh;
+  min-height: 16rem;
+}
+
+.playground-editor .cm-editor {
+  height: 100%;
+}
+
+.playground-terminal {
+  height: 40dvh;
+  min-height: 14rem;
+  padding: 0.5rem;
+}
+
+.playground-notice {
+  padding: 1rem;
+  overflow-y: auto;
+  font-size: 0.9375rem;
+}
+
+.playground-notice p {
+  margin: 0 0 0.75rem;
+}
+
+.playground-notice-title {
+  font-weight: 600;
+  color: var(--theme-white);
+}
+
+.playground-error {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid #d9534f;
+  background: var(--theme-panel);
+}
+
+@media (min-width: 64rem) {
+  .playground {
+    padding: 0 1.5rem 1.5rem 0;
+  }
+
+  .playground-workspace {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .playground-editor,
+  .playground-terminal {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
