@@ -16,6 +16,7 @@ export default defineConfig({
     "**/.codex/**",
     "**/.pi/**",
     "public/**",
+    "apps/v2/src/components/code-walkthrough/snapshots/day-*/**",
   ],
   options: { typeAware: true },
   overrides: [
