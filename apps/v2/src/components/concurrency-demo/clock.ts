@@ -7,7 +7,10 @@ interface Pending {
 
 export interface PausableClock {
   readonly now: () => number;
-  readonly sleep: (ms: number, options: { readonly signal: AbortSignal }) => Promise<void>;
+  readonly sleep: (
+    ms: number,
+    options: { readonly signal: AbortSignal },
+  ) => Promise<void>;
   readonly pause: () => void;
   readonly resume: () => void;
   readonly paused: () => boolean;
@@ -36,7 +39,10 @@ export function pausableClock(): PausableClock {
       for (const entry of pending) {
         clearTimeout(entry.handle);
         entry.handle = undefined;
-        entry.remaining = Math.max(0, entry.remaining - (pausedAt - entry.startedAt));
+        entry.remaining = Math.max(
+          0,
+          entry.remaining - (pausedAt - entry.startedAt),
+        );
       }
     },
     resume: () => {

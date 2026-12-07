@@ -5,9 +5,11 @@ import { withRetry } from "./with-retry.ts";
 fakeServer({ "/api/products": [503, "drop", 200] });
 
 async function get(url: string): Promise<Response> {
-  const response = await fetch(url, { method: "GET" }).catch((cause: unknown) => {
-    throw new NetworkError("Fetch failed", { cause });
-  });
+  const response = await fetch(url, { method: "GET" }).catch(
+    (cause: unknown) => {
+      throw new NetworkError("Fetch failed", { cause });
+    },
+  );
   if (!response.ok) throw new HttpError(response.status);
   return response;
 }

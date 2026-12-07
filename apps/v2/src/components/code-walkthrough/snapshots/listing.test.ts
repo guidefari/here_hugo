@@ -11,7 +11,9 @@ describe("snapshot listing", () => {
 
   it("lists only snapshots whose day is published", () => {
     const days = new Set(
-      listedSnapshots(snapshots, new Set([1, 2])).map(({ id }) => id.slice(0, 6)),
+      listedSnapshots(snapshots, new Set([1, 2])).map(({ id }) =>
+        id.slice(0, 6),
+      ),
     );
     expect(days).toEqual(new Set(["day-01", "day-02"]));
   });

@@ -9,7 +9,10 @@ export const importAll = (products: ReadonlyArray<Product>) =>
     const capacity = yield* Semaphore.make(4);
     yield* Effect.forEach(
       products,
-      (product) => importProduct(product).pipe(Semaphore.withPermits(capacity, cost(product))),
+      (product) =>
+        importProduct(product).pipe(
+          Semaphore.withPermits(capacity, cost(product)),
+        ),
       { concurrency: "unbounded", discard: true },
     );
   });

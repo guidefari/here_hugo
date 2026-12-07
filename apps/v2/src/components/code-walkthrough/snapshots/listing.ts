@@ -15,7 +15,10 @@ export function listedSnapshots(
   });
 }
 
-export function seriesDays(entries: unknown, series: string): ReadonlySet<number> {
+export function seriesDays(
+  entries: unknown,
+  series: string,
+): ReadonlySet<number> {
   const days = new Set<number>();
   if (!Array.isArray(entries)) {
     return days;

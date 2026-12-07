@@ -14,7 +14,10 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(2)}s`;
 
 function fakeServer(responses: ReadonlyArray<FakeResponse>) {
   const server = { requests: 0 };
-  const fakeFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const fakeFetch = (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
     const signal = init?.signal ?? undefined;
     if (signal?.aborted) {
       return Promise.reject(signal.reason);
@@ -22,8 +25,14 @@ function fakeServer(responses: ReadonlyArray<FakeResponse>) {
     server.requests += 1;
     const number = server.requests;
     const path =
-      typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
-    const { status, ms } = responses[Math.min(number, responses.length) - 1] ?? {
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.pathname
+          : input.url;
+    const { status, ms } = responses[
+      Math.min(number, responses.length) - 1
+    ] ?? {
       status: 200,
       ms: 0,
     };
@@ -71,6 +80,9 @@ export async function scenario(options: {
     leftAt === undefined
       ? "before the user left"
       : `${seconds(performance.now() - leftAt)} after the user left`;
-  const requests = options.responses.length === 0 ? "" : ` after ${server.requests} request(s)`;
+  const requests =
+    options.responses.length === 0
+      ? ""
+      : ` after ${server.requests} request(s)`;
   log(`${outcome}${requests}, ${when}`);
 }

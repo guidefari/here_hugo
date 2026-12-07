@@ -23,6 +23,9 @@ export const readExport: Effect.Effect<ReadonlyArray<Track>, Error> = stage(
 );
 export const validateTracks = (
   input: ReadonlyArray<Track>,
-): Effect.Effect<ReadonlyArray<Track>, Error> => stage("validateTracks", "2 seconds", input);
-export const saveTracks = (input: ReadonlyArray<Track>): Effect.Effect<void, Error> =>
+): Effect.Effect<ReadonlyArray<Track>, Error> =>
+  stage("validateTracks", "2 seconds", input);
+export const saveTracks = (
+  input: ReadonlyArray<Track>,
+): Effect.Effect<void, Error> =>
   stage(`saveTracks (${input.length} tracks)`, "500 millis", undefined);

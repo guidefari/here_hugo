@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { importProducts as typescriptProgram } from "../concurrency-demo/typescript";
 import { Effect } from "effect";
-import { importProducts as effectProgram } from "../concurrency-demo/effect";
+import { importProducts } from "../concurrency-demo/effect";
 import { makeImportOne } from "../concurrency-demo/product";
 import { makeImportOne as makeEffectImportOne } from "../concurrency-demo/effect-product";
 import type { ImportProduct, ImportOptions } from "../concurrency-demo/contracts";
@@ -21,9 +21,12 @@ const effect = (
   operations: Operations,
   options: { readonly concurrency: number; readonly signal: AbortSignal },
 ) =>
-  options.signal.aborted
-    ? Promise.reject(options.signal.reason)
-    : Effect.runPromise(effectProgram(ids, operations.effect, options), { signal: options.signal });
+  Effect.runPromise(
+    Effect.suspend(() =>
+      options.signal.aborted ? Effect.interrupt : importProducts(ids, operations.effect, options),
+    ),
+    { signal: options.signal },
+  );
 
 function controlledProducts() {
   const started: Array<string> = [];

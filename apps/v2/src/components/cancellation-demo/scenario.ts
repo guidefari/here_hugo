@@ -50,7 +50,10 @@ export type ScenarioEvent =
     };
 
 export async function runScenario(
-  { example, leave }: { readonly example: ExampleId; readonly leave: LeaveDuring },
+  {
+    example,
+    leave,
+  }: { readonly example: ExampleId; readonly leave: LeaveDuring },
   onEvent: (event: ScenarioEvent) => void,
   lifetime: AbortSignal,
   timing: Timing = teachingTiming,
@@ -68,8 +71,13 @@ export async function runScenario(
       onEvent(event);
     }
   };
-  const ticker = setInterval(() => emit({ type: "tick", at: at() }), timing.tickMs);
-  lifetime.addEventListener("abort", () => clearInterval(ticker), { once: true });
+  const ticker = setInterval(
+    () => emit({ type: "tick", at: at() }),
+    timing.tickMs,
+  );
+  lifetime.addEventListener("abort", () => clearInterval(ticker), {
+    once: true,
+  });
   let leaving = false;
   const leaveSoon = () => {
     if (leaving) {
@@ -91,7 +99,11 @@ export async function runScenario(
       if (leave === "request" && event.type === "request") {
         leaveSoon();
       }
-      if (leave === "wait" && event.type === "response" && event.status >= 500) {
+      if (
+        leave === "wait" &&
+        event.type === "response" &&
+        event.status >= 500
+      ) {
         leaveSoon();
       }
     },
@@ -100,10 +112,17 @@ export async function runScenario(
   const getWithRetry = examples[example](network);
   emit({ type: "started" });
   try {
-    await getWithRetry("/api/products/1", AbortSignal.any([caller.signal, lifetime]));
+    await getWithRetry(
+      "/api/products/1",
+      AbortSignal.any([caller.signal, lifetime]),
+    );
     emit({ type: "settled", at: at(), outcome: "completed" });
   } catch {
-    emit({ type: "settled", at: at(), outcome: caller.signal.aborted ? "cancelled" : "failed" });
+    emit({
+      type: "settled",
+      at: at(),
+      outcome: caller.signal.aborted ? "cancelled" : "failed",
+    });
   } finally {
     clearInterval(ticker);
   }

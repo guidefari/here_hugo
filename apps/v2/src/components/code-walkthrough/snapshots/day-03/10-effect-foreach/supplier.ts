@@ -11,7 +11,9 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
       );
       if (name === "fetch" && id === options.failId) {
         yield* Effect.sleep(ms / 2);
-        return yield* Effect.fail(new Error(`Product ${id} could not be fetched`));
+        return yield* Effect.fail(
+          new Error(`Product ${id} could not be fetched`),
+        );
       }
       yield* Effect.sleep(ms);
       if (name === "save") inProgress.delete(id);

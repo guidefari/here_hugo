@@ -13,11 +13,16 @@ setTimeout(() => {
   user.abort();
 }, 600);
 
-log("importing 8 products with Effect.forEach, 3 at a time, cancelling at 0.60s");
+log(
+  "importing 8 products with Effect.forEach, 3 at a time, cancelling at 0.60s",
+);
 try {
-  await Effect.runPromise(importProducts(productIds, importOne, { concurrency: 3 }), {
-    signal: user.signal,
-  });
+  await Effect.runPromise(
+    importProducts(productIds, importOne, { concurrency: 3 }),
+    {
+      signal: user.signal,
+    },
+  );
   log("import finished");
 } catch (error) {
   log(`import rejected: ${String(error)}`);

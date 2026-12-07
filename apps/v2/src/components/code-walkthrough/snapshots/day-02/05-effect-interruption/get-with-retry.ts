@@ -10,9 +10,13 @@ const get = Effect.fnUntraced(function* (url: string) {
   return response;
 });
 
-const retryPolicy = Schedule.spaced("3 seconds").pipe(Schedule.upTo({ times: 3 }));
+const retryPolicy = Schedule.spaced("3 seconds").pipe(
+  Schedule.upTo({ times: 3 }),
+);
 
 export const getWithRetry = (url: string, signal?: AbortSignal) => {
-  const request = get(url).pipe(Effect.retry({ schedule: retryPolicy, while: retryable }));
+  const request = get(url).pipe(
+    Effect.retry({ schedule: retryPolicy, while: retryable }),
+  );
   return Effect.runPromise(request, { signal });
 };

@@ -10,4 +10,6 @@ for (const url of ["/api/missing", "/api/products"]) {
     log(`getWithRetry("${url}") gave up with ${explain(error)}`);
   }
 }
-log("404 is not retryable, so it fails at once; the 503s stop after three retries");
+log(
+  "404 is not retryable, so it fails at once; the 503s stop after three retries",
+);

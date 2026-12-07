@@ -13,7 +13,10 @@ setTimeout(() => {
 
 log("importing 8 products, 3 at a time, cancelling at 0.60s");
 try {
-  await importProducts(productIds, importOne, { concurrency: 3, signal: user.signal });
+  await importProducts(productIds, importOne, {
+    concurrency: 3,
+    signal: user.signal,
+  });
   log("import finished");
 } catch (error) {
   log(`import rejected: ${String(error)}`);

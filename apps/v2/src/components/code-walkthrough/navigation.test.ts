@@ -84,19 +84,21 @@ it.effect("lists every step by section in a native popover, marking the current 
     scene.expect(check).toHaveAttribute("aria-current", "step");
     scene.expect(check).toHaveAttribute("autofocus", "");
     scene.expect(retry).toHaveAttribute("popovertargetaction", "hide");
-    for (const target of [toggle, retry]) {
-      for (const key of ["ArrowRight", "ArrowLeft", "h", "l", "Escape", "Tab"]) {
-        scene.keydown(target, key);
-        scene.expectIgnored();
-        scene.expect(L.role("heading", { name: "Check" })).toExist();
-      }
+    for (const key of ["ArrowRight", "ArrowLeft", "h", "l", "Escape", "Tab"]) {
+      scene.keydown(retry, key);
+      scene.expectIgnored();
+      scene.expect(L.role("heading", { name: "Check" })).toExist();
     }
     scene.fire(retry, "click", {});
     scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);
     scene.expect(L.role("heading", { name: "Retry" })).toExist();
     scene.expect(retry).toHaveAttribute("aria-current", "step");
     scene.expect(check).toHaveAttribute("aria-current", false);
-    scene.expect(L.role("button", { name: "Step 3 of 5, Effect: show all steps" })).toExist();
+    const effectToggle = L.role("button", { name: "Step 3 of 5, Effect: show all steps" });
+    scene.expect(effectToggle).toExist();
+    scene.keydown(effectToggle, "ArrowLeft");
+    scene.expectExact(SyncStepUrl.make({ index: 1 })).resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("heading", { name: "Check" })).toExist();
   }),
 );
 
@@ -140,5 +142,45 @@ it.effect("keeps every dot when a walkthrough has no sections", () =>
       scene.expect(L.role("button", { name })).toExist();
     }
     scene.expect(L.role("button", { name: "Go to step 3: Three", hidden: true })).toExist();
+  }),
+);
+
+const series = {
+  label: "Effect pilled",
+  days: [
+    { href: "/day-1/", title: "Day 1 title", current: false },
+    { href: "/day-2/", title: "Day 2 title", current: true },
+    { href: "/day-3/", title: "Day 3 title", current: false },
+  ],
+};
+
+it.effect("lists the series days in the step bar and links the arrows across days", () =>
+  Effect.gen(function* () {
+    const first = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
+      title: "Request walkthrough",
+      frames,
+      start: 0,
+      series,
+    });
+    first.expect(L.role("navigation", { name: "Effect pilled" })).toExist();
+    first
+      .expect(L.role("link", { name: "Day 2: Day 2 title" }))
+      .toHaveAttribute("aria-current", "page");
+    first.expect(L.role("link", { name: "Day 1: Day 1 title" })).toHaveAttribute("href", "/day-1/");
+    first
+      .expect(L.role("link", { name: "Previous day: Day 1 title" }))
+      .toHaveAttribute("href", "/day-1/");
+    first.expect(L.role("button", { name: "Next step" })).toExist();
+
+    const last = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
+      title: "Request walkthrough",
+      frames,
+      start: frames.length - 1,
+      series,
+    });
+    last
+      .expect(L.role("link", { name: "Next day: Day 3 title" }))
+      .toHaveAttribute("href", "/day-3/");
+    last.expect(L.role("button", { name: "Previous step" })).toExist();
   }),
 );

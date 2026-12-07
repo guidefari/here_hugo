@@ -30,14 +30,27 @@ function groupSnapshotFiles(
 
 function describe(files: Readonly<Record<string, string>>): string | undefined {
   const manifest: unknown = JSON.parse(files["package.json"] ?? "null");
-  if (typeof manifest !== "object" || manifest === null || !("description" in manifest)) {
+  if (
+    typeof manifest !== "object" ||
+    manifest === null ||
+    !("description" in manifest)
+  ) {
     return undefined;
   }
-  return typeof manifest.description === "string" ? manifest.description : undefined;
+  return typeof manifest.description === "string"
+    ? manifest.description
+    : undefined;
 }
 
-export const snapshots: ReadonlyArray<Snapshot> = [...groupSnapshotFiles(sources)]
-  .map(([id, files]) => ({ id, title: describe(files) ?? id, entry: "main.ts", files }))
+export const snapshots: ReadonlyArray<Snapshot> = [
+  ...groupSnapshotFiles(sources),
+]
+  .map(([id, files]) => ({
+    id,
+    title: describe(files) ?? id,
+    entry: "main.ts",
+    files,
+  }))
   .sort((left, right) => left.id.localeCompare(right.id));
 
 export function findSnapshot(id: string): Snapshot | undefined {

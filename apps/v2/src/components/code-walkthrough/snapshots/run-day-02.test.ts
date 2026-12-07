@@ -30,8 +30,12 @@ const day02 = snapshots.filter(({ id }) => id.startsWith("day-02/"));
 
 const expected = new Map(
   Object.entries({
-    "day-02/01-jittered-retry": [{ outcome: "completed", requests: 3, settles: "at once" }],
-    "day-02/02-ignores-abort": [{ outcome: "completed", requests: 2, settles: "late" }],
+    "day-02/01-jittered-retry": [
+      { outcome: "completed", requests: 3, settles: "at once" },
+    ],
+    "day-02/02-ignores-abort": [
+      { outcome: "completed", requests: 2, settles: "late" },
+    ],
     "day-02/03-signal-on-fetch": [
       { outcome: "cancelled", requests: 1, settles: "at once" },
       { outcome: "cancelled", requests: 1, settles: "late" },
@@ -44,8 +48,12 @@ const expected = new Map(
       { outcome: "cancelled", requests: 1, settles: "at once" },
       { outcome: "cancelled", requests: 1, settles: "at once" },
     ],
-    "day-02/06-cancel-import": [{ outcome: "cancelled", requests: 0, settles: "at once" }],
-    "day-02/07-cancel-batch": [{ outcome: "cancelled", requests: 2, settles: "at once" }],
+    "day-02/06-cancel-import": [
+      { outcome: "cancelled", requests: 0, settles: "at once" },
+    ],
+    "day-02/07-cancel-batch": [
+      { outcome: "cancelled", requests: 2, settles: "at once" },
+    ],
     "day-02/08-cancel-refresh": [
       { outcome: "cancelled", requests: 1, settles: "at once" },
       { outcome: "cancelled", requests: 1, settles: "at once" },
@@ -77,14 +85,16 @@ describe("running Day 2 snapshots under Node", () => {
 
   it.concurrent("a sleep without the signal still sends request 2 after the user leaves", async () => {
     const lines = await output("day-02/02-ignores-abort");
-    expect(lines.findIndex((line) => line.includes("request 2 sent"))).toBeGreaterThan(
-      lines.findIndex((line) => line.includes("user leaves")),
-    );
+    expect(
+      lines.findIndex((line) => line.includes("request 2 sent")),
+    ).toBeGreaterThan(lines.findIndex((line) => line.includes("user leaves")));
   });
 
   it.concurrent("the import never starts saveTracks", async () => {
     const lines = await output("day-02/06-cancel-import");
-    expect(lines.some((line) => line.includes("validateTracks: interrupted"))).toBe(true);
+    expect(
+      lines.some((line) => line.includes("validateTracks: interrupted")),
+    ).toBe(true);
     expect(lines.some((line) => line.includes("saveTracks"))).toBe(false);
   });
 

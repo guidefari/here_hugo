@@ -9,7 +9,11 @@ export interface Network {
 
 export type NetworkEvent =
   | { readonly type: "request"; readonly attempt: number }
-  | { readonly type: "response"; readonly attempt: number; readonly status: number }
+  | {
+      readonly type: "response";
+      readonly attempt: number;
+      readonly status: number;
+    }
   | { readonly type: "aborted"; readonly attempt: number };
 
 /**

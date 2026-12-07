@@ -14,4 +14,6 @@ const outcome = await Effect.runPromise(
   ),
 );
 log(`request ${outcome}`);
-log("this caller allows one immediate retry, so the third response never gets requested");
+log(
+  "this caller allows one immediate retry, so the third response never gets requested",
+);

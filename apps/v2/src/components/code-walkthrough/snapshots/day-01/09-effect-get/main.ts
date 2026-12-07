@@ -2,7 +2,11 @@ import { Effect } from "effect";
 import { get } from "./fetch.ts";
 import { explain, fakeServer, log } from "./simulate.ts";
 
-fakeServer({ "/api/products": [200], "/api/busy": [503], "/api/offline": ["drop"] });
+fakeServer({
+  "/api/products": [200],
+  "/api/busy": [503],
+  "/api/offline": ["drop"],
+});
 
 for (const url of ["/api/products", "/api/busy", "/api/offline"]) {
   const outcome = await Effect.runPromise(

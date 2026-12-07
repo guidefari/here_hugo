@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { format } from "oxfmt";
 import effectSource from "../cancellation-demo/effect.ts?raw";
 import fetchOnlySource from "../cancellation-demo/fetch-only.ts?raw";
 import networkSource from "../cancellation-demo/network.ts?raw";
@@ -19,11 +20,14 @@ const executed = {
   effect: effectSource,
 };
 
-const normalize = (source: string) =>
-  source
+async function normalize(source: string) {
+  const result = await format("snippet.ts", source, { printWidth: 320, objectWrap: "collapse" });
+  expect(result.errors).toEqual([]);
+  return result.code
     .split("\n")
     .map((text) => text.trim().replace(/[;,]$/u, ""))
     .filter((text) => text.length > 0 && !text.startsWith("import "));
+}
 
 function containsInOrder(haystack: ReadonlyArray<string>, needle: ReadonlyArray<string>) {
   for (let start = 0; start + needle.length <= haystack.length; start++) {
@@ -34,7 +38,7 @@ function containsInOrder(haystack: ReadonlyArray<string>, needle: ReadonlyArray<
   return false;
 }
 
-it("every live step displays exactly the code it executes", () => {
+it("every live step displays exactly the code it executes", async () => {
   const runs = day02Frames.filter((frame) => frame.run !== undefined);
   expect(runs).toHaveLength(6);
   for (const frame of runs) {
@@ -42,13 +46,13 @@ it("every live step displays exactly the code it executes", () => {
     if (!example) {
       throw new Error(`Missing example for ${frame.title}`);
     }
-    const shown = normalize(frame.lines.map(({ text }) => text).join("\n"));
-    expect(containsInOrder(normalize(executed[example]), shown), frame.title).toBe(true);
+    const shown = await normalize(frame.lines.map(({ text }) => text).join("\n"));
+    expect(containsInOrder(await normalize(executed[example]), shown), frame.title).toBe(true);
   }
 });
 
-it("the sleep on screen is the sleep the simulated network uses", () => {
-  expect(containsInOrder(normalize(networkSource), normalize(SLEEP_SOURCE))).toBe(true);
+it("the sleep on screen is the sleep the simulated network uses", async () => {
+  expect(containsInOrder(await normalize(networkSource), await normalize(SLEEP_SOURCE))).toBe(true);
 });
 
 it("compiles Day 2 with compiler hovers and validated run blocks", async () => {
@@ -85,8 +89,8 @@ it("binds AbortSignal in prose to its compiler hover and MDN documentation", asy
   const frame = walkthrough.frames.find((entry) => entry.title === "Pass a signal to fetch");
   expect(frame?.references?.some((reference) => reference.text === "AbortSignal")).toBe(true);
   const signalType = frame?.lines
-    .find((line) => line.id === "signal-start")
-    ?.tokens.find((token) => token.text === "AbortSignal");
+    .flatMap((line) => line.tokens)
+    .find((token) => token.text === "AbortSignal");
   expect(signalType?.hover).toContain("MDN Reference");
   expect(
     frame?.docs.some(

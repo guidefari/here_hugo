@@ -17,7 +17,8 @@ export const consoleTracer: Tracer = {
     log(`span ${name} started`);
     let status = "UNSET";
     return fn({
-      addEvent: (event, attributes) => log(`span event ${event} ${JSON.stringify(attributes)}`),
+      addEvent: (event, attributes) =>
+        log(`span event ${event} ${JSON.stringify(attributes)}`),
       setStatus: ({ code }) => {
         status = code === SpanStatusCode.ERROR ? "ERROR" : "OK";
       },

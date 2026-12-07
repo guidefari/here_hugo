@@ -10,4 +10,6 @@ for (const url of ["/api/products", "/api/offline"]) {
     log(`get("${url}") threw ${explain(error)}`);
   }
 }
-log("the 503 is now an HttpError, but a dropped connection still escapes as a bare TypeError");
+log(
+  "the 503 is now an HttpError, but a dropped connection still escapes as a bare TypeError",
+);

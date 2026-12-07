@@ -11,7 +11,9 @@ const get = Effect.fnUntraced(function* (url: string) {
 });
 
 const retryPolicy = Schedule.exponential("250 millis").pipe(
-  Schedule.modifyDelay(({ duration }) => Random.nextBetween(0, Duration.toMillis(duration))),
+  Schedule.modifyDelay(({ duration }) =>
+    Random.nextBetween(0, Duration.toMillis(duration)),
+  ),
   Schedule.upTo({ times: 3 }),
 );
 

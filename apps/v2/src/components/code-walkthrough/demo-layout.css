@@ -1,0 +1,43 @@
+.walkthrough-code-pane.has-run {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.code-walkthrough.has-run .walkthrough-notes {
+  grid-template-rows: minmax(9rem, 1fr) minmax(0, max-content) auto;
+}
+
+.walkthrough-demo {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+@media (max-width: 56rem) and (orientation: portrait) {
+  .code-walkthrough.has-run:not(.is-text-only) .walkthrough-code-pane {
+    grid-row: 1;
+  }
+
+  .code-walkthrough.has-run:not(.is-text-only) .walkthrough-demo {
+    grid-row: 2;
+    overflow: visible;
+  }
+
+  .code-walkthrough.has-run:not(.is-text-only) .walkthrough-step {
+    grid-row: 3;
+  }
+
+  .code-walkthrough.has-run:not(.is-text-only) .walkthrough-controls {
+    grid-row: 4;
+  }
+
+  .code-walkthrough.has-run:not(.is-text-only):not(.is-expanded) {
+    grid-template-rows: 21rem auto 15rem auto;
+  }
+
+  .code-walkthrough.is-presentation.has-run:not(.is-text-only):not(.is-expanded),
+  .code-walkthrough.is-presentation.has-pool:not(.is-text-only):not(.is-expanded),
+  .code-walkthrough.is-expanded.has-run:not(.is-text-only) {
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 0.8fr) auto;
+  }
+}

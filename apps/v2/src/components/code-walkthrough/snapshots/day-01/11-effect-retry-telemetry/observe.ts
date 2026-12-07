@@ -16,7 +16,8 @@ const tracer = Tracer.make({
   },
 });
 
-const show = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
+const show = (value: unknown) =>
+  typeof value === "string" ? value : JSON.stringify(value);
 
 const logger = Logger.make(({ logLevel, message }) => {
   const parts = Array.isArray(message) ? message : [message];

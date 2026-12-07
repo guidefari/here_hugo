@@ -9,14 +9,25 @@ export function log(message: string): void {
 }
 
 export function explain(error: unknown): string {
-  return error instanceof Error ? `${error.constructor.name}: ${error.message}` : String(error);
+  return error instanceof Error
+    ? `${error.constructor.name}: ${error.message}`
+    : String(error);
 }
 
-export function fakeServer(routes: Readonly<Record<string, ReadonlyArray<Reply>>>): void {
+export function fakeServer(
+  routes: Readonly<Record<string, ReadonlyArray<Reply>>>,
+): void {
   const requests = new Map<string, number>();
-  const fakeFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const fakeFetch = (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
     const path =
-      typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.pathname
+          : input.url;
     const count = (requests.get(path) ?? 0) + 1;
     requests.set(path, count);
     const replies = routes[path] ?? [404];
