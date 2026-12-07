@@ -5,7 +5,7 @@
   "scripts": {
     "sync": "astro sync",
     "typecheck": "tsc --noEmit && bun scripts/typecheck-snapshots.ts",
-    "test": "bun --bun run vitest run src/components/code-walkthrough src/components/cancellation-demo src/components/playground src/site-worker",
+    "test": "bun --bun run vitest run src/components/code-walkthrough src/components/cancellation-demo src/components/playground src/components/search-modal.test.ts src/site-worker",
     "format:walkthrough": "oxfmt src/components/code-walkthrough src/components/cancellation-demo src/components/concurrency-demo",
     "check:walkthrough-format": "oxfmt --check src/components/code-walkthrough src/components/cancellation-demo src/components/concurrency-demo",
     "check:walkthrough": "bun run typecheck && bun run test && bun run check:walkthrough-format",
