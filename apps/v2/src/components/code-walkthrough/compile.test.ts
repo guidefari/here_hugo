@@ -388,15 +388,15 @@ it("compiles text-only frames and preserves their authored points", async () => 
 it("splits highlighted tokens at hover boundaries without changing the text", () => {
   const tokens = attachHovers(
     [
-      { text: "  const ", color: "a" },
-      { text: "get", color: "b" },
-      { text: " = x", color: "c" },
+      { text: "  const ", light: "a", dark: "A" },
+      { text: "get", light: "b", dark: "B" },
+      { text: " = x", light: "c", dark: "C" },
     ],
     [{ line: 0, start: 8, end: 11, type: "get: string" }],
   );
   expect(tokens.map((token) => token.text).join("")).toBe("  const get = x");
   expect(tokens.filter((token) => token.hover)).toEqual([
-    { text: "get", color: "b", hover: "get: string" },
+    { text: "get", light: "b", dark: "B", hover: "get: string" },
   ]);
 });
 

@@ -1,4 +1,7 @@
+import dark from "@pierre/theme/pierre-dark";
+import light from "@pierre/theme/pierre-light";
 import { codeToTokens } from "shiki";
+import type { ThemeRegistration } from "shiki";
 import { Effect, Schema } from "effect";
 import { computeHovers } from "./hover-types";
 import type { Hover } from "./hover-types";
@@ -57,9 +60,28 @@ export interface SourceFrame {
   };
 }
 
-interface CompiledToken {
+function shikiTheme(theme: typeof dark): ThemeRegistration {
+  return {
+    name: theme.name,
+    type: theme.type,
+    colors: { ...theme.colors },
+    tokenColors: theme.tokenColors.map(({ scope, settings }) =>
+      scope === undefined
+        ? { settings: { ...settings } }
+        : { scope: typeof scope === "string" ? scope : [...scope], settings: { ...settings } },
+    ),
+  };
+}
+
+const themes = { light: shikiTheme(light), dark: shikiTheme(dark) };
+
+interface TokenColors {
+  readonly light: string;
+  readonly dark: string;
+}
+
+interface CompiledToken extends TokenColors {
   readonly text: string;
-  readonly color: string;
   readonly hover?: string;
 }
 
@@ -164,7 +186,7 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
 });
 
 export function attachHovers(
-  tokens: ReadonlyArray<{ readonly text: string; readonly color: string }>,
+  tokens: ReadonlyArray<TokenColors & { readonly text: string }>,
   hovers: ReadonlyArray<Hover>,
 ): ReadonlyArray<CompiledToken> {
   const cuts = new Set(hovers.flatMap((hover) => [hover.start, hover.end]));
@@ -189,17 +211,15 @@ export function attachHovers(
       } else {
         pieces.push(
           hover
-            ? { start, text, color: token.color, hover: hover.type }
-            : { start, text, color: token.color },
+            ? { start, text, light: token.light, dark: token.dark, hover: hover.type }
+            : { start, text, light: token.light, dark: token.dark },
         );
       }
     }
     column = end;
   }
-  return pieces.map((piece) =>
-    piece.hover === undefined
-      ? { text: piece.text, color: piece.color }
-      : { text: piece.text, color: piece.color, hover: piece.hover },
+  return pieces.map(({ text, light, dark, hover }) =>
+    hover === undefined ? { text, light, dark } : { text, light, dark, hover },
   );
 }
 
@@ -229,7 +249,12 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
       Effect.gen(function* () {
         const code = codes[frameIndex] ?? "";
         const highlighted = yield* Effect.tryPromise({
-          try: () => codeToTokens(code, { lang: "typescript", theme: "poimandres" }),
+          try: () =>
+            codeToTokens(code, {
+              lang: "typescript",
+              themes,
+              defaultColor: false,
+            }),
           catch: (cause) =>
             new HighlightFailure({ message: `Could not highlight ${frame.title}`, cause }),
         });
@@ -239,7 +264,8 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
           tokens: attachHovers(
             (highlighted.tokens[index] ?? []).map((token) => ({
               text: token.content,
-              color: token.color ?? "#a6accd",
+              light: token.htmlStyle?.["--shiki-light"] ?? light.colors["editor.foreground"] ?? "",
+              dark: token.htmlStyle?.["--shiki-dark"] ?? dark.colors["editor.foreground"] ?? "",
             })),
             frameHovers.filter((hover) => hover.line === index),
           ),

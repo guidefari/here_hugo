@@ -4,7 +4,8 @@ import { PoolRun } from "./pool-state";
 
 export const Token = Schema.Struct({
   text: Schema.String,
-  color: Schema.String,
+  light: Schema.String,
+  dark: Schema.String,
   hover: Schema.optional(Schema.String),
 });
 

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 import type { Frame, Walkthrough } from "./schema";
 
-const LINE_HEIGHT = 1.75;
+const LINE_HEIGHT = 20 / 13;
 
 function restingPositions(order: ReadonlyArray<string>, positions: ReadonlyMap<string, number>) {
   const resting = new Map<string, number>();
@@ -143,7 +143,11 @@ export function codeView<Msg>(
                   line.tokens.map((token, index) => {
                     const key = `${line.id}:${index}`;
                     if (token.hover === undefined || !visible) {
-                      return h.span.key(key).style({ color: token.color }).children(token.text);
+                      return h.span
+                        .key(key)
+                        .class("walkthrough-token")
+                        .style({ "--token-light": token.light, "--token-dark": token.dark })
+                        .children(token.text);
                     }
                     const active = hover.active === key;
                     return h.button
@@ -160,7 +164,7 @@ export function codeView<Msg>(
                       .attr("type", "button")
                       .attr("data-hover-key", key)
                       .attr("aria-describedby", active ? TOOLTIP_ID : undefined)
-                      .style({ color: token.color })
+                      .style({ "--token-light": token.light, "--token-dark": token.dark })
                       .on("pointerenter", ({ pointerType }) =>
                         pointerType === "mouse" ? hover.show(key) : undefined,
                       )

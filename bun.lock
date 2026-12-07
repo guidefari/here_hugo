@@ -106,6 +106,7 @@
         "@here/telemetry": "workspace:*",
         "@here/theme": "workspace:*",
         "@pierre/diffs": "1.7.2",
+        "@pierre/theme": "2.1.0",
         "@pierre/trees": "1.1.1",
         "@tailwindcss/typography": "0.5.19",
         "@tailwindcss/vite": "4.3.5",

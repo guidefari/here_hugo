@@ -31,7 +31,7 @@ const walkthrough = definition
           {frame.docs.length > 0 && <nav aria-label="Further reading">{frame.docs.map((doc) => <a href={doc.href}>{doc.label}</a>)}</nav>}
           {frame.lines.length > 0 && (
             <pre aria-label={`${frame.filename} code`}><code>{frame.lines.map((line) => (
-              <>{line.tokens.map((token) => <span style={{ color: token.color }}>{token.text}</span>)}{"\n"}</>
+              <>{line.tokens.map((token) => <span class="walkthrough-token" style={{ "--token-light": token.light, "--token-dark": token.dark }}>{token.text}</span>)}{"\n"}</>
             ))}</code></pre>
           )}
         </li>
