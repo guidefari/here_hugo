@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-02-08-cancel-refresh",
+  "private": true,
+  "description": "Day 2: close a dashboard that refreshes every 3s",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

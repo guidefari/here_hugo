@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-02-07-cancel-batch",
+  "private": true,
+  "description": "Day 2: leave while a batch loads two at a time",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

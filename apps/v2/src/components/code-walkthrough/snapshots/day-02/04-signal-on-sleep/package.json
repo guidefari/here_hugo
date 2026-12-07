@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-02-04-signal-on-sleep",
+  "private": true,
+  "description": "Day 2: pass the signal to fetch and sleep",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-02-05-effect-interruption",
+  "private": true,
+  "description": "Day 2: Effect interruption through runPromise's signal",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
