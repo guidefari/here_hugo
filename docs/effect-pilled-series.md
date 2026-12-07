@@ -36,9 +36,10 @@ Open:
 On branch `feat/effect-pilled-playground`, not pushed. Design and snapshot contract: [effect-pilled-playground.md](effect-pilled-playground.md).
 
 - Post header switches between days in the series; the step bar lists every step by section ("Step 4 of 13").
-- Day 3 code steps have a "Run this" link to `/play/?snapshot=<id>`: a WebContainer playground with an editor and terminal, isolated by headers on `/play/` only.
-- Snapshots are minimal, Node-runnable copies of each concept under `code-walkthrough/snapshots/day-03/`; tests run them all.
-- Open: Day 1 and 2 snapshots; trace viewer reading playground output.
+- Every code step in Days 1 to 3 has a "Run this" link to `/play/?snapshot=<id>`: a WebContainer playground with an editor and terminal, isolated by headers on `/play/` only.
+- Snapshots are minimal, Node-runnable copies of each concept under `code-walkthrough/snapshots/<day>/` (12 for Day 1, 8 for Day 2, 8 for Day 3); `run-day-NN.test.ts` runs them all and `bun run typecheck` checks each against its own tsconfig.
+- Days 1 and 2 keep `fetch` as the post shows it; each snapshot's `simulate.ts` swaps in a scripted fake server. Node strip-only mode rejects constructor parameter properties, so snapshot `errors.ts` declares `status` as a field. Day 1's plain telemetry uses a local console tracer in place of `@opentelemetry/api`.
+- Open: trace viewer reading playground output.
 
 ## Day 4 outline (undecided)
 
