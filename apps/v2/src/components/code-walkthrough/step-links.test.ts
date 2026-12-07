@@ -42,3 +42,33 @@ it("rejects absent or ambiguous targets and links missing from the prose", async
     ]),
   ).rejects.toThrow("Invalid step link");
 });
+
+it.effect("renders external prose links without converting them to step links", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() =>
+      compile("Attribution", [
+        {
+          ...conclusion,
+          links: [{ text: "retry loop", href: "https://example.com/original" }],
+        },
+      ]),
+    );
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
+    scene
+      .expect(L.role("link", { name: "retry loop" }))
+      .toHaveAttribute("href", "https://example.com/original");
+  }),
+);
+
+it("rejects unsafe external URLs and external links missing from the prose", async () => {
+  for (const href of ["javascript:alert(1)", "http://example.com", "/relative", "not a URL"]) {
+    await expect(
+      compile("Unsafe attribution", [{ ...conclusion, links: [{ text: "retry loop", href }] }]),
+    ).rejects.toThrow("Invalid external link");
+  }
+  await expect(
+    compile("Missing attribution text", [
+      { ...conclusion, links: [{ text: "absent words", href: "https://example.com" }] },
+    ]),
+  ).rejects.toThrow("Invalid external link");
+});

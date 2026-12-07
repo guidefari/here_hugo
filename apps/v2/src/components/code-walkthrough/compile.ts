@@ -19,7 +19,10 @@ export interface SourceFrame {
   readonly implication: string;
   readonly points?: ReadonlyArray<string>;
   readonly group?: string;
-  readonly links?: ReadonlyArray<{ readonly text: string; readonly target: string }>;
+  readonly links?: ReadonlyArray<
+    | { readonly text: string; readonly target: string }
+    | { readonly text: string; readonly href: string }
+  >;
   readonly references?: ReadonlyArray<{
     readonly text: string;
     readonly line: string;
@@ -272,6 +275,24 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
         }
         const links = [];
         for (const link of frame.links ?? []) {
+          if ("href" in link) {
+            if (
+              !link.text ||
+              ![
+                frame.explanation,
+                frame.implication,
+                ...(frame.prose ?? []).map(({ text }) => text),
+              ].some((text) => text.includes(link.text)) ||
+              !URL.canParse(link.href) ||
+              new URL(link.href).protocol !== "https:"
+            ) {
+              return yield* new FrameFailure({
+                message: `Invalid external link ${link.text} to ${link.href}`,
+              });
+            }
+            links.push({ text: link.text, href: link.href });
+            continue;
+          }
           const targets = frames.flatMap((entry, index) =>
             entry.title === link.target ? [index] : [],
           );
