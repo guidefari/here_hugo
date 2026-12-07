@@ -214,7 +214,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     references: [
       {
         text: "Start three async functions",
-        line: line(plain, "const workers"),
+        line: line(plain, "() => worker()"),
         symbol: "worker",
         note: "Start one worker per slot, never more than there are products. That count is the limit.",
         lines: find(plain, "const workers"),
@@ -253,7 +253,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       ref(
         plain,
         "Three workers",
-        "const workers",
+        "() => worker()",
         "worker",
         "concurrency is 3, so this starts three workers.",
       ),

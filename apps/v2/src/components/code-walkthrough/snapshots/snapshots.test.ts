@@ -48,9 +48,9 @@ describe("snapshots", () => {
 
   it.each(snapshots)("$id has a runnable package and entry", (snapshot) => {
     expect(snapshot.files[snapshot.entry]).toBeDefined();
-    const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown))(
-      snapshot.files["package.json"] ?? "null",
-    );
+    const manifest = Schema.decodeUnknownSync(
+      Schema.fromJsonString(Schema.Unknown),
+    )(snapshot.files["package.json"] ?? "null");
     const usesEffect = Object.values(snapshot.files).some((source) =>
       source.includes('from "effect"'),
     );
@@ -64,29 +64,40 @@ describe("snapshots", () => {
       devDependencies: { tsx: "4.23.15" },
     };
     expect(manifest).toEqual(
-      usesEffect ? { ...baseManifest, dependencies: { effect: "4.2.0" } } : baseManifest,
+      usesEffect
+        ? { ...baseManifest, dependencies: { effect: "4.2.0" } }
+        : baseManifest,
     );
     const sources = Object.values(snapshot.files);
     for (const source of sources) {
       expect(source).not.toMatch(/\bBun\b|from "bun"|https?:\/\//);
     }
     if (sources.some((source) => /\bfetch\(/.test(source))) {
-      expect(sources.some((source) => source.includes("globalThis.fetch ="))).toBe(true);
+      expect(
+        sources.some((source) => source.includes("globalThis.fetch =")),
+      ).toBe(true);
     }
   });
 
   it.each(day03)("$id copies the shared files unchanged", (snapshot) => {
     const first = day03.find(
-      (entry) => entry.id.includes("effect-") === snapshot.id.includes("effect-"),
+      (entry) =>
+        entry.id.includes("effect-") === snapshot.id.includes("effect-"),
     );
     for (const name of ["simulate.ts", "tsconfig.json"]) {
       expect(snapshot.files[name]).toBe(first?.files[name]);
     }
     if (!snapshot.id.includes("effect-")) {
-      expect(demoSource(snapshot.files["contracts.ts"] ?? "")).toBe(contractsSource);
+      expect(demoSource(snapshot.files["contracts.ts"] ?? "")).toBe(
+        contractsSource,
+      );
     }
-    const expectedProduct = snapshot.id.includes("effect-") ? effectProductSource : productSource;
-    expect(demoSource(snapshot.files["product.ts"] ?? "")).toBe(expectedProduct);
+    const expectedProduct = snapshot.id.includes("effect-")
+      ? effectProductSource
+      : productSource;
+    expect(demoSource(snapshot.files["product.ts"] ?? "")).toBe(
+      expectedProduct,
+    );
   });
 
   it.each(day03.filter(({ id }) => id.includes("effect-")))(
@@ -99,8 +110,13 @@ describe("snapshots", () => {
     },
   );
 
-  it.each([...conceptSources])("%s shows the same code as the walkthrough", (id, source) => {
-    const snapshot = findSnapshot(id);
-    expect(demoSource(snapshot?.files["import-products.ts"] ?? "")).toBe(source);
-  });
+  it.each([...conceptSources])(
+    "%s shows the same code as the walkthrough",
+    (id, source) => {
+      const snapshot = findSnapshot(id);
+      expect(demoSource(snapshot?.files["import-products.ts"] ?? "")).toBe(
+        source,
+      );
+    },
+  );
 });

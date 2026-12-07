@@ -6,7 +6,12 @@ export type TraceKind = "work" | "wait";
 export type TraceEvent =
   | { readonly type: "started" }
   | { readonly type: "tick"; readonly at: number }
-  | { readonly type: "begin"; readonly at: number; readonly lane: string; readonly kind: TraceKind }
+  | {
+      readonly type: "begin";
+      readonly at: number;
+      readonly lane: string;
+      readonly kind: TraceKind;
+    }
   | {
       readonly type: "end";
       readonly at: number;
@@ -32,7 +37,11 @@ const work = (tracer: Tracer, lane: string, ms: number) =>
       try: (signal) => sleep(ms, { signal }),
       catch: (cause) => cause,
     });
-  }).pipe(Effect.onExit((exit) => Effect.sync(() => tracer.end(lane, Exit.hasInterrupts(exit)))));
+  }).pipe(
+    Effect.onExit((exit) =>
+      Effect.sync(() => tracer.end(lane, Exit.hasInterrupts(exit))),
+    ),
+  );
 
 const productIds = ["1", "2", "3"] as const;
 const productMs = { "1": 4000, "2": 5000, "3": 3500 } satisfies Record<
@@ -59,10 +68,14 @@ export const traceScenarios = {
     scaleMs: 6000,
     note: "Runs Effect.forEach live in your browser. Simulated requests take 4s, 5s and 3.5s, two at a time.",
     program: (tracer: Tracer) =>
-      Effect.forEach(productIds, (id) => work(tracer, `product ${id}`, productMs[id]), {
-        concurrency: 2,
-        discard: true,
-      }),
+      Effect.forEach(
+        productIds,
+        (id) => work(tracer, `product ${id}`, productMs[id]),
+        {
+          concurrency: 2,
+          discard: true,
+        },
+      ),
   },
   refresh: {
     lanes: ["products"],
@@ -107,9 +120,16 @@ export async function runTrace(
       onEvent(event);
     }
   };
-  const ticker = setInterval(() => emit({ type: "tick", at: at() }), timing.tickMs);
-  lifetime.addEventListener("abort", () => clearInterval(ticker), { once: true });
-  sleep(scenario.leaveAtMs, { signal: AbortSignal.any([leaving.signal, lifetime]) }).then(
+  const ticker = setInterval(
+    () => emit({ type: "tick", at: at() }),
+    timing.tickMs,
+  );
+  lifetime.addEventListener("abort", () => clearInterval(ticker), {
+    once: true,
+  });
+  sleep(scenario.leaveAtMs, {
+    signal: AbortSignal.any([leaving.signal, lifetime]),
+  }).then(
     () => {
       emit({ type: "left", at: at() });
       caller.abort();
@@ -118,7 +138,8 @@ export async function runTrace(
   );
   const tracer: Tracer = {
     begin: (lane, kind) => emit({ type: "begin", at: at(), lane, kind }),
-    end: (lane, interrupted) => emit({ type: "end", at: at(), lane, interrupted }),
+    end: (lane, interrupted) =>
+      emit({ type: "end", at: at(), lane, interrupted }),
   };
   emit({ type: "started" });
   try {
@@ -127,7 +148,11 @@ export async function runTrace(
     });
     emit({ type: "settled", at: at(), outcome: "completed" });
   } catch {
-    emit({ type: "settled", at: at(), outcome: caller.signal.aborted ? "cancelled" : "failed" });
+    emit({
+      type: "settled",
+      at: at(),
+      outcome: caller.signal.aborted ? "cancelled" : "failed",
+    });
   } finally {
     clearInterval(ticker);
     leaving.abort();

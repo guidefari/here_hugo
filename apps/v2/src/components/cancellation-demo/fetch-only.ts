@@ -2,12 +2,17 @@ import { HttpError, NetworkError, retryable } from "./errors";
 import type { Network } from "./network";
 
 export const make = ({ fetch, sleep }: Network) =>
-  async function getWithRetry(url: string, signal?: AbortSignal): Promise<Response> {
+  async function getWithRetry(
+    url: string,
+    signal?: AbortSignal,
+  ): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       try {
-        const response = await fetch(url, { signal }).catch((cause: unknown) => {
-          throw new NetworkError("Fetch failed", { cause });
-        });
+        const response = await fetch(url, { signal }).catch(
+          (cause: unknown) => {
+            throw new NetworkError("Fetch failed", { cause });
+          },
+        );
         if (!response.ok) throw new HttpError(response.status);
         return response;
       } catch (error) {

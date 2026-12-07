@@ -55,4 +55,7 @@ export const getStock = (id: number) =>
     : load("stock", 250, (): Stock => ({ available: 12 }));
 
 export const getReviews = (id: number) =>
-  load("reviews", 300, (): ReadonlyArray<Review> => [{ stars: 5 }, { stars: id % 5 }]);
+  load("reviews", 300, (): ReadonlyArray<Review> => [
+    { stars: 5 },
+    { stars: id % 5 },
+  ]);

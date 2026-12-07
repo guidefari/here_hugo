@@ -7,4 +7,5 @@ const program = Effect.gen(function* () {
   yield* saveTracks(validated);
 });
 
-export const run = (signal: AbortSignal) => Effect.runPromise(program, { signal });
+export const run = (signal: AbortSignal) =>
+  Effect.runPromise(program, { signal });

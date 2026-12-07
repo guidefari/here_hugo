@@ -28,7 +28,10 @@ export async function importProducts(
     }
   }
 
-  const workers = Array.from({ length: Math.min(options.concurrency, ids.length) }, () => worker());
+  const workers = Array.from(
+    { length: Math.min(options.concurrency, ids.length) },
+    () => worker(),
+  );
   const results = await Promise.allSettled(workers);
   const rejected = results.find((result) => result.status === "rejected");
   if (rejected) {

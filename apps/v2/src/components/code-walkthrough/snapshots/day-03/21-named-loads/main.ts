@@ -3,8 +3,12 @@ import { loadProductPage } from "./product-page.ts";
 import { log } from "./simulate.ts";
 
 log("product page 42");
-const { product, stock, reviews } = await Effect.runPromise(loadProductPage(42));
-log(`page ready: ${product.name}, ${stock.available} in stock, ${reviews.length} reviews`);
+const { product, stock, reviews } = await Effect.runPromise(
+  loadProductPage(42),
+);
+log(
+  `page ready: ${product.name}, ${stock.available} in stock, ${reviews.length} reviews`,
+);
 
 log("product page 7, where the stock service is down");
 await Effect.runPromise(loadProductPage(7)).catch((error: unknown) => {

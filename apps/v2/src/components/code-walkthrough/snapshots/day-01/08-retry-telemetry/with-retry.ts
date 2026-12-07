@@ -4,7 +4,10 @@ export type RetryOptions = {
   readonly delay: (retryIndex: number) => number;
 };
 
-export async function withRetry<A>(operation: () => Promise<A>, options: RetryOptions): Promise<A> {
+export async function withRetry<A>(
+  operation: () => Promise<A>,
+  options: RetryOptions,
+): Promise<A> {
   if (!Number.isSafeInteger(options.retries) || options.retries < 0) {
     throw new RangeError("retries must be a non-negative safe integer");
   }

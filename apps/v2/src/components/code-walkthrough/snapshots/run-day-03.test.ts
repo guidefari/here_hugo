@@ -5,7 +5,11 @@ import { snapshotRunner } from "./run-snapshot";
 const output = snapshotRunner();
 
 const mostInProgress = (lines: ReadonlyArray<string>) =>
-  Math.max(...lines.map((line) => Number(/\((\d+) in progress\)/.exec(line)?.[1] ?? 0)));
+  Math.max(
+    ...lines.map((line) =>
+      Number(/\((\d+) in progress\)/.exec(line)?.[1] ?? 0),
+    ),
+  );
 
 const expected = new Map(
   Object.entries({
@@ -28,7 +32,9 @@ describe("running Day 3 snapshots under Node", () => {
       const outcome = expected.get(snapshot.id);
       expect(outcome).toBeDefined();
       expect(mostInProgress(lines)).toBe(outcome?.limit);
-      expect(lines.some((line) => line.includes(outcome?.result ?? "missing"))).toBe(true);
+      expect(
+        lines.some((line) => line.includes(outcome?.result ?? "missing")),
+      ).toBe(true);
       expect(lines.every((line) => /^\[\d+\.\d{2}s\] /.test(line))).toBe(true);
     },
     15_000,

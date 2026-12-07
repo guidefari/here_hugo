@@ -1,7 +1,10 @@
 import { NetworkError, HttpError, retryable } from "./errors.ts";
 import { sleep } from "./sleep.ts";
 
-export async function getWithRetry(url: string, signal?: AbortSignal): Promise<Response> {
+export async function getWithRetry(
+  url: string,
+  signal?: AbortSignal,
+): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     try {
       const response = await fetch(url, { signal }).catch((cause: unknown) => {

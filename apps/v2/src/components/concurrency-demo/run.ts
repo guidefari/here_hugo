@@ -33,7 +33,9 @@ const effect = (
 ) =>
   options.signal.aborted
     ? Promise.reject(options.signal.reason)
-    : Effect.runPromise(effectProgram(ids, importOne, options), { signal: options.signal });
+    : Effect.runPromise(effectProgram(ids, importOne, options), {
+        signal: options.signal,
+      });
 
 export async function runPool(
   run: PoolRun,
@@ -73,7 +75,10 @@ export async function runPool(
   if (options.cancel.aborted) {
     cancel();
   }
-  const ticker = setInterval(() => send({ type: "tick", at: at() }), timing.tickMs);
+  const ticker = setInterval(
+    () => send({ type: "tick", at: at() }),
+    timing.tickMs,
+  );
   const cancelTimer =
     run.cancelAt === undefined
       ? Promise.resolve()
@@ -125,13 +130,17 @@ export async function runPool(
       send({ type: "begin", id, stage: name, at: at() });
       if (name === "fetch" && run.fail?.id === id) {
         yield* effectSleep(run.fail.afterMs);
-        return yield* Effect.fail(new Error(`Product ${id} could not be fetched`));
+        return yield* Effect.fail(
+          new Error(`Product ${id} could not be fetched`),
+        );
       }
       yield* effectSleep(ms);
       send({ type: "end", id, outcome: "done", at: at() });
     }).pipe(
       Effect.tapError(() =>
-        Effect.sync(() => send({ type: "end", id, outcome: "failed", at: at() })),
+        Effect.sync(() =>
+          send({ type: "end", id, outcome: "failed", at: at() }),
+        ),
       ),
       Effect.onInterrupt(() =>
         Effect.gen(function* () {
