@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../../../../packages/theme/styles/theme.css";
+@import "../../../../packages/theme/styles/elements.css";
 @plugin "@tailwindcss/typography";
 
 @source "../../content";
@@ -678,7 +679,6 @@
 
     & a {
       position: relative;
-      text-decoration: none;
       transition-duration: 100ms;
       transition-property:
         color, background-color, border-color, outline-color,
