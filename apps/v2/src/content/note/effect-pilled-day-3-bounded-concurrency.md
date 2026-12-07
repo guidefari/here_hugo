@@ -3,8 +3,7 @@ title: "Day #3 of sales till BK is effect pilled"
 date: 2026-12-05
 description: "Three slots, eight products: bounding concurrent work in TypeScript and Effect."
 tags: [effect, typescript]
-draft: true
-noindex: true
+draft: false
 series: effect-pilled
 series_order: 3
 code_walkthrough: day-03-bounded-concurrency
