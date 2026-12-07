@@ -4,9 +4,13 @@ const args = process.argv.slice(2);
 const origin = args.find((arg) => !arg.startsWith("--")) ?? "https://hugo.localhost";
 const built = args.includes("--built");
 const draftsVisible = !built && args.includes("--include-drafts");
-const draft = "/effect-pilled-day-3-bounded-concurrency/";
-const published = "/effect-pilled-day-2-cancellation/";
-const listings = ["/", "/writing/", "/all/", "/note/", "/tags/effect/", "/tags/typescript/"];
+const draft = args.find((arg) => arg.startsWith("--draft="))?.slice("--draft=".length);
+const series = [
+  "/effect-pilled-day-1-typed-errors/",
+  "/effect-pilled-day-2-cancellation/",
+  "/effect-pilled-day-3-bounded-concurrency/",
+].filter((permalink) => permalink !== draft);
+const listings = ["/writing/", "/all/", "/note/", "/tags/effect/", "/tags/typescript/"];
 const feeds = [
   "/index.xml",
   "/note/index.xml",
@@ -36,38 +40,35 @@ async function read(path: string): Promise<string> {
 
 for (const path of [...listings, ...feeds, "/sitemap.xml"]) {
   const body = await read(path);
-  if (body.includes(draft) !== draftsVisible) {
-    throw new Error(`${path} should ${draftsVisible ? "include" : "exclude"} the Day 3 draft`);
+  for (const permalink of series) {
+    if (!body.includes(permalink)) {
+      throw new Error(`${path} is missing the published ${permalink}`);
+    }
   }
-  if (path !== "/" && !body.includes(published)) {
-    throw new Error(`${path} lost the published Day 2 post`);
+  if (draft !== undefined && body.includes(draft) !== draftsVisible) {
+    throw new Error(`${path} should ${draftsVisible ? "include" : "exclude"} the draft ${draft}`);
   }
-  console.log(
-    `✓ ${path} ${draftsVisible ? "includes" : "excludes"} drafts and retains published content`,
-  );
+  console.log(`✓ ${path} lists every published day of the series`);
 }
 
 const snapshotList = await read("/play/snapshots/index.json");
-if (snapshotList.includes('"day-03/') !== draftsVisible) {
-  throw new Error(
-    `The playground snapshot list should ${draftsVisible ? "include" : "exclude"} Day 3`,
-  );
+for (const permalink of series) {
+  const day = /day-(\d+)-/.exec(permalink)?.[1];
+  if (day === undefined || !snapshotList.includes(`"day-${day.padStart(2, "0")}/`)) {
+    throw new Error(`The playground snapshot list is missing ${permalink}`);
+  }
 }
-if (!snapshotList.includes('"day-02/')) {
-  throw new Error("The playground snapshot list lost the published Day 2 snapshots");
-}
-console.log(`✓ the playground list ${draftsVisible ? "includes" : "excludes"} Day 3 snapshots`);
+console.log("✓ the playground lists snapshots for every published day");
 
-const sibling = await read(published);
-if (sibling.includes(draft) !== draftsVisible) {
-  throw new Error(
-    `The Day 2 series nav should ${draftsVisible ? "link" : "not link"} to the Day 3 draft`,
-  );
+for (const permalink of series) {
+  const page = await read(permalink);
+  for (const sibling of series) {
+    if (!page.includes(sibling)) {
+      throw new Error(`The series nav on ${permalink} does not link ${sibling}`);
+    }
+  }
+  if (draft !== undefined && page.includes(draft) !== draftsVisible) {
+    throw new Error(`The series nav on ${permalink} should not link the draft ${draft}`);
+  }
 }
-console.log(`✓ the Day 2 series nav ${draftsVisible ? "links" : "does not link"} to the draft`);
-
-const direct = await read(draft);
-if (!direct.includes("Day #3") || !direct.includes("code-walkthrough-player")) {
-  throw new Error("The direct Day 3 link no longer serves the walkthrough");
-}
-console.log("✓ the draft's direct link still serves the walkthrough");
+console.log("✓ every day's series nav links every published day");

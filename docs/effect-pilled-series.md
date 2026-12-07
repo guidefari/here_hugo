@@ -10,7 +10,7 @@ Last updated 2026-12-07.
 | --- | --- | --- | --- |
 | 1 | Typed errors | `effect-pilled-day-1-typed-errors.md` | Published |
 | 2 | Cancellation | `effect-pilled-day-2-cancellation.md` | Published |
-| 3 | Bounded concurrency | `effect-pilled-day-3-bounded-concurrency.md` | Draft (`draft: true`, `noindex: true`), in review |
+| 3 | Bounded concurrency | `effect-pilled-day-3-bounded-concurrency.md` | Published 2026-12-07 |
 | 4 | Compose the import: retries and reporting | Not started | Outline below, undecided |
 
 ## Day 3: where it is
@@ -28,7 +28,7 @@ Open:
 
 - The owner has uncommitted copy edits in `day-03.ts` (new intro text, shorter step 2, two worker-pool points removed). Keep or drop them, then commit.
 - Owner to read the page end to end and judge whether it feels intuitive.
-- Push the local commits once approved, then decide when to publish Day 3.
+- Day 3 published 2026-12-07 (PR #22 merged).
 - Candidate citations for the TL;DR: Rob Pike's "Concurrency is not Parallelism", MDN's JavaScript execution model, p-limit, Netflix's "Performance Under Load".
 
 ## Playground and navigation (2026-12-07)
