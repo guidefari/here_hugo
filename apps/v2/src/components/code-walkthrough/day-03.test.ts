@@ -41,3 +41,22 @@ it("compiles the Day 3 experience with real source code and valid execution targ
     description: "TypeScript worker pool, Effect, and a local HTTP demo",
   });
 }, 30_000);
+
+it("links every Day 3 code step to the snapshot that runs its concept", async () => {
+  const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
+  expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
+    undefined,
+    "day-03/02-one-at-a-time",
+    "day-03/03-promise-all",
+    "day-03/04-worker-pool",
+    "day-03/04-worker-pool",
+    "day-03/07-pool-cancel",
+    "day-03/07-pool-cancel",
+    "day-03/08-pool-failure",
+    undefined,
+    "day-03/10-effect-foreach",
+    "day-03/11-effect-cancel",
+    "day-03/12-effect-failure",
+    undefined,
+  ]);
+});

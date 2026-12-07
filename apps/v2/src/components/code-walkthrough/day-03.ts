@@ -150,6 +150,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    snapshot: "day-03/02-one-at-a-time",
     section: "The problem",
     ...code(
       "Import products one at a time",
@@ -178,6 +179,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("typescript", product, { concurrency: 1 }),
   },
   {
+    snapshot: "day-03/03-promise-all",
     section: "The problem",
     ...code(
       "Start every import at once with Promise.all",
@@ -190,6 +192,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("unbounded", unbounded),
   },
   {
+    snapshot: "day-03/04-worker-pool",
     section: "Plain TypeScript",
     ...code(
       "Build a pool from workers and a shared iterator",
@@ -230,6 +233,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    snapshot: "day-03/04-worker-pool",
     section: "Plain TypeScript",
     ...code(
       "Run three workers over one iterator",
@@ -272,6 +276,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("typescript", plain),
   },
   {
+    snapshot: "day-03/07-pool-cancel",
     section: "Plain TypeScript",
     ...code(
       "Stop every worker when one fails or the user cancels",
@@ -327,6 +332,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    snapshot: "day-03/07-pool-cancel",
     section: "Plain TypeScript",
     ...code(
       "Scenario: user cancels while products 4–6 fetch",
@@ -362,6 +368,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("typescript", plain, { cancel: true }),
   },
   {
+    snapshot: "day-03/08-pool-failure",
     section: "Plain TypeScript",
     ...code(
       "Scenario: product 5's fetch fails",
@@ -399,6 +406,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ),
   },
   {
+    snapshot: "day-03/10-effect-foreach",
     section: "Effect",
     ...code(
       "Give forEach a concurrency limit",
@@ -427,6 +435,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("effect", effect),
   },
   {
+    snapshot: "day-03/11-effect-cancel",
     section: "Effect",
     ...code(
       "Scenario: user cancels while products 4–6 fetch, and forEach interrupts them",
@@ -455,6 +464,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     pool: pool("effect", effect, { cancel: true }),
   },
   {
+    snapshot: "day-03/12-effect-failure",
     section: "Effect",
     ...code(
       "Scenario: product 5's fetch fails, and forEach stops the rest",
