@@ -5,6 +5,14 @@ import { day01Frames, day01HoverSymbols } from "./day-01";
 import { computeHovers } from "./hover-types";
 import { SHARED_SOURCE } from "./hover-types";
 import exampleSource from "./custom-retry-example.ts?raw";
+import { format } from "oxfmt";
+import { formatSource } from "./format-source";
+
+async function formattedCode(source: string) {
+  const result = await format("walkthrough.ts", source, { printWidth: 80 });
+  expect(result.errors).toEqual([]);
+  return result.code.trimEnd();
+}
 
 function byTitle<A extends { readonly title: string }>(frames: ReadonlyArray<A>, title: string): A {
   const frame = frames.find((frame) => frame.title === title);
@@ -162,31 +170,37 @@ it("compiles each retry-loop snapshot with only its newly introduced decision hi
 
   const filtered = codes[1] ?? "";
   expect(filtered).toBe(
-    loop
-      .replace(
-        'import { NetworkError, HttpError } from "../shared/errors"',
-        'import { NetworkError, HttpError, retryable } from "../shared/errors"',
-      )
-      .replace(
-        "    } catch (error) {",
-        "    } catch (error) {\n      if (!retryable(error)) throw error",
-      ),
+    await formattedCode(
+      loop
+        .replace(
+          'import { NetworkError, HttpError } from "../shared/errors"',
+          'import { NetworkError, HttpError, retryable } from "../shared/errors"',
+        )
+        .replace(
+          "    } catch (error) {",
+          "    } catch (error) {\n      if (!retryable(error)) throw error",
+        ),
+    ),
   );
   expect(frames[1]?.explanation).toContain("Throw the other failures back to the caller.");
   expect(frames[1]?.focus).toEqual(["filter"]);
   const bounded = codes[2] ?? "";
   expect(bounded).toBe(
-    filtered.replace(
-      "      if (!retryable(error)) throw error",
-      "      if (!retryable(error)) throw error\n      if (attempt === 3) throw error",
+    await formattedCode(
+      filtered.replace(
+        "      if (!retryable(error)) throw error",
+        "      if (!retryable(error)) throw error\n      if (attempt === 3) throw error",
+      ),
     ),
   );
   expect(frames[2]?.focus).toEqual(["stop"]);
   const final = codes[3] ?? "";
   expect(final).toBe(
-    bounded.replace(
-      "      if (attempt === 3) throw error",
-      "      if (attempt === 3) throw error\n      const delay = Math.random() * 250 * 2 ** attempt\n      await new Promise((resolve) => setTimeout(resolve, delay))",
+    await formattedCode(
+      bounded.replace(
+        "      if (attempt === 3) throw error",
+        "      if (attempt === 3) throw error\n      const delay = Math.random() * 250 * 2 ** attempt\n      await new Promise((resolve) => setTimeout(resolve, delay))",
+      ),
     ),
   );
   expect(frames[3]?.focus).toEqual(["delay", "sleep"]);
@@ -207,17 +221,17 @@ it("compiles the actual configurable helper source and a self-contained GET call
   const options = byTitle(walkthrough.frames, "Choose the delay callback").code;
   expect(options).toBe(exampleSource.slice(0, exampleSource.indexOf("\n\n")).trimEnd());
   expect(byTitle(walkthrough.frames, "Implement the generic retry operation").code).toBe(
-    exampleSource.trimEnd(),
+    await formattedCode(exampleSource),
   );
   const caller = byTitle(walkthrough.frames, "Choose GET and full jitter at the caller").code;
-  expect(caller).toContain(exampleSource.trimEnd());
+  expect(caller).toContain(await formattedCode(exampleSource));
   expect(caller).toContain("async function get(url: string): Promise<Response>");
   expect(caller).toContain('fetch(url, { method: "GET" })');
   expect(caller).toContain('() => get("/api/products")');
   expect(caller).toContain("retries: 3,");
   expect(caller).toContain("shouldRetry: retryable,");
   expect(caller).toContain("delay: (retryIndex) => Math.random() * 250 * 2 ** retryIndex");
-  expect(caller).toContain(")\nconst products = await response.json()");
+  expect(caller).toContain(");\nconst products = await response.json()");
   expect(caller).not.toContain("declare ");
   const sourceCaller = byTitle(day01Frames, "Choose GET and full jitter at the caller");
   for (const symbol of ["NetworkError", "HttpError", "retryable"]) {
@@ -270,7 +284,7 @@ it("introduces Effect fetch one decision at a time with real source reference ta
       frame.explanation,
       frame.implication,
     ].join("\n");
-    for (const reference of frame.references ?? []) {
+    for (const reference of (await formatSource(frame)).references ?? []) {
       expect(prose).toContain(reference.text);
       const target = compiled.lines.find(({ id }) => id === reference.line);
       expect(target?.tokens.some((token) => token.text === reference.symbol && token.hover)).toBe(
@@ -400,11 +414,13 @@ it("splits highlighted tokens at hover boundaries without changing the text", ()
   ]);
 });
 
-it("compiles authored frames to highlighted tokens without changing the source", async () => {
+it("formats authored frames before highlighting without changing their meaning", async () => {
   const walkthrough = await compile("Fetch and retry", day01Frames);
   expect(walkthrough.frames).toHaveLength(day01Frames.length);
   for (const [index, frame] of walkthrough.frames.entries()) {
-    expect(frame.code).toBe(day01Frames[index]?.lines.map((line) => line.text).join("\n"));
+    expect(frame.code).toBe(
+      await formattedCode(day01Frames[index]?.lines.map((line) => line.text).join("\n") ?? ""),
+    );
     expect(
       frame.lines.map((line) => line.tokens.map((token) => token.text).join("")).join("\n"),
     ).toBe(frame.code);

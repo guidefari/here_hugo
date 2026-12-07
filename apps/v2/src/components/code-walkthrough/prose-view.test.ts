@@ -145,7 +145,7 @@ it.effect("prose focus and taps share compiler info but keep the tooltip anchore
     const tooltip = Locator.attr("id", "walkthrough-type-tooltip");
     const highlighted = Locator.attr("class", "walkthrough-line is-visible is-highlighted");
     scene.expect(tooltip).toHaveAttribute("hidden", "");
-    scene.expect(highlighted).toHaveText("1const value = 1");
+    scene.expect(highlighted).toHaveText("1const value = 1;");
     scene.focus(request);
     scene.expect(tooltip).toHaveText(token.hover);
     scene.expect(request).toHaveAttribute("data-hover-key", requestKey);
@@ -154,7 +154,7 @@ it.effect("prose focus and taps share compiler info but keep the tooltip anchore
       .expect(request)
       .toHaveAttribute("class", "walkthrough-hover walkthrough-prose-hover is-active");
     scene.expect(code).toHaveAttribute("class", "walkthrough-hover is-referenced");
-    scene.expect(highlighted).toHaveText("2const result = value");
+    scene.expect(highlighted).toHaveText("2const result = value;");
     scene
       .expect(Locator.attr("data-prose-id", "latest"))
       .toHaveAttribute(
@@ -165,7 +165,7 @@ it.effect("prose focus and taps share compiler info but keep the tooltip anchore
     scene.expect(tooltip).toHaveText(token.hover);
     scene.fireCustomEvent(TYPE_DISMISS_EVENT, { detail: requestKey });
     scene.expect(tooltip).toHaveAttribute("hidden", "");
-    scene.expect(highlighted).toHaveText("1const value = 1");
+    scene.expect(highlighted).toHaveText("1const value = 1;");
     scene.fire(request, "pointerenter", { pointerType: "touch" });
     scene.expectIgnored();
     scene.expect(tooltip).toHaveAttribute("hidden", "");
@@ -183,7 +183,7 @@ it.effect("prose focus and taps share compiler info but keep the tooltip anchore
     scene.click(code);
     scene.expect(code).toHaveAttribute("class", "walkthrough-hover is-active");
     scene.expect(tooltip).toHaveText(token.hover);
-    scene.expect(highlighted).toHaveText("1const value = 1");
+    scene.expect(highlighted).toHaveText("1const value = 1;");
   }),
 );
 

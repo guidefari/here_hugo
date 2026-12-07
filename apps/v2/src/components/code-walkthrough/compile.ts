@@ -10,6 +10,7 @@ import type { LiveRun } from "./schema";
 import type { TraceScenarioId } from "../cancellation-demo/composition";
 import type { PoolRun } from "./pool-state";
 import { findSnapshot } from "./snapshots";
+import { formatSource } from "./format-source";
 
 export interface SourceLine {
   readonly id: string;
@@ -225,10 +226,19 @@ export function attachHovers(
 
 const compileFrames = Effect.fn("Walkthrough.compile")(function* (
   title: string,
-  frames: ReadonlyArray<SourceFrame>,
+  sourceFrames: ReadonlyArray<SourceFrame>,
   symbols: ReadonlyArray<string> = [],
   shared: ReadonlyMap<string, string> = new Map(),
 ) {
+  yield* validate(sourceFrames);
+  const frames = yield* Effect.tryPromise({
+    try: () => Promise.all(sourceFrames.map(formatSource)),
+    catch: (cause) =>
+      new HighlightFailure({
+        message: cause instanceof Error ? cause.message : "Could not format walkthrough code",
+        cause,
+      }),
+  });
   yield* validate(frames);
   const codes = frames.map((frame) => frame.lines.map((line) => line.text).join("\n"));
   const hoverSymbols = [
