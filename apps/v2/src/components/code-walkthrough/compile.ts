@@ -19,6 +19,7 @@ export interface SourceLine {
 
 export interface SourceFrame {
   readonly title: string;
+  readonly technology?: "typescript" | "effect";
   readonly filename: string;
   readonly explanation: string;
   readonly implication: string;

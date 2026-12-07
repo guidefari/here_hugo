@@ -2,7 +2,7 @@
 
 Where the "Day N of sales till BK is effect pilled" walkthroughs stand. Writing rules live in [walkthrough-writing.md](walkthrough-writing.md). Steps live in `apps/v2/src/components/code-walkthrough/day-*.ts`.
 
-Last updated 2026-12-07.
+Last updated 2026-12-08.
 
 ## Days
 
@@ -15,29 +15,29 @@ Last updated 2026-12-07.
 
 ## Day 3: where it is
 
-Done on 2026-12-05, committed locally, **not pushed** (waiting for the owner's go-ahead):
+Published 2026-12-07. The presentation now compares code ownership within each scenario:
 
-- Steps retitled by what they do; the "keep the slot" step folded into the pool step.
-- Step 4 shows the worker pool code; key words on every code step link to their lines with a note.
-- Step 6 rewritten: why stop together, how the shared signal does it, why `allSettled` over `Promise.all`.
-- Interrupted imports take 0.7s to stop (striped tails), and a yellow marker shows when the import returns. Both versions wait for those tails to finish: TypeScript uses `Promise.allSettled`, and Effect's `forEach` runs native Effects and waits for their cleanup. The runnable Effect example uses Effect's HTTP client.
-- The Effect version is a plain Effect (`Effect.forEach`); the demo runtime runs and interrupts it.
-- Player: runs wait for Play (space), can be paused, and the code pane stops following a run once the reader scrolls it. Applies to Day 2 and Day 3.
+1. Import three products at a time: the TypeScript worker pool, then Effect's concurrency option.
+2. The user cancels: connect signals through the TypeScript workers, then cancel the parent Effect.
+3. One product fails: coordinate the TypeScript workers, then use the same `Effect.forEach` call.
 
-Open:
+Each scenario has one requirement step followed by both implementations, with six runnable comparisons. The separate "Other shapes" section is retained, bringing the presentation to 16 steps. The old duplicate pool explanation and implementation-separated chapters are removed.
 
-- The owner has uncommitted copy edits in `day-03.ts` (new intro text, shorter step 2, two worker-pool points removed). Keep or drop them, then commit.
-- Owner to read the page end to end and judge whether it feels intuitive.
-- Day 3 published 2026-12-07 (PR #22 merged).
-- Candidate citations for the TL;DR: Rob Pike's "Concurrency is not Parallelism", MDN's JavaScript execution model, p-limit, Netflix's "Performance Under Load".
+Both versions use the same products, timings, concurrency and failure/cancellation settings. Both abort active work and wait for cleanup. The cancellation step shows the actual `Effect.raceFirst` composition used by the demo, and its playground snapshot runs the same code. Real HTTP tests also check that cancelling aborts active fetches and saves.
+
+The player reuses Effect UI's runtime and owns each run in a child scope. See [walkthrough-runtime.md](walkthrough-runtime.md). Every presentation snippet, including legacy string-built code, is formatted before highlighting; see [walkthrough-formatting.md](walkthrough-formatting.md). Technology icons replace heading prefixes, and API mentions link directly to their documentation.
+
+The conclusion is about choosing a limit without owning a worker pool. It acknowledges TypeScript pool libraries rather than claiming this machinery requires Effect.
+
+Player controls, keyboard navigation, pause/resume, adjustable limits and code-linked histories are retained. Earlier sequential and unbounded snapshots remain available in the playground.
 
 ## Playground and navigation (2026-12-07)
 
-On branch `feat/effect-pilled-playground`, not pushed. Design and snapshot contract: [effect-pilled-playground.md](effect-pilled-playground.md).
+Merged and pushed. Design and snapshot contract: [effect-pilled-playground.md](effect-pilled-playground.md).
 
-- Post header switches between days in the series; the step bar lists every step by section ("Step 4 of 13").
+- The step bar switches between days and lists every step by section. Arrow navigation can cross day boundaries.
 - Every code step in Days 1 to 3 has a "Run this" link to `/play/?snapshot=<id>`: a WebContainer playground with an editor and terminal, isolated by headers on `/play/` only.
-- Snapshots are minimal, Node-runnable copies of each concept under `code-walkthrough/snapshots/<day>/` (12 for Day 1, 8 for Day 2, 8 for Day 3); `run-day-NN.test.ts` runs them all and `bun run typecheck` checks each against its own tsconfig.
+- Snapshots are minimal, Node-runnable copies of each concept under `code-walkthrough/snapshots/<day>/` (12 for Day 1, 8 for Day 2, 11 for Day 3); `run-day-NN.test.ts` runs them all and `bun run typecheck` checks each against its own tsconfig.
 - Days 1 and 2 keep `fetch` as the post shows it; each snapshot's `simulate.ts` swaps in a scripted fake server. Node strip-only mode rejects constructor parameter properties, so snapshot `errors.ts` declares `status` as a field. Day 1's plain telemetry uses a local console tracer in place of `@opentelemetry/api`.
 - Open: trace viewer reading playground output.
 

@@ -447,6 +447,22 @@ code-walkthrough-player:defined {
   color: var(--walkthrough-code-ink);
 }
 
+.walkthrough-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+}
+
+.walkthrough-heading-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.walkthrough-heading > span {
+  min-width: 0;
+}
+
 .walkthrough-toolbar {
   display: flex;
   align-items: center;

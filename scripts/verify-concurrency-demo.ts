@@ -52,26 +52,51 @@ try {
   await browser("set", "viewport", "1440", "900");
   await browser("open", url);
   await browser("wait", "--fn", 'document.querySelector(".code-walkthrough") !== null');
-  await step("Process up to three products at a time");
+  await step("Write the worker pool");
   await check(
-    "explains async workers, waiting and concurrency limits before the pool code",
+    "ties the worker code to the helper we have to maintain",
     `const text = document.body.innerText;
-    for (const phrase of ["Start three async functions", "While one request waits for a response, another can start.", "JavaScript still runs one piece of code at a time"]) {
+    for (const phrase of ["Start three async functions", "helper's concurrency option", "worker loop"]) {
       if (!text.includes(phrase)) throw new Error("Missing explanation: " + phrase);
     }`,
   );
 
-  for (const title of [
-    "Start every import at once with Promise.all",
-    "Fetch and save up to three products at a time",
-    "Give forEach a concurrency limit",
-  ]) {
+  for (const title of ["Write the worker pool", "Use the concurrency option"]) {
     await step(title);
-    const limit = title.includes("Promise.all") ? 8 : 3;
+    const limit = 3;
+    await check(
+      `${title}: identifies the implementation with its icon`,
+      `const icon = document.querySelector(".walkthrough-heading-icon");
+      if (icon?.getAttribute("alt") !== ${JSON.stringify(title === "Write the worker pool" ? "TypeScript" : "Effect")}) throw new Error("Missing implementation icon");`,
+    );
+    if (title === "Use the concurrency option") {
+      await check(
+        "forEach links directly to its API documentation",
+        `const link = document.querySelector('.walkthrough-explanation a[href="https://effect.website/docs/v4/api/effect/Effect/#forEach"]');
+        if (!link || link.target !== "_blank" || !link.rel.includes("noopener")) throw new Error("Missing inline documentation link");`,
+      );
+    }
     await browser(
       "wait",
       "--fn",
       `document.querySelector(".pool-experience")?.dataset.active === "${limit}"`,
+    );
+    await browser("eval", 'document.querySelector(".code-walkthrough").focus()');
+    await browser("press", "Space");
+    await browser(
+      "wait",
+      "--fn",
+      'document.querySelector(".pool-pause")?.getAttribute("aria-pressed") === "true"',
+    );
+    await check(
+      `${title}: Space pauses without completing active requests`,
+      `if (document.querySelectorAll(".pool-product.is-fetch").length !== ${limit}) throw new Error("Pause discarded active requests");`,
+    );
+    await browser("press", "Space");
+    await browser(
+      "wait",
+      "--fn",
+      'document.querySelector(".pool-pause")?.getAttribute("aria-pressed") === "false"',
     );
     await check(
       `${title}: the board shows the real initial concurrency`,
@@ -91,13 +116,19 @@ try {
       if (document.querySelectorAll(".pool-segment.is-save.is-done").length !== 8) throw new Error("Wrong save history");
       window.poolObserver.disconnect();`,
     );
+    await browser(
+      "screenshot",
+      title === "Write the worker pool"
+        ? "/tmp/day03-scenario-typescript.png"
+        : "/tmp/day03-scenario-effect.png",
+    );
   }
 
   for (const implementation of ["TypeScript", "Effect"]) {
     await step(
       implementation === "Effect"
-        ? "Scenario: user cancels the Effect import"
-        : "Scenario: user cancels while products 4–6 fetch",
+        ? "Cancel the whole import"
+        : "Connect cancellation to every worker",
     );
     await settled();
     await check(
@@ -115,9 +146,9 @@ try {
     );
     await browser("hover", ".pool-never");
     await check(
-      `${implementation}: never-started products highlight admission, not the operation`,
+      `${implementation}: never-started products point to admission or the parent task`,
       `const lines = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map(node => node.textContent);
-      if (!lines.some(line => /remaining.next|concurrency:/.test(line))) throw new Error(JSON.stringify(lines));
+      if (!lines.some(line => /remaining.next|concurrency:|Effect.raceFirst/.test(line))) throw new Error(JSON.stringify(lines));
       if (lines.some(line => /await importOne|try: \\(signal\\)/.test(line))) throw new Error("Highlighted an operation that never ran");`,
     );
     await browser("hover", ".pool-segment.is-fetch.is-interrupted");
@@ -126,12 +157,12 @@ try {
       `const text = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map(node => node.textContent).join("\\n");
       if (!/importOne/.test(text)) throw new Error(text);`,
     );
+    if (implementation === "Effect") {
+      await browser("screenshot", "/tmp/day03-parent-cancellation.png");
+    }
   }
 
-  for (const title of [
-    "Scenario: product 5's fetch fails",
-    "Scenario: product 5's fetch fails, and forEach stops the rest",
-  ]) {
+  for (const title of ["Coordinate failure across the workers", "Keep the same forEach call"]) {
     await step(title);
     await settled();
     await check(
@@ -143,7 +174,7 @@ try {
     );
   }
 
-  await step("Fetch and save up to three products at a time");
+  await step("Write the worker pool");
   await browser("click", '[aria-label="1 work slots"]');
   await browser(
     "wait",
@@ -185,7 +216,7 @@ try {
 
   await browser("set", "viewport", "390", "844");
   await browser("set", "media", "light", "reduced-motion");
-  await step("Give forEach a concurrency limit");
+  await step("Use the concurrency option");
   await browser(
     "wait",
     "--fn",
@@ -203,6 +234,17 @@ try {
   );
   await browser("click", ".pool-cancel");
   await settled();
+  await browser("screenshot", "/tmp/day03-scenario-mobile.png");
+  await step("Choose a limit. Don't maintain a pool.");
+  await check(
+    "the conclusion explains code ownership rather than replaying the execution",
+    `const text = document.body.innerText;
+    for (const phrase of ["I still choose how many imports run at once", "build and maintain the machinery", "A TypeScript library can provide a pool too"]) {
+      if (!text.includes(phrase)) throw new Error("Missing conclusion: " + phrase);
+    }
+    if (document.querySelector(".pool-experience")) throw new Error("The conclusion should not replay a scenario");`,
+  );
+  await browser("screenshot", "/tmp/day03-conclusion-mobile.png");
   const errors = await browser("errors");
   if (errors.trim()) {
     throw new Error(errors);

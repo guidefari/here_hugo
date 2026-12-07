@@ -7,6 +7,8 @@ How to write and present the step-by-step code walkthroughs (the "Day N" Effect 
 - Aim for a 10–15 minute commitment. Less is better.
 - Teach one concept thoroughly, not several concepts briefly. Leave the reader with one new way to see the problem.
 - Be comprehensive about that concept's behaviour, limits and fair comparison. Move adjacent topics to follow-ups instead of extending the lesson.
+- For comparisons, group by scenario: state the requirement, show TypeScript, then show Effect. Keep inputs and outcomes matched. Explain which code the library lets us stop maintaining; use the animation to prove the comparison, not as the subject of the lesson.
+- Conclude with the code-maintenance benefit, not another account of how the demo ran. Acknowledge existing TypeScript libraries where relevant.
 - Choose the presentation to suit the concept. Effect UI-controlled SVGs, animation paths, counters and other interactive views are welcome when they explain more clearly than a code pane and timeline alone.
 - Visuals must explain actual behaviour, not just decorate it. Keep execution-linked views distinct from illustrative diagrams.
 

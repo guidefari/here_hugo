@@ -32,6 +32,7 @@ export type LiveRun = typeof LiveRun.Type;
 
 export const Frame = Schema.Struct({
   title: Schema.String,
+  technology: Schema.optional(Schema.Literals(["typescript", "effect"])),
   filename: Schema.String,
   explanation: Schema.String,
   implication: Schema.String,

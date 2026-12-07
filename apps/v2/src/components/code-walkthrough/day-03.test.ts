@@ -3,13 +3,13 @@ import { compile } from "./compile";
 import { day03Frames, day03HoverSymbols, day03SharedFiles } from "./day-03";
 import { stepSections } from "./navigation";
 
-it("groups the Day 3 steps into the problem, both implementations and a wrap up", () => {
+it("pairs TypeScript and Effect inside each scenario", () => {
   expect(stepSections(day03Frames)).toEqual([
-    { label: "The problem", start: 0, end: 3 },
-    { label: "Plain TypeScript", start: 3, end: 8 },
-    { label: "Effect", start: 8, end: 12 },
-    { label: "Other shapes", start: 12, end: 17 },
-    { label: "Wrap up", start: 17, end: 18 },
+    { label: "Three at a time", start: 0, end: 4 },
+    { label: "User cancels", start: 4, end: 7 },
+    { label: "One product fails", start: 7, end: 10 },
+    { label: "Other shapes", start: 10, end: 15 },
+    { label: "What Effect buys us", start: 15, end: 16 },
   ]);
 });
 
@@ -29,10 +29,8 @@ it("compiles the Day 3 experience with real source code and valid execution targ
       },
     ],
   });
-  expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(8);
-  expect(
-    walkthrough.frames.some((frame) => frame.title === "Process up to three products at a time"),
-  ).toBe(true);
+  expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(6);
+  expect(walkthrough.frames.some((frame) => frame.title === "Write the worker pool")).toBe(true);
   expect(walkthrough.frames.at(-1)?.docs).toContainEqual({
     label: "Run the Day 3 examples",
     href: "https://github.com/guidefari/effect-pilled/tree/main/packages/day-03-bounded-concurrency",
@@ -45,16 +43,14 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
   expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
     undefined,
-    "day-03/02-one-at-a-time",
-    "day-03/03-promise-all",
-    "day-03/04-worker-pool",
-    "day-03/04-worker-pool",
-    "day-03/07-pool-cancel",
-    "day-03/07-pool-cancel",
-    "day-03/08-pool-failure",
     undefined,
+    "day-03/04-worker-pool",
     "day-03/10-effect-foreach",
+    undefined,
+    "day-03/07-pool-cancel",
     "day-03/11-effect-cancel",
+    undefined,
+    "day-03/08-pool-failure",
     "day-03/12-effect-failure",
     undefined,
     "day-03/20-stream-rows",
@@ -63,4 +59,36 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/22-weighted-imports",
     undefined,
   ]);
+});
+
+it("gives each implementation the same concurrency, cancellation and failure conditions", () => {
+  const pairs = [
+    { plainIndex: 2, effectIndex: 3 },
+    { plainIndex: 5, effectIndex: 6 },
+    { plainIndex: 8, effectIndex: 9 },
+  ];
+  for (const { plainIndex, effectIndex } of pairs) {
+    expect(day03Frames[plainIndex]?.technology).toBe("typescript");
+    expect(day03Frames[effectIndex]?.technology).toBe("effect");
+    const plain = day03Frames[plainIndex]?.pool;
+    const effect = day03Frames[effectIndex]?.pool;
+    expect(plain?.implementation).toBe("typescript");
+    expect(effect?.implementation).toBe("effect");
+    expect(effect?.concurrency).toBe(plain?.concurrency);
+    expect(effect?.cancelAt).toBe(plain?.cancelAt);
+    expect(effect?.fail).toEqual(plain?.fail);
+  }
+});
+
+it("explains how cancellation reaches requests already running", () => {
+  const plain = day03Frames.find(({ title }) => title === "Connect cancellation to every worker");
+  const effect = day03Frames.find(({ title }) => title === "Cancel the whole import");
+  expect(plain?.implication).toContain("fetch(url, { signal })");
+  expect(effect?.implication).toContain("HTTP client aborts the active requests");
+  for (const frame of [plain, effect]) {
+    expect(frame?.implication).toContain("cleanup");
+    expect(
+      frame?.links?.some((link) => "href" in link && link.href.endsWith("/http-product.ts")),
+    ).toBe(true);
+  }
 });

@@ -4,6 +4,7 @@ import { normalizeHoverKey } from "./code-view";
 import type { HoverMessages } from "./code-view";
 import { proseView, tokenizeProse } from "./prose-view";
 import { resourcesView } from "./resources-view";
+import { headingView } from "./heading-view";
 
 export function notesView<Msg>(
   h: Html.H<Msg>,
@@ -33,7 +34,7 @@ export function notesView<Msg>(
     .attr("aria-atomic", "true")
     .children(
       h.span.class("walkthrough-sr").children(`Step ${index + 1} of ${total}`),
-      h.h2.children(frame.title),
+      headingView(h, frame),
       ...(prose
         ? [
             h.div.class("walkthrough-prose").children(

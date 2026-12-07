@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import contractsSource from "../../concurrency-demo/contracts.ts?raw";
 import effectSource from "../../concurrency-demo/effect.ts?raw";
 import effectProductSource from "../../concurrency-demo/effect-product.ts?raw";
+import effectCancellationSource from "../../concurrency-demo/effect-cancellation.ts?raw";
 import productSource from "../../concurrency-demo/product.ts?raw";
 import typescriptSource from "../../concurrency-demo/typescript.ts?raw";
 import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
@@ -13,7 +14,8 @@ const day03 = snapshots.filter(({ id }) => /^day-03\/(0|1)\d-/.test(id));
 const demoSource = (source: string) =>
   source
     .replaceAll('"./contracts.ts"', '"./contracts"')
-    .replaceAll('"./product.ts"', '"./effect-product"');
+    .replaceAll('"./product.ts"', '"./effect-product"')
+    .replaceAll('"./import-products.ts"', '"./effect"');
 
 const conceptSources = new Map(
   Object.entries({
@@ -119,4 +121,12 @@ describe("snapshots", () => {
       );
     },
   );
+
+  it("runs the same cancellation composition shown in the walkthrough", () => {
+    const snapshot = findSnapshot("day-03/11-effect-cancel");
+    expect(demoSource(snapshot?.files["cancel.ts"] ?? "")).toBe(
+      effectCancellationSource,
+    );
+    expect(snapshot?.files["main.ts"]).toContain("importUntilCancelled");
+  });
 });

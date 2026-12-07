@@ -1,8 +1,7 @@
 import typescriptSource from "../concurrency-demo/typescript.ts?raw";
 import effectSource from "../concurrency-demo/effect.ts?raw";
+import effectCancellationSource from "../concurrency-demo/effect-cancellation.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
-import unboundedSource from "../concurrency-demo/unbounded.ts?raw";
-import productSource from "../concurrency-demo/product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 import type { PoolRun } from "./pool-state";
@@ -12,15 +11,17 @@ const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> 
   source
     .replaceAll('"./contracts"', '"../shared/contracts"')
     .replaceAll('"./effect-product"', '"../shared/effect-product"')
+    .replaceAll('"./effect"', '"../shared/effect"')
     .trimEnd()
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
 const plain = sourceLines("pool-ts", typescriptSource);
 const effect = sourceLines("pool-effect", effectSource);
-const unbounded = sourceLines("pool-unbounded", unboundedSource);
-const product = sourceLines("pool-product", productSource);
+const effectCancellation = sourceLines("pool-effect-cancel", effectCancellationSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
   lines.find((entry) => entry.text.includes(text))?.id ?? text;
+const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
+  lines.flatMap((entry) => (texts.some((text) => entry.text.includes(text)) ? [entry.id] : []));
 const ref = (
   lines: ReadonlyArray<SourceLine>,
   text: string,
@@ -32,64 +33,23 @@ const ref = (
   const reference = { text, line: line(lines, at), symbol, note };
   return highlight === undefined ? reference : { ...reference, lines: highlight };
 };
-const span = (lines: ReadonlyArray<SourceLine>, from: string, to: string) => {
-  const start = lines.findIndex((entry) => entry.text.includes(from));
-  const end = lines.findIndex((entry, index) => index >= start && entry.text.includes(to));
-  return lines.slice(start, end + 1).map((entry) => entry.id);
-};
-const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
-  lines.flatMap((line) => (texts.some((text) => line.text.includes(text)) ? [line.id] : []));
-
-interface PoolOptions {
-  readonly cancel?: boolean;
-  readonly fail?: boolean;
-  readonly concurrency?: 1 | 3;
-}
 
 function pool(
-  implementation: PoolRun["implementation"],
+  implementation: "typescript" | "effect",
   lines: ReadonlyArray<SourceLine>,
-  options: PoolOptions = {},
+  options: { readonly cancel?: boolean; readonly fail?: boolean } = {},
 ): PoolRun {
-  const admit = find(lines, "remaining.next()", "concurrency:", "length: Math.min", "ids.map");
-  const operation = find(lines, "await importOne", "importOne,", "ids.map");
-  const finish = find(lines, "await Promise.all", "if (rejected)", "Effect.forEach(");
+  const call = lines === effectCancellation ? "Effect.raceFirst" : "Effect.forEach";
+  const finish = find(lines, "await Promise.all", "if (rejected)", call);
   const focus = {
-    admit,
-    fetch: operation,
-    save: operation,
+    admit: find(lines, "remaining.next()", "concurrency:", "length: Math.min", call),
+    fetch: find(lines, "await importOne", "importOne,", call),
+    save: find(lines, "await importOne", "importOne,", call),
     completed: finish,
-    cancelled: find(
-      lines,
-      "failure.abort",
-      "if (rejected)",
-      "signal: options.signal",
-      "try: (signal)",
-    ),
-    failed: find(lines, "failure.abort", "if (rejected)", "catch: (cause)"),
+    cancelled: find(lines, "failure.abort", "if (rejected)", "Effect.interrupt", call),
+    failed: find(lines, "failure.abort", "if (rejected)", call),
   };
-  if (focus.failed.length === 0) {
-    focus.failed = finish;
-  }
-  if (focus.cancelled.length === 0) {
-    focus.cancelled = finish;
-  }
-  if (lines === product) {
-    focus.admit = find(product, "makeImportOne");
-    focus.fetch = find(product, "await fetchProduct");
-    focus.save = find(product, "await saveProduct");
-    focus.completed = find(product, "await saveProduct");
-    focus.cancelled = find(product, "options");
-    focus.failed = find(product, "options");
-  }
-  let base: PoolRun = {
-    implementation,
-    concurrency: implementation === "unbounded" ? 8 : (options.concurrency ?? 3),
-    focus,
-  };
-  if (options.concurrency === 1) {
-    base = { ...base, limits: false };
-  }
+  const base: PoolRun = { implementation, concurrency: 3, focus };
   if (options.cancel) {
     return { ...base, cancelAt: 4000 };
   }
@@ -116,13 +76,13 @@ const code = (
 export const day03SharedFiles: ReadonlyMap<string, string> = new Map([
   ["contracts.ts", contractsSource],
   ["effect-product.ts", effectProductSource],
+  ["effect.ts", effectSource],
   ...day03ShapeSharedFiles,
 ]);
 export const day03HoverSymbols = [
-  "Effect",
   "forEach",
-  "tryPromise",
-  "runPromise",
+  "raceFirst",
+  "interrupt",
   "AbortController",
   "signal",
   "remaining",
@@ -130,28 +90,20 @@ export const day03HoverSymbols = [
   "importOne",
   "concurrency",
   "allSettled",
-  "makeImportOne",
-  "fetchProduct",
-  "saveProduct",
   "next",
-  "all",
-  "map",
   ...day03ShapeHoverSymbols,
 ];
 
 const frames: ReadonlyArray<SourceFrame> = [
   {
-    section: "The problem",
+    section: "Three at a time",
     ...text(
       "Today's subject: bounded concurrency",
       "Taking it full circle to a concept I learnt from BK.",
-      "Run a few imports at a time. When one finishes, start the next. That's bounded concurrency.",
+      "I want to choose how many imports run at once. How much code do I have to write and maintain to make that happen?",
     ),
     links: [
-      {
-        text: "Taking it full circle",
-        href: "https://guidefari.com/bounded-concurrency-first/",
-      },
+      { text: "Taking it full circle", href: "https://guidefari.com/bounded-concurrency-first/" },
       {
         text: "a concept I learnt from BK",
         href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
@@ -159,345 +111,258 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
-    snapshot: "day-03/02-one-at-a-time",
-    section: "The problem",
-    ...code(
-      "Import products one at a time",
-      "shared/product.ts",
-      product,
-      "Each product is fetched from a supplier, then saved to our catalogue.",
-      "Here they run one product at a time.",
-      find(product, "await fetchProduct", "await saveProduct"),
+    section: "Three at a time",
+    ...text(
+      "Scenario: import three products at a time",
+      "A user imports 5,000 products. Fetching them one at a time is slow; starting all 5,000 at once could overwhelm the supplier.",
+      "Let's run three imports at a time. Each fetches a product, then saves it. The demos use eight products so we can follow the run.",
     ),
-    references: [
-      ref(
-        product,
-        "fetched from a supplier",
-        "await fetchProduct",
-        "fetchProduct",
-        "Wait for the supplier's response before doing anything else.",
-      ),
-      ref(
-        product,
-        "saved to our catalogue",
-        "await saveProduct",
-        "saveProduct",
-        "The import only finishes once this save does.",
-      ),
-    ],
-    pool: pool("typescript", product, { concurrency: 1 }),
   },
   {
-    snapshot: "day-03/03-promise-all",
-    section: "The problem",
-    ...code(
-      "Start every import at once with Promise.all",
-      "plain/unbounded.ts",
-      unbounded,
-      "Calling `importOne` inside `ids.map` starts every import straight away. `Promise.all` only waits for them; it doesn't limit how many run.",
-      "All eight start fetching together and finish together. With 5,000 products, this line would start 5,000 requests.",
-      find(unbounded, "Promise.all", "ids.map"),
-    ),
-    pool: pool("unbounded", unbounded),
-  },
-  {
+    section: "Three at a time",
     snapshot: "day-03/04-worker-pool",
-    section: "Plain TypeScript",
+    technology: "typescript",
     ...code(
-      "Process up to three products at a time",
+      "Write the worker pool",
       "plain/typescript.ts",
       plain,
-      "Start three async functions. Each fetches and saves one product, then takes the next product from the list. This keeps at most three imports running at once. These functions are called workers. Together, they form a worker pool. They share one list so each product gets processed once.",
-      "",
-      [],
-    ),
-    references: [
-      {
-        text: "Start three async functions",
-        line: line(plain, "() => worker()"),
-        symbol: "worker",
-        note: "Start one worker per slot, never more than there are products. That count is the limit.",
-        lines: find(plain, "const workers"),
-      },
-      {
-        text: "Each fetches and saves one product",
-        line: line(plain, "async function worker"),
-        symbol: "worker",
-        note: "Take the next id, await its whole import, repeat. Return when there are no ids left.",
-        lines: span(plain, "async function worker", "await importOne"),
-      },
-      {
-        text: "They share one list",
-        line: line(plain, "const remaining"),
-        symbol: "remaining",
-        note: "Keeps track of the next product for all three workers, so no product is imported twice.",
-        lines: find(plain, "const remaining", "remaining.next()"),
-      },
-    ],
-    points: [
-      "While one request waits for a response, another can start. JavaScript still runs one piece of code at a time, so this won't make calculations run faster.",
-    ],
-  },
-  {
-    snapshot: "day-03/04-worker-pool",
-    section: "Plain TypeScript",
-    ...code(
-      "Fetch and save up to three products at a time",
-      "plain/typescript.ts",
-      plain,
-      "Three workers take products from the same list. Each takes the next product, fetches it and saves it, then takes another.",
-      "When one product finishes saving, the next can start. Change the limit below to try one, two or four products at a time.",
+      "Start three async functions. Each takes the next product, fetches it and saves it, then takes another.",
+      "We own this helper's concurrency option, worker loop and tracking of which products are left. Try a different limit below.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
       ref(
         plain,
-        "Three workers",
+        "three async functions",
         "() => worker()",
         "worker",
-        "concurrency is 3, so this starts three workers.",
-      ),
-      ref(
-        plain,
-        "same list",
-        "const remaining",
-        "remaining",
-        "Keeps track of which product comes next for all three workers.",
+        "One worker per allowed import.",
       ),
       ref(
         plain,
         "takes the next product",
         "remaining.next()",
         "next",
-        "Hands this worker an id no other worker has.",
+        "Each call hands out a different product id.",
       ),
       ref(
         plain,
         "fetches it and saves it",
         "await importOne",
         "importOne",
-        "This worker waits until the product is fetched and saved before taking another.",
+        "Finish the whole product before taking another.",
+      ),
+      ref(
+        plain,
+        "concurrency option",
+        "length: Math.min",
+        "concurrency",
+        "This option is part of the helper we wrote.",
       ),
     ],
     pool: pool("typescript", plain),
   },
   {
-    snapshot: "day-03/07-pool-cancel",
-    section: "Plain TypeScript",
+    section: "Three at a time",
+    snapshot: "day-03/10-effect-foreach",
+    technology: "effect",
     ...code(
-      "Stop every worker when one fails or the user cancels",
-      "plain/typescript.ts",
-      plain,
-      "",
-      "Use `Promise.allSettled` to wait for every worker to stop before reporting the error.",
-      find(plain, "AbortSignal.any", "throwIfAborted", "failure.abort", "allSettled"),
+      "Use the concurrency option",
+      "effect/import-products.ts",
+      effect,
+      "`Effect.forEach` already accepts a concurrency option. Give it the product ids and the Effect that imports one product.",
+      "The loop and choice of next product belong to Effect. Our code supplies the limit and the import. Try the same limit as on the TypeScript step.",
+      find(effect, "Effect.forEach", "concurrency:", "discard:"),
     ),
-    prose: [
-      {
-        id: "stop-why",
-        text: "Two things should end the whole import: the user cancels, or one product fails. Either way, the other workers shouldn't keep importing products nobody will use.",
-      },
-      {
-        id: "stop-how",
-        text: "All workers use one shared signal to know when to stop. Each checks it before taking the next product. If one product fails, cancel the other imports too. Pass the same signal to importOne so fetches already running stop too.",
-      },
-    ],
-    explanation:
-      "Two things should end the whole import: the user cancels, or one product fails. Either way, the other workers shouldn't keep importing products nobody will use. All workers use one shared signal to know when to stop. Each checks it before taking the next product. If one product fails, cancel the other imports too. Pass the same signal to importOne so fetches already running stop too.",
     references: [
       ref(
-        plain,
-        "one shared signal",
-        "const signal",
-        "signal",
-        "Combines user cancellation (options.signal) and worker failure (failure.signal) into one stop signal.",
-        find(plain, "const failure", "const signal"),
+        effect,
+        "concurrency option",
+        "concurrency:",
+        "concurrency",
+        "A library option, rather than a worker-pool implementation we have to maintain.",
       ),
       ref(
-        plain,
-        "checks it before taking the next product",
-        "throwIfAborted",
-        "signal",
-        "Once cancelled, no worker takes another product.",
-      ),
-      ref(
-        plain,
-        "cancel the other imports too",
-        "failure.abort",
-        "failure",
-        "The first error cancels the other workers through the shared signal.",
-        span(plain, "} catch (error)", "throw error"),
-      ),
-      ref(
-        plain,
-        "fetches already running stop too",
-        "await importOne",
-        "signal",
-        "importOne gets the shared signal, so an in-flight fetch aborts with it.",
+        effect,
+        "imports one product",
+        "Effect.forEach",
+        "importOne",
+        "An Effect that fetches a product and then saves it.",
       ),
     ],
+    links: [
+      { text: "Effect.forEach", href: "https://effect.website/docs/v4/api/effect/Effect/#forEach" },
+    ],
+    pool: pool("effect", effect),
   },
   {
+    section: "User cancels",
+    ...text(
+      "Scenario: the user cancels the import",
+      "The user starts a big import, then cancels it. Abort the requests already running and do not start waiting products.",
+      "Keep products already saved. Wait for the running imports to clean up before reporting cancellation.",
+    ),
+  },
+  {
+    section: "User cancels",
     snapshot: "day-03/07-pool-cancel",
-    section: "Plain TypeScript",
+    technology: "typescript",
     ...code(
-      "Scenario: user cancels while products 4–6 fetch",
+      "Connect cancellation to every worker",
       "plain/typescript.ts",
       plain,
-      "The import cancels at 4 seconds, or press Cancel import sooner. At 4 seconds, products 1 to 3 are saved and 4 to 6 are fetching.",
-      "Those fetches stop, and products 7 and 8 never start. The import only returns once every worker has stopped.",
-      find(plain, "throwIfAborted", "failure.abort", "allSettled"),
+      "The caller's signal must reach all workers. Each checks it before taking another product and passes it into fetching and saving.",
+      "Inside the product import, `fetch(url, { signal })` aborts the active request. `Promise.allSettled` waits for every worker to finish cleanup. We own that wiring.",
+      find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
     ),
     references: [
       ref(
         plain,
-        "Those fetches stop",
-        "await importOne",
+        "caller's signal",
+        "const signal",
         "signal",
-        "The running imports got the shared signal, so their fetches abort.",
+        "The pool combines user cancellation with its own failure signal.",
       ),
       ref(
         plain,
-        "never start",
+        "checks it before taking another product",
         "throwIfAborted",
         "signal",
-        "Workers check the signal before taking another product, so 7 and 8 are never taken.",
+        "Do not start the next product after cancellation.",
       ),
       ref(
         plain,
-        "only returns once every worker has stopped",
-        "Promise.allSettled",
-        "allSettled",
-        "allSettled waits for all three workers, including their stopping imports.",
+        "passes it into fetching and saving",
+        "await importOne",
+        "signal",
+        "Every cancellable operation needs this signal.",
       ),
+    ],
+    links: [
+      {
+        text: "Promise.allSettled",
+        href: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+      },
+      {
+        text: "fetch(url, { signal })",
+        href: "https://github.com/guidefari/effect-pilled/blob/main/packages/day-03-bounded-concurrency/src/plain/http-product.ts",
+      },
     ],
     pool: pool("typescript", plain, { cancel: true }),
   },
   {
-    snapshot: "day-03/08-pool-failure",
-    section: "Plain TypeScript",
+    section: "User cancels",
+    snapshot: "day-03/11-effect-cancel",
+    technology: "effect",
     ...code(
-      "Scenario: product 5's fetch fails",
+      "Cancel the whole import",
+      "effect/cancel.ts",
+      effectCancellation,
+      "`Effect.raceFirst` runs the import alongside the user's cancellation. When the user cancels, `Effect.interrupt` stops the import.",
+      "Effect's HTTP client aborts the active requests when interrupted. The product import stays unchanged: no signal threading, no worker tracking. Effect waits for cleanup.",
+      find(effectCancellation, "Effect.raceFirst", "Effect.interrupt"),
+    ),
+    references: [
+      ref(
+        effectCancellation,
+        "user's cancellation",
+        "onCancel.pipe",
+        "onCancel",
+        "An Effect that completes when the user presses Cancel.",
+      ),
+      ref(
+        effectCancellation,
+        "runs the import",
+        "importProducts(ids",
+        "importProducts",
+        "This is the same bounded import from the previous scenario.",
+      ),
+    ],
+    links: [
+      {
+        text: "Effect.raceFirst",
+        href: "https://effect.website/docs/v4/api/effect/Effect/#raceFirst",
+      },
+      {
+        text: "Effect.interrupt",
+        href: "https://effect.website/docs/v4/api/effect/Effect/#interrupt",
+      },
+      {
+        text: "Effect's HTTP client",
+        href: "https://github.com/guidefari/effect-pilled/blob/main/packages/day-03-bounded-concurrency/src/effect/http-product.ts",
+      },
+    ],
+    pool: pool("effect", effectCancellation, { cancel: true }),
+  },
+  {
+    section: "One product fails",
+    ...text(
+      "Scenario: one product fails",
+      "Product 5 fails while other products are still loading. For this import, we want to stop the batch.",
+      "Keep the finished products. Stop the other imports, then report the error.",
+    ),
+  },
+  {
+    section: "One product fails",
+    snapshot: "day-03/08-pool-failure",
+    technology: "typescript",
+    ...code(
+      "Coordinate failure across the workers",
       "plain/typescript.ts",
       plain,
-      "Product 5's fetch fails a second in. Its worker aborts the shared signal, so the other workers stop too.",
-      "Products 4 and 6 stop, and 7 and 8 never start. The import reports the error once every worker has stopped.",
-      find(plain, "failure.abort", "allSettled", "if (rejected)"),
+      "Catch the error, abort the other workers, wait for all of them to stop, then report the error.",
+      "Our helper now owns success, cancellation and failure coordination, as well as the concurrency setting.",
+      find(plain, "failure.abort", "allSettled", "if (rejected)", "throw signal.reason"),
     ),
     references: [
       ref(
         plain,
-        "aborts the shared signal",
+        "abort the other workers",
         "failure.abort",
         "failure",
-        "Product 5's error lands in this catch and aborts the signal.",
+        "A worker's error stops its siblings through the shared signal.",
       ),
       ref(
         plain,
-        "reports the error once every worker has stopped",
+        "wait for all of them to stop",
+        "Promise.allSettled",
+        "allSettled",
+        "Wait before reporting the original error.",
+      ),
+      ref(
+        plain,
+        "report the error",
         "throw signal.reason",
         "signal",
-        "allSettled has waited for every worker, so the import rejects with product 5's error.",
-        span(plain, "const results", "throw signal.reason"),
+        "Keep the reason that stopped the batch.",
       ),
     ],
     pool: pool("typescript", plain, { fail: true }),
   },
   {
-    section: "Effect",
-    ...text(
-      "Now, the Effect way: forEach with a limit",
-      "Same product import, same limit.",
-      "Effect handles starting the next product and cancelling the others if one fails. We don't need our own worker loop.",
-    ),
-  },
-  {
-    snapshot: "day-03/10-effect-foreach",
-    section: "Effect",
-    ...code(
-      "Give forEach a concurrency limit",
-      "effect/import-products.ts",
-      effect,
-      "`Effect.forEach` runs an Effect for each product, with `concurrency: options.concurrency`. Each product counts as in progress until fetching and saving both finish.",
-      "`discard: true` skips collecting results. If one import fails or the user cancels, forEach cancels the others and waits for their cleanup.",
-      find(effect, "Effect.forEach", "importOne,", "concurrency:"),
-    ),
-    references: [
-      ref(
-        effect,
-        "concurrency: options.concurrency",
-        "concurrency:",
-        "concurrency",
-        "At most this many imports run at once. forEach starts the next id when one finishes.",
-      ),
-      ref(
-        effect,
-        "until fetching and saving both finish",
-        "Effect.forEach",
-        "importOne",
-        "importOne is an Effect that fetches and saves one product.",
-      ),
-    ],
-    pool: pool("effect", effect),
-  },
-  {
-    snapshot: "day-03/11-effect-cancel",
-    section: "Effect",
-    ...code(
-      "Scenario: user cancels the Effect import",
-      "effect/import-products.ts",
-      effect,
-      "The user cancels while products 4–6 are loading. Products 1–3 are already saved.",
-      "Products 4–6 stop, and 7–8 never start. Effect waits for the running imports to stop before returning.",
-      find(effect, "Effect.forEach", "importOne,"),
-    ),
-    references: [
-      ref(
-        effect,
-        "Products 4–6 stop",
-        "Effect.forEach",
-        "forEach",
-        "Cancelling forEach cancels each product import it started.",
-      ),
-      ref(
-        effect,
-        "waits for the running imports to stop",
-        "Effect.forEach",
-        "forEach",
-        "forEach waits for the running Effects and their cleanup before returning.",
-      ),
-    ],
-    pool: pool("effect", effect, { cancel: true }),
-  },
-  {
+    section: "One product fails",
     snapshot: "day-03/12-effect-failure",
-    section: "Effect",
+    technology: "effect",
     ...code(
-      "Scenario: product 5's fetch fails, and forEach stops the rest",
+      "Keep the same forEach call",
       "effect/import-products.ts",
       effect,
-      "Product 5 fails while products 4 and 6 are loading.",
-      "Products 4 and 6 stop, and 7 and 8 never start. Effect reports product 5's error after the running imports stop.",
-      find(effect, "Effect.forEach", "importOne,"),
+      "The same `Effect.forEach` call already stops the other imports if one fails.",
+      "No additional catch block or shared AbortController. The demo runs the same failure as TypeScript and waits for cleanup.",
+      find(effect, "Effect.forEach"),
     ),
-    references: [
-      ref(
-        effect,
-        "Product 5 fails",
-        "Effect.forEach",
-        "forEach",
-        "forEach reports the failed product after cancelling the others and waiting for cleanup.",
-      ),
+    links: [
+      { text: "Effect.forEach", href: "https://effect.website/docs/v4/api/effect/Effect/#forEach" },
     ],
     pool: pool("effect", effect, { fail: true }),
   },
   ...day03ShapeFrames,
   {
-    section: "Wrap up",
+    section: "What Effect buys us",
     ...text(
-      "TL;DR",
-      "Count each product as in progress until it has been fetched and saved. Start the next product only when one finishes. In TypeScript, we wrote a worker loop. With Effect, we used `forEach` with a concurrency limit.",
-      "If the user cancels or one product fails, both versions cancel the remaining imports and wait for them to stop. TypeScript uses `Promise.allSettled`. Effect's `forEach` handles cancellation and waits for cleanup.",
+      "Choose a limit. Don't maintain a pool.",
+      "I still choose how many imports run at once. With Effect, I don't have to build and maintain the machinery that enforces that choice.",
+      "A TypeScript library can provide a pool too. What I like here is using the same Effect APIs for concurrency, cancellation and errors, instead of stitching those pieces together myself.",
     ),
     docs: [
       {
@@ -515,7 +380,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         label: "Effect.forEach",
         href: "https://effect.website/docs/v4/api/effect/Effect/#forEach",
         icon: "/walkthrough/effect.svg",
-        description: "Concurrency and discarding results",
+        description: "The built-in concurrency option",
       },
       {
         label: "Day 2: cancellation",
@@ -527,13 +392,10 @@ const frames: ReadonlyArray<SourceFrame> = [
 ];
 
 const proseSymbols = [
-  { text: "importOne", symbol: "importOne" },
-  { text: "Promise.all", symbol: "all" },
   { text: "Promise.allSettled", symbol: "allSettled" },
-  { text: "ids.map", symbol: "map" },
   { text: "Effect.forEach", symbol: "forEach" },
-  { text: "tryPromise", symbol: "tryPromise" },
-  { text: "onInterrupt", symbol: "onInterrupt" },
+  { text: "Effect.raceFirst", symbol: "raceFirst" },
+  { text: "Effect.interrupt", symbol: "interrupt" },
 ];
 
 export const day03Frames: ReadonlyArray<SourceFrame> = frames.map((frame) => {
@@ -542,9 +404,12 @@ export const day03Frames: ReadonlyArray<SourceFrame> = frames.map((frame) => {
     if (!prose.includes(`\`${text}\``)) {
       return [];
     }
+    if (frame.links?.some((link) => link.text === text)) {
+      return [];
+    }
     const word = new RegExp(`\\b${symbol}\\b`);
-    const line = frame.lines.find((entry) => word.test(entry.text));
-    return line ? [{ text, symbol, line: line.id }] : [];
+    const target = frame.lines.find((entry) => word.test(entry.text));
+    return target ? [{ text, symbol, line: target.id }] : [];
   });
   return { ...frame, references: [...(frame.references ?? []), ...references] };
 });

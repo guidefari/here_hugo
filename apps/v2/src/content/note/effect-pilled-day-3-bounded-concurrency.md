@@ -1,7 +1,7 @@
 ---
 title: "Day #3 of sales till BK is effect pilled"
 date: 2026-12-05
-description: "Three slots, eight products: bounding concurrent work in TypeScript and Effect."
+description: "Three import scenarios in TypeScript and Effect: compare the code you have to write and maintain."
 tags: [effect, typescript]
 draft: false
 series: effect-pilled
