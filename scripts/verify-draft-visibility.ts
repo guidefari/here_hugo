@@ -47,6 +47,14 @@ for (const path of [...listings, ...feeds, "/sitemap.xml"]) {
   );
 }
 
+const sibling = await read(published);
+if (sibling.includes(draft) !== draftsVisible) {
+  throw new Error(
+    `The Day 2 series nav should ${draftsVisible ? "link" : "not link"} to the Day 3 draft`,
+  );
+}
+console.log(`✓ the Day 2 series nav ${draftsVisible ? "links" : "does not link"} to the draft`);
+
 const direct = await read(draft);
 if (!direct.includes("Day #3") || !direct.includes("code-walkthrough-player")) {
   throw new Error("The direct Day 3 link no longer serves the walkthrough");

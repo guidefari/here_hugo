@@ -2,9 +2,12 @@
 import "../styles/global.css";
 import Head from "../components/Head.astro";
 import Walkthrough from "../components/code-walkthrough/Walkthrough.astro";
+import WalkthroughSeriesNav from "../components/WalkthroughSeriesNav.astro";
 import { getCanonicalUrl, getOgImage } from "../lib/content.mjs";
+import { getSeriesForEntry } from "../lib/series.mjs";
 
 const { entry } = Astro.props;
+const series = await getSeriesForEntry(entry);
 ---
 
 <!doctype html>
@@ -22,6 +25,7 @@ const { entry } = Astro.props;
     <header class="walkthrough-post-header">
       <a href="/note/" class="walkthrough-back">← Back to notes</a>
       <h1>{entry.title}</h1>
+      {series && <WalkthroughSeriesNav series={series} current={entry} />}
     </header>
     <main id="main-content" data-pagefind-body>
       <Walkthrough presentation title={entry.title} walkthrough={entry.data.code_walkthrough} />

@@ -53,6 +53,18 @@ export async function getSeriesForEntry(entry) {
   return loadSeries(id);
 }
 
+export function seriesLabel(series) {
+  if (series.hub?.title) return series.hub.title;
+  const words = series.id.replace(/[-_]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function seriesSteps(series, current) {
+  const children = series.children;
+  if (children.some((entry) => entry.permalink === current.permalink)) return children;
+  return [...children, current].sort(sortByOrderAscDateAsc);
+}
+
 export function entrySeriesId(entry) {
   return seriesOf(entry);
 }
