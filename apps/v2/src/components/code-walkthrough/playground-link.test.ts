@@ -21,7 +21,7 @@ it.effect("links a code step to its snapshot in the playground, in a new tab", (
     );
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, props);
     const link = L.role("link", { name: "Run this code in the playground (opens in a new tab)" });
-    scene.expect(link).toHaveAttribute("href", "/play/?snapshot=day-03/04-worker-pool");
+    scene.expect(link).toHaveAttribute("href", "/play/?snapshot=day-03/04-worker-pool&from=1");
     scene.expect(link).toHaveAttribute("target", "_blank");
   }),
 );

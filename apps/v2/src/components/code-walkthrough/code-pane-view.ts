@@ -60,6 +60,8 @@ export function codePaneView<Msg>(
       (key) => frame.pool?.focus[key] ?? [],
     );
   }
+  const stepIndex = walkthrough.frames.indexOf(frame);
+  const step = stepIndex === -1 ? undefined : stepIndex + 1;
   const controls = { playing: state.playing, play: messages.play, again: messages.again };
   return h.div
     .class(
@@ -81,7 +83,7 @@ export function codePaneView<Msg>(
           ? [
               h.a
                 .class("walkthrough-run-link")
-                .attr("href", playgroundHref(frame.snapshot))
+                .attr("href", playgroundHref(frame.snapshot, step))
                 .attr("target", "_blank")
                 .attr("rel", "noopener")
                 .attr("aria-label", "Run this code in the playground (opens in a new tab)")
