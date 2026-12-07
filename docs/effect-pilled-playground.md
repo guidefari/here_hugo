@@ -48,10 +48,17 @@ The site serves each snapshot as static JSON at
 
 ## Playground
 
-`/play/?snapshot=<id>` loads that snapshot into an editor, file list and
-terminal backed by a WebContainer (Node in the browser), installs
-dependencies and runs `npm start`. Edits autosave per snapshot in
-localStorage. Without `?snapshot`, it lists the available snapshots.
+`/play/?snapshot=<id>` loads that snapshot into a full-screen editor with no
+site navigation: a `@pierre/trees` file tree (edited files marked `M`), a
+`@pierre/diffs` editor (pierre-dark / pierre-light, following the site
+theme) and a terminal backed by a WebContainer (Node in the browser). It
+installs dependencies and runs `npm start`; Run or Cmd/Ctrl+Enter runs again.
+Edits autosave per snapshot in localStorage. Without `?snapshot`, it lists
+the available snapshots by day.
+
+The walkthrough's "Run this" link adds `&from=<step>`, so the playground's
+back link returns to that step of the post (`origin.ts` maps each day to its
+post).
 
 WebContainers need cross-origin isolation. Only `/play/` responses get
 `Cross-Origin-Opener-Policy: same-origin` and
