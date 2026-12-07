@@ -5,6 +5,8 @@ description: "Three slots, eight products: bounding concurrent work in TypeScrip
 tags: [effect, typescript]
 draft: true
 noindex: true
+series: effect-pilled
+series_order: 3
 code_walkthrough: day-03-bounded-concurrency
 ---
 
