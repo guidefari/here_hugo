@@ -7,6 +7,8 @@ import { CodeWalkthroughNoDeps, SyncStepUrl } from "./component";
 import { compile } from "./compile";
 import { day01PostFrames } from "./day-01-post";
 import { day01Frames } from "./day-01";
+import { day02Frames } from "./day-02";
+import { stepSections } from "./navigation";
 
 const stepIndex = (title: string) => {
   const index = day01PostFrames.findIndex((frame) => frame.title === title);
@@ -85,3 +87,22 @@ it.effect("presents the whole post with real text-only steps and no focus-mode g
     expect(props.frames).toHaveLength(day01Frames.length + 5);
   }),
 );
+
+it("labels every step of the Day 1 post and Day 2 with a section", () => {
+  for (const frames of [day01PostFrames, day02Frames]) {
+    expect(frames.every((frame) => frame.section !== undefined)).toBe(true);
+  }
+  expect(stepSections(day01PostFrames).map(({ label }) => label)).toEqual([
+    "The problem",
+    "Plain TypeScript",
+    "Effect",
+    "Wrap up",
+  ]);
+  expect(stepSections(day02Frames).map(({ label }) => label)).toEqual([
+    "The problem",
+    "Plain TypeScript",
+    "Effect",
+    "Other times to cancel",
+    "Wrap up",
+  ]);
+});

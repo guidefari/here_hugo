@@ -1,6 +1,16 @@
 import { expect, it } from "vitest";
 import { compile } from "./compile";
 import { day03Frames, day03HoverSymbols, day03SharedFiles } from "./day-03";
+import { stepSections } from "./navigation";
+
+it("groups the Day 3 steps into the problem, both implementations and a wrap up", () => {
+  expect(stepSections(day03Frames)).toEqual([
+    { label: "The problem", start: 0, end: 3 },
+    { label: "Plain TypeScript", start: 3, end: 8 },
+    { label: "Effect", start: 8, end: 12 },
+    { label: "Wrap up", start: 12, end: 13 },
+  ]);
+});
 
 it("compiles the Day 3 experience with real source code and valid execution targets", async () => {
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);

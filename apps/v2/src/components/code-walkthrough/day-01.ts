@@ -7,6 +7,7 @@ import {
 import { retryTelemetryFrames } from "./retry-telemetry-frames";
 import { customRetryFrames } from "./custom-retry-frames";
 import { effectFetchFrames } from "./effect-fetch-frames";
+import { inSection } from "./navigation";
 
 const line = (id: string, text: string): SourceLine => ({ id, text });
 
@@ -177,6 +178,7 @@ const tracedGet = effectGet.map((sourceLine) =>
 
 export const day01Frames: ReadonlyArray<SourceFrame> = [
   {
+    section: "The problem",
     title: "Define the shared failures",
     filename: "shared/errors.ts",
     explanation:
@@ -196,6 +198,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
       .map(({ id }) => id),
   },
   {
+    section: "Plain TypeScript",
     title: "Regular TypeScript fetch",
     filename: "plain/fetch-with-retry.ts",
     group: "plain-fetch",
@@ -206,6 +209,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["bare-fetch"],
   },
   {
+    section: "Plain TypeScript",
     title: "Check the response",
     filename: "plain/fetch-with-retry.ts",
     group: "plain-fetch",
@@ -216,6 +220,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["http-error-import", "classified-http", "classified-return"],
   },
   {
+    section: "Plain TypeScript",
     title: "Handle a failed connection",
     filename: "plain/fetch-with-retry.ts",
     group: "plain-fetch",
@@ -235,6 +240,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["errors-import", "classified-fetch", "classified-network", "classified-close"],
   },
   {
+    section: "Plain TypeScript",
     title: "Wrap the request in a retry loop",
     filename: "plain/fetch-with-retry.ts",
     group: "plain-retry",
@@ -245,6 +251,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["loop", "try", "catch"],
   },
   {
+    section: "Plain TypeScript",
     title: "Filter retryable failures",
     filename: "plain/fetch-with-retry.ts",
     group: "plain-retry",
@@ -255,6 +262,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["filter"],
   },
   {
+    section: "Plain TypeScript",
     title: "Cap the loop at three retries",
     filename: "plain/fetch-with-retry.ts",
     group: "plain-retry",
@@ -265,6 +273,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["stop"],
   },
   {
+    section: "Plain TypeScript",
     title: "Space the retries out",
     filename: "plain/fetch-with-retry.ts",
     group: "plain-retry",
@@ -274,9 +283,10 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     lines: [retryErrorsImport, blank, ...loopStart, filter, limit, ...delay, ...loopEnd],
     focus: ["delay", "sleep"],
   },
-  ...customRetryFrames,
-  ...retryTelemetryFrames,
+  ...inSection("Plain TypeScript", customRetryFrames),
+  ...inSection("Plain TypeScript", retryTelemetryFrames),
   {
+    section: "Effect",
     title: "Now, the Effect way",
     filename: "",
     explanation:
@@ -286,8 +296,9 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     lines: [],
     focus: [],
   },
-  ...effectFetchFrames,
+  ...inSection("Effect", effectFetchFrames),
   {
+    section: "Effect",
     title: "Start the backoff at 250ms",
     filename: "effect/retry-policy.ts",
     group: "retry-policy",
@@ -303,6 +314,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["base-policy"],
   },
   {
+    section: "Effect",
     title: "Randomize each delay",
     filename: "effect/retry-policy.ts",
     group: "retry-policy",
@@ -318,6 +330,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["jitter", "random"],
   },
   {
+    section: "Effect",
     title: "Stop after three retries",
     filename: "effect/retry-policy.ts",
     group: "retry-policy",
@@ -329,6 +342,7 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     focus: ["limit"],
   },
   {
+    section: "Effect",
     title: "Compose them at the call site",
     filename: "demo/main.ts",
     explanation:
@@ -338,8 +352,9 @@ export const day01Frames: ReadonlyArray<SourceFrame> = [
     lines: composedLines,
     focus: ["call", "retry"],
   },
-  ...effectRetryTelemetryFrames,
+  ...inSection("Effect", effectRetryTelemetryFrames),
   {
+    section: "Effect",
     title: "Change one caller, not the request",
     filename: "demo/main.ts",
     explanation:

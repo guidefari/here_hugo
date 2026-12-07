@@ -1,5 +1,6 @@
 import type { SourceFrame, SourceLine } from "./compile";
 import { compositionFrames, compositionSharedFiles } from "./day-02-composition";
+import { inSection } from "./navigation";
 
 const line = (id: string, text: string): SourceLine => ({ id, text });
 
@@ -245,6 +246,7 @@ const effectRunProse = {
 
 export const day02Frames: ReadonlyArray<SourceFrame> = [
   text({
+    section: "The problem",
     title: "Cancel the request when the user leaves",
     explanation:
       "In Day 1, we added retries to a `fetch` request. Now I want to cancel the request when I navigate away from the page.",
@@ -259,6 +261,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   }),
   {
+    section: "Plain TypeScript",
     title: "Start from a stripped-back Day 1",
     filename: "plain/get-with-retry.ts",
     group: "plain",
@@ -269,6 +272,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     focus: ["delay", "timeout"],
   },
   {
+    section: "Plain TypeScript",
     title: "Swap the jittered wait for a fixed 3s sleep",
     filename: "plain/get-with-retry.ts",
     group: "plain",
@@ -280,6 +284,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     references: [{ text: "sleep", line: "plain-sleep", symbol: "sleep" }],
   },
   {
+    section: "Plain TypeScript",
     title: "Scenario: user leaves during the 3s sleep",
     filename: "plain/get-with-retry.ts",
     explanation:
@@ -304,6 +309,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
+    section: "Plain TypeScript",
     title: "Pass a signal to fetch",
     filename: "plain/get-with-retry.ts",
     group: "fetch-signal",
@@ -333,6 +339,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    section: "Plain TypeScript",
     title: "Don't retry an abort",
     filename: "plain/get-with-retry.ts",
     group: "fetch-signal",
@@ -350,6 +357,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    section: "Plain TypeScript",
     title: "Scenario: user leaves during a request",
     filename: "plain/get-with-retry.ts",
     explanation: "The user leaves 1.2s into request 1.",
@@ -369,6 +377,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
+    section: "Plain TypeScript",
     title: "Scenario: user leaves during the sleep, signal on fetch only",
     filename: "plain/get-with-retry.ts",
     explanation: "Same code. This time the user leaves 1.2s into the 3s sleep.",
@@ -385,6 +394,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
+    section: "Plain TypeScript",
     title: "Make sleep listen to the signal",
     filename: "shared/sleep.ts",
     group: "sleep",
@@ -402,6 +412,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    section: "Plain TypeScript",
     title: "Count the cost of this plumbing",
     filename: "shared/sleep.ts",
     group: "sleep",
@@ -427,6 +438,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
+    section: "Plain TypeScript",
     title: "Pass the signal to sleep too",
     filename: "plain/get-with-retry.ts",
     prose: [sleepSignalProse],
@@ -440,6 +452,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    section: "Plain TypeScript",
     title: "Scenario: user leaves during the sleep, signal on sleep too",
     filename: "plain/get-with-retry.ts",
     explanation: "The user leaves 1.2s into the 3s sleep, as before.",
@@ -456,6 +469,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   text({
+    section: "Effect",
     title: "Now, the Effect way: interruption",
     explanation:
       "The TypeScript fix was a parameter, two arguments and a check. Each new `await` added to that loop needs the same care.",
@@ -471,6 +485,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   }),
   {
+    section: "Effect",
     title: "Reuse Day 1's fetch signal",
     filename: "effect/get-with-retry.ts",
     group: "effect",
@@ -486,6 +501,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    section: "Effect",
     title: "Pass the signal to runPromise",
     filename: "effect/get-with-retry.ts",
     group: "effect",
@@ -502,6 +518,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    section: "Effect",
     title: "Scenario: user leaves during a request, in Effect",
     filename: "effect/get-with-retry.ts",
     explanation: "The user leaves 1.2s into request 1.",
@@ -522,6 +539,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   {
+    section: "Effect",
     title: "Scenario: user leaves during the retry wait, in Effect",
     filename: "effect/get-with-retry.ts",
     explanation: "The user leaves 1.2s into the schedule's 3s wait.",
@@ -537,6 +555,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     },
   },
   text({
+    section: "Other times to cancel",
     title: "Other times to cancel",
     explanation:
       "Leaving a page is one reason to cancel. More generally: when nobody needs the result anymore, stop the work.",
@@ -548,8 +567,9 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
       "A user closes a dashboard that refreshes itself",
     ],
   }),
-  ...compositionFrames,
+  ...inSection("Other times to cancel", compositionFrames),
   text({
+    section: "Wrap up",
     title: "TL;DR",
     explanation:
       "Pass the `signal` at the boundary. Effect carries interruption through its operations. Connect the `signal` when wrapping a `Promise` API, as we did with `fetch`.",
