@@ -19,6 +19,7 @@ let happyWindow: Window;
 let globals: ReturnType<typeof populateGlobal>;
 let uninstall: () => void;
 let mountedRoots: Array<HTMLElement>;
+let failNextLoad: boolean;
 let destroy: Mock<() => void>;
 let pagefind: ReturnType<typeof createPagefind>;
 
@@ -27,6 +28,10 @@ const createPagefind = () =>
     class {
       destroy = destroy;
       constructor(options: { element: HTMLElement }) {
+        if (failNextLoad) {
+          failNextLoad = false;
+          throw new Error("Pagefind failed");
+        }
         mountedRoots.push(options.element);
       }
     },
@@ -58,6 +63,7 @@ beforeEach(() => {
   globals = populateGlobal(globalThis, happyWindow);
   destroy = vi.fn();
   mountedRoots = [];
+  failNextLoad = false;
   pagefind = createPagefind();
   window.PagefindUI = pagefind;
   render();
@@ -165,5 +171,34 @@ describe("SearchModal client lifecycle", () => {
     expect(pagefind).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
     vi.doUnmock("/pagefind/pagefind-ui.js");
+  });
+
+  it("shows a retry message after a failed load and retries on the next open", async () => {
+    vi.stubEnv("DEV", false);
+    const error = vi.spyOn(globalThis, "reportError").mockImplementation(() => {});
+    const dialog = present(document.querySelector("dialog"));
+    const root = present(dialog.querySelector("[data-pagefind-ui]"));
+    failNextLoad = true;
+    clickSearch();
+    await settle();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(root.textContent).toBe("Search couldn't load. Try again.");
+    key("Escape");
+    clickSearch();
+    await settle();
+    expect(pagefind).toHaveBeenCalledTimes(2);
+    expect(mountedRoots).toEqual([root]);
+    expect(root.textContent).toBe("");
+  });
+
+  it("explains how to enable search when loading fails in dev", async () => {
+    vi.stubEnv("DEV", true);
+    vi.spyOn(globalThis, "reportError").mockImplementation(() => {});
+    failNextLoad = true;
+    clickSearch();
+    await settle();
+    expect(document.querySelector("[data-pagefind-ui]")?.textContent).toContain(
+      "Search is not available in dev mode",
+    );
   });
 });

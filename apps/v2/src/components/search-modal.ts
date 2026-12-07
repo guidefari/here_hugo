@@ -25,13 +25,18 @@ const pagefindJs = "/pagefind/pagefind-ui.js";
 
 const devHint =
   "Search is not available in dev mode. Run <code>bun build</code> and serve <code>apps/v2/dist</code> to use search.";
+const loadFailure = "Search couldn't load. Try again.";
 
 function showLoadFailure(root: HTMLElement) {
   const message = document.createElement("p");
   message.style.padding = "1rem";
   message.style.color = "var(--color-muted-strong)";
   message.style.fontSize = "0.875rem";
-  message.innerHTML = devHint;
+  if (import.meta.env.DEV) {
+    message.innerHTML = devHint;
+  } else {
+    message.textContent = loadFailure;
+  }
   root.replaceChildren(message);
 }
 
@@ -98,7 +103,11 @@ function bindDialog(dialog: HTMLDialogElement, root: HTMLElement): () => void {
     if (pagefindUI || loading) {
       return;
     }
-    loading = loadPagefind();
+    loading = loadPagefind().finally(() => {
+      if (!pagefindUI) {
+        loading = null;
+      }
+    });
   }
 
   function open() {
