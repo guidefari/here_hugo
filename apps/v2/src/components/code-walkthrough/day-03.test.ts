@@ -8,7 +8,8 @@ it("groups the Day 3 steps into the problem, both implementations and a wrap up"
     { label: "The problem", start: 0, end: 3 },
     { label: "Plain TypeScript", start: 3, end: 8 },
     { label: "Effect", start: 8, end: 12 },
-    { label: "Wrap up", start: 12, end: 13 },
+    { label: "Other shapes", start: 12, end: 17 },
+    { label: "Wrap up", start: 17, end: 18 },
   ]);
 });
 
@@ -55,6 +56,11 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/10-effect-foreach",
     "day-03/11-effect-cancel",
     "day-03/12-effect-failure",
+    undefined,
+    "day-03/20-stream-rows",
+    "day-03/21-named-loads",
+    "day-03/21-named-loads",
+    "day-03/22-weighted-imports",
     undefined,
   ]);
 });

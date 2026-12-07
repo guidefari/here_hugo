@@ -6,6 +6,7 @@ import productSource from "../concurrency-demo/product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 import type { PoolRun } from "./pool-state";
+import { day03ShapeFrames, day03ShapeHoverSymbols, day03ShapeSharedFiles } from "./day-03-shapes";
 
 const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
   source
@@ -115,6 +116,7 @@ const code = (
 export const day03SharedFiles: ReadonlyMap<string, string> = new Map([
   ["contracts.ts", contractsSource],
   ["effect-product.ts", effectProductSource],
+  ...day03ShapeSharedFiles,
 ]);
 export const day03HoverSymbols = [
   "Effect",
@@ -134,6 +136,7 @@ export const day03HoverSymbols = [
   "next",
   "all",
   "map",
+  ...day03ShapeHoverSymbols,
 ];
 
 const frames: ReadonlyArray<SourceFrame> = [
@@ -488,6 +491,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
     pool: pool("effect", effect, { fail: true }),
   },
+  ...day03ShapeFrames,
   {
     section: "Wrap up",
     ...text(

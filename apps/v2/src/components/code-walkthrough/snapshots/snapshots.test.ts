@@ -8,7 +8,7 @@ import typescriptSource from "../../concurrency-demo/typescript.ts?raw";
 import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
 import { findSnapshot, snapshots } from "./index";
 
-const day03 = snapshots.filter(({ id }) => id.startsWith("day-03/"));
+const day03 = snapshots.filter(({ id }) => /^day-03\/(0|1)\d-/.test(id));
 
 const demoSource = (source: string) =>
   source
