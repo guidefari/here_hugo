@@ -15,39 +15,73 @@ import { poolView } from "./pool-view";
 import { playgroundHref } from "./playground-link";
 import type { PoolMessages } from "./pool-view";
 
+export interface PaneState {
+  readonly copy: "Idle" | "Copied" | "Failed";
+  readonly expanded: boolean;
+  readonly presentation: boolean;
+  readonly run: RunState | null;
+  readonly trace: TraceState | null;
+  readonly pool: PoolState | null;
+  readonly tracePointed: string | null;
+  readonly target: RunTarget | null;
+  readonly playing: boolean;
+}
+
+export interface PaneMessages<Msg> {
+  readonly copy: Msg;
+  readonly toggle: Msg;
+  readonly again: Msg;
+  readonly play: Msg;
+  readonly hover: HoverMessages<Msg>;
+  readonly run: RunMessages<Msg>;
+  readonly trace: TraceMessages<Msg>;
+  readonly pool: PoolMessages<Msg>;
+}
+
+export function paneMessages<Msg>(_h: Html.H<Msg>, messages: PaneMessages<Msg>) {
+  return messages;
+}
+
+function traceActiveKeys(frame: Frame, state: PaneState): ReadonlyArray<string> {
+  const trace = frame.trace && state.trace;
+  if (!trace) {
+    return [];
+  }
+  return state.tracePointed !== null
+    ? [state.tracePointed]
+    : [...new Set(openSegments(trace).map(focusKey))];
+}
+
+export function demoViews<Msg>(
+  h: Html.H<Msg>,
+  frame: Frame,
+  state: PaneState,
+  messages: PaneMessages<Msg>,
+) {
+  const run = frame.run && state.run;
+  const trace = frame.trace && state.trace;
+  const controls = { playing: state.playing, play: messages.play, again: messages.again };
+  return [
+    ...(run ? [runView(h, run, state.target, messages.run, controls)] : []),
+    ...(trace
+      ? [traceView(h, trace, traceActiveKeys(frame, state), messages.trace, controls)]
+      : []),
+    ...(state.pool && frame.pool
+      ? [poolView(h, state.pool, frame.pool, state.tracePointed, messages.pool, controls)]
+      : []),
+  ];
+}
+
 export function codePaneView<Msg>(
   h: Html.H<Msg>,
   walkthrough: Walkthrough,
   frame: Frame,
-  state: {
-    readonly copy: "Idle" | "Copied" | "Failed";
-    readonly expanded: boolean;
-    readonly presentation: boolean;
-    readonly run: RunState | null;
-    readonly trace: TraceState | null;
-    readonly pool: PoolState | null;
-    readonly tracePointed: string | null;
-    readonly target: RunTarget | null;
-    readonly playing: boolean;
-  },
-  messages: {
-    readonly copy: Msg;
-    readonly toggle: Msg;
-    readonly again: Msg;
-    readonly play: Msg;
-    readonly hover: HoverMessages<Msg>;
-    readonly run: RunMessages<Msg>;
-    readonly trace: TraceMessages<Msg>;
-    readonly pool: PoolMessages<Msg>;
-  },
+  state: PaneState,
+  messages: PaneMessages<Msg>,
 ) {
   const run = frame.run && state.run;
   const trace = frame.trace && state.trace;
-  const traceActive = !trace
-    ? []
-    : state.tracePointed !== null
-      ? [state.tracePointed]
-      : [...new Set(openSegments(trace).map(focusKey))];
+  const traceActive = traceActiveKeys(frame, state);
   const traceFocus = traceActive.flatMap((key) => frame.trace?.focus[key] ?? []);
   let focus =
     frame.run && state.target
@@ -62,7 +96,6 @@ export function codePaneView<Msg>(
   }
   const stepIndex = walkthrough.frames.indexOf(frame);
   const step = stepIndex === -1 ? undefined : stepIndex + 1;
-  const controls = { playing: state.playing, play: messages.play, again: messages.again };
   return h.div
     .class(
       ["walkthrough-code-pane", (run || trace || state.pool) && "has-run"]
@@ -103,10 +136,5 @@ export function codePaneView<Msg>(
           : []),
       ),
       codeView(h, walkthrough, frame, messages.hover, focus),
-      ...(run ? [runView(h, run, state.target, messages.run, controls)] : []),
-      ...(trace ? [traceView(h, trace, traceActive, messages.trace, controls)] : []),
-      ...(state.pool && frame.pool
-        ? [poolView(h, state.pool, frame.pool, state.tracePointed, messages.pool, controls)]
-        : []),
     );
 }

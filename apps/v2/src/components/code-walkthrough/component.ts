@@ -2,7 +2,8 @@ import { Effect, Predicate, Schema, Stream } from "effect";
 import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { hoverText, TOOLTIP_ID } from "./code-view";
-import { codePaneView } from "./code-pane-view";
+import { codePaneView, demoViews, paneMessages } from "./code-pane-view";
+import type { PaneState } from "./code-pane-view";
 import { controlsView } from "./controls-view";
 import { notesView } from "./notes-view";
 import {
@@ -258,6 +259,44 @@ export const CodeWalkthroughNoDeps = Html.component({
         outcome = meetsExpectation(run, frame.run.expect) ? "confirmed" : "unexpected";
       }
     }
+    const paneState: PaneState = {
+      copy: model.copy,
+      expanded: model.expanded,
+      presentation: props.presentation === true,
+      run,
+      trace,
+      pool,
+      tracePointed: model.tracePointed,
+      target,
+      playing: model.playing,
+    };
+    const messages = paneMessages(h, {
+      copy: Message.ClickedCopy(),
+      toggle: Message.ToggledFocus(),
+      again: Message.ClickedRunAgain(),
+      play: Message.ClickedPlay(),
+      pool: {
+        cancel: Message.ClickedCancelPool(),
+        pause: Message.ClickedPausePool(),
+        point: (key) => Message.PointedTrace({ key }),
+        clear: Message.ClearedPhase(),
+        limit: (value) => Message.SelectedPoolLimit({ value }),
+      },
+      run: {
+        point: (target) => Message.PointedRun({ target }),
+        clear: Message.ClearedPhase(),
+      },
+      trace: {
+        point: (key) => Message.PointedTrace({ key }),
+        clear: Message.ClearedPhase(),
+      },
+      hover: {
+        active: model.hover,
+        show: (key) => Message.ShowedType({ key }),
+        hide: (key) => Message.HidType({ key }),
+      },
+    });
+    const demos = demoViews(h, frame, paneState, messages);
     return h.section
       .class(
         [
@@ -319,6 +358,7 @@ export const CodeWalkthroughNoDeps = Html.component({
             outcome,
             props.frames[model.index - 1],
           ),
+          ...(demos.length > 0 ? [h.div.class("walkthrough-demo").children(...demos)] : []),
           controlsView(
             h,
             props.frames,
@@ -331,52 +371,7 @@ export const CodeWalkthroughNoDeps = Html.component({
             `${props.typeDismissEvent ?? "walkthrough"}-steps`,
           ),
         ),
-        ...(hasCode
-          ? [
-              codePaneView(
-                h,
-                props,
-                frame,
-                {
-                  copy: model.copy,
-                  expanded: model.expanded,
-                  presentation: props.presentation === true,
-                  run,
-                  trace,
-                  pool,
-                  tracePointed: model.tracePointed,
-                  target,
-                  playing: model.playing,
-                },
-                {
-                  copy: Message.ClickedCopy(),
-                  toggle: Message.ToggledFocus(),
-                  again: Message.ClickedRunAgain(),
-                  play: Message.ClickedPlay(),
-                  pool: {
-                    cancel: Message.ClickedCancelPool(),
-                    pause: Message.ClickedPausePool(),
-                    point: (key) => Message.PointedTrace({ key }),
-                    clear: Message.ClearedPhase(),
-                    limit: (value) => Message.SelectedPoolLimit({ value }),
-                  },
-                  run: {
-                    point: (target) => Message.PointedRun({ target }),
-                    clear: Message.ClearedPhase(),
-                  },
-                  trace: {
-                    point: (key) => Message.PointedTrace({ key }),
-                    clear: Message.ClearedPhase(),
-                  },
-                  hover: {
-                    active: model.hover,
-                    show: (key) => Message.ShowedType({ key }),
-                    hide: (key) => Message.HidType({ key }),
-                  },
-                },
-              ),
-            ]
-          : []),
+        ...(hasCode ? [codePaneView(h, props, frame, paneState, messages)] : []),
         h.div
           .class("walkthrough-tooltip")
           .attr("id", TOOLTIP_ID)
