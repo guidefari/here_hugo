@@ -3,6 +3,7 @@
 @import "@fontsource/instrument-serif/latin-400.css";
 @import "@fontsource/instrument-serif/latin-400-italic.css";
 @import "@here/theme/styles.css";
+@import "@here/theme/elements.css";
 @import "./diagrams.css";
 
 :root {
@@ -21,9 +22,6 @@
 * { box-sizing: border-box; }
 body { margin: 0; overflow-wrap: break-word; background: var(--theme-bg); }
 ::selection { background: var(--theme-highlight); color: var(--theme-onHighlight); }
-a { color: var(--theme-highlight); text-underline-offset: 0.2em; }
-a:hover { text-decoration-thickness: 0.15em; }
-a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 input { display: block; inline-size: 100%; margin-block: 0.5rem 1.5rem; padding: 0.75rem; border: 1px solid var(--theme-border-strong); border-radius: 0.5rem; background: var(--theme-panel); color: var(--theme-text); font: inherit; }
 input::placeholder { color: var(--theme-muted); }
 label { display: block; margin-block-start: 1.5rem; }
