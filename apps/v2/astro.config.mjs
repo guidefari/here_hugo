@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import pagefind from "astro-pagefind";
 import mermaid from "astro-mermaid";
 import tailwindcss from "@tailwindcss/vite";
+import { isPlaygroundPath, playgroundIsolationHeaders } from "./src/play-isolation.ts";
 
 const workspaceRoot = fileURLToPath(new URL("../..", import.meta.url));
 const markdownPassthroughLayout = fileURLToPath(
@@ -15,6 +16,21 @@ const { ASTRO_ALLOWED_HOST: allowedHost } = loadEnv(
   workspaceRoot,
   "",
 );
+
+const playgroundIsolation = {
+  name: "playground-cross-origin-isolation",
+  configureServer(server) {
+    server.middlewares.use((request, response, next) => {
+      const { pathname } = new URL(request.url ?? "/", "http://localhost");
+      if (isPlaygroundPath(pathname)) {
+        for (const [name, value] of Object.entries(playgroundIsolationHeaders)) {
+          response.setHeader(name, value);
+        }
+      }
+      next();
+    });
+  },
+};
 
 export default defineConfig({
   site: "https://guidefari.com",
@@ -44,7 +60,7 @@ export default defineConfig({
   },
   vite: {
     build: { sourcemap: true },
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), playgroundIsolation],
     server: {
       ...(allowedHost ? { allowedHosts: [allowedHost] } : {}),
       fs: {
