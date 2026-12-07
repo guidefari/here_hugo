@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import contractsSource from "../../concurrency-demo/contracts.ts?raw";
-import effectSource from "../../concurrency-demo/effect.ts?raw";
+import effectSource from "./day-03/10-effect-foreach/import-products.ts?raw";
 import effectProductSource from "../../concurrency-demo/effect-product.ts?raw";
 import effectCancellationSource from "../../concurrency-demo/effect-cancellation.ts?raw";
 import productSource from "../../concurrency-demo/product.ts?raw";
@@ -122,11 +122,16 @@ describe("snapshots", () => {
     },
   );
 
-  it("runs the same cancellation composition shown in the walkthrough", () => {
+  it("uses the same fiber cancellation boundary as the live demo", () => {
     const snapshot = findSnapshot("day-03/11-effect-cancel");
     expect(demoSource(snapshot?.files["cancel.ts"] ?? "")).toBe(
       effectCancellationSource,
     );
-    expect(snapshot?.files["main.ts"]).toContain("importUntilCancelled");
+    expect(snapshot?.files["main.ts"]).toContain(
+      "runImport(importProducts, onCancel)",
+    );
+    expect(snapshot?.files["cancel.ts"]).toContain(
+      "Fiber.interrupt(importFiber)",
+    );
   });
 });

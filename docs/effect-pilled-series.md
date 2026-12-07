@@ -23,9 +23,9 @@ Published 2026-12-07. The presentation now compares code ownership within each s
 
 Each scenario has one requirement step followed by both implementations, with six runnable comparisons. The separate "Other shapes" section is retained, bringing the presentation to 16 steps. The old duplicate pool explanation and implementation-separated chapters are removed.
 
-Both versions use the same products, timings, concurrency and failure/cancellation settings. Both abort active work and wait for cleanup. The cancellation step shows the actual `Effect.raceFirst` composition used by the demo, and its playground snapshot runs the same code. Real HTTP tests also check that cancelling aborts active fetches and saves.
+Both versions use the same products, timings, concurrency and failure/cancellation settings. Both abort active work and wait for cleanup. Effect's three comparison steps show the same direct `Effect.forEach` program with a native `concurrency: 3` option, not a configurable wrapper. The Cancel button interrupts its running fiber at the runtime boundary. The playground uses the same fiber lifecycle. Real HTTP tests also check that cancelling aborts active fetches and saves.
 
-The player reuses Effect UI's runtime and owns each run in a child scope. See [walkthrough-runtime.md](walkthrough-runtime.md). Every presentation snippet, including legacy string-built code, is formatted before highlighting; see [walkthrough-formatting.md](walkthrough-formatting.md). Technology icons replace heading prefixes, and API mentions link directly to their documentation.
+The player reuses Effect UI's runtime and owns each run in a child scope. See [walkthrough-runtime.md](walkthrough-runtime.md). Every presentation snippet, including legacy string-built code, is formatted before highlighting; see [walkthrough-formatting.md](walkthrough-formatting.md). Technology icons replace heading prefixes, and API mentions link directly to their documentation. Type-aware Effect rules check the runnable sources and playground snapshots; see [walkthrough-effect-lint.md](walkthrough-effect-lint.md).
 
 The conclusion is about choosing a limit without owning a worker pool. It acknowledges TypeScript pool libraries rather than claiming this machinery requires Effect.
 

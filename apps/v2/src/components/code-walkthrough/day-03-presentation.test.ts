@@ -18,8 +18,8 @@ for (const example of [
     technology: "Effect",
     icon: "effect.svg",
     links: [
-      { text: "Effect.raceFirst", anchor: "raceFirst" },
-      { text: "Effect.interrupt", anchor: "interrupt" },
+      { text: "Effect.forEach", anchor: "forEach" },
+      { text: "Fiber.interrupt(importFiber)", anchor: "interrupt" },
     ],
   },
 ]) {
@@ -46,7 +46,7 @@ for (const example of [
           .expect(target)
           .toHaveAttribute(
             "href",
-            `https://effect.website/docs/v4/api/effect/Effect/#${link.anchor}`,
+            `https://effect.website/docs/v4/api/effect/${link.text.startsWith("Fiber.") ? "Fiber" : "Effect"}/#${link.anchor}`,
           );
         scene.expect(target).toHaveAttribute("target", "_blank");
         scene.expect(target).toHaveAttribute("rel", "noopener noreferrer");

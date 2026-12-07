@@ -2,7 +2,7 @@ import { pausableClock } from "./clock";
 import type { PausableClock } from "./clock";
 import { importProducts as typescript } from "./typescript";
 import { Effect } from "effect";
-import { importUntilCancelled } from "./effect-cancellation";
+import { runImport } from "./effect-cancellation";
 import { importProducts as unbounded } from "./unbounded";
 import { makeImportOne } from "./product";
 import { makeImportOne as makeEffectImportOne } from "./effect-product";
@@ -168,10 +168,11 @@ export const runPool = (
       if (caller.signal.aborted) {
         return Effect.interrupt;
       }
-      return importUntilCancelled(
-        productIds,
-        effectImportOne,
-        { concurrency: run.concurrency },
+      return runImport(
+        Effect.forEach(productIds, effectImportOne, {
+          concurrency: run.concurrency,
+          discard: true,
+        }),
         onCancel,
       );
     });

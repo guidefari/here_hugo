@@ -24,6 +24,7 @@ import { TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { clampStep, STEP_EVENT, withStep } from "./url-state";
 import { applyPoolEvent, idlePool, PoolEvent, PoolState } from "./pool-state";
 import { livePool, POOL_CANCEL, POOL_PAUSE } from "./pool-stream";
+import { poolSource } from "./pool-source";
 
 const Message = UiSchema.TaggedEnum({
   ClickedNext: {},
@@ -236,7 +237,10 @@ export const CodeWalkthroughNoDeps = Html.component({
     ClickedCopy: ($) =>
       $.run(
         CopyCode.make({
-          code: ($.props.frames[$.model.index] ?? $.props.frames[0]).code,
+          code: poolSource(
+            $.props.frames[$.model.index] ?? $.props.frames[0],
+            $.model.pool?.concurrency,
+          ).code,
         }),
       ),
     CopiedCode: ($) => $.evolve({ copy: "Copied" }),
@@ -246,7 +250,7 @@ export const CodeWalkthroughNoDeps = Html.component({
   },
   view: (h, model) => {
     const props = h.props;
-    const frame = props.frames[model.index] ?? props.frames[0];
+    const frame = poolSource(props.frames[model.index] ?? props.frames[0], model.pool?.concurrency);
     const typeText = hoverText(frame, model.hover);
     const hasCode = frame.lines.length > 0;
     const run = frame.run ? model.run : null;

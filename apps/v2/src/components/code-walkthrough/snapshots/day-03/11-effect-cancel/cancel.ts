@@ -1,14 +1,14 @@
-import { Effect } from "effect";
-import type { ImportProduct } from "./product.ts";
-import { importProducts } from "./import-products.ts";
+import { Effect, Fiber } from "effect";
 
-export const importUntilCancelled = (
-  ids: ReadonlyArray<number>,
-  importOne: ImportProduct,
-  options: { readonly concurrency: number },
+export const runImport = (
+  program: Effect.Effect<void, Error>,
   onCancel: Effect.Effect<void>,
 ) =>
-  Effect.raceFirst(
-    importProducts(ids, importOne, options),
-    onCancel.pipe(Effect.andThen(Effect.interrupt)),
-  );
+  Effect.gen(function* () {
+    const importFiber = yield* Effect.forkChild(program);
+    yield* onCancel.pipe(
+      Effect.andThen(Fiber.interrupt(importFiber)),
+      Effect.forkChild,
+    );
+    return yield* Fiber.join(importFiber);
+  });

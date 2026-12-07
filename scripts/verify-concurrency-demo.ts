@@ -148,14 +148,14 @@ try {
     await check(
       `${implementation}: never-started products point to admission or the parent task`,
       `const lines = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map(node => node.textContent);
-      if (!lines.some(line => /remaining.next|concurrency:|Effect.raceFirst/.test(line))) throw new Error(JSON.stringify(lines));
+       if (!lines.some(line => /remaining.next|concurrency:|Effect.forEach/.test(line))) throw new Error(JSON.stringify(lines));
       if (lines.some(line => /await importOne|try: \\(signal\\)/.test(line))) throw new Error("Highlighted an operation that never ran");`,
     );
     await browser("hover", ".pool-segment.is-fetch.is-interrupted");
     await check(
       `${implementation}: interrupted fetch history points back to the running call`,
       `const text = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map(node => node.textContent).join("\\n");
-      if (!/importOne/.test(text)) throw new Error(text);`,
+       if (!/importOne|importProduct/.test(text)) throw new Error(text);`,
     );
     if (implementation === "Effect") {
       await browser("screenshot", "/tmp/day03-parent-cancellation.png");
@@ -210,6 +210,17 @@ try {
     "replay retains the chosen limit but clears old history",
     `if (document.querySelectorAll(".pool-product.is-interrupted").length !== 0) throw new Error("Stale cancelled products");
     if (document.querySelectorAll(".pool-segment").length !== 4) throw new Error("Stale segments");`,
+  );
+  await browser("click", ".pool-cancel");
+  await settled();
+
+  await step("Use the concurrency option");
+  await browser("click", '[aria-label="2 work slots"]');
+  await browser("wait", "--fn", 'document.querySelector(".pool-experience")?.dataset.active === "2"');
+  await check(
+    "the Effect limit control updates the native option shown in the code",
+    `const code = [...document.querySelectorAll(".walkthrough-line")].map(node => node.textContent).join("\\n");
+    if (!code.includes("concurrency: 2,")) throw new Error(code);`,
   );
   await browser("click", ".pool-cancel");
   await settled();

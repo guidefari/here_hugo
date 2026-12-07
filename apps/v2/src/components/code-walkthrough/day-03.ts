@@ -1,6 +1,8 @@
 import typescriptSource from "../concurrency-demo/typescript.ts?raw";
-import effectSource from "../concurrency-demo/effect.ts?raw";
-import effectCancellationSource from "../concurrency-demo/effect-cancellation.ts?raw";
+import effectSource from "./snapshots/day-03/10-effect-foreach/import-products.ts?raw";
+import effectProductsSource from "./snapshots/day-03/10-effect-foreach/products.ts?raw";
+import effectSupplierSource from "./snapshots/day-03/10-effect-foreach/supplier.ts?raw";
+import effectSimulateSource from "./snapshots/day-03/10-effect-foreach/simulate.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
@@ -12,12 +14,12 @@ const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> 
     .replaceAll('"./contracts"', '"../shared/contracts"')
     .replaceAll('"./effect-product"', '"../shared/effect-product"')
     .replaceAll('"./effect"', '"../shared/effect"')
+    .replaceAll('"./products.ts"', '"../shared/products"')
     .trimEnd()
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
 const plain = sourceLines("pool-ts", typescriptSource);
 const effect = sourceLines("pool-effect", effectSource);
-const effectCancellation = sourceLines("pool-effect-cancel", effectCancellationSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
   lines.find((entry) => entry.text.includes(text))?.id ?? text;
 const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
@@ -39,7 +41,7 @@ function pool(
   lines: ReadonlyArray<SourceLine>,
   options: { readonly cancel?: boolean; readonly fail?: boolean } = {},
 ): PoolRun {
-  const call = lines === effectCancellation ? "Effect.raceFirst" : "Effect.forEach";
+  const call = "Effect.forEach";
   const finish = find(lines, "await Promise.all", "if (rejected)", call);
   const focus = {
     admit: find(lines, "remaining.next()", "concurrency:", "length: Math.min", call),
@@ -76,13 +78,14 @@ const code = (
 export const day03SharedFiles: ReadonlyMap<string, string> = new Map([
   ["contracts.ts", contractsSource],
   ["effect-product.ts", effectProductSource],
-  ["effect.ts", effectSource],
+  ["product.ts", effectProductSource],
+  ["products.ts", effectProductsSource.replaceAll('.ts"', '"')],
+  ["supplier.ts", effectSupplierSource.replaceAll('.ts"', '"')],
+  ["simulate.ts", effectSimulateSource],
   ...day03ShapeSharedFiles,
 ]);
 export const day03HoverSymbols = [
   "forEach",
-  "raceFirst",
-  "interrupt",
   "AbortController",
   "signal",
   "remaining",
@@ -186,7 +189,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         effect,
         "imports one product",
         "Effect.forEach",
-        "importOne",
+        "importProduct",
         "An Effect that fetches a product and then saves it.",
       ),
     ],
@@ -256,43 +259,36 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "effect",
     ...code(
       "Cancel the whole import",
-      "effect/cancel.ts",
-      effectCancellation,
-      "`Effect.raceFirst` runs the import alongside the user's cancellation. When the user cancels, `Effect.interrupt` stops the import.",
+      "effect/import-products.ts",
+      effect,
+      "The Cancel button runs `Fiber.interrupt(importFiber)`. That interrupts the running program, and `Effect.forEach` stops the product imports it started.",
       "Effect's HTTP client aborts the active requests when interrupted. The product import stays unchanged: no signal threading, no worker tracking. Effect waits for cleanup.",
-      find(effectCancellation, "Effect.raceFirst", "Effect.interrupt"),
+      find(effect, "Effect.forEach"),
     ),
     references: [
       ref(
-        effectCancellation,
-        "user's cancellation",
-        "onCancel.pipe",
-        "onCancel",
-        "An Effect that completes when the user presses Cancel.",
-      ),
-      ref(
-        effectCancellation,
-        "runs the import",
-        "importProducts(ids",
-        "importProducts",
-        "This is the same bounded import from the previous scenario.",
+        effect,
+        "product imports",
+        "Effect.forEach",
+        "importProduct",
+        "Each product import is a child of the running forEach.",
       ),
     ],
     links: [
       {
-        text: "Effect.raceFirst",
-        href: "https://effect.website/docs/v4/api/effect/Effect/#raceFirst",
+        text: "Fiber.interrupt(importFiber)",
+        href: "https://effect.website/docs/v4/api/effect/Fiber/#interrupt",
       },
       {
-        text: "Effect.interrupt",
-        href: "https://effect.website/docs/v4/api/effect/Effect/#interrupt",
+        text: "Effect.forEach",
+        href: "https://effect.website/docs/v4/api/effect/Effect/#forEach",
       },
       {
         text: "Effect's HTTP client",
         href: "https://github.com/guidefari/effect-pilled/blob/main/packages/day-03-bounded-concurrency/src/effect/http-product.ts",
       },
     ],
-    pool: pool("effect", effectCancellation, { cancel: true }),
+    pool: pool("effect", effect, { cancel: true }),
   },
   {
     section: "One product fails",
@@ -394,8 +390,6 @@ const frames: ReadonlyArray<SourceFrame> = [
 const proseSymbols = [
   { text: "Promise.allSettled", symbol: "allSettled" },
   { text: "Effect.forEach", symbol: "forEach" },
-  { text: "Effect.raceFirst", symbol: "raceFirst" },
-  { text: "Effect.interrupt", symbol: "interrupt" },
 ];
 
 export const day03Frames: ReadonlyArray<SourceFrame> = frames.map((frame) => {

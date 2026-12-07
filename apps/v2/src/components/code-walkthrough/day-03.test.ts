@@ -92,3 +92,15 @@ it("explains how cancellation reaches requests already running", () => {
     ).toBe(true);
   }
 });
+
+it("uses the same direct native Effect program for success, cancellation and failure", async () => {
+  const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
+  const programs = walkthrough.frames.filter((frame) => frame.pool?.implementation === "effect");
+  expect(programs).toHaveLength(3);
+  for (const frame of programs) {
+    expect(frame.code).toBe(programs[0]?.code);
+    expect(frame.code).toContain("Effect.forEach(productIds, importProduct, {");
+    expect(frame.code).toContain("concurrency: 3,");
+    expect(frame.code).not.toMatch(/options\.|Effect\.gen|Effect\.raceFirst|Number\.isInteger/);
+  }
+});

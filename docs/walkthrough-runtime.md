@@ -11,6 +11,16 @@ The TypeScript implementation crosses into Effect at the stream adapter.
 That adapter aborts its controller and waits for the native promise to settle
 when interrupted. The Effect implementation stays an Effect throughout.
 
+The Effect program calls `Effect.forEach` directly. There is no custom
+concurrency-options API. The selected limit supplies the native option in both
+the running program and the visible/copied code. The typed demo input rejects
+invalid limits; input validation does not belong in the lesson's import loop.
+
+`runImport` owns the running import fiber and the cancellation-listener fiber.
+User cancellation runs `Fiber.interrupt(importFiber)`; normal completion or
+failure ends the parent and disposes the listener. This runtime wiring is not
+part of the lesson's product-import program.
+
 User cancellation is separate from leaving the step. It interrupts running
 imports, waits for their cleanup and emits the cancelled outcome. Leaving the
 step also cleans up, but does not send events to a disposed player.
