@@ -1,0 +1,11 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "apps/v2/src/components/concurrency-demo/effect.ts",
+        "apps/v2/src/components/code-walkthrough/snapshots/day-03/*effect*/import-products.ts"
+      ],
+      "options": { "printWidth": 80 }
+    }
+  ]
+}

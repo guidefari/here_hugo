@@ -8,7 +8,12 @@ export const importProducts = (
 ) =>
   Effect.gen(function* () {
     if (!Number.isInteger(options.concurrency) || options.concurrency < 1) {
-      return yield* Effect.fail(new RangeError("Concurrency must be a positive integer"));
+      return yield* Effect.fail(
+        new RangeError("Concurrency must be a positive integer"),
+      );
     }
-    yield* Effect.forEach(ids, importOne, { concurrency: options.concurrency, discard: true });
+    yield* Effect.forEach(ids, importOne, {
+      concurrency: options.concurrency,
+      discard: true,
+    });
   });
