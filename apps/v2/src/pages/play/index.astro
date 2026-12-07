@@ -22,7 +22,6 @@ import "../../components/playground/playground.css";
         <h1 class="playground-subtitle" data-play-subtitle>Run the Effect pilled code in your browser</h1>
       </div>
       <div class="playground-actions" data-play-actions hidden>
-        <span class="playground-status" data-play-status role="status" aria-live="polite"><span class="playground-status-text" data-play-status-text>Loading</span></span>
         <button type="button" class="playground-button" data-play-reset>
           <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" /></svg>
           Reset
@@ -62,7 +61,10 @@ import "../../components/playground/playground.css";
         <div class="playground-editor" data-play-editor></div>
       </div>
       <div class="playground-pane playground-output">
-        <h2 class="playground-pane-head">Terminal</h2>
+        <div class="playground-pane-head">
+          <h2 class="playground-pane-title">Terminal</h2>
+          <span class="playground-status" data-play-status role="status" aria-live="polite"><span class="playground-status-text" data-play-status-text>Loading</span></span>
+        </div>
         <div class="playground-notice" data-play-notice hidden></div>
         <div class="playground-terminal" data-play-terminal></div>
       </div>

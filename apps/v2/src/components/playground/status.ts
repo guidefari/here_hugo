@@ -18,13 +18,13 @@ export const RunStatus: { readonly [Status in RunStatusValue]: Status } = {
 };
 
 const labels: Record<RunStatusValue, string> = {
-  idle: "Ready",
-  booting: "Booting Node in your browser",
-  installing: "Installing dependencies",
-  running: "Running npm start",
-  finished: "Finished",
-  failed: "Failed",
-  unsupported: "Can't run here",
+  idle: "Ready to run",
+  booting: "Starting Node",
+  installing: "Installing packages",
+  running: "Running",
+  finished: "Exited cleanly",
+  failed: "Exited with an error",
+  unsupported: "Can't run in this browser",
 };
 
 export function statusLabel(status: RunStatusValue): string {
