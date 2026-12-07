@@ -20,7 +20,7 @@ Done on 2026-12-05, committed locally, **not pushed** (waiting for the owner's g
 - Steps retitled by what they do; the "keep the slot" step folded into the pool step.
 - Step 4 shows the worker pool code; key words on every code step link to their lines with a note.
 - Step 6 rewritten: why stop together, how the shared signal does it, why `allSettled` over `Promise.all`.
-- Interrupted imports take 0.7s to stop (striped tails), and a yellow marker shows when the import returns. TypeScript returns after the tails; Effect returns before them, because `tryPromise` aborts the signal and doesn't wait for the promise. Copy on the Effect steps and TL;DR corrected to say so.
+- Interrupted imports take 0.7s to stop (striped tails), and a yellow marker shows when the import returns. Both versions wait for those tails to finish: TypeScript uses `Promise.allSettled`, and Effect's `forEach` runs native Effects and waits for their cleanup. The runnable Effect example uses Effect's HTTP client.
 - The Effect version is a plain Effect (`Effect.forEach`); the demo runtime runs and interrupts it.
 - Player: runs wait for Play (space), can be paused, and the code pane stops following a run once the reader scrolls it. Applies to Day 2 and Day 3.
 

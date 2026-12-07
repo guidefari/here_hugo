@@ -110,7 +110,8 @@ try {
       ]) {
         if (document.querySelectorAll(selector).length !== expected) throw new Error(selector);
       }
-      if (document.querySelector(".pool-experience").dataset.outcome !== "cancelled") throw new Error("Wrong outcome");`,
+      if (document.querySelector(".pool-experience").dataset.outcome !== "cancelled") throw new Error("Wrong outcome");
+      if (!document.querySelector(".pool-experience").textContent.includes("after every import stopped")) throw new Error("Returned before cleanup finished");`,
     );
     await browser("hover", ".pool-never");
     await check(
@@ -124,6 +125,21 @@ try {
       `${implementation}: interrupted fetch history points back to the running call`,
       `const text = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map(node => node.textContent).join("\\n");
       if (!/importOne/.test(text)) throw new Error(text);`,
+    );
+  }
+
+  for (const title of [
+    "Scenario: product 5's fetch fails",
+    "Scenario: product 5's fetch fails, and forEach stops the rest",
+  ]) {
+    await step(title);
+    await settled();
+    await check(
+      `${title}: reports failure only after the other imports stop`,
+      `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
+      if (document.querySelectorAll(".pool-product.is-failed").length !== 1) throw new Error("Missing failure");
+      if (document.querySelectorAll(".pool-product.is-interrupted").length !== 2) throw new Error("Wrong interrupted products");
+      if (!document.querySelector(".pool-experience").textContent.includes("after every import stopped")) throw new Error("Returned before cleanup finished");`,
     );
   }
 

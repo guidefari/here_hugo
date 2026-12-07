@@ -1,5 +1,6 @@
 import typescriptSource from "../concurrency-demo/typescript.ts?raw";
 import effectSource from "../concurrency-demo/effect.ts?raw";
+import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
 import unboundedSource from "../concurrency-demo/unbounded.ts?raw";
 import productSource from "../concurrency-demo/product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
@@ -9,6 +10,7 @@ import type { PoolRun } from "./pool-state";
 const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
   source
     .replaceAll('"./contracts"', '"../shared/contracts"')
+    .replaceAll('"./effect-product"', '"../shared/effect-product"')
     .trimEnd()
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
@@ -49,7 +51,7 @@ function pool(
   options: PoolOptions = {},
 ): PoolRun {
   const admit = find(lines, "remaining.next()", "concurrency:", "length: Math.min", "ids.map");
-  const operation = find(lines, "await importOne", "try: (signal)", "ids.map");
+  const operation = find(lines, "await importOne", "importOne,", "ids.map");
   const finish = find(lines, "await Promise.all", "if (rejected)", "Effect.forEach(");
   const focus = {
     admit,
@@ -67,6 +69,9 @@ function pool(
   };
   if (focus.failed.length === 0) {
     focus.failed = finish;
+  }
+  if (focus.cancelled.length === 0) {
+    focus.cancelled = finish;
   }
   if (lines === product) {
     focus.admit = find(product, "makeImportOne");
@@ -109,6 +114,7 @@ const code = (
 
 export const day03SharedFiles: ReadonlyMap<string, string> = new Map([
   ["contracts.ts", contractsSource],
+  ["effect-product.ts", effectProductSource],
 ]);
 export const day03HoverSymbols = [
   "Effect",
@@ -409,9 +415,9 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Give forEach a concurrency limit",
       "effect/import-products.ts",
       effect,
-      "`Effect.forEach` runs the product import with `concurrency: options.concurrency`. A slot stays taken until that import finishes.",
-      "Same eight products, same timings, same three slots. `tryPromise` passes interruption on to the import's signal, as in Day 2, and `discard: true` skips collecting results we don't use. There's no signal option: whoever runs this Effect cancels it by interrupting it.",
-      find(effect, "Effect.forEach", "try: (signal)", "concurrency:"),
+      "`Effect.forEach` runs an Effect for each product, with `concurrency: options.concurrency`. Each product counts as in progress until fetching and saving both finish.",
+      "`discard: true` skips collecting results. If one import fails or the user cancels, forEach cancels the others and waits for their cleanup.",
+      find(effect, "Effect.forEach", "importOne,", "concurrency:"),
     ),
     references: [
       ref(
@@ -423,10 +429,10 @@ const frames: ReadonlyArray<SourceFrame> = [
       ),
       ref(
         effect,
-        "until that import finishes",
-        "try: (signal)",
+        "until fetching and saving both finish",
+        "Effect.forEach",
         "importOne",
-        "The slot is held while this promise runs: fetch and save.",
+        "importOne is an Effect that fetches and saves one product.",
       ),
     ],
     pool: pool("effect", effect),
@@ -439,23 +445,23 @@ const frames: ReadonlyArray<SourceFrame> = [
       "effect/import-products.ts",
       effect,
       "Cancel at the same point: three saved, three interrupted, two never started.",
-      "Watch the ┃: this time it lands before the striped tails end. Effect sends the cancellation signal and returns. The fetching or saving code may still need time to stop. `tryPromise` doesn't wait for that.",
-      find(effect, "try: (signal)"),
+      "Like the TypeScript version, Effect cancels the running imports and waits for each import to stop. The ┃ lands after the striped tails end.",
+      find(effect, "Effect.forEach", "importOne,"),
     ),
     references: [
       ref(
         effect,
-        "sends the cancellation signal",
-        "try: (signal)",
-        "signal",
-        "On interruption, Effect aborts this signal. importOne still has to pass it on to fetch and save.",
+        "cancels the running imports",
+        "Effect.forEach",
+        "forEach",
+        "Cancelling forEach cancels each product import it started.",
       ),
       ref(
         effect,
-        "doesn't wait for that",
-        "Effect.tryPromise",
-        "tryPromise",
-        "tryPromise aborts the signal and moves on. It never awaits the promise again.",
+        "waits for each import to stop",
+        "Effect.forEach",
+        "forEach",
+        "forEach waits for the running Effects and their cleanup before returning.",
       ),
     ],
     pool: pool("effect", effect, { cancel: true }),
@@ -468,16 +474,16 @@ const frames: ReadonlyArray<SourceFrame> = [
       "effect/import-products.ts",
       effect,
       "Product 5 fails at the same point. `Effect.forEach` interrupts the imports still running and starts no more.",
-      "The same products are saved, stopped and never started as in the TypeScript pool, without the shared AbortController, the catch block or `Promise.allSettled`. Effect sends the cancellation signal and returns before the other imports finish stopping, so the ┃ lands before the striped tails end.",
-      find(effect, "Effect.forEach", "catch: (cause)"),
+      "Both versions wait for the other imports to stop before reporting the error. The same products are saved, stopped and never started, and the ┃ lands after the striped tails end.",
+      find(effect, "Effect.forEach", "importOne,"),
     ),
     references: [
       ref(
         effect,
         "Product 5 fails",
-        "catch: (cause)",
-        "cause",
-        "The rejection becomes a failure here, and forEach fails with it.",
+        "Effect.forEach",
+        "forEach",
+        "forEach reports the failed product after cancelling the others and waiting for cleanup.",
       ),
     ],
     pool: pool("effect", effect, { fail: true }),
@@ -487,7 +493,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "TL;DR",
       "Count each product as in progress until it has been fetched and saved. Start the next product only when one finishes. In TypeScript, we wrote a worker loop. With Effect, we used `forEach` with a concurrency limit.",
-      "One catch: on cancellation, `tryPromise` sends the cancellation signal and returns. The fetching or saving code may still need time to stop. If you need to wait until it has stopped, add that wait explicitly.",
+      "If the user cancels or one product fails, both versions cancel the remaining imports and wait for them to stop. TypeScript uses `Promise.allSettled`. Effect's `forEach` handles cancellation and waits for cleanup.",
     ),
     docs: [
       {
@@ -523,6 +529,7 @@ const proseSymbols = [
   { text: "ids.map", symbol: "map" },
   { text: "Effect.forEach", symbol: "forEach" },
   { text: "tryPromise", symbol: "tryPromise" },
+  { text: "onInterrupt", symbol: "onInterrupt" },
 ];
 
 export const day03Frames: ReadonlyArray<SourceFrame> = frames.map((frame) => {

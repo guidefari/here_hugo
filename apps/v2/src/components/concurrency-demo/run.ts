@@ -3,9 +3,11 @@ import type { PausableClock } from "./clock";
 import { importProducts as typescript } from "./typescript";
 import { Effect } from "effect";
 import { importProducts as effectProgram } from "./effect";
-import type { ImportOptions, ImportProduct } from "./contracts";
+import type { ImportOptions } from "./contracts";
 import { importProducts as unbounded } from "./unbounded";
 import { makeImportOne } from "./product";
+import { makeImportOne as makeEffectImportOne } from "./effect-product";
+import type { ImportProduct as EffectImportProduct } from "./effect-product";
 import { productIds } from "../code-walkthrough/pool-state";
 import type { PoolEvent, PoolRun } from "../code-walkthrough/pool-state";
 
@@ -24,7 +26,11 @@ export const poolTiming: PoolTiming = {
   stopMs: 700,
 };
 
-const effect = (ids: ReadonlyArray<number>, importOne: ImportProduct, options: ImportOptions) =>
+const effect = (
+  ids: ReadonlyArray<number>,
+  importOne: EffectImportProduct,
+  options: ImportOptions,
+) =>
   options.signal.aborted
     ? Promise.reject(options.signal.reason)
     : Effect.runPromise(effectProgram(ids, importOne, options), { signal: options.signal });
@@ -109,13 +115,48 @@ export async function runPool(
     (id, operation) => stage(id, operation, "fetch", timing.fetchMs),
     (id, operation) => stage(id, operation, "save", timing.saveMs),
   );
-  const programs = { unbounded, typescript, effect };
+  const effectSleep = (ms: number) =>
+    Effect.tryPromise({
+      try: (signal) => sleep(ms, { signal }),
+      catch: (cause) => new Error("Simulated wait failed", { cause }),
+    });
+  const effectStage = (id: number, name: "fetch" | "save", ms: number) =>
+    Effect.gen(function* () {
+      send({ type: "begin", id, stage: name, at: at() });
+      if (name === "fetch" && run.fail?.id === id) {
+        yield* effectSleep(run.fail.afterMs);
+        return yield* Effect.fail(new Error(`Product ${id} could not be fetched`));
+      }
+      yield* effectSleep(ms);
+      send({ type: "end", id, outcome: "done", at: at() });
+    }).pipe(
+      Effect.tapError(() =>
+        Effect.sync(() => send({ type: "end", id, outcome: "failed", at: at() })),
+      ),
+      Effect.onInterrupt(() =>
+        Effect.gen(function* () {
+          send({ type: "stopping", id, at: at() });
+          yield* Effect.tryPromise({
+            try: () => sleep(timing.stopMs, { signal: options.lifetime }),
+            catch: (cause) => cause,
+          }).pipe(Effect.catch(() => Effect.void));
+          send({ type: "end", id, outcome: "interrupted", at: at() });
+        }),
+      ),
+    );
+  const effectImportOne = makeEffectImportOne(
+    (id) => effectStage(id, "fetch", timing.fetchMs),
+    (id) => effectStage(id, "save", timing.saveMs),
+  );
+  const programs = { unbounded, typescript };
   send({ type: "started" });
   try {
-    await programs[run.implementation](productIds, importOne, {
-      signal,
-      concurrency: run.concurrency,
-    });
+    const operation = { signal, concurrency: run.concurrency };
+    if (run.implementation === "effect") {
+      await effect(productIds, effectImportOne, operation);
+    } else {
+      await programs[run.implementation](productIds, importOne, operation);
+    }
     send({ type: "settled", at: at(), outcome: "completed" });
   } catch {
     const outcome = caller.signal.aborted ? "cancelled" : "failed";

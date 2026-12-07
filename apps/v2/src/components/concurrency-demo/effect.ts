@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { ImportProduct } from "./contracts";
+import type { ImportProduct } from "./effect-product";
 
 export const importProducts = (
   ids: ReadonlyArray<number>,
@@ -10,13 +10,5 @@ export const importProducts = (
     if (!Number.isInteger(options.concurrency) || options.concurrency < 1) {
       return yield* Effect.fail(new RangeError("Concurrency must be a positive integer"));
     }
-    yield* Effect.forEach(
-      ids,
-      (id) =>
-        Effect.tryPromise({
-          try: (signal) => importOne(id, { signal }),
-          catch: (cause) => new Error("Product import failed", { cause }),
-        }),
-      { concurrency: options.concurrency, discard: true },
-    );
+    yield* Effect.forEach(ids, importOne, { concurrency: options.concurrency, discard: true });
   });

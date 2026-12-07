@@ -39,11 +39,12 @@ describe("running Day 3 snapshots under Node", () => {
     expect(lines.at(-1)).toContain("import rejected");
   });
 
-  it.concurrent("Effect returns before the wrapped promises finish stopping", async () => {
-    const lines = await output("day-03/11-effect-cancel");
-    expect(lines.at(-1)).toContain("stopped");
-    expect(lines.findIndex((line) => line.includes("import rejected"))).toBeLessThan(
-      lines.findIndex((line) => line.includes("stopped")),
-    );
-  });
+  it.concurrent.each(["11-effect-cancel", "12-effect-failure"])(
+    "Effect %s returns only after every import stops",
+    async (snapshot) => {
+      const lines = await output(`day-03/${snapshot}`);
+      expect(lines.some((line) => line.includes("stopped"))).toBe(true);
+      expect(lines.at(-1)).toContain("import rejected");
+    },
+  );
 });

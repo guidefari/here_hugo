@@ -1,8 +1,11 @@
-import type { ImportProduct } from "./contracts.ts";
+import { Effect } from "effect";
+
+export type ImportProduct = (id: number) => Effect.Effect<void, Error>;
 
 export const makeImportOne =
   (fetchProduct: ImportProduct, saveProduct: ImportProduct): ImportProduct =>
-  async (id, options) => {
-    await fetchProduct(id, options);
-    await saveProduct(id, options);
-  };
+  (id) =>
+    Effect.gen(function* () {
+      yield* fetchProduct(id);
+      yield* saveProduct(id);
+    });

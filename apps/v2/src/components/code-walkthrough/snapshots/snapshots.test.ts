@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import contractsSource from "../../concurrency-demo/contracts.ts?raw";
 import effectSource from "../../concurrency-demo/effect.ts?raw";
+import effectProductSource from "../../concurrency-demo/effect-product.ts?raw";
 import productSource from "../../concurrency-demo/product.ts?raw";
 import typescriptSource from "../../concurrency-demo/typescript.ts?raw";
 import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
@@ -9,7 +10,10 @@ import { findSnapshot, snapshots } from "./index";
 
 const day03 = snapshots.filter(({ id }) => id.startsWith("day-03/"));
 
-const demoSource = (source: string) => source.replaceAll('"./contracts.ts"', '"./contracts"');
+const demoSource = (source: string) =>
+  source
+    .replaceAll('"./contracts.ts"', '"./contracts"')
+    .replaceAll('"./product.ts"', '"./effect-product"');
 
 const conceptSources = new Map(
   Object.entries({
@@ -72,13 +76,28 @@ describe("snapshots", () => {
   });
 
   it.each(day03)("$id copies the shared files unchanged", (snapshot) => {
-    const [first] = day03;
+    const first = day03.find(
+      (entry) => entry.id.includes("effect-") === snapshot.id.includes("effect-"),
+    );
     for (const name of ["simulate.ts", "tsconfig.json"]) {
       expect(snapshot.files[name]).toBe(first?.files[name]);
     }
-    expect(demoSource(snapshot.files["contracts.ts"] ?? "")).toBe(contractsSource);
-    expect(demoSource(snapshot.files["product.ts"] ?? "")).toBe(productSource);
+    if (!snapshot.id.includes("effect-")) {
+      expect(demoSource(snapshot.files["contracts.ts"] ?? "")).toBe(contractsSource);
+    }
+    const expectedProduct = snapshot.id.includes("effect-") ? effectProductSource : productSource;
+    expect(demoSource(snapshot.files["product.ts"] ?? "")).toBe(expectedProduct);
   });
+
+  it.each(day03.filter(({ id }) => id.includes("effect-")))(
+    "$id runs native Effects without promise adapters",
+    (snapshot) => {
+      for (const source of Object.values(snapshot.files)) {
+        expect(source).not.toMatch(/\bPromise\b|Effect\.tryPromise/);
+      }
+      expect(snapshot.files["supplier.ts"]).toContain("Effect.onInterrupt");
+    },
+  );
 
   it.each([...conceptSources])("%s shows the same code as the walkthrough", (id, source) => {
     const snapshot = findSnapshot(id);

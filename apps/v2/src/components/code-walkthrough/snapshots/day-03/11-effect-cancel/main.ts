@@ -1,7 +1,8 @@
 import { Effect } from "effect";
 import { importProducts } from "./import-products.ts";
 import { makeImportOne } from "./product.ts";
-import { fakeSupplier, log, productIds } from "./simulate.ts";
+import { log, productIds } from "./simulate.ts";
+import { fakeSupplier } from "./supplier.ts";
 
 const { fetchProduct, saveProduct } = fakeSupplier();
 const importOne = makeImportOne(fetchProduct, saveProduct);

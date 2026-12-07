@@ -1,19 +1,29 @@
 import { expect, it } from "vitest";
-import { importProducts as typescript } from "../concurrency-demo/typescript";
+import { importProducts as typescriptProgram } from "../concurrency-demo/typescript";
 import { Effect } from "effect";
 import { importProducts as effectProgram } from "../concurrency-demo/effect";
 import { makeImportOne } from "../concurrency-demo/product";
-import type { ImportProduct } from "../concurrency-demo/contracts";
+import { makeImportOne as makeEffectImportOne } from "../concurrency-demo/effect-product";
+import type { ImportProduct, ImportOptions } from "../concurrency-demo/contracts";
+import type { ImportProduct as EffectImportProduct } from "../concurrency-demo/effect-product";
 import { applyPoolEvent, idlePool, productIds } from "./pool-state";
+
+interface Operations {
+  readonly plain: ImportProduct;
+  readonly effect: EffectImportProduct;
+}
+
+const typescript = (ids: ReadonlyArray<number>, operations: Operations, options: ImportOptions) =>
+  typescriptProgram(ids, operations.plain, options);
 
 const effect = (
   ids: ReadonlyArray<number>,
-  importOne: ImportProduct,
+  operations: Operations,
   options: { readonly concurrency: number; readonly signal: AbortSignal },
 ) =>
   options.signal.aborted
     ? Promise.reject(options.signal.reason)
-    : Effect.runPromise(effectProgram(ids, importOne, options), { signal: options.signal });
+    : Effect.runPromise(effectProgram(ids, operations.effect, options), { signal: options.signal });
 
 function controlledProducts() {
   const started: Array<string> = [];
@@ -51,10 +61,35 @@ function controlledProducts() {
         watchers.get(key)?.();
       });
     };
+  const effectStage =
+    (name: string): EffectImportProduct =>
+    (id) =>
+      Effect.callback<void, Error>((resume) => {
+        const key = `${name}:${id}`;
+        const cleanup = () => {
+          pending.delete(key);
+        };
+        pending.set(key, {
+          finish: () => {
+            cleanup();
+            resume(Effect.void);
+          },
+          fail: (error) => {
+            cleanup();
+            resume(Effect.fail(error));
+          },
+        });
+        started.push(key);
+        watchers.get(key)?.();
+        return Effect.sync(cleanup);
+      });
   return {
     started,
     pending,
-    importOne: makeImportOne(stage("fetch"), stage("save")),
+    importOne: {
+      plain: makeImportOne(stage("fetch"), stage("save")),
+      effect: makeEffectImportOne(effectStage("fetch"), effectStage("save")),
+    },
     waitFor: (key: string) =>
       started.includes(key)
         ? Promise.resolve()
@@ -139,12 +174,22 @@ for (const [name, run] of Object.entries({ typescript, effect })) {
     let peak = 0;
     await run(
       productIds,
-      async (id) => {
-        active++;
-        peak = Math.max(peak, active);
-        await Promise.resolve();
-        saved.push(id);
-        active--;
+      {
+        plain: async (id) => {
+          active++;
+          peak = Math.max(peak, active);
+          await Promise.resolve();
+          saved.push(id);
+          active--;
+        },
+        effect: (id) =>
+          Effect.gen(function* () {
+            active++;
+            peak = Math.max(peak, active);
+            yield* Effect.yieldNow;
+            saved.push(id);
+            active--;
+          }),
       },
       { concurrency: 3, signal: new AbortController().signal },
     );
