@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-01-06-jittered-retry",
+  "private": true,
+  "description": "Day 1: wait a random, growing delay between retries",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

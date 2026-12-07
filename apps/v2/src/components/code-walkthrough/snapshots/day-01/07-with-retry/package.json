@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-01-07-with-retry",
+  "private": true,
+  "description": "Day 1: a generic withRetry helper with caller-chosen options",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

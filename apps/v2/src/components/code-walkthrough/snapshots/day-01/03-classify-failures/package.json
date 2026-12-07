@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-01-03-classify-failures",
+  "private": true,
+  "description": "Day 1: name dropped connections NetworkError and check what is retryable",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
