@@ -29,9 +29,24 @@ try {
     }),
   );
   const probe = join(directory, "probe.ts");
-  for (const floating of [false, true]) {
-    const statement = floating ? "Effect.succeed(1);" : "export const program = Effect.succeed(1);";
-    await Bun.write(probe, `import { Effect } from "effect";\n${statement}\n`);
+  for (const example of [
+    {
+      name: "valid",
+      statement: "export const program = Effect.succeed(1);",
+      diagnostic: undefined,
+    },
+    {
+      name: "floating",
+      statement: "Effect.succeed(1);",
+      diagnostic: "effecttsgo(floating-effect)",
+    },
+    {
+      name: "implicit concurrency",
+      statement: "export const program = Effect.forEach([1, 2], (id) => Effect.succeed(id));",
+      diagnostic: "effecttsgo(missing-concurrency-option)",
+    },
+  ]) {
+    await Bun.write(probe, `import { Effect } from "effect";\n${example.statement}\n`);
     const child = Bun.spawn(
       [
         "bun",
@@ -40,6 +55,7 @@ try {
         "effect-tsgo",
         "oxlint",
         "--type-aware",
+        "--deny-warnings",
         "--config",
         join(root, "oxlint.effect.json"),
         probe,
@@ -56,14 +72,18 @@ try {
       throw new Error(`Effect lint probe produced no report: ${error}`);
     }
     const report = Schema.decodeUnknownSync(Schema.fromJsonString(Report))(output);
-    const detected = report.diagnostics.some(({ code }) => code === "effecttsgo(floating-effect)");
-    if (floating ? exit === 0 || !detected : exit !== 0 || report.diagnostics.length !== 0) {
-      throw new Error(
-        `Effect lint probe failed (${floating ? "floating" : "valid"}): ${output}\n${error}`,
-      );
+    const detected = report.diagnostics.some(({ code }) => code === example.diagnostic);
+    const failed =
+      example.diagnostic === undefined
+        ? exit !== 0 || report.diagnostics.length !== 0
+        : exit === 0 || !detected;
+    if (failed) {
+      throw new Error(`Effect lint probe failed (${example.name}): ${output}\n${error}`);
     }
   }
-  console.log("Effect type-aware lint detects a floating Effect and accepts a valid program.");
+  console.log(
+    "Effect type-aware lint detects floating Effects and implicit concurrency, and accepts a valid program.",
+  );
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

@@ -1,5 +1,6 @@
 import streamSource from "./snapshots/day-03/20-stream-rows/import-export.ts?raw";
 import streamSimulate from "./snapshots/day-03/20-stream-rows/simulate.ts?raw";
+import streamErrors from "./snapshots/day-03/20-stream-rows/errors.ts?raw";
 import pageSource from "./snapshots/day-03/21-named-loads/product-page.ts?raw";
 import pageSimulate from "./snapshots/day-03/21-named-loads/simulate.ts?raw";
 import weightedSource from "./snapshots/day-03/22-weighted-imports/weighted-imports.ts?raw";
@@ -9,6 +10,7 @@ import type { SourceFrame, SourceLine } from "./compile";
 const sourceLines = (prefix: string, source: string, shared: string): ReadonlyArray<SourceLine> =>
   source
     .replaceAll('"./simulate.ts"', `"../shared/${shared}"`)
+    .replaceAll('"./errors.ts"', '"../shared/export-errors"')
     .trimEnd()
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
@@ -30,6 +32,7 @@ const api = (module: string, symbol: string, description: string) => ({
 
 export const day03ShapeSharedFiles: ReadonlyMap<string, string> = new Map([
   ["export-rows.ts", streamSimulate],
+  ["export-errors.ts", streamErrors],
   ["page-services.ts", pageSimulate],
   ["supplier-capacity.ts", weightedSimulate],
 ]);
@@ -146,7 +149,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "Page 7's stock request fails after 0.15s. The product is still loading and reviews haven't started.",
     implication:
-      "`Effect.all` fails with the stock error straight away. It interrupts the product load and never starts reviews, so the page doesn't wait for data it can't show.",
+      "`Effect.all` interrupts the product load and never starts reviews. It waits for the product load to stop, then reports the stock error.",
     points: ["Stock: failed", "Product: interrupted", "Reviews: never started"],
     lines: page,
     focus: find(page, "stock: getStock", "Effect.all("),
@@ -159,7 +162,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "The supplier gives us 4 units of capacity. A plain product uses 1 unit. A product with a big image gallery uses 2, because downloading the gallery is heavier. With `concurrency: 4`, four gallery products would use 8 units.",
     implication:
-      "`Semaphore.make(4)` holds the 4 units. `Semaphore.withPermits` takes `cost(product)` units before an import starts and gives them back when it ends, even if it fails or is cancelled. `forEach` can start everything because the semaphore sets the limit. Watch product 4: each time a single unit frees up, a 1-unit product takes it, so a long run of small products can hold a gallery product back. In plain TypeScript, we'd write this semaphore ourselves: a counter, a queue of waiting imports, and a `finally` to give units back.",
+      "`Semaphore.make(4)` holds the 4 units. `Semaphore.withPermits` takes `cost(product)` units before an import starts and gives them back when it ends, even if it fails or is cancelled. `forEach` can start everything because the semaphore sets the limit. Watch product 4: each time a single unit frees up, a 1-unit product takes it, so a long run of small products can hold a gallery product back. In plain TypeScript, we'd use a semaphore library or maintain the counter, queue and permit cleanup ourselves.",
     points: [
       "Units in use: never above 4",
       "Products 5, 6 and 8 (1 unit): each takes a single unit as soon as one frees up",

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { log, timing } from "./simulate.ts";
+import { ProductImportError } from "./product.ts";
 
 export function fakeSupplier(options: { readonly failId?: number } = {}) {
   const inProgress = new Set<number>();
@@ -11,9 +12,10 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
       );
       if (name === "fetch" && id === options.failId) {
         yield* Effect.sleep(ms / 2);
-        return yield* Effect.fail(
-          new Error(`Product ${id} could not be fetched`),
-        );
+        return yield* new ProductImportError({
+          productId: id,
+          message: `Product ${id} could not be fetched`,
+        });
       }
       yield* Effect.sleep(ms);
       if (name === "save") inProgress.delete(id);

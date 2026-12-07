@@ -23,6 +23,7 @@
     "lint": "bun run --cwd apps/v2 sync && bun run --cwd apps/research content:build && bun scripts/lint.ts && bun run --cwd apps/research lint:gpu",
     "lint:audit": "oxlint .",
     "lint:effect": "effect-tsgo oxlint --type-aware --config oxlint.effect.json apps/v2/src/components/concurrency-demo/effect*.ts apps/v2/src/components/cancellation-demo/effect.ts apps/v2/src/components/code-walkthrough/snapshots",
+    "lint:effect:day-03": "effect-tsgo oxlint --type-aware --config oxlint.effect.json --deny-warnings apps/v2/src/components/concurrency-demo/effect*.ts apps/v2/src/components/code-walkthrough/snapshots/day-03",
     "check:effect-lint": "bun scripts/verify-effect-lint.ts",
     "build": "cd apps/v2 && bun run build",
     "content:new": "bun run apps/content-cli/src/main.ts",

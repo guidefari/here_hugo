@@ -22,6 +22,9 @@ let begun = 0;
 let finished = 0;
 
 export async function* readExport(file: string): AsyncGenerator<Row> {
+  if (file === "missing.csv") {
+    throw new Error("Export not found");
+  }
   log(`opening ${file}: 5,000 rows, this demo reads the first ${demoRows}`);
   for (let line = 1; line <= demoRows; line++) {
     await wait(20);

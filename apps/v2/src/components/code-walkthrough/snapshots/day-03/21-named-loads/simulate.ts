@@ -1,4 +1,9 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+
+export class StockUnavailable extends Schema.TaggedError<
+  StockUnavailable,
+  { readonly brand: unique symbol }
+>()("StockUnavailable", { productId: Schema.Int, message: Schema.String }) {}
 
 export interface Product {
   readonly id: number;
@@ -50,7 +55,10 @@ export const getStock = (id: number) =>
         yield* Effect.sleep(150);
         inFlight -= 1;
         log("stock failed: the stock service is down");
-        return yield* Effect.fail(new Error("Stock service is down"));
+        return yield* new StockUnavailable({
+          productId: id,
+          message: "Stock service is down",
+        });
       })
     : load("stock", 250, (): Stock => ({ available: 12 }));
 

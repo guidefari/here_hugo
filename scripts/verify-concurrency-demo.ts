@@ -216,7 +216,11 @@ try {
 
   await step("Use the concurrency option");
   await browser("click", '[aria-label="2 work slots"]');
-  await browser("wait", "--fn", 'document.querySelector(".pool-experience")?.dataset.active === "2"');
+  await browser(
+    "wait",
+    "--fn",
+    'document.querySelector(".pool-experience")?.dataset.active === "2"',
+  );
   await check(
     "the Effect limit control updates the native option shown in the code",
     `const code = [...document.querySelectorAll(".walkthrough-line")].map(node => node.textContent).join("\\n");
