@@ -247,7 +247,7 @@ const effectRunProse = {
 export const day02Frames: ReadonlyArray<SourceFrame> = [
   text({
     section: "The problem",
-    title: "Cancel the request when the user leaves",
+    title: "Abort controllers and signals",
     explanation:
       "In Day 1, we added retries to a `fetch` request. Now I want to cancel the request when I navigate away from the page.",
     implication: "I'll start with the TypeScript version, then do the same with Effect.",
