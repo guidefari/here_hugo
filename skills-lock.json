@@ -43,6 +43,13 @@
       "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
       "computedHash": "74e894a3509e2676d4cdb771c8eace087092430635e845e02a9cc2f757c552a4"
     },
+    "trees": {
+      "commit": "f806d25b15bf3e4a0e8452595900522cf7e4687e",
+      "computedHash": "2fc6b4d2557dfdafa9880fb8ace37a02419e9248efa84262ccb6553889227526",
+      "skillPath": "skills/trees/SKILL.md",
+      "source": "pierrecomputer/pierre",
+      "sourceType": "github"
+    },
     "wayfinder": {
       "source": "mattpocock/skills",
       "sourceType": "github",
