@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html";
 import type { Frame } from "./schema";
 import type { StepSection } from "./navigation";
+import { technologies, technologyMark } from "./heading-view";
 
 export function stepIndexView<Msg>(
   h: Html.H<Msg>,
@@ -39,7 +40,10 @@ export function stepIndexView<Msg>(
                   return h.li.key(String(position)).children(
                     h.button
                       .attr("type", "button")
-                      .attr("aria-label", `Go to step ${position + 1}: ${frame.title}`)
+                      .attr(
+                        "aria-label",
+                        `Go to step ${position + 1}: ${frame.title}${frame.technology === undefined ? "" : ` (${technologies[frame.technology].label})`}`,
+                      )
                       .attr("aria-current", position === index ? "step" : undefined)
                       .attr("autofocus", position === index ? "" : undefined)
                       .attr("popovertarget", id)
@@ -50,6 +54,7 @@ export function stepIndexView<Msg>(
                           .class("walkthrough-step-index-number")
                           .attr("aria-hidden", "true")
                           .children(String(position + 1)),
+                        technologyMark(h, frame.technology),
                         h.span.class("walkthrough-step-index-title").children(frame.title),
                       ),
                   );

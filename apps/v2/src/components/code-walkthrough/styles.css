@@ -291,8 +291,10 @@ code-walkthrough-player:defined {
 
 .walkthrough-stepper .walkthrough-step-index button {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  place-items: baseline start;
+  grid-template-columns: 1.75rem 1rem minmax(0, 1fr);
+  column-gap: 0.55rem;
+  align-items: center;
+  justify-items: start;
   width: 100%;
   padding: 0.5rem 0.75rem 0.5rem calc(0.75rem - 2px);
   font: inherit;
@@ -1211,7 +1213,9 @@ code-walkthrough-player:defined {
 
 .walkthrough-map .walkthrough-map-step {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-columns: 2rem 1rem minmax(0, 1fr);
+  column-gap: 0.6rem;
+  align-items: center;
   width: 100%;
   padding: 0.3rem 0.6rem 0.3rem calc(0.6rem - 2px);
   font: inherit;
@@ -1219,6 +1223,17 @@ code-walkthrough-player:defined {
   text-align: left;
   color: color-mix(in oklab, var(--walkthrough-code-ink) 70%, transparent);
   border-left: 2px solid transparent;
+}
+
+.walkthrough-tech-mark {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 2px;
+}
+
+.walkthrough-map .walkthrough-map-step.is-seen .walkthrough-tech-mark {
+  opacity: 0.55;
 }
 
 .walkthrough-map-step-number {

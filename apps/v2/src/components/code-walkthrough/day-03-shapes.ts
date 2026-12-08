@@ -60,6 +60,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     snapshot: "day-03/20-stream-rows",
     section,
+    technology: "effect",
     title: "Import rows as the export arrives",
     filename: "src/exports/import-export.ts",
     explanation:
@@ -90,6 +91,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     snapshot: "day-03/21-named-loads",
     section,
+    technology: "effect",
     group: "named-loads",
     title: "Load a page's three parts, two at a time",
     filename: "src/product-page/load-product-page.ts",
@@ -119,6 +121,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     snapshot: "day-03/21-named-loads",
     section,
+    technology: "effect",
     group: "named-loads",
     title: "Scenario: the stock service fails while the product loads",
     filename: "src/product-page/load-product-page.ts",
@@ -132,6 +135,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     snapshot: "day-03/22-weighted-imports",
     section,
+    technology: "effect",
     title: "Charge gallery products two units",
     filename: "src/products/weighted-imports.ts",
     explanation:

@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html";
 import type { Frame } from "./schema";
 import { stepSections } from "./navigation";
+import { technologyMark } from "./heading-view";
 
 export function lessonMapView<Msg>(
   h: Html.H<Msg>,
@@ -48,6 +49,7 @@ export function lessonMapView<Msg>(
                           .class("walkthrough-map-step-number")
                           .attr("aria-hidden", "true")
                           .children(String(position + 1)),
+                        technologyMark(h, frame.technology),
                         h.span.children(frame.title),
                       ),
                   );
