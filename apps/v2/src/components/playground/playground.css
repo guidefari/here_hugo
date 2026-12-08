@@ -214,7 +214,7 @@
 
 .playground-workspace {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr) minmax(20rem, 38%);
+  grid-template-columns: 18rem minmax(0, 1fr) minmax(20rem, 38%);
   min-height: 0;
 }
 
@@ -250,6 +250,19 @@
   background: var(--play-side);
 }
 
+.playground-file-actions {
+  display: flex;
+  gap: 0.125rem;
+}
+
+.playground-file-actions .playground-button {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  justify-content: center;
+  padding: 0.125rem;
+  border-color: transparent;
+}
+
 .playground-files {
   flex: 1;
   min-height: 0;
@@ -259,6 +272,9 @@
 .playground-files > * {
   height: 100%;
   --trees-bg-override: var(--play-side);
+  --trees-input-bg-override: var(--play-surface);
+  --trees-search-bg-override: var(--play-surface);
+  --trees-search-fg-override: var(--theme-text);
   --trees-fg-override: var(--theme-text);
   --trees-fg-muted-override: var(--theme-muted-strong);
   --trees-selected-bg-override: var(--theme-hovercolor);

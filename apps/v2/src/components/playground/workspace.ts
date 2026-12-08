@@ -32,6 +32,13 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
     scheduleSave,
   );
   const tree = renderFileTree(requireElement(root, "[data-play-files]"), paths, open);
+  requireButton(root, "[data-play-collapse-files]").addEventListener("click", () =>
+    tree.collapseAll(),
+  );
+  requireButton(root, "[data-play-expand-files]").addEventListener("click", () => tree.expandAll());
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) tree.destroy();
+  });
 
   function open(path: string): void {
     filename.textContent = path;

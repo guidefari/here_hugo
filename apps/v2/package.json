@@ -11,6 +11,7 @@
     "check:walkthrough": "bun run typecheck && bun run test && bun run check:walkthrough-format && bun run --cwd ../.. lint:effect && bun run --cwd ../.. lint:effect:day-03 && bun run --cwd ../.. check:effect-lint",
     "check:cancellation-browser": "bun ../../scripts/verify-cancellation-demo.ts",
     "check:concurrency-browser": "bun ../../scripts/verify-concurrency-demo.ts",
+    "check:playground-tree": "bun ../../scripts/verify-playground-tree.ts",
     "check:drafts": "bun ../../scripts/verify-draft-visibility.ts --include-drafts",
     "check:drafts:build": "bun ../../scripts/verify-draft-visibility.ts --built",
     "dev": "astro dev --port 1414",

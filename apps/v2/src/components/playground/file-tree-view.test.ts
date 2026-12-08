@@ -18,6 +18,23 @@ describe("byPathOrder", () => {
       .map(({ path }) => path);
     expect(sorted).toEqual(paths);
   });
+
+  it("orders folders by their first descendant, keeping the source tree first", () => {
+    const paths = [
+      "src/index.ts",
+      "simulation/scenario.ts",
+      "src/products/import-products.ts",
+      "package.json",
+    ];
+    const sorted = [
+      entry("package.json"),
+      { ...entry("simulation"), isDirectory: true },
+      { ...entry("src"), isDirectory: true },
+    ]
+      .sort(byPathOrder(paths))
+      .map(({ path }) => path);
+    expect(sorted).toEqual(["src", "simulation", "package.json"]);
+  });
 });
 
 describe("modifiedStatus", () => {
