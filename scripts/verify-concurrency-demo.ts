@@ -140,7 +140,7 @@ try {
       if (document.querySelectorAll(selector).length !== expected) throw new Error(selector);
     }
     if (document.querySelector(".pool-experience").dataset.outcome !== "cancelled") throw new Error("Wrong outcome");
-    if (!document.querySelector(".pool-experience").textContent.includes("3 running imports still saved afterwards")) throw new Error("Missing leak summary");`,
+    if (!document.querySelector(".pool-experience").textContent.includes("3 running imports saved anyway")) throw new Error("Missing leak summary");`,
   );
 
   await browser("click", '.walkthrough-variant-tab[aria-pressed="false"]');
@@ -204,7 +204,7 @@ try {
     if (document.querySelectorAll(".pool-product.is-failed").length !== 1) throw new Error("Missing failure");
     if (document.querySelectorAll(".pool-product.is-interrupted").length !== 0) throw new Error("Something stopped");
     if (document.querySelectorAll(".pool-product.is-saved").length !== 7) throw new Error("Rest of batch not imported");
-    if (!document.querySelector(".pool-experience").textContent.includes("4 more saved before the error was reported")) throw new Error("Missing summary");`,
+    if (!document.querySelector(".pool-experience").textContent.includes("saved 4 more before the import reported it")) throw new Error("Missing summary");`,
   );
 
   await browser("click", '.walkthrough-variant-tab[aria-pressed="false"]');

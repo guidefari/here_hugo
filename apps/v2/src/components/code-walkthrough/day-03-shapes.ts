@@ -52,9 +52,9 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "More examples",
     filename: "",
     explanation:
-      "Rows may arrive from a file instead of a list. A page may need data from several services. Some imports may use more of the supplier's capacity than others.",
+      "Rows can arrive from a file instead of a list. A page can need several services at once, and some imports cost the supplier more than others.",
     implication:
-      "The limit changes shape, but Effect's built-in tools still run the work. These four are Effect-only, with no live panel: open Run this on each one to run it.",
+      "Each example limits its work with a built-in Effect tool. They have no live demo, so use Run this to watch them.",
     lines: [],
     focus: [],
   },
@@ -67,7 +67,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "A supplier sends a 5,000-row CSV file. Loading it all before importing wastes memory. `Stream.fromAsyncIterable` reads it one row at a time.",
     implication:
-      "When three imports are busy, reading waits. That's backpressure. `Stream.mapEffect` handles it with `concurrency: 3`. Cancelling also stops the reader. Run this uses 12 rows.",
+      "When three imports are busy, reading waits until one finishes. That pause is backpressure, and `Stream.mapEffect` gives it to us through `concurrency: 3`. Cancelling the import also stops the reader. Run this uses 12 rows.",
     docs: [
       api("Stream", "mapEffect", "Concurrency for a stream of work"),
       api("Stream", "fromAsyncIterable", "Read an async iterator as a stream"),
@@ -99,7 +99,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "A product page needs the product, its stock level and its reviews. Each comes from a different service and has a different type. Run two requests at a time.",
     implication:
-      "`Effect.all` returns `{ product, stock, reviews }` with each type preserved. `concurrency: 2` sets the limit. `Promise.all` has no limit option, so we'd need a limiter as well. If page 7's stock request fails, `Effect.all` stops the product load, never starts reviews, then reports the stock error. Run this shows it.",
+      "`Effect.all` returns `{ product, stock, reviews }` with each type preserved. `concurrency: 2` sets the limit. `Promise.all` has no limit option, so we'd need a limiter as well. If the stock request for page 7 fails, `Effect.all` stops the product load, never starts reviews, and reports the stock error. Run this shows it.",
     docs: [api("Effect", "all", "Run a struct or tuple of Effects with a limit")],
     references: [
       {
@@ -128,7 +128,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "The supplier allows 4 units of work at once. A plain product uses 1; a gallery uses 2 because its images take more work. Four gallery imports would use 8 units, so a count of products isn't enough.",
     implication:
-      "`Semaphore.make(4)` tracks the limit. `Semaphore.withPermits` takes the units an import needs and returns them after success, failure or cancellation. Small imports can keep taking one free unit while a gallery waits for two. `forEach` itself runs unbounded; the semaphore is the limit.",
+      "`Semaphore.make(4)` tracks the limit. `Semaphore.withPermits` takes the units an import needs and returns them after success, failure or cancellation. Small imports can keep taking one free unit while a gallery waits for two. The `forEach` call has no limit of its own; the semaphore sets it.",
     docs: [
       api("Semaphore", "withPermits", "Take several permits around an Effect"),
       api("Semaphore", "make", "Create a semaphore with a number of permits"),

@@ -126,7 +126,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "import-products.ts",
       plain,
       "Start three async functions. Each takes the next product, fetches it and saves it, then takes another.",
-      "We wrote the worker loop, the limit and the check for which product comes next. We have to maintain them too. The `signal` and `failure` lines handle cancellation and failure; the next two sections show why each one matters. Try a different limit below.",
+      "We wrote the worker loop, the limit and the check for which product comes next, so we maintain them too. The `signal` lines let the user cancel, and `failure` stops the other workers when one import fails. Try a different limit below.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
@@ -170,17 +170,11 @@ const frames: ReadonlyArray<SourceFrame> = [
       "src/products/import-products.ts",
       effect,
       "`Effect.forEach` imports the products with `concurrency: 3`. Each import holds its place until fetching and saving both finish.",
-      "Effect starts the next product when one finishes. We supply the import and the limit, not the worker loop. Try the same limit as on the TypeScript step.",
+      "Effect starts the next product when one finishes, so we only supply the import and the limit. Try the same limit as on the TypeScript step.",
       find(effect, "Effect.forEach", "concurrency:", "discard:"),
     ),
     references: [
-      ref(
-        effect,
-        "concurrency: 3",
-        "concurrency:",
-        "concurrency",
-        "Effect enforces this limit; we don't write the worker loop.",
-      ),
+      ref(effect, "concurrency: 3", "concurrency:", "concurrency", "Effect enforces this limit."),
       ref(
         effect,
         "Each import",
@@ -211,7 +205,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "import-products.ts",
       unwired,
       "A first try: each worker checks the user's signal before it takes another product. `importOne` only gets the product id, so the signal never reaches a running fetch or save.",
-      "Press Play, then ■ while products load. Nothing new starts, but the running imports keep going and save anyway. Now switch to the Step 3 pool tab and try again. It passes the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup. It works, but we own every link in that chain.",
+      "Press Play, then ■ while products load. Nothing new starts, but the three running imports still save. Switch to the Step 3 pool tab and try again. That pool passes the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup.",
       find(unwired, "throwIfAborted", "await importOne"),
     ),
     references: [
@@ -259,8 +253,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel the whole import",
       "src/products/import-products.ts",
       effect,
-      "Press ■ at the same moment as the first try. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits for their cleanup.",
-      "Nothing saves after the cancel. We don't pass a signal through each function or track workers ourselves: the code is the same as step 4. In the full example, Effect's HTTP client aborts their requests the same way.",
+      "Press ■ at the same point as before. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits for their cleanup.",
+      "Nothing saves after ■. This is the code from step 4, and we don't pass a signal anywhere. In the full example, Effect's HTTP client aborts their requests.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -304,8 +298,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Let each worker fail on its own",
       "import-products.ts",
       uncoordinated,
-      "A first try: the workers share the user's signal, but nothing connects them to each other. When product 5 fails, its worker stops and the other two keep taking products.",
-      "Press Play. The pool drops to two workers, imports the rest of the batch, and reports the error only once everything else is saved. Now switch to the Step 3 pool tab. Its shared `failure` controller lets the failing worker stop its siblings, and `Promise.allSettled` waits for their cleanup. More wiring we own.",
+      "The workers share the user's signal, but a failure in one worker never reaches the others. When product 5 fails, its worker stops and the other two carry on.",
+      "Press Play. The pool keeps going with two workers and reports the error only after it saves the rest of the batch. In the Step 3 pool tab, the failing worker aborts a shared `failure` controller, which stops the others, and `Promise.allSettled` waits for their cleanup.",
       find(uncoordinated, "await importOne", "allSettled", "throw rejected.reason"),
     ),
     references: [
@@ -314,7 +308,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         "share the user's signal",
         "const { signal }",
         "signal",
-        "Only the user's cancellation reaches the workers. A failure doesn't.",
+        "Only the user's cancellation reaches every worker.",
       ),
       ref(
         uncoordinated,
@@ -344,7 +338,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "src/products/import-products.ts",
       effect,
       "The same `Effect.forEach` call already stops the other imports when one fails.",
-      "Press Play and compare with the first try: products 4 and 6 stop as soon as product 5 fails, nothing new starts, and the error is reported after their cleanup. No catch block or shared AbortController.",
+      "Press Play. When product 5 fails, products 4 and 6 stop and products 7 and 8 never start. Effect reports the error after their cleanup, without a catch block or a shared AbortController.",
       find(effect, "Effect.forEach"),
     ),
     links: [
