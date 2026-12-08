@@ -89,6 +89,18 @@ export function mountPlayers() {
         lastFocused = this.ownerDocument.activeElement;
       };
       this.addEventListener("focusin", rememberFocus);
+      const recoverFocus = (event: FocusEvent) => {
+        const target = event.target;
+        if (
+          presentation &&
+          event.relatedTarget === null &&
+          target instanceof HTMLElement &&
+          target.matches(":disabled")
+        ) {
+          this.querySelector<HTMLElement>(".code-walkthrough")?.focus({ preventScroll: true });
+        }
+      };
+      this.addEventListener("focusout", recoverFocus);
       let revealed: HTMLElement | null = null;
       let revealedRows = "";
       let following = true;
@@ -180,6 +192,7 @@ export function mountPlayers() {
       });
       this.dispose = () => {
         this.removeEventListener("focusin", rememberFocus);
+        this.removeEventListener("focusout", recoverFocus);
         this.removeEventListener("wheel", stopFollowing);
         this.removeEventListener("touchmove", stopFollowing);
         this.removeEventListener("pointerdown", stopFollowing);
