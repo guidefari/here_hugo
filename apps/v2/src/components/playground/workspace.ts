@@ -12,7 +12,7 @@ import { createTerminal } from "./terminal";
 
 const saveDelayMs = 400;
 
-export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
+export async function mountWorkspace(root: HTMLElement, snapshot: Snapshot): Promise<void> {
   const workspace = requireElement(root, "[data-play-workspace]");
   const actions = requireElement(root, "[data-play-actions]");
   const status = requireElement(root, "[data-play-status]");
@@ -26,21 +26,37 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
   const paths = orderedPaths(snapshot);
   const filename = requireElement(root, "[data-play-filename]");
   const saved = requireElement(root, "[data-play-saved]");
-  const editor = createEditor(
+  const typeStatus = requireElement(root, "[data-play-types]");
+  const editor = await createEditor(
     requireElement(root, "[data-play-editor]"),
     applyEdits(snapshot.files, readEdits(store, snapshot.id)),
     scheduleSave,
+    (message) => {
+      typeStatus.textContent = message;
+    },
   );
   const folderToggle = requireButton(root, "[data-play-toggle-files]");
-  const tree = renderFileTree(requireElement(root, "[data-play-files]"), paths, open, (expanded) => {
-    const label = expanded ? "Collapse all folders" : "Expand all folders";
-    folderToggle.dataset["expanded"] = String(expanded);
-    folderToggle.setAttribute("aria-label", label);
-    folderToggle.title = label;
+  const tree = renderFileTree(
+    requireElement(root, "[data-play-files]"),
+    paths,
+    open,
+    (expanded) => {
+      const label = expanded ? "Collapse all folders" : "Expand all folders";
+      folderToggle.dataset["expanded"] = String(expanded);
+      folderToggle.setAttribute("aria-label", label);
+      folderToggle.title = label;
+    },
+  );
+  editor.onNavigate((location) => {
+    filename.textContent = location.path;
+    tree.select(location.path);
   });
   folderToggle.addEventListener("click", () => tree.toggleFolders());
   window.addEventListener("pagehide", (event) => {
-    if (!event.persisted) tree.destroy();
+    if (!event.persisted) {
+      tree.destroy();
+      editor.destroy();
+    }
   });
 
   function open(path: string): void {

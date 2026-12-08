@@ -323,6 +323,12 @@
   color: var(--theme-muted);
 }
 
+.playground-editor-status {
+  padding: 0.25rem 0.875rem;
+  color: var(--theme-muted-strong);
+  font-size: 0.75rem;
+}
+
 .playground-editor {
   flex: 1;
   min-height: 0;

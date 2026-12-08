@@ -60,7 +60,7 @@ export async function startPlayground(): Promise<void> {
   document.title = `${snapshot.title} | Playground`;
   requireElement(root, "[data-play-subtitle]").textContent = snapshot.title;
   try {
-    mountWorkspace(root, snapshot);
+    await mountWorkspace(root, snapshot);
   } catch (error) {
     showError(
       root,
