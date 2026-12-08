@@ -57,17 +57,16 @@ export const day03ShapeHoverSymbols = [
   "importProduct",
 ];
 
-const section = "Other shapes";
+const section = "More examples";
 
 export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     section,
-    title: "Other shapes of the same limit",
+    title: "More examples",
     filename: "",
     explanation:
-      "So far the limit sat on a list of product ids we already had. Real work isn't always shaped like that: rows arrive from a file, a page needs different kinds of data, and some imports cost the supplier more than others.",
-    implication:
-      "In Effect, each of these is still one option on the call that runs the work, or one value the calls share.",
+      "Rows may arrive from a file instead of a list. A page may need data from several services. Some imports may use more of the supplier's capacity than others.",
+    implication: "The limit changes, but we still use Effect's built-in tools to run the work.",
     lines: [],
     focus: [],
   },
@@ -77,14 +76,9 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "Import rows as the export arrives",
     filename: "effect/import-export.ts",
     explanation:
-      "A supplier sends a 5,000-row CSV export. Reading every row into memory before importing wastes memory, and starting 5,000 imports at once is the problem we started with. `Stream.fromAsyncIterable` reads the file one row at a time, and `Stream.mapEffect` imports each row with `concurrency: 3`.",
+      "A supplier sends a 5,000-row CSV file. Loading it all before importing wastes memory. `Stream.fromAsyncIterable` reads it one row at a time.",
     implication:
-      "The stream reads the next row only when an import slot frees up, so reading never gets more than three rows ahead of importing. That pause is called backpressure. Our TypeScript worker pool can pull from an async iterator too; with Effect, the backpressure comes from the same one option, and cancelling the import stops the reading as well. The demo reads the first 12 rows so the output fits.",
-    points: [
-      "Imports at once: at most 3",
-      "Rows read but not imported: at most 3",
-      "Next row: read when an import finishes",
-    ],
+      "When three imports are busy, reading waits. That's backpressure. `Stream.mapEffect` handles it with `concurrency: 3`. Cancelling also stops the reader. The demo uses 12 rows.",
     docs: [
       api("Stream", "mapEffect", "Concurrency for a stream of work"),
       api("Stream", "fromAsyncIterable", "Read an async iterator as a stream"),
@@ -113,14 +107,9 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "Load a page's three parts, two at a time",
     filename: "effect/product-page.ts",
     explanation:
-      "A product page needs three things from three services: the product, its stock level and its reviews. Each has a different type. We don't want to hit the services with every request at once, so we allow two at a time.",
+      "A product page needs the product, its stock level and its reviews. Each comes from a different service and has a different type. Run two requests at a time.",
     implication:
-      "`Effect.all` takes the three loads as an object with `concurrency: 2` and returns `{ product, stock, reviews }`, each with its own type. `Promise.all` has no limit option. A hand-written limiter can cap it, but keeping each result's type needs extra typing work.",
-    points: [
-      "Product and stock: start together",
-      "Reviews: start when stock finishes",
-      "Result: product, stock and reviews by name",
-    ],
+      "`Effect.all` returns `{ product, stock, reviews }` with each type preserved. `concurrency: 2` sets the limit. `Promise.all` has no limit option, so we'd need a limiter as well.",
     docs: [api("Effect", "all", "Run a struct or tuple of Effects with a limit")],
     references: [
       {
@@ -148,8 +137,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     filename: "effect/product-page.ts",
     explanation:
       "Page 7's stock request fails after 0.15s. The product is still loading and reviews haven't started.",
-    implication:
-      "`Effect.all` interrupts the product load and never starts reviews. It waits for the product load to stop, then reports the stock error.",
+    implication: "`Effect.all` waits for the product load to stop, then reports the stock error.",
     points: ["Stock: failed", "Product: interrupted", "Reviews: never started"],
     lines: page,
     focus: find(page, "stock: getStock", "Effect.all("),
@@ -160,14 +148,9 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "Charge gallery products two units",
     filename: "effect/weighted-imports.ts",
     explanation:
-      "The supplier gives us 4 units of capacity. A plain product uses 1 unit. A product with a big image gallery uses 2, because downloading the gallery is heavier. With `concurrency: 4`, four gallery products would use 8 units.",
+      "The supplier allows 4 units of work at once. A plain product uses 1; a gallery uses 2 because its images take more work. Four gallery imports would use 8 units, so a count of products isn't enough.",
     implication:
-      "`Semaphore.make(4)` holds the 4 units. `Semaphore.withPermits` takes `cost(product)` units before an import starts and gives them back when it ends, even if it fails or is cancelled. `forEach` can start everything because the semaphore sets the limit. Watch product 4: each time a single unit frees up, a 1-unit product takes it, so a long run of small products can hold a gallery product back. In plain TypeScript, we'd use a semaphore library or maintain the counter, queue and permit cleanup ourselves.",
-    points: [
-      "Units in use: never above 4",
-      "Products 5, 6 and 8 (1 unit): each takes a single unit as soon as one frees up",
-      "Product 4 (gallery): waits until 0.90s, when product 2 finishes and frees 2 units",
-    ],
+      "`Semaphore.make(4)` tracks the limit. `Semaphore.withPermits` takes the units an import needs and returns them after success, failure or cancellation. Small imports can keep taking one free unit while a gallery waits for two.",
     docs: [
       api("Semaphore", "withPermits", "Take several permits around an Effect"),
       api("Semaphore", "make", "Create a semaphore with a number of permits"),
