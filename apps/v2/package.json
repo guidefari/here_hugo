@@ -26,6 +26,7 @@
     "@pierre/diffs": "1.7.2",
     "@pierre/theme": "2.1.0",
     "@pierre/trees": "1.1.1",
+    "@shikijs/monaco": "4.6.0",
     "@tailwindcss/typography": "0.5.19",
     "@tailwindcss/vite": "4.3.5",
     "@webcontainer/api": "1.6.4",

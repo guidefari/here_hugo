@@ -1,5 +1,6 @@
 import type { Files } from "./edits";
 import type { PlaygroundEditor, SourceLocation } from "./editor-contract";
+import { currentEditorMode, editorThemeName, installEditorThemes } from "./editor-theme";
 import {
   dependencyModel,
   loadEffectTypes,
@@ -21,11 +22,12 @@ export function createMonacoEditor(
   let activePath: string | undefined;
   let resetting = false;
   let destroyed = false;
-  const scheme = matchMedia("(prefers-color-scheme: dark)");
+  installEditorThemes(monaco);
+  const changeTheme = () => monaco.editor.setTheme(editorThemeName[currentEditorMode()]);
 
   const editor = monaco.editor.create(parent, {
     automaticLayout: true,
-    theme: scheme.matches ? "vs-dark" : "vs",
+    theme: editorThemeName[currentEditorMode()],
     fontFamily: '"JetBrains Mono", ui-monospace, monospace',
     fontSize: 13,
     lineHeight: 21,
@@ -104,8 +106,8 @@ export function createMonacoEditor(
     }),
   );
 
-  const changeTheme = () => monaco.editor.setTheme(scheme.matches ? "vs-dark" : "vs");
-  scheme.addEventListener("change", changeTheme);
+  const themeObserver = new MutationObserver(changeTheme);
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   onTypeStatus("Loading Effect types");
   void loadEffectTypes().then(
     () => {
@@ -134,7 +136,7 @@ export function createMonacoEditor(
     },
     destroy() {
       destroyed = true;
-      scheme.removeEventListener("change", changeTheme);
+      themeObserver.disconnect();
       for (const disposable of disposables) disposable.dispose();
       editor.dispose();
       for (const model of models.values()) model.dispose();
