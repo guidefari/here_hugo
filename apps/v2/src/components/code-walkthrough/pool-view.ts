@@ -5,7 +5,6 @@ import type { RunControls } from "./run-view";
 import { formatDuration } from "./run-state";
 
 export interface PoolMessages<Msg> {
-  readonly cancel: Msg;
   readonly point: (stage: string) => Msg;
   readonly clear: Msg;
   readonly limit: (value: 1 | 2 | 3 | 4) => Msg;
@@ -103,52 +102,37 @@ export function poolView<Msg>(
     .attr("data-active", String(running))
     .attr("data-saved", String(saved))
     .children(
-      runStatusLine(h, summary, controls.playing),
       h.div.class("pool-controls").children(
-        ...(run.implementation !== "unbounded"
-          ? [
-              h.button
-                .class("pool-cancel")
-                .attr("type", "button")
-                .attr(
-                  "disabled",
-                  !state.started || state.outcome !== null || state.cancelledAt !== null
-                    ? ""
-                    : undefined,
-                )
-                .on("click", messages.cancel)
-                .children("Cancel import"),
-            ]
-          : []),
+        runStatusLine(h, summary, controls.playing),
         h.div.class("pool-concurrency").children(
-          h.span.children(
-            run.implementation === "unbounded"
-              ? "No admission limit"
-              : `concurrency: ${state.concurrency}`,
-          ),
-          ...(run.implementation !== "unbounded" &&
-          run.cancelAt === undefined &&
-          run.fail === undefined &&
-          run.limits !== false
-            ? [
-                h.div
-                  .class("pool-limits")
-                  .attr("aria-label", "Concurrency")
-                  .children(
-                    ...([1, 2, 3, 4] as const).map((value) =>
-                      h.button
-                        .key(String(value))
-                        .attr("type", "button")
-                        .attr("aria-label", `${value} work slots`)
-                        .attr("aria-pressed", state.concurrency === value ? "true" : "false")
-                        .on("click", messages.limit(value))
-                        .children(String(value)),
-                    ),
+          h.span.class("pool-control-label").children("Concurrency"),
+          run.implementation !== "unbounded" &&
+            run.cancelAt === undefined &&
+            run.fail === undefined &&
+            run.limits !== false
+            ? h.div
+                .class("pool-limits")
+                .attr("role", "group")
+                .attr("aria-label", "Concurrency")
+                .children(
+                  ...([1, 2, 3, 4] as const).map((value) =>
+                    h.button
+                      .key(String(value))
+                      .attr("type", "button")
+                      .attr("aria-label", `${value} work slots`)
+                      .attr("aria-pressed", state.concurrency === value ? "true" : "false")
+                      .on("click", messages.limit(value))
+                      .children(String(value)),
                   ),
-              ]
-            : []),
+                )
+            : h.span
+                .class("pool-limit-fixed")
+                .children(
+                  run.implementation === "unbounded" ? "no limit" : String(state.concurrency),
+                ),
         ),
       ),
+
       h.svg
         .class("pool-board")
         .attr("viewBox", "0 0 760 176")
@@ -235,10 +219,13 @@ export function poolView<Msg>(
         h.p
           .class("pool-history-title")
           .children(
-            "Product timelines · fetch / save / stopping",
+            h.span.class("pool-history-name").children("Timelines"),
+            h.span.class("pool-key is-fetch").children("fetch"),
+            h.span.class("pool-key is-save").children("save"),
+            h.span.class("pool-key is-stopping").children("stopping"),
             ...(state.settledAt === null
               ? []
-              : [h.span.class("pool-returned-key").children(" · import returned")]),
+              : [h.span.class("pool-key is-returned").children("import returned")]),
           ),
         h.div
           .class("pool-timelines")

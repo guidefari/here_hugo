@@ -16,6 +16,7 @@ export interface Transport<Msg> {
     | { readonly kind: "play" | "pause" | "resume" | "replay"; readonly message: Msg }
     | { readonly kind: "idle" };
   readonly again: Msg | undefined;
+  readonly stop: Msg | undefined;
 }
 
 const PRIMARY = {
@@ -56,6 +57,12 @@ function transportView<Msg>(h: Html.H<Msg>, transport: Transport<Msg>) {
     .attr("title", `${primary.label} (${primary.shortcut === "Space" ? "space" : "r"})`)
     .attr("aria-pressed", PRESSED[transport.primary.kind])
     .attr("disabled", message === undefined ? "" : undefined);
+  const stop = h.button
+    .class("walkthrough-transport-button is-stop")
+    .attr("type", "button")
+    .attr("aria-label", "Cancel import")
+    .attr("title", "Cancel import")
+    .attr("disabled", transport.stop === undefined ? "" : undefined);
   return h.div
     .class("walkthrough-transport")
     .attr("role", "group")
@@ -66,6 +73,9 @@ function transportView<Msg>(h: Html.H<Msg>, transport: Transport<Msg>) {
       ),
       (message === undefined ? play : play.on("click", message)).children(
         h.span.attr("aria-hidden", "true").children(primary.icon),
+      ),
+      (transport.stop === undefined ? stop : stop.on("click", transport.stop)).children(
+        h.span.class("walkthrough-stop-icon").attr("aria-hidden", "true"),
       ),
     );
 }

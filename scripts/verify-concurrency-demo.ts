@@ -188,7 +188,7 @@ try {
     "one-slot selection updates the code and restarts with one worker",
     `if (document.querySelectorAll(".pool-product.is-fetch").length !== 1) throw new Error("Wrong worker count");
     if (document.querySelector('[aria-label="1 work slots"]').getAttribute("aria-pressed") !== "true") throw new Error("Wrong selection");
-    if (!document.querySelector(".pool-controls").textContent.includes("concurrency: 1")) throw new Error("Wrong displayed limit");`,
+    if (document.querySelector(".pool-limits [aria-pressed=true]")?.textContent !== "1") throw new Error("Wrong displayed limit");`,
   );
   await browser("click", '[aria-label="4 work slots"]');
   await browser(
@@ -196,7 +196,7 @@ try {
     "--fn",
     'document.querySelector(".pool-experience")?.dataset.active === "4"',
   );
-  await browser("click", ".pool-cancel");
+  await browser("click", ".walkthrough-transport-button.is-stop");
   await settled();
   await check(
     "manual cancellation disposes the selected run without saving waiting products",
@@ -214,7 +214,7 @@ try {
     `if (document.querySelectorAll(".pool-product.is-interrupted").length !== 0) throw new Error("Stale cancelled products");
     if (document.querySelectorAll(".pool-segment").length !== 4) throw new Error("Stale segments");`,
   );
-  await browser("click", ".pool-cancel");
+  await browser("click", ".walkthrough-transport-button.is-stop");
   await settled();
 
   await step("Use the concurrency option");
@@ -229,7 +229,7 @@ try {
     `const code = [...document.querySelectorAll(".walkthrough-line")].map(node => node.textContent).join("\\n");
     if (!code.includes("concurrency: 2,")) throw new Error(code);`,
   );
-  await browser("click", ".pool-cancel");
+  await browser("click", ".walkthrough-transport-button.is-stop");
   await settled();
 
   await browser("set", "viewport", "390", "844");
@@ -250,7 +250,7 @@ try {
     }
     if (getComputedStyle(document.querySelector(".pool-product")).transitionDuration !== "0s") throw new Error("Motion not reduced");`,
   );
-  await browser("click", ".pool-cancel");
+  await browser("click", ".walkthrough-transport-button.is-stop");
   await settled();
   await browser("screenshot", "/tmp/day03-scenario-mobile.png");
   await step("Choose a limit. Don't maintain a pool.");

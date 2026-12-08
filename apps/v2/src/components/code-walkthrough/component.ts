@@ -282,7 +282,6 @@ export const CodeWalkthroughNoDeps = Html.component({
       copy: Message.ClickedCopy(),
       toggle: Message.ToggledFocus(),
       pool: {
-        cancel: Message.ClickedCancelPool(),
         point: (key) => Message.PointedTrace({ key }),
         clear: Message.ClearedPhase(),
         limit: (value) => Message.SelectedPoolLimit({ value }),
@@ -377,7 +376,7 @@ export const CodeWalkthroughNoDeps = Html.component({
               select,
             },
             `${props.typeDismissEvent ?? "walkthrough"}-steps`,
-            transportFor(model.playing, run, trace, pool),
+            transportFor(model.playing, run, trace, pool, props.frames[model.index]?.pool),
             props.series,
           ),
         ),
@@ -426,30 +425,40 @@ function transportFor(
   run: RunState | null,
   trace: TraceState | null,
   pool: PoolState | null,
+  poolRun: Frame["pool"],
 ): Transport<typeof Message.Type> {
   const started = run?.started || trace?.started || pool?.started;
   const again = started ? Message.ClickedRunAgain() : undefined;
+  const stop =
+    playing &&
+    pool?.started &&
+    pool.outcome === null &&
+    pool.cancelledAt === null &&
+    poolRun?.implementation !== "unbounded"
+      ? Message.ClickedCancelPool()
+      : undefined;
   if (!run && !trace && !pool) {
-    return { primary: { kind: "idle" }, again };
+    return { primary: { kind: "idle" }, again, stop };
   }
   if (!playing) {
-    return { primary: { kind: "play", message: Message.ClickedPlay() }, again };
+    return { primary: { kind: "play", message: Message.ClickedPlay() }, again, stop };
   }
   if (pool) {
     if (pool.outcome !== null) {
-      return { primary: { kind: "replay", message: Message.ClickedRunAgain() }, again };
+      return { primary: { kind: "replay", message: Message.ClickedRunAgain() }, again, stop };
     }
     if (!pool.started) {
-      return { primary: { kind: "idle" }, again };
+      return { primary: { kind: "idle" }, again, stop };
     }
     return {
       primary: { kind: pool.paused ? "resume" : "pause", message: Message.ClickedPausePool() },
       again,
+      stop,
     };
   }
   return run?.settled || trace?.settled
-    ? { primary: { kind: "replay", message: Message.ClickedRunAgain() }, again }
-    : { primary: { kind: "idle" }, again };
+    ? { primary: { kind: "replay", message: Message.ClickedRunAgain() }, again, stop }
+    : { primary: { kind: "idle" }, again, stop };
 }
 
 function liveRunSubscription(key: string, run: Frame["run"]) {
