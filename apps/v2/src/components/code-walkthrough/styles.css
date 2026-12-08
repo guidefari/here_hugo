@@ -391,10 +391,11 @@ code-walkthrough-player:defined {
 
 .walkthrough-dots {
   display: flex;
-  justify-content: flex-start;
+  justify-content: safe center;
   align-items: center;
   min-width: 0;
-  max-width: 120px;
+  width: calc(var(--step-size) * 5);
+  max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
   gap: 0;
@@ -1117,6 +1118,12 @@ code-walkthrough-player:defined {
   grid-row: auto;
 }
 
+@media (min-width: 56.01rem), (orientation: landscape) {
+  .is-presentation.is-text-only .walkthrough-controls {
+    padding-right: calc(100% * 7 / 12 + 1.25rem);
+  }
+}
+
 .is-text-only :is(h2, h3) {
   font-size: clamp(1.6rem, 4vw, 3.5rem);
 }
@@ -1141,7 +1148,6 @@ code-walkthrough-player:defined {
 }
 
 .is-presentation .walkthrough-dots {
-  justify-content: flex-start;
   overflow-x: auto;
   scrollbar-width: none;
 }
