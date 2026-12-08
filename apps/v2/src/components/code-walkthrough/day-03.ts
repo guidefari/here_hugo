@@ -103,7 +103,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "Today's subject: bounded concurrency",
       "Taking it full circle to a concept I learnt from BK.",
-      "I want to choose how many imports run at once. How much code do I have to write and maintain to make that happen?",
+      "I want three imports running at once. How much code do I have to write and maintain to keep that limit?",
     ),
     links: [
       { text: "Taking it full circle", href: "https://guidefari.com/bounded-concurrency-first/" },
@@ -118,7 +118,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "Scenario: import three products at a time",
       "A user imports 5,000 products. Fetching them one at a time is slow; starting all 5,000 at once could overwhelm the supplier.",
-      "Let's run three imports at a time. Each fetches a product, then saves it. The demos use eight products so we can follow the run.",
+      "Each import fetches a product, then saves it. We'll run three at a time. The demo uses eight products so we can follow them.",
     ),
   },
   {
@@ -130,7 +130,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "Start three async functions. Each takes the next product, fetches it and saves it, then takes another.",
-      "We own this helper's concurrency option, worker loop and tracking of which products are left. Try a different limit below.",
+      "We wrote the worker loop, the limit and the check for which product comes next. We have to maintain them too. Try a different limit below.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
@@ -157,7 +157,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       ),
       ref(
         plain,
-        "concurrency option",
+        "the limit",
         "length: Math.min",
         "concurrency",
         "This option is part of the helper we wrote.",
@@ -173,21 +173,21 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Use the concurrency option",
       "effect/import-products.ts",
       effect,
-      "`Effect.forEach` already accepts a concurrency option. Give it the product ids and the Effect that imports one product.",
-      "The loop and choice of next product belong to Effect. Our code supplies the limit and the import. Try the same limit as on the TypeScript step.",
+      "`Effect.forEach` imports the products with `concurrency: 3`. Each import holds its place until fetching and saving both finish.",
+      "Effect starts the next product when one finishes. We supply the import and the limit, not the worker loop. Try the same limit as on the TypeScript step.",
       find(effect, "Effect.forEach", "concurrency:", "discard:"),
     ),
     references: [
       ref(
         effect,
-        "concurrency option",
+        "concurrency: 3",
         "concurrency:",
         "concurrency",
-        "A library option, rather than a worker-pool implementation we have to maintain.",
+        "Effect enforces this limit; we don't write the worker loop.",
       ),
       ref(
         effect,
-        "imports one product",
+        "Each import",
         "Effect.forEach",
         "importProduct",
         "An Effect that fetches a product and then saves it.",
@@ -214,7 +214,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Connect cancellation to every worker",
       "plain/typescript.ts",
       plain,
-      "The caller's signal must reach all workers. Each checks it before taking another product and passes it into fetching and saving.",
+      "Pass the caller's signal to every worker. Each checks it before taking another product and passes it into fetching and saving.",
       "Inside the product import, `fetch(url, { signal })` aborts the active request. `Promise.allSettled` waits for every worker to finish cleanup. We own that wiring.",
       find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
     ),
@@ -261,17 +261,17 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel the whole import",
       "effect/import-products.ts",
       effect,
-      "The Cancel button runs `Fiber.interrupt(importFiber)`. That interrupts the running program, and `Effect.forEach` stops the product imports it started.",
-      "Effect's HTTP client aborts the active requests when interrupted. The product import stays unchanged: no signal threading, no worker tracking. Effect waits for cleanup.",
+      "The Cancel button calls `Fiber.interrupt(importFiber)`. `Effect.forEach` stops the running imports and waits for cleanup.",
+      "Effect's HTTP client aborts their requests. We don't pass a signal through each function or track workers ourselves. The import code stays the same.",
       find(effect, "Effect.forEach"),
     ),
     references: [
       ref(
         effect,
-        "product imports",
+        "running imports",
         "Effect.forEach",
         "importProduct",
-        "Each product import is a child of the running forEach.",
+        "Cancelling forEach stops each product import it started.",
       ),
     ],
     links: [

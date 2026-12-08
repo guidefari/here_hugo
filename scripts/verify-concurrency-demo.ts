@@ -56,7 +56,7 @@ try {
   await check(
     "ties the worker code to the helper we have to maintain",
     `const text = document.body.innerText;
-    for (const phrase of ["Start three async functions", "helper's concurrency option", "worker loop"]) {
+    for (const phrase of ["Start three async functions", "worker loop", "maintain them"]) {
       if (!text.includes(phrase)) throw new Error("Missing explanation: " + phrase);
     }`,
   );

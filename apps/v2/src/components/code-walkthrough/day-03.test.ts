@@ -8,7 +8,7 @@ it("pairs TypeScript and Effect inside each scenario", () => {
     { label: "Three at a time", start: 0, end: 4 },
     { label: "User cancels", start: 4, end: 7 },
     { label: "One product fails", start: 7, end: 10 },
-    { label: "Other shapes", start: 10, end: 15 },
+    { label: "More examples", start: 10, end: 15 },
     { label: "What Effect buys us", start: 15, end: 16 },
   ]);
 });
@@ -84,9 +84,9 @@ it("explains how cancellation reaches requests already running", () => {
   const plain = day03Frames.find(({ title }) => title === "Connect cancellation to every worker");
   const effect = day03Frames.find(({ title }) => title === "Cancel the whole import");
   expect(plain?.implication).toContain("fetch(url, { signal })");
-  expect(effect?.implication).toContain("HTTP client aborts the active requests");
+  expect(effect?.implication).toContain("HTTP client aborts their requests");
   for (const frame of [plain, effect]) {
-    expect(frame?.implication).toContain("cleanup");
+    expect(`${frame?.explanation} ${frame?.implication}`).toContain("cleanup");
     expect(
       frame?.links?.some((link) => "href" in link && link.href.endsWith("/http-product.ts")),
     ).toBe(true);
