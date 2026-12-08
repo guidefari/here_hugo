@@ -30,6 +30,18 @@ export const LiveRun = Schema.Struct({
 });
 export type LiveRun = typeof LiveRun.Type;
 
+export const FrameVariant = Schema.Struct({
+  primaryLabel: Schema.String,
+  label: Schema.String,
+  filename: Schema.String,
+  code: Schema.String,
+  lines: Schema.Array(Line),
+  focus: Schema.Array(Schema.String),
+  snapshot: Schema.optional(Schema.String),
+  pool: Schema.optional(PoolRun),
+});
+export type FrameVariant = typeof FrameVariant.Type;
+
 export const Frame = Schema.Struct({
   title: Schema.String,
   technology: Schema.optional(Schema.Literals(["typescript", "effect"])),
@@ -88,6 +100,7 @@ export const Frame = Schema.Struct({
   snapshot: Schema.optional(Schema.String),
   run: Schema.optional(LiveRun),
   pool: Schema.optional(PoolRun),
+  variant: Schema.optional(FrameVariant),
   trace: Schema.optional(
     Schema.Struct({
       scenario: Schema.Literals(["import", "batch", "refresh"]),

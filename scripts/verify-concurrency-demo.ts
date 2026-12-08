@@ -143,6 +143,25 @@ try {
     if (!document.querySelector(".pool-experience").textContent.includes("3 running imports still saved afterwards")) throw new Error("Missing leak summary");`,
   );
 
+  await browser("click", '.walkthrough-variant-tab[aria-pressed="false"]');
+  await browser(
+    "eval",
+    'document.querySelector(".walkthrough-transport-button.is-ready")?.click()',
+  );
+  await settled();
+  await check(
+    "step 3 pool tab: the wired TypeScript pool cancels like Effect",
+    `for (const [selector, expected] of [
+      [".pool-product.is-saved", 3],
+      [".pool-product.is-interrupted", 3],
+      [".pool-never", 2],
+    ]) {
+      if (document.querySelectorAll(selector).length !== expected) throw new Error(selector);
+    }
+    if (!document.querySelector(".pool-experience").textContent.includes("after every import stopped")) throw new Error("Returned before cleanup finished");
+    if (!document.querySelector(".walkthrough-code-pane").textContent.includes("AbortSignal.any")) throw new Error("Code pane did not switch");`,
+  );
+
   for (const implementation of ["Effect"]) {
     await step("Cancel the whole import");
     await settled();
@@ -186,6 +205,19 @@ try {
     if (document.querySelectorAll(".pool-product.is-interrupted").length !== 0) throw new Error("Something stopped");
     if (document.querySelectorAll(".pool-product.is-saved").length !== 7) throw new Error("Rest of batch not imported");
     if (!document.querySelector(".pool-experience").textContent.includes("4 more saved before the error was reported")) throw new Error("Missing summary");`,
+  );
+
+  await browser("click", '.walkthrough-variant-tab[aria-pressed="false"]');
+  await browser(
+    "eval",
+    'document.querySelector(".walkthrough-transport-button.is-ready")?.click()',
+  );
+  await settled();
+  await check(
+    "step 3 pool tab: the wired TypeScript pool stops its siblings like Effect",
+    `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
+    if (document.querySelectorAll(".pool-product.is-interrupted").length !== 2) throw new Error("Siblings not stopped");
+    if (document.querySelectorAll(".pool-product.is-saved").length !== 3) throw new Error("Wrong saves");`,
   );
 
   for (const title of ["Keep the same forEach call"]) {

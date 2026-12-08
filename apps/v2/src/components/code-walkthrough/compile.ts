@@ -56,6 +56,15 @@ export interface SourceFrame {
   readonly snapshot?: string;
   readonly run?: LiveRun;
   readonly pool?: PoolRun;
+  readonly variant?: {
+    readonly primaryLabel: string;
+    readonly label: string;
+    readonly filename: string;
+    readonly lines: ReadonlyArray<SourceLine>;
+    readonly focus: ReadonlyArray<string>;
+    readonly snapshot?: string;
+    readonly pool?: PoolRun;
+  };
   readonly trace?: {
     readonly scenario: TraceScenarioId;
     readonly focus: Readonly<Record<string, ReadonlyArray<string>>>;
@@ -225,12 +234,36 @@ export function attachHovers(
   );
 }
 
+function variantFrame(frame: SourceFrame): ReadonlyArray<SourceFrame> {
+  const variant = frame.variant;
+  if (variant === undefined) {
+    return [];
+  }
+  return [
+    {
+      title: `${frame.title} · ${variant.label}`,
+      filename: variant.filename,
+      explanation: "",
+      implication: "",
+      lines: variant.lines,
+      focus: variant.focus,
+      ...(frame.technology === undefined ? {} : { technology: frame.technology }),
+      ...(variant.snapshot === undefined ? {} : { snapshot: variant.snapshot }),
+      ...(variant.pool === undefined ? {} : { pool: variant.pool }),
+    },
+  ];
+}
+
 const compileFrames = Effect.fn("Walkthrough.compile")(function* (
   title: string,
-  sourceFrames: ReadonlyArray<SourceFrame>,
+  authored: ReadonlyArray<SourceFrame>,
   symbols: ReadonlyArray<string> = [],
   shared: ReadonlyMap<string, string> = new Map(),
 ) {
+  const sourceFrames = [
+    ...authored.map(({ variant: _variant, ...frame }) => frame),
+    ...authored.flatMap(variantFrame),
+  ];
   yield* validate(sourceFrames);
   const frames = yield* Effect.tryPromise({
     try: () => Promise.all(sourceFrames.map(formatSource)),
@@ -376,7 +409,30 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
       }),
     { concurrency: "unbounded" },
   );
-  return yield* Schema.decodeUnknownEffect(Walkthrough)({ title, frames: compiled });
+  let extra = authored.length;
+  const folded = authored.map((source, index) => {
+    const frame = compiled[index];
+    const variant = source.variant;
+    if (variant === undefined || frame === undefined) {
+      return frame;
+    }
+    const alternative = compiled[extra];
+    extra += 1;
+    return {
+      ...frame,
+      variant: {
+        primaryLabel: variant.primaryLabel,
+        label: variant.label,
+        filename: alternative?.filename,
+        code: alternative?.code,
+        lines: alternative?.lines,
+        focus: alternative?.focus,
+        snapshot: alternative?.snapshot,
+        pool: alternative?.pool,
+      },
+    };
+  });
+  return yield* Schema.decodeUnknownEffect(Walkthrough)({ title, frames: folded });
 });
 
 export function compile(

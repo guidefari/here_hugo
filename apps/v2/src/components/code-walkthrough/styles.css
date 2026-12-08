@@ -517,6 +517,31 @@ code-walkthrough-player:defined {
   color: var(--walkthrough-code-text);
 }
 
+.walkthrough-variant-tabs {
+  display: flex;
+  flex: none;
+}
+
+.walkthrough-toolbar .walkthrough-variant-tab {
+  color: var(--walkthrough-code-muted);
+}
+
+.walkthrough-toolbar .walkthrough-variant-tab + .walkthrough-variant-tab {
+  margin-left: -1px;
+}
+
+.walkthrough-toolbar .walkthrough-variant-tab:hover {
+  color: var(--walkthrough-code-text);
+}
+
+.walkthrough-toolbar .walkthrough-variant-tab[aria-pressed="true"] {
+  position: relative;
+  color: var(--walkthrough-on-mark);
+  background: var(--walkthrough-mark);
+  border-color: var(--walkthrough-mark) !important;
+  font-weight: 700;
+}
+
 .walkthrough-copy-status {
   color: var(--walkthrough-ok);
 }

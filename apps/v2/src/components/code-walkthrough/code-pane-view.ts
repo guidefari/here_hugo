@@ -25,11 +25,13 @@ export interface PaneState {
   readonly tracePointed: string | null;
   readonly target: RunTarget | null;
   readonly playing: boolean;
+  readonly variant: boolean;
 }
 
 export interface PaneMessages<Msg> {
   readonly copy: Msg;
   readonly toggle: Msg;
+  readonly variant: (value: boolean) => Msg;
   readonly hover: HoverMessages<Msg>;
   readonly run: RunMessages<Msg>;
   readonly trace: TraceMessages<Msg>;
@@ -70,6 +72,28 @@ export function demoViews<Msg>(
   ];
 }
 
+function variantTabs<Msg>(
+  h: Html.H<Msg>,
+  primary: string,
+  alternative: string,
+  active: boolean,
+  select: (value: boolean) => Msg,
+) {
+  const tab = (label: string, value: boolean) =>
+    h.button
+      .key(label)
+      .class("walkthrough-variant-tab")
+      .attr("type", "button")
+      .attr("aria-pressed", active === value ? "true" : "false")
+      .on("click", select(value))
+      .children(label);
+  return h.div
+    .class("walkthrough-variant-tabs")
+    .attr("role", "group")
+    .attr("aria-label", "Which code to run")
+    .children(tab(primary, false), tab(alternative, true));
+}
+
 export function codePaneView<Msg>(
   h: Html.H<Msg>,
   walkthrough: Walkthrough,
@@ -92,7 +116,7 @@ export function codePaneView<Msg>(
       (key) => frame.pool?.focus[key] ?? [],
     );
   }
-  const stepIndex = walkthrough.frames.indexOf(frame);
+  const stepIndex = walkthrough.frames.findIndex((entry) => entry.title === frame.title);
   const step = stepIndex === -1 ? undefined : stepIndex + 1;
   return h.div
     .class(
@@ -102,6 +126,17 @@ export function codePaneView<Msg>(
     )
     .children(
       h.div.class("walkthrough-toolbar").children(
+        ...(frame.variant === undefined
+          ? []
+          : [
+              variantTabs(
+                h,
+                frame.variant.primaryLabel,
+                frame.variant.label,
+                state.variant,
+                messages.variant,
+              ),
+            ]),
         h.span.class("walkthrough-filename").children(frame.filename),
         h.span
           .class("walkthrough-copy-status")

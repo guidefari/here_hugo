@@ -1,6 +1,6 @@
-import typescriptSource from "../concurrency-demo/typescript.ts?raw";
-import unwiredSource from "../concurrency-demo/typescript-unwired.ts?raw";
-import uncoordinatedSource from "../concurrency-demo/typescript-uncoordinated.ts?raw";
+import typescriptSource from "./snapshots/day-03/04-worker-pool/import-products.ts?raw";
+import unwiredSource from "./snapshots/day-03/07-pool-unwired/import-products.ts?raw";
+import uncoordinatedSource from "./snapshots/day-03/08-pool-uncoordinated/import-products.ts?raw";
 import effectSource from "./snapshots/day-03/10-effect-foreach/src/products/import-products.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
@@ -123,7 +123,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "typescript",
     ...code(
       "Write the worker pool",
-      "plain/typescript.ts",
+      "import-products.ts",
       plain,
       "Start three async functions. Each takes the next product, fetches it and saves it, then takes another.",
       "We wrote the worker loop, the limit and the check for which product comes next. We have to maintain them too. The `signal` and `failure` lines handle cancellation and failure; the next two sections show why each one matters. Try a different limit below.",
@@ -208,10 +208,10 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "typescript",
     ...code(
       "Check the signal only between products",
-      "plain/first-try-cancel.ts",
+      "import-products.ts",
       unwired,
       "A first try: each worker checks the user's signal before it takes another product. `importOne` only gets the product id, so the signal never reaches a running fetch or save.",
-      "Press Play, then ■ while products load. Nothing new starts, but the running imports keep going and save anyway. The worker pool from step 3 fixes this by passing the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup. We own every link in that chain.",
+      "Press Play, then ■ while products load. Nothing new starts, but the running imports keep going and save anyway. Now switch to the Step 3 pool tab and try again. It passes the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup. It works, but we own every link in that chain.",
       find(unwired, "throwIfAborted", "await importOne"),
     ),
     references: [
@@ -241,6 +241,15 @@ const frames: ReadonlyArray<SourceFrame> = [
       },
     ],
     pool: pool("unwired", unwired, { cancel: true }),
+    variant: {
+      primaryLabel: "First try",
+      label: "Step 3 pool",
+      filename: "import-products.ts",
+      snapshot: "day-03/04-worker-pool",
+      lines: plain,
+      focus: find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
+      pool: pool("typescript", plain, { cancel: true }),
+    },
   },
   {
     section: "User cancels",
@@ -293,10 +302,10 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "typescript",
     ...code(
       "Let each worker fail on its own",
-      "plain/first-try-failure.ts",
+      "import-products.ts",
       uncoordinated,
       "A first try: the workers share the user's signal, but nothing connects them to each other. When product 5 fails, its worker stops and the other two keep taking products.",
-      "Press Play. The pool drops to two workers, imports the rest of the batch, and reports the error only once everything else is saved. The worker pool from step 3 fixes this with a shared `failure` controller: the failing worker aborts it, which stops its siblings, and `Promise.allSettled` waits for their cleanup.",
+      "Press Play. The pool drops to two workers, imports the rest of the batch, and reports the error only once everything else is saved. Now switch to the Step 3 pool tab. Its shared `failure` controller lets the failing worker stop its siblings, and `Promise.allSettled` waits for their cleanup. More wiring we own.",
       find(uncoordinated, "await importOne", "allSettled", "throw rejected.reason"),
     ),
     references: [
@@ -316,6 +325,15 @@ const frames: ReadonlyArray<SourceFrame> = [
       ),
     ],
     pool: pool("uncoordinated", uncoordinated, { fail: true }),
+    variant: {
+      primaryLabel: "First try",
+      label: "Step 3 pool",
+      filename: "import-products.ts",
+      snapshot: "day-03/04-worker-pool",
+      lines: plain,
+      focus: find(plain, "failure.abort", "allSettled", "if (rejected)", "throw signal.reason"),
+      pool: pool("typescript", plain, { fail: true }),
+    },
   },
   {
     section: "One product fails",
