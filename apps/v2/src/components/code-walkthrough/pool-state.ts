@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const PoolImplementation = Schema.Literals(["unbounded", "typescript", "effect"]);
+export const PoolImplementation = Schema.Literals(["unbounded", "typescript", "unwired", "effect"]);
 export const PoolStage = Schema.Literals(["fetch", "save"]);
 export const PoolRun = Schema.Struct({
   implementation: PoolImplementation,

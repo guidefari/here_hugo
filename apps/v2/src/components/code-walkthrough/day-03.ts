@@ -1,4 +1,5 @@
 import typescriptSource from "../concurrency-demo/typescript.ts?raw";
+import unwiredSource from "../concurrency-demo/typescript-unwired.ts?raw";
 import effectSource from "./snapshots/day-03/10-effect-foreach/import-products.ts?raw";
 import effectProductsSource from "./snapshots/day-03/10-effect-foreach/products.ts?raw";
 import effectSupplierSource from "./snapshots/day-03/10-effect-foreach/supplier.ts?raw";
@@ -19,6 +20,7 @@ const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> 
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
 const plain = sourceLines("pool-ts", typescriptSource);
+const unwired = sourceLines("pool-ts-unwired", unwiredSource);
 const effect = sourceLines("pool-effect", effectSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
   lines.find((entry) => entry.text.includes(text))?.id ?? text;
@@ -37,7 +39,7 @@ const ref = (
 };
 
 function pool(
-  implementation: "typescript" | "effect",
+  implementation: "typescript" | "unwired" | "effect",
   lines: ReadonlyArray<SourceLine>,
   options: { readonly cancel?: boolean; readonly fail?: boolean } = {},
 ): PoolRun {
@@ -208,37 +210,30 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     section: "User cancels",
-    snapshot: "day-03/07-pool-cancel",
+    snapshot: "day-03/07-pool-unwired",
     technology: "typescript",
     ...code(
-      "Connect cancellation to every worker",
-      "plain/typescript.ts",
-      plain,
-      "Pass the caller's signal to every worker. Each checks it before taking another product and passes it into fetching and saving.",
-      "Inside the product import, `fetch(url, { signal })` aborts the active request. `Promise.allSettled` waits for every worker to finish cleanup. We own that wiring.",
-      find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
+      "Check the signal only between products",
+      "plain/first-try.ts",
+      unwired,
+      "A first try: each worker checks the user's signal before it takes another product. `importOne` only gets the product id, so the signal never reaches a running fetch or save.",
+      "Press Play, then ■ while products load. Nothing new starts, but the running imports keep going and save anyway. The worker pool we wrote earlier fixes this by passing the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup. We own every link in that chain.",
+      find(unwired, "throwIfAborted", "await importOne"),
     ),
     references: [
       ref(
-        plain,
-        "caller's signal",
-        "const signal",
-        "signal",
-        "The pool combines user cancellation with its own failure signal.",
-      ),
-      ref(
-        plain,
-        "checks it before taking another product",
+        unwired,
+        "checks the user's signal",
         "throwIfAborted",
         "signal",
-        "Do not start the next product after cancellation.",
+        "This only stops new products from starting.",
       ),
       ref(
-        plain,
-        "passes it into fetching and saving",
+        unwired,
+        "only gets the product id",
         "await importOne",
-        "signal",
-        "Every cancellable operation needs this signal.",
+        "importOne",
+        "No signal here, so a running fetch or save can't be stopped.",
       ),
     ],
     links: [
@@ -251,7 +246,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         href: "https://github.com/guidefari/effect-pilled/blob/main/packages/day-03-bounded-concurrency/src/plain/http-product.ts",
       },
     ],
-    pool: pool("typescript", plain, { cancel: true }),
+    pool: pool("unwired", unwired, { cancel: true }),
   },
   {
     section: "User cancels",
@@ -261,8 +256,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel the whole import",
       "effect/import-products.ts",
       effect,
-      "The Cancel button calls `Fiber.interrupt(importFiber)`. `Effect.forEach` stops the running imports and waits for cleanup.",
-      "Effect's HTTP client aborts their requests. We don't pass a signal through each function or track workers ourselves. The import code stays the same.",
+      "Press ■ at the same moment as the first try. It calls `Fiber.interrupt(importFiber)`, and `Effect.forEach` stops the running imports and waits for cleanup.",
+      "Effect's HTTP client aborts their requests, so nothing saves after the cancel. We don't pass a signal through each function or track workers ourselves. The import code stays the same.",
       find(effect, "Effect.forEach"),
     ),
     references: [

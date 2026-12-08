@@ -16,7 +16,7 @@ const expected = new Map(
     "day-03/02-one-at-a-time": { limit: 1, result: "import finished" },
     "day-03/03-promise-all": { limit: 8, result: "import finished" },
     "day-03/04-worker-pool": { limit: 3, result: "import finished" },
-    "day-03/07-pool-cancel": { limit: 3, result: "import rejected" },
+    "day-03/07-pool-unwired": { limit: 3, result: "import rejected" },
     "day-03/08-pool-failure": { limit: 3, result: "import rejected" },
     "day-03/10-effect-foreach": { limit: 3, result: "import finished" },
     "day-03/11-effect-cancel": { limit: 3, result: "import rejected" },
@@ -40,8 +40,14 @@ describe("running Day 3 snapshots under Node", () => {
     15_000,
   );
 
-  it.concurrent("the TypeScript pool returns only after every worker stops", async () => {
-    const lines = await output("day-03/07-pool-cancel");
+  it.concurrent("the first-try pool lets running imports save after the user cancels", async () => {
+    const lines = await output("day-03/07-pool-unwired");
+    const cancelled = lines.findIndex((line) => line.includes("user cancels"));
+    expect(cancelled).toBeGreaterThan(0);
+    const after = lines.slice(cancelled);
+    expect(after.filter((line) => / saved$/.test(line))).toHaveLength(3);
+    expect(after.some((line) => / fetching /.test(line))).toBe(false);
+    expect(lines.some((line) => line.includes("stopping"))).toBe(false);
     expect(lines.at(-1)).toContain("import rejected");
   });
 

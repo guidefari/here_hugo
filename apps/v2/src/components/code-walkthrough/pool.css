@@ -220,6 +220,15 @@
     var(--pool-stop-line) 4px
   );
 }
+.pool-key.is-cancelled {
+  color: var(--pool-stop-line);
+}
+.pool-key.is-cancelled::before {
+  width: 0;
+  height: 0.8rem;
+  border-radius: 0;
+  border-left: 2px dashed var(--pool-stop-line);
+}
 .pool-key.is-returned {
   color: var(--walkthrough-mark);
 }
@@ -285,6 +294,15 @@
     var(--pool-stop-line) 3px,
     var(--pool-stop-line) 5px
   );
+}
+.pool-cancelled {
+  position: absolute;
+  top: -0.15rem;
+  bottom: -0.15rem;
+  margin-left: -1px;
+  border-left: 2px dashed var(--pool-stop-line);
+  z-index: 2;
+  pointer-events: none;
 }
 .pool-returned {
   position: absolute;

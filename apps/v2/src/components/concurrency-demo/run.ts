@@ -1,6 +1,7 @@
 import { pausableClock } from "./clock";
 import type { PausableClock } from "./clock";
 import { importProducts as typescript } from "./typescript";
+import { importProducts as unwired } from "./typescript-unwired";
 import { Effect } from "effect";
 import { runImport } from "./effect-cancellation";
 import { importProducts as unbounded } from "./unbounded";
@@ -181,10 +182,18 @@ export const runPool = (
         ? effectProgram
         : Effect.callback<void, unknown>((resume) => {
             const controller = new AbortController();
-            const completion = plainProgram(productIds, importOne, {
+            const importOptions = {
               signal: AbortSignal.any([signal, controller.signal]),
               concurrency: run.concurrency,
-            });
+            };
+            const completion =
+              run.implementation === "unwired"
+                ? unwired(
+                    productIds,
+                    (id) => importOne(id, { signal: options.lifetime }),
+                    importOptions,
+                  )
+                : plainProgram(productIds, importOne, importOptions);
             completion.then(
               () => resume(Effect.void),
               (error: unknown) => resume(Effect.fail(error)),

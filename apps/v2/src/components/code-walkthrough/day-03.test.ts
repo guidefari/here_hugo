@@ -47,7 +47,7 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/04-worker-pool",
     "day-03/10-effect-foreach",
     undefined,
-    "day-03/07-pool-cancel",
+    "day-03/07-pool-unwired",
     "day-03/11-effect-cancel",
     undefined,
     "day-03/08-pool-failure",
@@ -72,7 +72,7 @@ it("gives each implementation the same concurrency, cancellation and failure con
     expect(day03Frames[effectIndex]?.technology).toBe("effect");
     const plain = day03Frames[plainIndex]?.pool;
     const effect = day03Frames[effectIndex]?.pool;
-    expect(plain?.implementation).toBe("typescript");
+    expect(plain?.implementation).toBe(plainIndex === 5 ? "unwired" : "typescript");
     expect(effect?.implementation).toBe("effect");
     expect(effect?.concurrency).toBe(plain?.concurrency);
     expect(effect?.cancelAt).toBe(plain?.cancelAt);
@@ -81,7 +81,7 @@ it("gives each implementation the same concurrency, cancellation and failure con
 });
 
 it("explains how cancellation reaches requests already running", () => {
-  const plain = day03Frames.find(({ title }) => title === "Connect cancellation to every worker");
+  const plain = day03Frames.find(({ title }) => title === "Check the signal only between products");
   const effect = day03Frames.find(({ title }) => title === "Cancel the whole import");
   expect(plain?.implication).toContain("fetch(url, { signal })");
   expect(effect?.implication).toContain("HTTP client aborts their requests");

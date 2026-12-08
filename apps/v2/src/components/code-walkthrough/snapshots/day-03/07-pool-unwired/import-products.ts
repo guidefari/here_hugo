@@ -1,30 +1,23 @@
-import type { ImportOptions, ImportProduct } from "./contracts.ts";
+import type { ImportOptions } from "./contracts.ts";
 
 export async function importProducts(
   ids: ReadonlyArray<number>,
-  importOne: ImportProduct,
+  importOne: (id: number) => Promise<void>,
   options: ImportOptions,
 ): Promise<void> {
   if (!Number.isInteger(options.concurrency) || options.concurrency < 1) {
     throw new RangeError("Concurrency must be a positive integer");
   }
-  const failure = new AbortController();
-  const signal = AbortSignal.any([options.signal, failure.signal]);
   const remaining = ids.values();
 
   async function worker() {
-    try {
-      while (true) {
-        signal.throwIfAborted();
-        const next = remaining.next();
-        if (next.done) {
-          return;
-        }
-        await importOne(next.value, { signal });
+    while (true) {
+      options.signal.throwIfAborted();
+      const next = remaining.next();
+      if (next.done) {
+        return;
       }
-    } catch (error) {
-      failure.abort(error);
-      throw error;
+      await importOne(next.value);
     }
   }
 
@@ -35,6 +28,6 @@ export async function importProducts(
   const results = await Promise.allSettled(workers);
   const rejected = results.find((result) => result.status === "rejected");
   if (rejected) {
-    throw signal.reason;
+    throw rejected.reason;
   }
 }

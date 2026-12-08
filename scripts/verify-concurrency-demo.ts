@@ -127,12 +127,24 @@ try {
     );
   }
 
-  for (const implementation of ["TypeScript", "Effect"]) {
-    await step(
-      implementation === "Effect"
-        ? "Cancel the whole import"
-        : "Connect cancellation to every worker",
-    );
+  await step("Check the signal only between products");
+  await settled();
+  await check(
+    "first try: auto-cancel stops new products but lets 3 running imports save",
+    `for (const [selector, expected] of [
+      [".pool-product.is-saved", 6],
+      [".pool-product.is-interrupted", 0],
+      [".pool-never", 2],
+      [".pool-cancelled", 8],
+    ]) {
+      if (document.querySelectorAll(selector).length !== expected) throw new Error(selector);
+    }
+    if (document.querySelector(".pool-experience").dataset.outcome !== "cancelled") throw new Error("Wrong outcome");
+    if (!document.querySelector(".pool-experience").textContent.includes("3 running imports still saved afterwards")) throw new Error("Missing leak summary");`,
+  );
+
+  for (const implementation of ["Effect"]) {
+    await step("Cancel the whole import");
     await settled();
     await check(
       `${implementation}: auto-cancel preserves 3 saves, interrupts 3, never starts 2`,

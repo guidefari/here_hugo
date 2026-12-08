@@ -73,6 +73,25 @@ export function poolView<Msg>(
     const failed = state.products.find((product) => product.phase === "failed");
     summary = `Product ${failed?.id ?? "?"} failed; ${saved} saved.`;
   }
+  const cancelledAt = state.cancelledAt;
+  const savedLate =
+    cancelledAt === null
+      ? 0
+      : state.segments.filter(
+          (segment) =>
+            segment.stage === "save" &&
+            segment.outcome === "done" &&
+            segment.end !== null &&
+            segment.end > cancelledAt,
+        ).length;
+  if (cancelledAt !== null && savedLate > 0) {
+    summary =
+      state.outcome === "cancelled"
+        ? `Cancelled at ${formatDuration(cancelledAt)}, but ${savedLate} running ${savedLate === 1 ? "import" : "imports"} still saved afterwards. It returned at ${formatDuration(state.settledAt ?? state.now)}.`
+        : `Cancelled at ${formatDuration(cancelledAt)}. Running imports didn't get the signal and are still going…`;
+  } else if (cancelledAt !== null && state.outcome === null && running > 0) {
+    summary = `Cancelled at ${formatDuration(cancelledAt)}. Running imports didn't get the signal and are still going…`;
+  }
   const stoppingNow = state.products.filter((product) => product.phase === "stopping").length;
   if (state.outcome === null && stoppingNow > 0) {
     summary = `Stopping. Waiting for ${plural(stoppingNow)} to finish stopping…`;
@@ -223,6 +242,9 @@ export function poolView<Msg>(
             h.span.class("pool-key is-fetch").children("fetch"),
             h.span.class("pool-key is-save").children("save"),
             h.span.class("pool-key is-stopping").children("stopping"),
+            ...(state.cancelledAt === null
+              ? []
+              : [h.span.class("pool-key is-cancelled").children("cancel pressed")]),
             ...(state.settledAt === null
               ? []
               : [h.span.class("pool-key is-returned").children("import returned")]),
@@ -263,6 +285,14 @@ export function poolView<Msg>(
                               ]),
                         );
                     }),
+                    ...(state.cancelledAt === null
+                      ? []
+                      : [
+                          h.span
+                            .class("pool-cancelled")
+                            .attr("aria-hidden", "true")
+                            .style({ left: percent(state.cancelledAt) }),
+                        ]),
                     ...(state.settledAt === null
                       ? []
                       : [
