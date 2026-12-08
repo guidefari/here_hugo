@@ -56,7 +56,7 @@ try {
     "collapse all hides nested files without closing the editor",
     `
     if (${row("src/index.ts")}) throw new Error("Source file still visible");
-    if (document.querySelector("[data-play-filename]")?.textContent !== "src/index.ts") {
+    if (document.querySelector(".playground-tab[data-active]")?.dataset.path !== "src/index.ts") {
       throw new Error("Collapsing changed the open file");
     }
   `,
@@ -75,7 +75,7 @@ try {
   await check(
     "selecting a nested file opens its actual source",
     `
-    if (document.querySelector("[data-play-filename]")?.textContent !== "src/products/import-products.ts") {
+    if (document.querySelector(".playground-tab[data-active]")?.dataset.path !== "src/products/import-products.ts") {
       throw new Error("Wrong file opened");
     }
     if (${row("src/products/import-products.ts")}?.getAttribute("aria-selected") !== "true") {
@@ -83,6 +83,17 @@ try {
     }
   `,
   );
+
+  await browser("open", `${origin}/play/?snapshot=day-03/04-worker-pool`);
+  await waitForRow("main.ts");
+  await check(
+    "flat snapshots disable the folder control",
+    `
+    if (!document.querySelector("[data-play-toggle-files]").disabled) throw new Error("Folder control enabled without folders");
+  `,
+  );
+  await browser("open", `${origin}/play/?snapshot=day-03/10-effect-foreach&file=src/products/import-products.ts`);
+  await waitForRow("src/products/import-products.ts");
 
   await browser("set", "viewport", "390", "844");
   await check(
