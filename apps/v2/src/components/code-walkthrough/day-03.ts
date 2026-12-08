@@ -126,7 +126,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "plain/typescript.ts",
       plain,
       "Start three async functions. Each takes the next product, fetches it and saves it, then takes another.",
-      "We wrote the worker loop, the limit and the check for which product comes next. We have to maintain them too. Try a different limit below.",
+      "We wrote the worker loop, the limit and the check for which product comes next. We have to maintain them too. The `signal` and `failure` lines handle cancellation and failure; the next two sections show why each one matters. Try a different limit below.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
@@ -208,10 +208,10 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "typescript",
     ...code(
       "Check the signal only between products",
-      "plain/first-try.ts",
+      "plain/first-try-cancel.ts",
       unwired,
       "A first try: each worker checks the user's signal before it takes another product. `importOne` only gets the product id, so the signal never reaches a running fetch or save.",
-      "Press Play, then ■ while products load. Nothing new starts, but the running imports keep going and save anyway. The worker pool we wrote earlier fixes this by passing the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup. We own every link in that chain.",
+      "Press Play, then ■ while products load. Nothing new starts, but the running imports keep going and save anyway. The worker pool from step 3 fixes this by passing the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup. We own every link in that chain.",
       find(unwired, "throwIfAborted", "await importOne"),
     ),
     references: [
@@ -250,8 +250,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel the whole import",
       "src/products/import-products.ts",
       effect,
-      "Press ■ at the same moment as the first try. It calls `Fiber.interrupt(importFiber)`, and `Effect.forEach` stops the running imports and waits for cleanup.",
-      "Effect's HTTP client aborts their requests, so nothing saves after the cancel. We don't pass a signal through each function or track workers ourselves. The import code stays the same.",
+      "Press ■ at the same moment as the first try. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits for their cleanup.",
+      "Nothing saves after the cancel. We don't pass a signal through each function or track workers ourselves: the code is the same as step 4. In the full example, Effect's HTTP client aborts their requests the same way.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -265,7 +265,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
     links: [
       {
-        text: "Fiber.interrupt(importFiber)",
+        text: "interrupts the fiber",
         href: "https://effect.website/docs/v4/api/effect/Fiber/#interrupt",
       },
       {
@@ -293,10 +293,10 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "typescript",
     ...code(
       "Let each worker fail on its own",
-      "plain/first-try.ts",
+      "plain/first-try-failure.ts",
       uncoordinated,
       "A first try: the workers share the user's signal, but nothing connects them to each other. When product 5 fails, its worker stops and the other two keep taking products.",
-      "Press Play. The pool drops to two workers, imports the rest of the batch, and reports the error only once everything else is saved. The worker pool we wrote earlier fixes this with a shared `failure` controller: the failing worker aborts it, which stops its siblings, and `Promise.allSettled` waits for their cleanup.",
+      "Press Play. The pool drops to two workers, imports the rest of the batch, and reports the error only once everything else is saved. The worker pool from step 3 fixes this with a shared `failure` controller: the failing worker aborts it, which stops its siblings, and `Promise.allSettled` waits for their cleanup.",
       find(uncoordinated, "await importOne", "allSettled", "throw rejected.reason"),
     ),
     references: [

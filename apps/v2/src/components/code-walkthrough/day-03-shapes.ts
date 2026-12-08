@@ -53,7 +53,8 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     filename: "",
     explanation:
       "Rows may arrive from a file instead of a list. A page may need data from several services. Some imports may use more of the supplier's capacity than others.",
-    implication: "The limit changes, but we still use Effect's built-in tools to run the work.",
+    implication:
+      "The limit changes shape, but Effect's built-in tools still run the work. These four are Effect-only, with no live panel: open Run this on each one to run it.",
     lines: [],
     focus: [],
   },
@@ -66,7 +67,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "A supplier sends a 5,000-row CSV file. Loading it all before importing wastes memory. `Stream.fromAsyncIterable` reads it one row at a time.",
     implication:
-      "When three imports are busy, reading waits. That's backpressure. `Stream.mapEffect` handles it with `concurrency: 3`. Cancelling also stops the reader. The demo uses 12 rows.",
+      "When three imports are busy, reading waits. That's backpressure. `Stream.mapEffect` handles it with `concurrency: 3`. Cancelling also stops the reader. Run this uses 12 rows.",
     docs: [
       api("Stream", "mapEffect", "Concurrency for a stream of work"),
       api("Stream", "fromAsyncIterable", "Read an async iterator as a stream"),
@@ -103,8 +104,8 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     references: [
       {
         text: "concurrency: 2",
-        line: lineOf(page, "Effect.all("),
-        symbol: "all",
+        line: lineOf(page, "concurrency: 2"),
+        symbol: "concurrency",
         note: "At most two loads run at once. The third starts when one finishes.",
       },
     ],
@@ -123,7 +124,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     section,
     technology: "effect",
     group: "named-loads",
-    title: "Scenario: the stock service fails while the product loads",
+    title: "When the stock service fails mid-load",
     filename: "src/product-page/load-product-page.ts",
     explanation:
       "Page 7's stock request fails after 0.15s. The product is still loading and reviews haven't started.",
@@ -141,7 +142,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "The supplier allows 4 units of work at once. A plain product uses 1; a gallery uses 2 because its images take more work. Four gallery imports would use 8 units, so a count of products isn't enough.",
     implication:
-      "`Semaphore.make(4)` tracks the limit. `Semaphore.withPermits` takes the units an import needs and returns them after success, failure or cancellation. Small imports can keep taking one free unit while a gallery waits for two.",
+      "`Semaphore.make(4)` tracks the limit. `Semaphore.withPermits` takes the units an import needs and returns them after success, failure or cancellation. Small imports can keep taking one free unit while a gallery waits for two. `forEach` itself runs unbounded; the semaphore is the limit.",
     docs: [
       api("Semaphore", "withPermits", "Take several permits around an Effect"),
       api("Semaphore", "make", "Create a semaphore with a number of permits"),
