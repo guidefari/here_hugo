@@ -2,6 +2,7 @@ import { pausableClock } from "./clock";
 import type { PausableClock } from "./clock";
 import { importProducts as typescript } from "./typescript";
 import { importProducts as unwired } from "./typescript-unwired";
+import { importProducts as uncoordinated } from "./typescript-uncoordinated";
 import { Effect } from "effect";
 import { runImport } from "./effect-cancellation";
 import { importProducts as unbounded } from "./unbounded";
@@ -193,7 +194,9 @@ export const runPool = (
                     (id) => importOne(id, { signal: options.lifetime }),
                     importOptions,
                   )
-                : plainProgram(productIds, importOne, importOptions);
+                : run.implementation === "uncoordinated"
+                  ? uncoordinated(productIds, importOne, importOptions)
+                  : plainProgram(productIds, importOne, importOptions);
             completion.then(
               () => resume(Effect.void),
               (error: unknown) => resume(Effect.fail(error)),

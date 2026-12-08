@@ -92,6 +92,25 @@ export function poolView<Msg>(
   } else if (cancelledAt !== null && state.outcome === null && running > 0) {
     summary = `Cancelled at ${formatDuration(cancelledAt)}. Running imports didn't get the signal and are still going…`;
   }
+  const failure = state.segments.find((segment) => segment.outcome === "failed");
+  const failedAt = failure?.end ?? null;
+  const savedAfterFailure =
+    failedAt === null
+      ? 0
+      : state.segments.filter(
+          (segment) =>
+            segment.stage === "save" &&
+            segment.outcome === "done" &&
+            segment.end !== null &&
+            segment.end > failedAt,
+        ).length;
+  if (failure !== undefined && failedAt !== null) {
+    if (state.outcome === "failed" && savedAfterFailure > 0) {
+      summary = `Product ${failure.id} failed at ${formatDuration(failedAt)}, but the other workers kept importing. ${savedAfterFailure} more saved before the error was reported at ${formatDuration(state.settledAt ?? state.now)}.`;
+    } else if (state.outcome === null && running > 0 && state.now > failedAt + 300) {
+      summary = `Product ${failure.id} failed at ${formatDuration(failedAt)}. The other workers don't know and keep importing…`;
+    }
+  }
   const stoppingNow = state.products.filter((product) => product.phase === "stopping").length;
   if (state.outcome === null && stoppingNow > 0) {
     summary = `Stopping. Waiting for ${plural(stoppingNow)} to finish stopping…`;

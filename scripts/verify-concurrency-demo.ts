@@ -177,7 +177,18 @@ try {
     }
   }
 
-  for (const title of ["Coordinate failure across the workers", "Keep the same forEach call"]) {
+  await step("Let each worker fail on its own");
+  await settled();
+  await check(
+    "first try: one failure leaves the other workers importing the whole batch",
+    `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
+    if (document.querySelectorAll(".pool-product.is-failed").length !== 1) throw new Error("Missing failure");
+    if (document.querySelectorAll(".pool-product.is-interrupted").length !== 0) throw new Error("Something stopped");
+    if (document.querySelectorAll(".pool-product.is-saved").length !== 7) throw new Error("Rest of batch not imported");
+    if (!document.querySelector(".pool-experience").textContent.includes("4 more saved before the error was reported")) throw new Error("Missing summary");`,
+  );
+
+  for (const title of ["Keep the same forEach call"]) {
     await step(title);
     await settled();
     await check(

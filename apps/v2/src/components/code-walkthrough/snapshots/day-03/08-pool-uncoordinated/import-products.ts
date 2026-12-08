@@ -8,23 +8,17 @@ export async function importProducts(
   if (!Number.isInteger(options.concurrency) || options.concurrency < 1) {
     throw new RangeError("Concurrency must be a positive integer");
   }
-  const failure = new AbortController();
-  const signal = AbortSignal.any([options.signal, failure.signal]);
+  const { signal } = options;
   const remaining = ids.values();
 
   async function worker() {
-    try {
-      while (true) {
-        signal.throwIfAborted();
-        const next = remaining.next();
-        if (next.done) {
-          return;
-        }
-        await importOne(next.value, { signal });
+    while (true) {
+      signal.throwIfAborted();
+      const next = remaining.next();
+      if (next.done) {
+        return;
       }
-    } catch (error) {
-      failure.abort(error);
-      throw error;
+      await importOne(next.value, { signal });
     }
   }
 
@@ -35,6 +29,6 @@ export async function importProducts(
   const results = await Promise.allSettled(workers);
   const rejected = results.find((result) => result.status === "rejected");
   if (rejected) {
-    throw signal.reason;
+    throw rejected.reason;
   }
 }

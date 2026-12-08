@@ -7,6 +7,7 @@ import effectCancellationSource from "../../concurrency-demo/effect-cancellation
 import productSource from "../../concurrency-demo/product.ts?raw";
 import typescriptSource from "../../concurrency-demo/typescript.ts?raw";
 import unwiredSource from "../../concurrency-demo/typescript-unwired.ts?raw";
+import uncoordinatedSource from "../../concurrency-demo/typescript-uncoordinated.ts?raw";
 import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
 import { findSnapshot, snapshots } from "./index";
 
@@ -23,7 +24,7 @@ const conceptSources = new Map(
     "day-03/03-promise-all": unboundedSource,
     "day-03/04-worker-pool": typescriptSource,
     "day-03/07-pool-unwired": unwiredSource,
-    "day-03/08-pool-failure": typescriptSource,
+    "day-03/08-pool-uncoordinated": uncoordinatedSource,
     "day-03/10-effect-foreach": effectSource,
     "day-03/11-effect-cancel": effectSource,
     "day-03/12-effect-failure": effectSource,
@@ -37,7 +38,7 @@ describe("snapshots", () => {
       "day-03/03-promise-all",
       "day-03/04-worker-pool",
       "day-03/07-pool-unwired",
-      "day-03/08-pool-failure",
+      "day-03/08-pool-uncoordinated",
       "day-03/10-effect-foreach",
       "day-03/11-effect-cancel",
       "day-03/12-effect-failure",

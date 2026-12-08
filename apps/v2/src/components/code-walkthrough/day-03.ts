@@ -1,5 +1,6 @@
 import typescriptSource from "../concurrency-demo/typescript.ts?raw";
 import unwiredSource from "../concurrency-demo/typescript-unwired.ts?raw";
+import uncoordinatedSource from "../concurrency-demo/typescript-uncoordinated.ts?raw";
 import effectSource from "./snapshots/day-03/10-effect-foreach/src/products/import-products.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
@@ -17,6 +18,7 @@ const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> 
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
 const plain = sourceLines("pool-ts", typescriptSource);
 const unwired = sourceLines("pool-ts-unwired", unwiredSource);
+const uncoordinated = sourceLines("pool-ts-uncoordinated", uncoordinatedSource);
 const effect = sourceLines("pool-effect", effectSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
   lines.find((entry) => entry.text.includes(text))?.id ?? text;
@@ -35,7 +37,7 @@ const ref = (
 };
 
 function pool(
-  implementation: "typescript" | "unwired" | "effect",
+  implementation: "typescript" | "unwired" | "uncoordinated" | "effect",
   lines: ReadonlyArray<SourceLine>,
   options: { readonly cancel?: boolean; readonly fail?: boolean } = {},
 ): PoolRun {
@@ -287,40 +289,33 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     section: "One product fails",
-    snapshot: "day-03/08-pool-failure",
+    snapshot: "day-03/08-pool-uncoordinated",
     technology: "typescript",
     ...code(
-      "Coordinate failure across the workers",
-      "plain/typescript.ts",
-      plain,
-      "Catch the error, abort the other workers, wait for all of them to stop, then report the error.",
-      "Our helper now owns success, cancellation and failure coordination, as well as the concurrency setting.",
-      find(plain, "failure.abort", "allSettled", "if (rejected)", "throw signal.reason"),
+      "Let each worker fail on its own",
+      "plain/first-try.ts",
+      uncoordinated,
+      "A first try: the workers share the user's signal, but nothing connects them to each other. When product 5 fails, its worker stops and the other two keep taking products.",
+      "Press Play. The pool drops to two workers, imports the rest of the batch, and reports the error only once everything else is saved. The worker pool we wrote earlier fixes this with a shared `failure` controller: the failing worker aborts it, which stops its siblings, and `Promise.allSettled` waits for their cleanup.",
+      find(uncoordinated, "await importOne", "allSettled", "throw rejected.reason"),
     ),
     references: [
       ref(
-        plain,
-        "abort the other workers",
-        "failure.abort",
-        "failure",
-        "A worker's error stops its siblings through the shared signal.",
-      ),
-      ref(
-        plain,
-        "wait for all of them to stop",
-        "Promise.allSettled",
-        "allSettled",
-        "Wait before reporting the original error.",
-      ),
-      ref(
-        plain,
-        "report the error",
-        "throw signal.reason",
+        uncoordinated,
+        "share the user's signal",
+        "const { signal }",
         "signal",
-        "Keep the reason that stopped the batch.",
+        "Only the user's cancellation reaches the workers. A failure doesn't.",
+      ),
+      ref(
+        uncoordinated,
+        "reports the error",
+        "throw rejected.reason",
+        "rejected",
+        "Reached only after every other worker has run out of products.",
       ),
     ],
-    pool: pool("typescript", plain, { fail: true }),
+    pool: pool("uncoordinated", uncoordinated, { fail: true }),
   },
   {
     section: "One product fails",
@@ -330,8 +325,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Keep the same forEach call",
       "src/products/import-products.ts",
       effect,
-      "The same `Effect.forEach` call already stops the other imports if one fails.",
-      "No additional catch block or shared AbortController. The demo runs the same failure as TypeScript and waits for cleanup.",
+      "The same `Effect.forEach` call already stops the other imports when one fails.",
+      "Press Play and compare with the first try: products 4 and 6 stop as soon as product 5 fails, nothing new starts, and the error is reported after their cleanup. No catch block or shared AbortController.",
       find(effect, "Effect.forEach"),
     ),
     links: [

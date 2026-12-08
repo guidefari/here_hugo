@@ -63,7 +63,7 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/07-pool-unwired",
     "day-03/11-effect-cancel",
     undefined,
-    "day-03/08-pool-failure",
+    "day-03/08-pool-uncoordinated",
     "day-03/12-effect-failure",
     undefined,
     "day-03/20-stream-rows",
@@ -85,7 +85,9 @@ it("gives each implementation the same concurrency, cancellation and failure con
     expect(day03Frames[effectIndex]?.technology).toBe("effect");
     const plain = day03Frames[plainIndex]?.pool;
     const effect = day03Frames[effectIndex]?.pool;
-    expect(plain?.implementation).toBe(plainIndex === 5 ? "unwired" : "typescript");
+    expect(plain?.implementation).toBe(
+      { 2: "typescript", 5: "unwired", 8: "uncoordinated" }[plainIndex],
+    );
     expect(effect?.implementation).toBe("effect");
     expect(effect?.concurrency).toBe(plain?.concurrency);
     expect(effect?.cancelAt).toBe(plain?.cancelAt);
