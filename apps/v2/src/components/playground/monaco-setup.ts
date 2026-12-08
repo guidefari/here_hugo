@@ -60,8 +60,10 @@ export function loadEffectTypes(): Promise<void> {
     for (const [path, source] of Object.entries(assets.files)) {
       const uri = workspaceUri(`node_modules/effect/${path}`);
       declarations.set(uri.toString(), source);
-      typescript.typescriptDefaults.addExtraLib(source, uri.toString());
     }
+    typescript.typescriptDefaults.setExtraLibs(
+      [...declarations].map(([filePath, content]) => ({ filePath, content })),
+    );
     const worker = await typescript.getTypeScriptWorker();
     await worker(
       ...monaco.editor

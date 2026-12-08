@@ -1,5 +1,6 @@
 import { requireButton, requireElement } from "./dom";
 import { createEditor } from "./editor";
+import type { SourceLocation } from "./editor-contract";
 import { applyEdits, browserStore, changedFiles, clearEdits, readEdits, writeEdits } from "./edits";
 import { renderFallback, unsupportedReason } from "./fallback";
 import { renderFileTree } from "./file-tree-view";
@@ -9,10 +10,25 @@ import type { Snapshot } from "./snapshot";
 import { RunStatus, isBusy, statusLabel } from "./status";
 import type { RunStatusValue } from "./status";
 import { createTerminal } from "./terminal";
+import { mountWorkspaceTools } from "./mount-workspace-tools";
+import { reportCrash } from "@here/telemetry";
+import { recordPlaygroundAction, startPlaygroundOperation } from "./telemetry";
 
 const saveDelayMs = 400;
 
 export async function mountWorkspace(root: HTMLElement, snapshot: Snapshot): Promise<void> {
+  const observation = startPlaygroundOperation("workspace");
+  try {
+    await initializeWorkspace(root, snapshot);
+    observation.finish("success", { files: Object.keys(snapshot.files).length });
+  } catch (error) {
+    observation.finish("failed");
+    if (error instanceof Error) reportCrash(error);
+    throw error;
+  }
+}
+
+async function initializeWorkspace(root: HTMLElement, snapshot: Snapshot): Promise<void> {
   const workspace = requireElement(root, "[data-play-workspace]");
   const actions = requireElement(root, "[data-play-actions]");
   const status = requireElement(root, "[data-play-status]");
@@ -24,15 +40,26 @@ export async function mountWorkspace(root: HTMLElement, snapshot: Snapshot): Pro
 
   const store = browserStore();
   const paths = orderedPaths(snapshot);
-  const filename = requireElement(root, "[data-play-filename]");
+  const cursor = requireElement(root, "[data-play-cursor]");
   const saved = requireElement(root, "[data-play-saved]");
   const typeStatus = requireElement(root, "[data-play-types]");
+  const typeLoading = startPlaygroundOperation("types");
   const editor = await createEditor(
     requireElement(root, "[data-play-editor]"),
     applyEdits(snapshot.files, readEdits(store, snapshot.id)),
     scheduleSave,
     (message) => {
       typeStatus.textContent = message;
+    },
+  ).catch((error: unknown) => {
+    typeLoading.finish("failed");
+    throw error;
+  });
+  void editor.ready.then(
+    () => typeLoading.finish(),
+    (error: unknown) => {
+      typeLoading.finish("unavailable");
+      if (error instanceof Error) reportCrash(error);
     },
   );
   const folderToggle = requireButton(root, "[data-play-toggle-files]");
@@ -47,20 +74,31 @@ export async function mountWorkspace(root: HTMLElement, snapshot: Snapshot): Pro
       folderToggle.title = label;
     },
   );
+  folderToggle.disabled = !tree.hasFolders;
+  const tools = mountWorkspaceTools(
+    {
+      tools: requireElement(root, "[data-play-tools]"),
+      tabs: requireElement(root, "[data-play-tabs]"),
+    },
+    snapshot,
+    editor,
+    tree,
+  );
   editor.onNavigate((location) => {
-    filename.textContent = location.path;
     tree.select(location.path);
+    showCursor(location);
+  });
+  editor.onCursor((location) => {
+    showCursor(location);
+    tools.movedCursor(location);
   });
   folderToggle.addEventListener("click", () => tree.toggleFolders());
-  window.addEventListener("pagehide", (event) => {
-    if (!event.persisted) {
-      tree.destroy();
-      editor.destroy();
-    }
-  });
+
+  function showCursor(location: SourceLocation): void {
+    cursor.textContent = `Ln ${location.line}, Col ${location.column}`;
+  }
 
   function open(path: string): void {
-    filename.textContent = path;
     editor.open(path);
   }
 
@@ -70,6 +108,7 @@ export async function mountWorkspace(root: HTMLElement, snapshot: Snapshot): Pro
 
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   function scheduleSave(): void {
+    tools.changed();
     saved.textContent = "Editing";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, saveDelayMs);
@@ -107,11 +146,21 @@ export async function mountWorkspace(root: HTMLElement, snapshot: Snapshot): Pro
       return;
     }
     clearEdits(store, snapshot.id);
+    recordPlaygroundAction("reset");
     editor.replaceAll(snapshot.files);
+    tools.changed();
     tree.markModified([]);
     saved.textContent = "";
   });
-  window.addEventListener("pagehide", save);
+  window.addEventListener("pagehide", (event) => {
+    typeLoading.finish("cancelled");
+    save();
+    if (!event.persisted) {
+      tools.destroy();
+      tree.destroy();
+      editor.destroy();
+    }
+  });
 
   const reason = unsupportedReason();
   if (reason) {

@@ -1,8 +1,13 @@
 import { FileTree } from "@pierre/trees";
-import type { FileTreeSortEntry, GitStatusEntry } from "@pierre/trees";
+import type { FileTreeDirectoryHandle, FileTreeSortEntry, GitStatusEntry } from "@pierre/trees";
+import { Array, Effect, Match, Option } from "effect";
+import { parentDirectories } from "./file-tree";
+import { recordPlaygroundAction } from "./telemetry";
 
 export interface FileTreeView {
+  readonly hasFolders: boolean;
   select(path: string): void;
+  openFileSearch(): void;
   markModified(paths: ReadonlyArray<string>): void;
   collapseAll(): void;
   expandAll(): void;
@@ -18,10 +23,10 @@ export function byPathOrder(
   paths: ReadonlyArray<string>,
 ): (left: FileTreeSortEntry, right: FileTreeSortEntry) => number {
   const rank = (entry: FileTreeSortEntry) => {
-    const index = paths.findIndex((path) =>
-      entry.isDirectory
-        ? path.startsWith(`${entry.path.replace(/\/$/, "")}/`)
-        : path === entry.path,
+    const index = Match.value(entry).pipe(
+      Match.when({ isDirectory: true }, ({ path }) =>
+        paths.findIndex((file) => file.startsWith(`${path.replace(/\/$/, "")}/`))),
+      Match.orElse(({ path }) => paths.indexOf(path)),
     );
     return index === -1 ? paths.length : index;
   };
@@ -35,6 +40,7 @@ export function renderFileTree(
   onExpansionChange?: (expanded: boolean) => void,
 ): FileTreeView {
   const files = new Set(paths);
+  let synchronizing = false;
   const tree = new FileTree({
     paths,
     sort: byPathOrder(paths),
@@ -43,9 +49,12 @@ export function renderFileTree(
     initialSelectedPaths: paths.slice(0, 1),
     density: "default",
     search: true,
+    fileTreeSearchMode: "hide-non-matches",
+    searchBlurBehavior: "close",
     icons: { set: "standard", colored: true },
-    labels: { gitStatusTitles: { modified: "Edited" } },
+    labels: { searchPlaceholder: "Go to file", gitStatusTitles: { modified: "Edited" } },
     onSelectionChange(selected) {
+      if (synchronizing) return;
       const path = selected.at(-1);
       if (path !== undefined && files.has(path)) {
         onSelect(path);
@@ -58,43 +67,51 @@ export function renderFileTree(
       "--play-tree-height",
       `${tree.getItemHeight() * tree.getVisibleCount() + 8}px`,
     );
-  const directories = [
-    ...new Set(
-      paths.flatMap((path) => {
-        const parts = path.split("/");
-        return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join("/"));
-      }),
-    ),
-  ];
-  const hasExpanded = () => directories.some((directory) => {
-    const item = tree.getItem(directory);
-    return item !== null && "isExpanded" in item && item.isExpanded();
-  });
+  const directories = Array.getSomes(
+    Array.dedupe(paths.flatMap(parentDirectories)).map((path) => Option.fromNullOr(tree.getItem(path)).pipe(
+      Option.filter((item): item is FileTreeDirectoryHandle => item.isDirectory()),
+    )),
+  );
+  const hasExpanded = () => directories.some((directory) => directory.isExpanded());
   const synchronize = () => {
     resize();
     onExpansionChange?.(hasExpanded());
   };
   const unsubscribe = tree.subscribe(synchronize);
   synchronize();
-  function setExpanded(expanded: boolean) {
-    for (const directory of directories) {
-      const item = tree.getItem(directory);
-      if (item && "expand" in item && "collapse" in item) {
-        if (expanded) item.expand();
-        else item.collapse();
-      }
-    }
-  }
+  const setExpanded = (expanded: boolean) => Match.value(expanded).pipe(
+    Match.when(true, () => directories.forEach((directory) => directory.expand())),
+    Match.orElse(() => directories.forEach((directory) => directory.collapse())),
+  );
+
+  const select = (path: string) => Effect.sync(() => {
+    synchronizing = true;
+    Array.getSomes(
+      tree.getSelectedPaths().filter((selected) => selected !== path)
+        .map((selected) => Option.fromNullOr(tree.getItem(selected))),
+    ).forEach((item) => item.deselect());
+    Option.fromNullOr(tree.getItem(path)).pipe(
+      Option.filter(() => files.has(path)),
+      Option.match({
+        onNone: () => {},
+        onSome: (file) => {
+          const ancestors = new Set(parentDirectories(path));
+          directories
+            .filter((directory) => ancestors.has(directory.getPath().replace(/\/$/, "")))
+            .forEach((directory) => directory.expand());
+          file.select();
+        },
+      }),
+    );
+  }).pipe(Effect.ensuring(Effect.sync(() => { synchronizing = false; })));
 
   return {
+    hasFolders: directories.length > 0,
     select(path) {
-      for (const directory of directories) {
-        if (path.startsWith(`${directory}/`)) {
-          const item = tree.getItem(directory);
-          if (item && "expand" in item) item.expand();
-        }
-      }
-      tree.getItem(path)?.select();
+      Effect.runSync(select(path));
+    },
+    openFileSearch() {
+      tree.openSearch();
     },
     markModified(modified) {
       tree.setGitStatus(modifiedStatus(modified));
@@ -106,7 +123,10 @@ export function renderFileTree(
       setExpanded(true);
     },
     toggleFolders() {
-      setExpanded(!hasExpanded());
+      if (directories.length === 0) return;
+      const expand = !hasExpanded();
+      setExpanded(expand);
+      recordPlaygroundAction(expand ? "folders.expand" : "folders.collapse");
     },
     destroy() {
       unsubscribe();

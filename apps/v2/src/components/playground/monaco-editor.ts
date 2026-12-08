@@ -18,15 +18,18 @@ export function createMonacoEditor(
   const models = new Map<string, monaco.editor.ITextModel>();
   const views = new Map<string, monaco.editor.ICodeEditorViewState>();
   const listeners = new Set<(location: SourceLocation) => void>();
+  const cursorListeners = new Set<(location: SourceLocation) => void>();
   const disposables: Array<monaco.IDisposable> = [];
   let activePath: string | undefined;
   let resetting = false;
   let destroyed = false;
+  let opening = false;
   installEditorThemes(monaco);
   const changeTheme = () => monaco.editor.setTheme(editorThemeName[currentEditorMode()]);
 
   const editor = monaco.editor.create(parent, {
     automaticLayout: true,
+    editContext: false,
     theme: editorThemeName[currentEditorMode()],
     fontFamily: '"JetBrains Mono", ui-monospace, monospace',
     fontSize: 13,
@@ -60,11 +63,12 @@ export function createMonacoEditor(
       : undefined;
   }
 
-  function open(path: string, target?: SourceLocation): void {
-    if (path === activePath && !target) return;
+  function open(path: string, target?: SourceLocation): boolean {
+    if (path === activePath && !target) return true;
     const uri = workspaceUri(path);
     const model = models.get(path) ?? dependencyModel(uri);
-    if (!model) return;
+    if (!model) return false;
+    opening = true;
     if (activePath) {
       const state = editor.saveViewState();
       if (state) views.set(activePath, state);
@@ -81,7 +85,9 @@ export function createMonacoEditor(
       editor.focus();
     }
     const current = location();
+    opening = false;
     if (current) for (const listener of listeners) listener(current);
+    return true;
   }
 
   disposables.push(
@@ -108,8 +114,15 @@ export function createMonacoEditor(
 
   const themeObserver = new MutationObserver(changeTheme);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  disposables.push(
+    editor.onDidChangeCursorPosition(() => {
+      const current = location();
+      if (!opening && current) for (const listener of cursorListeners) listener(current);
+    }),
+  );
   onTypeStatus("Loading Effect types");
-  void loadEffectTypes().then(
+  const ready = loadEffectTypes();
+  void ready.then(
     () => {
       if (!destroyed) onTypeStatus("TypeScript ready");
     },
@@ -119,8 +132,10 @@ export function createMonacoEditor(
   );
 
   return {
+    ready,
     open,
     location,
+    focus: () => editor.focus(),
     contents: () =>
       Object.fromEntries([...models].map(([path, model]) => [path, model.getValue()])),
     replaceAll(next) {
@@ -134,6 +149,12 @@ export function createMonacoEditor(
         listeners.delete(listener);
       };
     },
+    onCursor(listener) {
+      cursorListeners.add(listener);
+      return () => {
+        cursorListeners.delete(listener);
+      };
+    },
     destroy() {
       destroyed = true;
       themeObserver.disconnect();
@@ -141,6 +162,7 @@ export function createMonacoEditor(
       editor.dispose();
       for (const model of models.values()) model.dispose();
       listeners.clear();
+      cursorListeners.clear();
     },
   };
 }

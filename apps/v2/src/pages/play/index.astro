@@ -49,28 +49,27 @@ import "../../components/playground/playground.css";
     <p class="playground-error" data-play-error hidden></p>
 
     <section class="playground-workspace" data-play-workspace hidden>
-      <nav class="playground-pane playground-sidebar" aria-label="Files">
-        <div class="playground-pane-head">
-          <h2 class="playground-pane-title">Files</h2>
-          <div class="playground-file-actions">
-            <button type="button" class="playground-button playground-folder-toggle" data-play-toggle-files data-expanded="true" aria-label="Collapse all folders" title="Collapse all folders">
-              <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path class="playground-folder-chevron-upper" d="m5 2 3 3 3-3" />
-                <path d="M3 8h10" />
-                <path class="playground-folder-chevron-lower" d="m5 14 3-3 3 3" />
-              </svg>
-            </button>
-          </div>
+      <nav class="playground-pane playground-sidebar" aria-label="Project">
+        <div class="playground-tools" data-play-tools></div>
+        <div class="playground-file-actions">
+          <button type="button" class="playground-icon-button playground-folder-toggle" data-play-toggle-files data-expanded="true" aria-label="Collapse all folders" title="Collapse all folders">
+            <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path class="playground-folder-chevron-upper" d="m5 2 3 3 3-3" />
+              <path d="M3 8h10" />
+              <path class="playground-folder-chevron-lower" d="m5 14 3-3 3 3" />
+            </svg>
+          </button>
         </div>
         <div class="playground-files" data-play-files></div>
       </nav>
       <div class="playground-pane playground-source">
-        <div class="playground-pane-head">
-          <span class="playground-filename" data-play-filename></span>
-          <span class="playground-saved" data-play-saved></span>
-        </div>
-        <div class="playground-editor-status" data-play-types role="status"></div>
+        <div class="playground-editor-head" data-play-tabs></div>
         <div class="playground-editor" data-play-editor></div>
+        <div class="playground-statusbar">
+          <span data-play-types role="status"></span>
+          <span class="playground-saved" data-play-saved></span>
+          <span class="playground-cursor" data-play-cursor></span>
+        </div>
       </div>
       <div class="playground-pane playground-output">
         <div class="playground-pane-head">
