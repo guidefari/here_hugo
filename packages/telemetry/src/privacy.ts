@@ -1,4 +1,6 @@
 import type { BrowserOptions, ErrorEvent, StackFrame } from "@sentry/browser";
+import type { Integration, MetricEnvelope } from "@sentry/core";
+import { playgroundAttributes } from "./playground-contract";
 
 export type Application = "blog" | "research" | "gpu";
 type BrowserSpan = Parameters<NonNullable<BrowserOptions["beforeSendSpan"]>>[0];
@@ -18,6 +20,7 @@ export function routeName(application: Application, path: string) {
     pathname = "/";
   }
   if (pathname === "/") return "/";
+  if (application === "blog" && /^\/play\/?$/.test(pathname)) return "/play";
   if (application === "research" && pathname.startsWith("/reports/")) return "/reports/:report";
   if (application === "gpu" && pathname.startsWith("/scenes/")) return "/scenes/:scene";
   return "/:page";
@@ -60,23 +63,74 @@ function scrubFrame(frame: StackFrame): StackFrame {
 
 export function scrubSpan(span: BrowserSpan, application: Application, release?: string): BrowserSpan {
   const operation = span.attributes["sentry.op"];
-  const safeOperation = typeof operation === "string" && operations.has(operation) ? operation : "ui.render";
+  const playground = operation === "playground" ? playgroundAttributes(span.attributes) : {};
+  const playgroundOperation = playground["playground.operation"];
+  let safeOperation = "ui.render";
+  if (typeof operation === "string" && operations.has(operation)) safeOperation = operation;
+  if (playgroundOperation) safeOperation = "playground";
+  let name = span.is_segment ? routeName(application, span.name) : safeOperation;
+  if (playgroundOperation) name = `playground.${playgroundOperation}`;
   return {
     trace_id: span.trace_id,
     ...(span.parent_span_id ? { parent_span_id: span.parent_span_id } : {}),
     span_id: span.span_id,
-    name: span.is_segment ? routeName(application, span.name) : safeOperation,
+    name,
     start_timestamp: span.start_timestamp,
     ...(span.end_timestamp !== undefined ? { end_timestamp: span.end_timestamp } : {}),
     status: span.status,
     is_segment: span.is_segment,
     attributes: {
       "sentry.op": safeOperation,
-      "sentry.origin": "auto",
+      "sentry.origin": playgroundOperation ? "manual" : "auto",
       "sentry.environment": "production",
       "sentry.segment.name.source": "route",
       ...(release ? { "sentry.release": `here-hugo@${release}` } : {}),
       application,
+      ...playground,
+    },
+  };
+}
+
+export function scrubMetric(
+  metric: Parameters<NonNullable<BrowserOptions["beforeSendMetric"]>>[0],
+): ReturnType<NonNullable<BrowserOptions["beforeSendMetric"]>> {
+  const names = new Set([
+    "playground.operations", "playground.duration", "playground.search.matches",
+    "playground.workspace.files", "playground.actions",
+  ]);
+  if (!names.has(metric.name) || !Number.isFinite(metric.value) || metric.value < 0) return null;
+  return {
+    name: metric.name,
+    type: metric.type,
+    value: metric.value,
+    ...(metric.name === "playground.duration" ? { unit: "millisecond" } : {}),
+    attributes: playgroundAttributes(metric.attributes ?? {}),
+  };
+}
+
+export function metricPrivacyIntegration(application: Application = "blog", release?: string): Integration {
+  return {
+    name: "MetricPrivacy",
+    setup(client) {
+      client.on("beforeEnvelope", (envelope) => {
+        const items = envelope[1].filter((item): item is MetricEnvelope[1][number] => item[0].type === "trace_metric");
+        for (const [, container] of items) {
+          for (const metric of container.items) {
+            const attributes = metric.attributes ?? {};
+            const safe = playgroundAttributes(Object.fromEntries(
+              Object.entries(attributes).map(([key, attribute]) => [key, attribute.value]),
+            ));
+            metric.attributes = {
+              ...Object.fromEntries(Object.entries(attributes).filter(
+                ([key, attribute]) => safe[key] !== undefined && safe[key] === attribute.value,
+              )),
+              application: { type: "string", value: application },
+              "sentry.environment": { type: "string", value: "production" },
+              ...(release ? { "sentry.release": { type: "string", value: `here-hugo@${release}` } } : {}),
+            };
+          }
+        }
+      });
     },
   };
 }

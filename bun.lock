@@ -129,6 +129,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@sentry/browser": "11.16.0",
+        "@sentry/core": "11.16.0",
       },
       "devDependencies": {
         "typescript": "7.0.2",

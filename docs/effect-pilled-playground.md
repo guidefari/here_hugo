@@ -4,6 +4,43 @@ Readers asked to run the walkthrough code without cloning a repo. Walkthrough
 pages stay as they are. Each code step links out to a playground on
 guidefari.com with a minimal snapshot of that step's code loaded.
 
+## Playground telemetry
+
+Production uses the existing Sentry browser client and its 10% trace sample.
+Metrics are emitted independently of trace sampling. Development previews do not
+initialize a second client or send telemetry.
+
+| Signal | Meaning |
+| --- | --- |
+| `playground.operations` | Completed operations, grouped by bounded operation and outcome |
+| `playground.duration` | Duration in milliseconds, useful for p50/p95 workspace, type startup, search, navigation and run latency |
+| `playground.search.matches` | Search result count, including zero-result searches |
+| `playground.workspace.files` | Number of project files when the workspace becomes usable |
+| `playground.actions` | Search, result navigation, file tabs, folder controls and reset usage |
+
+Run traces have child spans for boot, file synchronization, dependency install
+and program execution. Failed installs and nonzero program exits are failures,
+not application crashes. Superseded runs are cancelled, not failed. Platform
+exceptions also use the existing sanitized Sentry error reporting.
+
+Workspace readiness means the editor and workspace controls are mounted.
+Type readiness is measured separately, including lazy editor loading and the
+installed Effect declarations. A warm run's boot span measures access to the
+cached runtime, not a fresh WebContainer boot.
+
+Useful initial queries are failed-run rate by phase, p95 install/execute latency,
+type unavailability rate, navigation failures, zero-result searches, and search
+result clicks. Counts represent observed browser events, not unique people or
+durable audit records. No identity, raw URL, snapshot ID, filename, source code,
+search query, terminal output or saved edits is collected.
+
+Only finite operation/action/outcome values and numeric measurements survive
+the allowlist. The final metric envelope is filtered too, because the installed
+Sentry SDK merges scope attributes after `beforeSendMetric`. Transport tests
+verify parentage, cancellation, unsampled counts, and absence of synthetic
+private data. Live Sentry ingestion still needs verification after an authorized
+production build and deployment.
+
 ## Snapshots
 
 A snapshot is the minimum code needed for one concept, runnable under Node.

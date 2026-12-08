@@ -3,12 +3,18 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./playground": "./src/playground.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "@sentry/browser": "11.16.0" },
+  "dependencies": {
+    "@sentry/browser": "11.16.0",
+    "@sentry/core": "11.16.0"
+  },
   "devDependencies": {
     "typescript": "7.0.2",
     "vite": "8.4.1",

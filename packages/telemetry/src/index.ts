@@ -4,7 +4,7 @@ import {
   getClient, globalHandlersIntegration, init,
 } from "@sentry/browser";
 import type { BrowserOptions } from "@sentry/browser";
-import { routeName, scrubError, scrubSpan } from "./privacy";
+import { routeName, scrubError, scrubSpan, scrubMetric, metricPrivacyIntegration } from "./privacy";
 import type { Application } from "./privacy";
 
 export const sentryDsn = "https://e9cb49293fe5d0796c9d56714d4c6789@o452087.ingest.us.sentry.io/4512478131781632";
@@ -34,6 +34,7 @@ export function browserOptions(application: Application, release?: string): Brow
     tracePropagationTargets: [],
     defaultIntegrations: false,
     integrations: [
+      metricPrivacyIntegration(application, release),
       eventFiltersIntegration(),
       functionToStringIntegration(),
       browserApiErrorsIntegration(),
@@ -51,6 +52,7 @@ export function browserOptions(application: Application, release?: string): Brow
     ],
     beforeSend: (event) => scrubError(event, application),
     beforeSendSpan: (span) => scrubSpan(span, application, release),
+    beforeSendMetric: scrubMetric,
     beforeBreadcrumb: () => null,
   };
 }

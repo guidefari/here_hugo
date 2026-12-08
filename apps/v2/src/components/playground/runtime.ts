@@ -4,6 +4,9 @@ import type { Files } from "./edits";
 import { parentDirectories, toFileSystemTree } from "./file-tree";
 import { RunStatus } from "./status";
 import type { RunStatusValue } from "./status";
+import { reportCrash } from "@here/telemetry";
+import { startPlaygroundOperation } from "./telemetry";
+import type { PlaygroundObservation, PlaygroundOperation } from "./telemetry";
 
 export interface RuntimeOutput {
   write(chunk: string): void;
@@ -56,6 +59,7 @@ export function createRuntime(
   let installedPackageJson: string | undefined;
   let mounted = false;
   let generation = 0;
+  let activeRun: PlaygroundObservation | undefined;
 
   function exclusive(task: () => Promise<void>): Promise<void> {
     const next = queue.then(task, task);
@@ -81,6 +85,26 @@ export function createRuntime(
     stop();
     const runId = ++generation;
     const isCurrent = () => runId === generation;
+    const observation = startPlaygroundOperation("run");
+    activeRun = observation;
+
+    async function observe<A>(
+      operation: PlaygroundOperation,
+      task: () => Promise<A>,
+      successful: (value: A) => boolean = () => true,
+    ): Promise<A> {
+      const phase = startPlaygroundOperation(operation, observation);
+      try {
+        const value = await task();
+        let outcome: "success" | "failed" | "cancelled" = successful(value) ? "success" : "failed";
+        if (!isCurrent()) outcome = "cancelled";
+        phase.finish(outcome);
+        return value;
+      } catch (error) {
+        phase.finish(isCurrent() ? "failed" : "cancelled");
+        throw error;
+      }
+    }
 
     async function start(container: RuntimeContainer, args: Array<string>) {
       const child = await spawnStreaming(container, "npm", args, output);
@@ -93,7 +117,15 @@ export function createRuntime(
     }
 
     onStatus(RunStatus.booting);
-    await exclusive(() => execute(files, isCurrent, start));
+    try {
+      await exclusive(() => execute(files, isCurrent, start, observe, observation));
+    } catch (error) {
+      observation.finish(isCurrent() ? "failed" : "cancelled");
+      if (isCurrent() && error instanceof Error) reportCrash(error);
+      throw error;
+    } finally {
+      if (isCurrent()) activeRun = undefined;
+    }
   }
 
   async function execute(
@@ -103,16 +135,22 @@ export function createRuntime(
       container: RuntimeContainer,
       args: Array<string>,
     ) => Promise<WebContainerProcess | undefined>,
+    observe: <A>(
+      operation: PlaygroundOperation,
+      task: () => Promise<A>,
+      successful?: (value: A) => boolean,
+    ) => Promise<A>,
+    observation: PlaygroundObservation,
   ): Promise<void> {
     if (!isCurrent()) {
       return;
     }
-    const container = await boot();
+    const container = await observe("boot", boot);
     if (!isCurrent()) {
       return;
     }
     try {
-      await sync(container, files);
+      await observe("sync", () => sync(container, files));
       if (!isCurrent()) {
         return;
       }
@@ -121,15 +159,19 @@ export function createRuntime(
       if (installedPackageJson !== packageJson) {
         onStatus(RunStatus.installing);
         output.write("\u001b[2m$ npm install\u001b[0m\r\n");
-        const install = await start(container, ["install"]);
-        if (!install) {
-          return;
-        }
-        const installCode = await install.exit;
+        const installCode = await observe(
+          "install",
+          async () => {
+            const install = await start(container, ["install"]);
+            return install?.exit;
+          },
+          (code) => code === 0,
+        );
         if (!isCurrent()) {
           return;
         }
         if (installCode !== 0) {
+          observation.finish("failed");
           onStatus(RunStatus.failed);
           output.write(`\r\n\u001b[31mnpm install exited with code ${installCode}\u001b[0m\r\n`);
           return;
@@ -139,15 +181,19 @@ export function createRuntime(
 
       onStatus(RunStatus.running);
       output.write("\u001b[2m$ npm start\u001b[0m\r\n");
-      const program = await start(container, ["start"]);
-      if (!program) {
-        return;
-      }
-      const code = await program.exit;
+      const code = await observe(
+        "execute",
+        async () => {
+          const program = await start(container, ["start"]);
+          return program?.exit;
+        },
+        (code) => code === 0,
+      );
       if (!isCurrent()) {
         return;
       }
       current = undefined;
+      observation.finish(code === 0 ? "success" : "failed");
       onStatus(code === 0 ? RunStatus.finished : RunStatus.failed);
       output.write(`\r\n\u001b[2mProcess exited with code ${code}\u001b[0m\r\n`);
     } catch (error) {
@@ -155,6 +201,8 @@ export function createRuntime(
         return;
       }
       onStatus(RunStatus.failed);
+      observation.finish("failed");
+      if (error instanceof Error) reportCrash(error);
       output.write(
         `\r\n\u001b[31m${error instanceof Error ? error.message : String(error)}\u001b[0m\r\n`,
       );
@@ -162,6 +210,8 @@ export function createRuntime(
   }
 
   function stop(): void {
+    activeRun?.finish("cancelled");
+    activeRun = undefined;
     generation += 1;
     current?.kill();
     current = undefined;
