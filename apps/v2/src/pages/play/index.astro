@@ -53,11 +53,12 @@ import "../../components/playground/playground.css";
         <div class="playground-pane-head">
           <h2 class="playground-pane-title">Files</h2>
           <div class="playground-file-actions">
-            <button type="button" class="playground-button" data-play-expand-files aria-label="Expand all folders" title="Expand all folders">
-              <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 3-3 3 3M5 11l3 3 3-3M3 8h10" /></svg>
-            </button>
-            <button type="button" class="playground-button" data-play-collapse-files aria-label="Collapse all folders" title="Collapse all folders">
-              <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 2 3 3 3-3M5 14l3-3 3 3M3 8h10" /></svg>
+            <button type="button" class="playground-button playground-folder-toggle" data-play-toggle-files data-expanded="true" aria-label="Collapse all folders" title="Collapse all folders">
+              <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path class="playground-folder-chevron-upper" d="m5 2 3 3 3-3" />
+                <path d="M3 8h10" />
+                <path class="playground-folder-chevron-lower" d="m5 14 3-3 3 3" />
+              </svg>
             </button>
           </div>
         </div>

@@ -263,6 +263,29 @@
   border-color: transparent;
 }
 
+.playground-folder-toggle .playground-icon {
+  overflow: visible;
+}
+
+.playground-folder-chevron-upper,
+.playground-folder-chevron-lower {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 180ms ease-out;
+}
+
+.playground-folder-toggle[data-expanded="false"] .playground-folder-chevron-upper,
+.playground-folder-toggle[data-expanded="false"] .playground-folder-chevron-lower {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playground-folder-chevron-upper,
+  .playground-folder-chevron-lower {
+    transition: none;
+  }
+}
+
 .playground-files {
   flex: 1;
   min-height: 0;

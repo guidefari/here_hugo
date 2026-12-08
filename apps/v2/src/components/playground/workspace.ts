@@ -31,11 +31,14 @@ export function mountWorkspace(root: HTMLElement, snapshot: Snapshot): void {
     applyEdits(snapshot.files, readEdits(store, snapshot.id)),
     scheduleSave,
   );
-  const tree = renderFileTree(requireElement(root, "[data-play-files]"), paths, open);
-  requireButton(root, "[data-play-collapse-files]").addEventListener("click", () =>
-    tree.collapseAll(),
-  );
-  requireButton(root, "[data-play-expand-files]").addEventListener("click", () => tree.expandAll());
+  const folderToggle = requireButton(root, "[data-play-toggle-files]");
+  const tree = renderFileTree(requireElement(root, "[data-play-files]"), paths, open, (expanded) => {
+    const label = expanded ? "Collapse all folders" : "Expand all folders";
+    folderToggle.dataset["expanded"] = String(expanded);
+    folderToggle.setAttribute("aria-label", label);
+    folderToggle.title = label;
+  });
+  folderToggle.addEventListener("click", () => tree.toggleFolders());
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) tree.destroy();
   });

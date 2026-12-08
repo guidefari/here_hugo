@@ -6,6 +6,7 @@ export interface FileTreeView {
   markModified(paths: ReadonlyArray<string>): void;
   collapseAll(): void;
   expandAll(): void;
+  toggleFolders(): void;
   destroy(): void;
 }
 
@@ -31,6 +32,7 @@ export function renderFileTree(
   container: HTMLElement,
   paths: ReadonlyArray<string>,
   onSelect: (path: string) => void,
+  onExpansionChange?: (expanded: boolean) => void,
 ): FileTreeView {
   const files = new Set(paths);
   const tree = new FileTree({
@@ -56,8 +58,6 @@ export function renderFileTree(
       "--play-tree-height",
       `${tree.getItemHeight() * tree.getVisibleCount() + 8}px`,
     );
-  const unsubscribe = tree.subscribe(resize);
-  resize();
   const directories = [
     ...new Set(
       paths.flatMap((path) => {
@@ -66,6 +66,25 @@ export function renderFileTree(
       }),
     ),
   ];
+  const hasExpanded = () => directories.some((directory) => {
+    const item = tree.getItem(directory);
+    return item !== null && "isExpanded" in item && item.isExpanded();
+  });
+  const synchronize = () => {
+    resize();
+    onExpansionChange?.(hasExpanded());
+  };
+  const unsubscribe = tree.subscribe(synchronize);
+  synchronize();
+  function setExpanded(expanded: boolean) {
+    for (const directory of directories) {
+      const item = tree.getItem(directory);
+      if (item && "expand" in item && "collapse" in item) {
+        if (expanded) item.expand();
+        else item.collapse();
+      }
+    }
+  }
 
   return {
     select(path) {
@@ -81,16 +100,13 @@ export function renderFileTree(
       tree.setGitStatus(modifiedStatus(modified));
     },
     collapseAll() {
-      for (const directory of directories) {
-        const item = tree.getItem(directory);
-        if (item && "collapse" in item) item.collapse();
-      }
+      setExpanded(false);
     },
     expandAll() {
-      for (const directory of directories) {
-        const item = tree.getItem(directory);
-        if (item && "expand" in item) item.expand();
-      }
+      setExpanded(true);
+    },
+    toggleFolders() {
+      setExpanded(!hasExpanded());
     },
     destroy() {
       unsubscribe();
