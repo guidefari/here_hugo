@@ -9,10 +9,8 @@ export interface RunMessages<Msg> {
   readonly clear: Msg;
 }
 
-export interface RunControls<Msg> {
+export interface RunControls {
   readonly playing: boolean;
-  readonly play: Msg;
-  readonly again: Msg;
 }
 
 export function runStatusLine<Msg>(h: Html.H<Msg>, status: string, playing: boolean) {
@@ -21,45 +19,6 @@ export function runStatusLine<Msg>(h: Html.H<Msg>, status: string, playing: bool
     .attr("role", "status")
     .attr("aria-live", "polite")
     .children(playing ? status : "Read the code, then press Play.");
-}
-
-export function runButton<Msg>(h: Html.H<Msg>, started: boolean, controls: RunControls<Msg>) {
-  if (!controls.playing) {
-    return h.button
-      .class("walkthrough-run-again is-play")
-      .attr("type", "button")
-      .attr("aria-label", "Play")
-      .attr("aria-keyshortcuts", "Space")
-      .attr("title", "Play (space)")
-      .on("click", controls.play)
-      .children(
-        h.span.class("walkthrough-run-again-icon").attr("aria-hidden", "true").children("▶"),
-        h.span.children("Play"),
-      );
-  }
-  return h.button
-    .class("walkthrough-run-again")
-    .attr("type", "button")
-    .attr("aria-label", "Run again")
-    .attr("aria-keyshortcuts", "r")
-    .attr("title", "Run again (r)")
-    .attr("disabled", started ? undefined : "")
-    .on("click", controls.again)
-    .children(
-      h.span.class("walkthrough-run-again-icon").attr("aria-hidden", "true").children("↻"),
-      h.span.children("Run again"),
-    );
-}
-
-export function runHead<Msg>(
-  h: Html.H<Msg>,
-  status: string,
-  started: boolean,
-  controls: RunControls<Msg>,
-) {
-  return h.div
-    .class("walkthrough-run-head")
-    .children(runStatusLine(h, status, controls.playing), runButton(h, started, controls));
 }
 
 const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / RUN_SCALE_MS) * 100))}%`;
@@ -96,7 +55,7 @@ export function runView<Msg>(
   run: RunState,
   target: RunTarget | null,
   messages: RunMessages<Msg>,
-  controls: RunControls<Msg>,
+  controls: RunControls,
 ) {
   const end = run.settled?.at ?? run.now;
   const callerEnd = run.leftAt ?? end;
@@ -105,7 +64,7 @@ export function runView<Msg>(
     .attr("role", "group")
     .attr("aria-label", "Live run")
     .children(
-      runHead(h, runSummary(run), run.started, controls),
+      runStatusLine(h, runSummary(run), controls.playing),
       h.div.class("walkthrough-run-plot").children(
         h.span.class("walkthrough-run-label").attr("aria-hidden", "true").children("screen"),
         h.div.class("walkthrough-run-lane is-caller").children(

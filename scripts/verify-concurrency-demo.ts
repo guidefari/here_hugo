@@ -35,7 +35,10 @@ async function step(title: string) {
   }
   await browser("open", `${url}?step=${index}`);
   await browser("wait", "--fn", 'document.querySelector(".code-walkthrough") !== null');
-  await browser("eval", 'document.querySelector(".walkthrough-run-again.is-play")?.click()');
+  await browser(
+    "eval",
+    'document.querySelector(".walkthrough-transport-button.is-ready")?.click()',
+  );
 }
 
 async function settled() {
@@ -86,7 +89,7 @@ try {
     await browser(
       "wait",
       "--fn",
-      'document.querySelector(".pool-pause")?.getAttribute("aria-pressed") === "true"',
+      'document.querySelector(".walkthrough-transport-button.is-primary")?.getAttribute("aria-pressed") === "true"',
     );
     await check(
       `${title}: Space pauses without completing active requests`,
@@ -96,7 +99,7 @@ try {
     await browser(
       "wait",
       "--fn",
-      'document.querySelector(".pool-pause")?.getAttribute("aria-pressed") === "false"',
+      'document.querySelector(".walkthrough-transport-button.is-primary")?.getAttribute("aria-pressed") === "false"',
     );
     await check(
       `${title}: the board shows the real initial concurrency`,
@@ -200,7 +203,7 @@ try {
     `if (document.querySelectorAll(".pool-product.is-interrupted").length !== 4) throw new Error("Wrong interruption count");
     if (document.querySelector(".pool-experience").dataset.saved !== "0") throw new Error("Unexpected save");`,
   );
-  await browser("click", ".walkthrough-run-again");
+  await browser("click", ".walkthrough-transport-button:not(.is-primary)");
   await browser(
     "wait",
     "--fn",

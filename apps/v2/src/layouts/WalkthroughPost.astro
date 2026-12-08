@@ -29,6 +29,18 @@ const seriesNav = series
     </script>
     <header class="walkthrough-post-header">
       <a href="/note/" class="walkthrough-back">← Notes</a>
+      {seriesNav && seriesNav.days.length > 1 && (
+        <nav class="walkthrough-series" aria-label={seriesNav.label}>
+          <span class="walkthrough-series-label" aria-hidden="true">Day</span>
+          <ol class="walkthrough-series-days">
+            {seriesNav.days.map((day, index) => (
+              <li>
+                <a href={day.href} title={day.title} aria-label={`Day ${index + 1}: ${day.title}`} aria-current={day.current ? "page" : undefined}>{index + 1}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <h1>{entry.title}</h1>
     </header>
     <main id="main-content" data-pagefind-body>

@@ -103,7 +103,7 @@ export function mountPlayers() {
         }
       };
       const resumeFollowing = (event: Event) => {
-        if (within(event, ".walkthrough-run-plot, .pool-history, .walkthrough-run-again")) {
+        if (within(event, ".walkthrough-run-plot, .pool-history, .walkthrough-transport")) {
           following = true;
           revealedRows = "";
         }
@@ -156,17 +156,6 @@ export function mountPlayers() {
                   : "smooth",
               });
             }
-          }
-        }
-        const dots = this.querySelector<HTMLElement>(".walkthrough-dots");
-        const active = dots?.querySelector<HTMLElement>('[aria-current="step"]');
-        if (dots && active) {
-          const container = dots.getBoundingClientRect();
-          const target = active.getBoundingClientRect();
-          if (target.left < container.left) {
-            dots.scrollLeft += target.left - container.left;
-          } else if (target.right > container.right) {
-            dots.scrollLeft += target.right - container.right;
           }
         }
       };

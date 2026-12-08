@@ -67,7 +67,8 @@ it.effect("lists every step by section in a native popover, marking the current 
     const index = L.role("group", { name: "All steps", hidden: true });
     const retry = L.role("button", { name: "Go to step 3: Retry", hidden: true });
     scene.expect(toggle).toHaveAttribute("popovertarget", "request-player-steps");
-    scene.expect(Locator.attr("class", "walkthrough-step-position")).toHaveText("Step 2 of 5");
+    scene.expect(Locator.attr("class", "walkthrough-step-position")).toHaveText("2 / 5");
+    scene.expect(Locator.attr("class", "walkthrough-section-label")).toHaveText("Plain TypeScript");
     scene.expect(index).toHaveAttribute("id", "request-player-steps");
     scene.expect(index).toHaveAttribute("popover", "auto");
     for (const name of ["Plain TypeScript", "Effect", "Wrap up"]) {
@@ -102,46 +103,54 @@ it.effect("lists every step by section in a native popover, marking the current 
   }),
 );
 
-it.effect("shows one dot per step in the current section and moves with the reader", () =>
+it.effect("keeps a fixed step counter and arrows as the reader moves between sections", () =>
   Effect.gen(function* () {
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
       title: "Request walkthrough",
       frames,
       start: 1,
     });
-    scene.expect(L.role("button", { name: "Step 1: Request" })).toExist();
-    scene
-      .expect(L.role("button", { name: "Step 2: Check" }))
-      .toHaveAttribute("aria-current", "step");
-    scene.expect(L.role("button", { name: "Step 3: Retry" })).toHaveCount(0);
+    const counter = Locator.attr("class", "walkthrough-step-position");
+    scene.expect(counter).toHaveText("2 / 5");
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);
-    scene
-      .expect(L.role("button", { name: "Step 3: Retry" }))
-      .toHaveAttribute("aria-current", "step");
-    scene.expect(L.role("button", { name: "Step 1: Request" })).toHaveCount(0);
-    scene.click(L.role("button", { name: "Step 4: Delay" }));
-    scene.expectExact(SyncStepUrl.make({ index: 3 })).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "Delay" })).toExist();
+    scene.expect(counter).toHaveText("3 / 5");
+    scene.expect(Locator.attr("class", "walkthrough-section-label")).toHaveText("Effect");
     scene.click(L.role("button", { name: "Previous step" }));
-    scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);
+    scene.expectExact(SyncStepUrl.make({ index: 1 })).resolve(SyncStepUrl, Component.noop);
     scene.keydown(L.role("region", { name: "Request walkthrough" }), "ArrowRight");
-    scene.expectExact(SyncStepUrl.make({ index: 3 })).resolve(SyncStepUrl, Component.noop);
-    scene.expect(L.role("heading", { name: "Delay" })).toExist();
+    scene.expectExact(SyncStepUrl.make({ index: 2 })).resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("heading", { name: "Retry" })).toExist();
   }),
 );
 
-it.effect("keeps every dot when a walkthrough has no sections", () =>
+it.effect("labels the index toggle when a walkthrough has no sections", () =>
   Effect.gen(function* () {
     const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
       title: "Plain walkthrough",
       frames: [frame("One"), frame("Two"), frame("Three")],
     });
     scene.expect(L.role("button", { name: "Step 1 of 3: show all steps" })).toExist();
-    for (const name of ["Step 1: One", "Step 2: Two", "Step 3: Three"]) {
-      scene.expect(L.role("button", { name })).toExist();
-    }
+    scene.expect(Locator.attr("class", "walkthrough-section-label")).toHaveText("All steps");
     scene.expect(L.role("button", { name: "Go to step 3: Three", hidden: true })).toExist();
+  }),
+);
+
+it.effect("shows a clickable lesson map beside text-only slides in presentation mode", () =>
+  Effect.gen(function* () {
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
+      title: "Request walkthrough",
+      frames,
+      start: 1,
+      presentation: true,
+    });
+    const map = L.role("navigation", { name: "Lesson map" });
+    scene.expect(map).toExist();
+    scene.expect(Locator.attr("class", "walkthrough-map-step is-current")).toHaveText("2Check");
+    scene.click(L.role("button", { name: "Delay" }));
+    scene.expectExact(SyncStepUrl.make({ index: 3 })).resolve(SyncStepUrl, Component.noop);
+    scene.expect(L.role("heading", { name: "Delay" })).toExist();
+    scene.expect(Locator.attr("class", "walkthrough-map-step is-current")).toHaveText("4Delay");
   }),
 );
 
@@ -154,7 +163,7 @@ const series = {
   ],
 };
 
-it.effect("lists the series days in the step bar and links the arrows across days", () =>
+it.effect("links the step arrows across series days", () =>
   Effect.gen(function* () {
     const first = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
       title: "Request walkthrough",
@@ -162,11 +171,7 @@ it.effect("lists the series days in the step bar and links the arrows across day
       start: 0,
       series,
     });
-    first.expect(L.role("navigation", { name: "Effect pilled" })).toExist();
-    first
-      .expect(L.role("link", { name: "Day 2: Day 2 title" }))
-      .toHaveAttribute("aria-current", "page");
-    first.expect(L.role("link", { name: "Day 1: Day 1 title" })).toHaveAttribute("href", "/day-1/");
+    first.expect(L.role("navigation", { name: "Effect pilled" })).toHaveCount(0);
     first
       .expect(L.role("link", { name: "Previous day: Day 1 title" }))
       .toHaveAttribute("href", "/day-1/");

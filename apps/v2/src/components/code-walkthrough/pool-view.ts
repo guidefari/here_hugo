@@ -1,12 +1,11 @@
 import type { Html } from "effect/ui/html";
 import type { PoolRun, PoolState } from "./pool-state";
-import { runButton, runStatusLine } from "./run-view";
+import { runStatusLine } from "./run-view";
 import type { RunControls } from "./run-view";
 import { formatDuration } from "./run-state";
 
 export interface PoolMessages<Msg> {
   readonly cancel: Msg;
-  readonly pause: Msg;
   readonly point: (stage: string) => Msg;
   readonly clear: Msg;
   readonly limit: (value: 1 | 2 | 3 | 4) => Msg;
@@ -54,7 +53,7 @@ export function poolView<Msg>(
   run: PoolRun,
   pointed: string | null,
   messages: PoolMessages<Msg>,
-  controls: RunControls<Msg>,
+  controls: RunControls,
 ) {
   const saved = state.products.filter((product) => product.phase === "saved").length;
   const running = state.products.filter((product) => active(product.phase)).length;
@@ -106,16 +105,6 @@ export function poolView<Msg>(
     .children(
       runStatusLine(h, summary, controls.playing),
       h.div.class("pool-controls").children(
-        runButton(h, state.started, controls),
-        h.button
-          .class("pool-pause")
-          .attr("type", "button")
-          .attr("aria-pressed", state.paused ? "true" : "false")
-          .attr("aria-keyshortcuts", "Space")
-          .attr("title", state.paused ? "Resume (space)" : "Pause (space)")
-          .attr("disabled", !state.started || state.outcome !== null ? "" : undefined)
-          .on("click", messages.pause)
-          .children(state.paused ? "▶ Resume" : "❚❚ Pause"),
         ...(run.implementation !== "unbounded"
           ? [
               h.button

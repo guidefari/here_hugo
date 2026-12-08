@@ -20,14 +20,15 @@ it.effect("waits for Play on live steps and hides their conclusion until a run s
       start: before,
       presentation: true,
     });
-    scene.expect(L.role("button", { name: "Run again" })).toHaveCount(0);
+    scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");
+    scene.expect(L.role("button", { name: "Play" })).toHaveAttribute("disabled", "");
     scene.expect(L.role("group", { name: "Live run" })).toHaveCount(0);
     scene.click(L.role("button", { name: "Next step" }));
     scene.expectExact(SyncStepUrl.make({ index: before + 1 })).resolve(SyncStepUrl, Component.noop);
     scene
       .expect(L.role("heading", { name: "Scenario: user leaves during the 3s sleep" }))
       .toExist();
-    scene.expect(L.role("button", { name: "Run again" })).toHaveCount(0);
+    scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");
     scene.expect(Locator.text("Read the code, then press Play.")).toExist();
     scene.click(L.role("button", { name: "Play" }));
     scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");

@@ -5,6 +5,8 @@ import { hoverText, TOOLTIP_ID } from "./code-view";
 import { codePaneView, demoViews, paneMessages } from "./code-pane-view";
 import type { PaneState } from "./code-pane-view";
 import { controlsView } from "./controls-view";
+import type { Transport } from "./controls-view";
+import { lessonMapView } from "./lesson-map-view";
 import { SeriesNav } from "./series-nav";
 import { notesView } from "./notes-view";
 import {
@@ -279,11 +281,8 @@ export const CodeWalkthroughNoDeps = Html.component({
     const messages = paneMessages(h, {
       copy: Message.ClickedCopy(),
       toggle: Message.ToggledFocus(),
-      again: Message.ClickedRunAgain(),
-      play: Message.ClickedPlay(),
       pool: {
         cancel: Message.ClickedCancelPool(),
-        pause: Message.ClickedPausePool(),
         point: (key) => Message.PointedTrace({ key }),
         clear: Message.ClearedPhase(),
         limit: (value) => Message.SelectedPoolLimit({ value }),
@@ -303,13 +302,16 @@ export const CodeWalkthroughNoDeps = Html.component({
       },
     });
     const demos = demoViews(h, frame, paneState, messages);
+    const showMap = !hasCode && props.presentation === true;
+    const select = (index: number) => Message.SelectedStep({ index });
     return h.section
       .class(
         [
           "code-walkthrough",
           model.expanded && "is-expanded",
           props.presentation && "is-presentation",
-          !hasCode && "is-text-only",
+          !hasCode && !showMap && "is-text-only",
+          showMap && "has-map",
           (run || trace || pool) && "has-run",
           pool && "has-pool",
         ]
@@ -372,13 +374,15 @@ export const CodeWalkthroughNoDeps = Html.component({
             {
               previous: Message.ClickedPrevious(),
               next: Message.ClickedNext(),
-              select: (index) => Message.SelectedStep({ index }),
+              select,
             },
             `${props.typeDismissEvent ?? "walkthrough"}-steps`,
+            transportFor(model.playing, run, trace, pool),
             props.series,
           ),
         ),
         ...(hasCode ? [codePaneView(h, props, frame, paneState, messages)] : []),
+        ...(showMap ? [lessonMapView(h, props.frames, model.index, select)] : []),
         h.div
           .class("walkthrough-tooltip")
           .attr("id", TOOLTIP_ID)
@@ -416,6 +420,37 @@ export const CodeWalkthroughNoDeps = Html.component({
     ),
   ],
 });
+
+function transportFor(
+  playing: boolean,
+  run: RunState | null,
+  trace: TraceState | null,
+  pool: PoolState | null,
+): Transport<typeof Message.Type> {
+  const started = run?.started || trace?.started || pool?.started;
+  const again = started ? Message.ClickedRunAgain() : undefined;
+  if (!run && !trace && !pool) {
+    return { primary: { kind: "idle" }, again };
+  }
+  if (!playing) {
+    return { primary: { kind: "play", message: Message.ClickedPlay() }, again };
+  }
+  if (pool) {
+    if (pool.outcome !== null) {
+      return { primary: { kind: "replay", message: Message.ClickedRunAgain() }, again };
+    }
+    if (!pool.started) {
+      return { primary: { kind: "idle" }, again };
+    }
+    return {
+      primary: { kind: pool.paused ? "resume" : "pause", message: Message.ClickedPausePool() },
+      again,
+    };
+  }
+  return run?.settled || trace?.settled
+    ? { primary: { kind: "replay", message: Message.ClickedRunAgain() }, again }
+    : { primary: { kind: "idle" }, again };
+}
 
 function liveRunSubscription(key: string, run: Frame["run"]) {
   return Subscription.make("live-run", key, (runKey) =>

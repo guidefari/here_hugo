@@ -277,9 +277,6 @@
     padding: 0.4rem 0.7rem;
     gap: 0.15rem;
   }
-  .pool-experience .walkthrough-run-head {
-    flex-wrap: wrap;
-  }
   .pool-board {
     max-height: 6rem;
   }

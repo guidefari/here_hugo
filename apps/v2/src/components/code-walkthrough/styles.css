@@ -184,9 +184,9 @@ code-walkthrough-player:defined {
   display: grid;
   width: 100%;
   max-width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 .walkthrough-stepper button {
@@ -217,22 +217,10 @@ code-walkthrough-player:defined {
   color: var(--color-text);
 }
 
-.walkthrough-step-position {
-  flex: none;
-  color: var(--color-muted-strong);
-  font-variant-numeric: tabular-nums;
-}
-
 .walkthrough-section-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.walkthrough-step-position + .walkthrough-section-label::before {
-  content: "·";
-  margin-right: 0.5rem;
-  color: var(--color-muted);
 }
 
 .walkthrough-section-chevron {
@@ -362,9 +350,9 @@ code-walkthrough-player:defined {
 
 .walkthrough-local-navigation {
   display: grid;
-  grid-template-columns: var(--arrow-size) minmax(0, max-content) var(--arrow-size);
+  grid-template-columns: var(--arrow-size) auto var(--arrow-size);
   align-items: center;
-  gap: 4px;
+  gap: 0.35rem;
   min-width: 0;
 }
 
@@ -389,53 +377,42 @@ code-walkthrough-player:defined {
   background: color-mix(in oklab, var(--color-text) 8%, transparent);
 }
 
-.walkthrough-dots {
-  display: flex;
-  justify-content: safe center;
-  align-items: center;
-  min-width: 0;
-  width: calc(var(--step-size) * 5);
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  gap: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.walkthrough-dots li {
-  display: flex;
-  flex: 0 0 var(--step-size);
-  margin: 0;
-  padding: 0;
-}
-
-.walkthrough-dots li::before {
-  content: none;
-}
-
-.walkthrough-stepper .walkthrough-dots button {
-  width: var(--step-size);
-  height: var(--step-size);
+.walkthrough-step-position {
+  min-width: 7ch;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   color: var(--color-text);
 }
 
-.walkthrough-dots button span {
-  width: 5px;
-  height: 5px;
-  background: color-mix(in oklab, var(--color-text) 35%, transparent);
+.walkthrough-transport {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
-.walkthrough-stepper .walkthrough-dots button:hover {
-  background: color-mix(in oklab, var(--color-text) 10%, transparent);
+.walkthrough-stepper .walkthrough-transport-button {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-border-strong);
 }
 
-.walkthrough-stepper .walkthrough-dots button[aria-current="step"] {
-  background: transparent;
+.walkthrough-stepper .walkthrough-transport-button:not(:disabled):hover {
+  color: var(--color-white);
+  background: color-mix(in oklab, var(--color-text) 8%, transparent);
 }
 
-.walkthrough-dots button[aria-current="step"] span {
-  background: var(--color-highlight);
+.walkthrough-stepper .walkthrough-transport-button.is-ready {
+  color: var(--walkthrough-on-mark);
+  background: var(--walkthrough-mark);
+  border-color: var(--walkthrough-mark);
+}
+
+.walkthrough-stepper .walkthrough-transport-button.is-ready:hover {
+  color: var(--walkthrough-on-mark);
+  background: color-mix(in oklab, var(--walkthrough-mark) 85%, var(--color-white));
 }
 
 .walkthrough-code-pane {
@@ -1118,12 +1095,6 @@ code-walkthrough-player:defined {
   grid-row: auto;
 }
 
-@media (min-width: 56.01rem), (orientation: landscape) {
-  .is-presentation.is-text-only .walkthrough-controls {
-    padding-right: calc(100% * 7 / 12 + 1.25rem);
-  }
-}
-
 .is-text-only :is(h2, h3) {
   font-size: clamp(1.6rem, 4vw, 3.5rem);
 }
@@ -1132,6 +1103,114 @@ code-walkthrough-player:defined {
 .is-text-only .walkthrough-implication,
 .is-text-only .walkthrough-points {
   font-size: clamp(1rem, 1.5vw, 1.2rem);
+}
+
+.walkthrough-map {
+  display: grid;
+  place-content: center;
+  min-height: 0;
+  padding: 2rem clamp(1.5rem, 5vw, 4.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--walkthrough-code-bg);
+  color: var(--walkthrough-code-ink);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.82rem;
+  animation: walkthrough-code-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.walkthrough-map ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.walkthrough-map li {
+  margin: 0;
+  padding: 0;
+}
+
+.walkthrough-map li::before {
+  content: none;
+}
+
+.walkthrough-map-sections {
+  display: grid;
+  gap: 1.25rem;
+  width: min(100%, 30rem);
+}
+
+.walkthrough-map-heading {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--walkthrough-code-muted);
+}
+
+.walkthrough-map-section.is-current .walkthrough-map-heading {
+  color: var(--walkthrough-code-ink);
+}
+
+.walkthrough-map-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.walkthrough-map .walkthrough-map-step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  width: 100%;
+  padding: 0.3rem 0.6rem 0.3rem calc(0.6rem - 2px);
+  font: inherit;
+  line-height: 1.45;
+  text-align: left;
+  color: color-mix(in oklab, var(--walkthrough-code-ink) 70%, transparent);
+  border-left: 2px solid transparent;
+}
+
+.walkthrough-map-step-number {
+  font-variant-numeric: tabular-nums;
+  color: var(--walkthrough-code-muted);
+}
+
+.walkthrough-map .walkthrough-map-step.is-seen {
+  color: var(--walkthrough-code-muted);
+}
+
+.walkthrough-map .walkthrough-map-step:hover {
+  color: var(--walkthrough-code-ink);
+  background: color-mix(in oklab, var(--walkthrough-code-ink) 6%, transparent);
+}
+
+.walkthrough-map .walkthrough-map-step.is-current {
+  color: var(--walkthrough-code-ink);
+  font-weight: 700;
+  border-left-color: var(--walkthrough-mark);
+  background: color-mix(in oklab, var(--walkthrough-mark) 12%, transparent);
+}
+
+.walkthrough-map .walkthrough-map-step.is-current .walkthrough-map-step-number {
+  color: var(--walkthrough-mark);
+}
+
+@media (max-width: 56rem) and (orientation: portrait) {
+  .code-walkthrough.is-presentation.has-map:not(.is-expanded) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .has-map .walkthrough-map {
+    display: none;
+  }
+
+  .has-map .walkthrough-step {
+    grid-row: 1;
+  }
+
+  .has-map .walkthrough-controls {
+    grid-row: 2;
+  }
 }
 
 .walkthrough-points {
@@ -1145,11 +1224,6 @@ code-walkthrough-player:defined {
 .walkthrough-back {
   text-decoration: underline;
   text-underline-offset: 0.2em;
-}
-
-.is-presentation .walkthrough-dots {
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .is-presentation .walkthrough-step {
@@ -1213,22 +1287,9 @@ code-walkthrough-player:defined {
   }
 }
 
-.is-presentation .walkthrough-dots li {
-  flex: 0 0 var(--step-size);
-}
-
-.is-presentation .walkthrough-dots {
-  grid-column: auto;
-  grid-row: auto;
-}
-
 @container (max-width: 17rem) {
   .walkthrough-stepper {
-    gap: 0.75rem;
-  }
-
-  .walkthrough-dots {
-    max-width: 72px;
+    gap: 0.5rem;
   }
 }
 
@@ -1487,49 +1548,9 @@ code-walkthrough-player:defined {
   font-size: 0.68rem;
 }
 
-.walkthrough-run-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.code-walkthrough .walkthrough-run-again {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.6rem;
-  font: inherit;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  color: var(--walkthrough-mark);
-  background: transparent;
-  border: 1px solid color-mix(in oklab, var(--walkthrough-mark) 45%, transparent);
-  border-radius: 2px;
-  cursor: pointer;
-}
-
-.code-walkthrough .walkthrough-run-again:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-
-.walkthrough-run-again-icon {
-  font-size: 1rem;
-  line-height: 1;
-}
-
 .walkthrough-code-pane.has-run .walkthrough-toolbar button {
   flex: none;
   white-space: nowrap;
-}
-
-.code-walkthrough .walkthrough-run-again:hover:not(:disabled),
-.code-walkthrough .walkthrough-run-again:focus-visible {
-  color: var(--walkthrough-on-mark);
-  background: var(--walkthrough-mark);
-  outline: none;
 }
 
 .walkthrough-outcome {

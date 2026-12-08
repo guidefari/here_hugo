@@ -38,7 +38,10 @@ async function settled() {
 async function open(step: number) {
   await browser("open", `${day2}?step=${step}`);
   await browser("wait", "--fn", `document.querySelector(".code-walkthrough") !== null`);
-  await browser("eval", 'document.querySelector(".walkthrough-run-again.is-play")?.click()');
+  await browser(
+    "eval",
+    'document.querySelector(".walkthrough-transport-button.is-ready")?.click()',
+  );
 }
 
 function stepOf(title: string) {
@@ -220,7 +223,7 @@ try {
   await browser("press", "ArrowLeft");
   await check(
     "returning to a live step waits for Play",
-    `if (!document.querySelector(".walkthrough-run-again.is-play")) throw new Error("started without Play")`,
+    `if (!document.querySelector(".walkthrough-transport-button.is-ready")) throw new Error("started without Play")`,
   );
   await browser("press", "Space");
   await settled();
@@ -235,7 +238,7 @@ try {
 
   await open(fetchOnlyWait);
   await browser("wait", "--fn", `document.querySelector(".walkthrough-run-rule") !== null`);
-  await browser("click", ".walkthrough-run-again");
+  await browser("click", ".walkthrough-transport-button:not(.is-primary)");
   await check(
     "Run again disposes the active run immediately",
     `if (document.querySelector(".walkthrough-run-rule")) throw new Error("stale caller-left rule");
@@ -265,7 +268,7 @@ try {
   await browser(
     "wait",
     "--fn",
-    'document.querySelector(".walkthrough-run-again.is-play") !== null',
+    'document.querySelector(".walkthrough-transport-button.is-ready") !== null',
   );
   await browser("focus", ".code-walkthrough");
   await browser("press", "Space");
@@ -287,7 +290,7 @@ try {
     if (run.bottom > innerHeight || controls.bottom > innerHeight + 1) throw new Error("trace or controls off screen");
     if (getComputedStyle(document.querySelector(".walkthrough-run")).animationName !== "none") throw new Error("reduced motion ignored");
     if (getComputedStyle(document.querySelector(".walkthrough-run-segment")).transitionDuration !== "0s") throw new Error("segment transition kept");
-    const again = document.querySelector(".walkthrough-run-again").getBoundingClientRect();
+    const again = document.querySelector(".walkthrough-transport-button:not(.is-primary)").getBoundingClientRect();
     if (again.height > 40) throw new Error("run again button wraps")`,
   );
   await browser("set", "media", "light");
@@ -351,7 +354,7 @@ try {
   await browser("wait", "--fn", `document.querySelector(".code-walkthrough") !== null`);
   await check(
     "Day 1 is unchanged: no live run, same code pane",
-    `if (document.querySelector(".walkthrough-run, .walkthrough-run-again")) throw new Error("run UI leaked into Day 1");
+    `if (document.querySelector(".walkthrough-run, .walkthrough-transport-button:not(:disabled)")) throw new Error("run UI leaked into Day 1");
     if (document.querySelector(".walkthrough-filename").textContent !== "plain/fetch-with-retry.ts") throw new Error("wrong file")`,
   );
   const lab = await browser(

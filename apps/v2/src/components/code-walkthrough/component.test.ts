@@ -18,7 +18,7 @@ const stepIndex = (title: string) => {
   return index;
 };
 const stepButton = (title: string) =>
-  L.role("button", { name: `Step ${stepIndex(title) + 1}: ${title}` });
+  L.role("button", { name: `Go to step ${stepIndex(title) + 1}: ${title}`, hidden: true });
 const paragraph = (id: string) => Locator.attr("data-prose-id", id);
 const jumpTo = (scene: HtmlScene.Steps<typeof CodeWalkthroughNoDeps>, title: string) =>
   scene.fire(

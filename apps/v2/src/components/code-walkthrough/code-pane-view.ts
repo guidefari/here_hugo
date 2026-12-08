@@ -30,8 +30,6 @@ export interface PaneState {
 export interface PaneMessages<Msg> {
   readonly copy: Msg;
   readonly toggle: Msg;
-  readonly again: Msg;
-  readonly play: Msg;
   readonly hover: HoverMessages<Msg>;
   readonly run: RunMessages<Msg>;
   readonly trace: TraceMessages<Msg>;
@@ -60,7 +58,7 @@ export function demoViews<Msg>(
 ) {
   const run = frame.run && state.run;
   const trace = frame.trace && state.trace;
-  const controls = { playing: state.playing, play: messages.play, again: messages.again };
+  const controls = { playing: state.playing };
   return [
     ...(run ? [runView(h, run, state.target, messages.run, controls)] : []),
     ...(trace

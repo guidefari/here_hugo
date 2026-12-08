@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html";
 import type { Frame } from "./schema";
 import { stepIndexView } from "./step-index-view";
 import { sectionAt, stepSections } from "./navigation";
-import { adjacentDays, seriesDaysView } from "./series-nav";
+import { adjacentDays } from "./series-nav";
 import type { SeriesNav } from "./series-nav";
 
 export interface ControlMessages<Msg> {
@@ -11,12 +11,72 @@ export interface ControlMessages<Msg> {
   readonly select: (index: number) => Msg;
 }
 
+export interface Transport<Msg> {
+  readonly primary:
+    | { readonly kind: "play" | "pause" | "resume" | "replay"; readonly message: Msg }
+    | { readonly kind: "idle" };
+  readonly again: Msg | undefined;
+}
+
+const PRIMARY = {
+  idle: { icon: "▶", label: "Play", shortcut: "Space" },
+  play: { icon: "▶", label: "Play", shortcut: "Space" },
+  pause: { icon: "❚❚", label: "Pause", shortcut: "Space" },
+  resume: { icon: "▶", label: "Resume", shortcut: "Space" },
+  replay: { icon: "▶", label: "Play again", shortcut: "r" },
+} as const;
+
+const PRESSED = {
+  idle: undefined,
+  play: undefined,
+  pause: "false",
+  resume: "true",
+  replay: undefined,
+} as const;
+
+function transportView<Msg>(h: Html.H<Msg>, transport: Transport<Msg>) {
+  const primary = PRIMARY[transport.primary.kind];
+  const message = transport.primary.kind === "idle" ? undefined : transport.primary.message;
+  const again = h.button
+    .class("walkthrough-transport-button")
+    .attr("type", "button")
+    .attr("aria-label", "Run again")
+    .attr("aria-keyshortcuts", "r")
+    .attr("title", "Run again (r)")
+    .attr("disabled", transport.again === undefined ? "" : undefined);
+  const play = h.button
+    .class(
+      ["walkthrough-transport-button is-primary", transport.primary.kind === "play" && "is-ready"]
+        .filter(Boolean)
+        .join(" "),
+    )
+    .attr("type", "button")
+    .attr("aria-label", primary.label)
+    .attr("aria-keyshortcuts", primary.shortcut)
+    .attr("title", `${primary.label} (${primary.shortcut === "Space" ? "space" : "r"})`)
+    .attr("aria-pressed", PRESSED[transport.primary.kind])
+    .attr("disabled", message === undefined ? "" : undefined);
+  return h.div
+    .class("walkthrough-transport")
+    .attr("role", "group")
+    .attr("aria-label", "Demo")
+    .children(
+      (transport.again === undefined ? again : again.on("click", transport.again)).children(
+        h.span.attr("aria-hidden", "true").children("↻"),
+      ),
+      (message === undefined ? play : play.on("click", message)).children(
+        h.span.attr("aria-hidden", "true").children(primary.icon),
+      ),
+    );
+}
+
 export function controlsView<Msg>(
   h: Html.H<Msg>,
   frames: ReadonlyArray<Frame>,
   index: number,
   messages: ControlMessages<Msg>,
   indexId: string,
+  transport: Transport<Msg>,
   series?: SeriesNav,
 ) {
   const { previous: previousDay, next: nextDay } = adjacentDays(series);
@@ -30,7 +90,7 @@ export function controlsView<Msg>(
       .class("walkthrough-stepper")
       .attr("aria-label", "Walkthrough steps")
       .children(
-        ...(series && series.days.length > 1 ? [seriesDaysView(h, series)] : []),
+        transportView(h, transport),
         h.div.class("walkthrough-section").children(
           h.button
             .class("walkthrough-section-toggle")
@@ -38,10 +98,7 @@ export function controlsView<Msg>(
             .attr("aria-label", `${summary}: show all steps`)
             .attr("popovertarget", indexId)
             .children(
-              h.span.class("walkthrough-step-position").children(position),
-              ...(current?.label === undefined
-                ? []
-                : [h.span.class("walkthrough-section-label").children(current.label)]),
+              h.span.class("walkthrough-section-label").children(current?.label ?? "All steps"),
               h.span.class("walkthrough-section-chevron").attr("aria-hidden", "true").children(),
             ),
           stepIndexView(h, frames, sections, index, messages.select, indexId),
@@ -60,19 +117,10 @@ export function controlsView<Msg>(
                 .attr("disabled", index === 0 ? "" : undefined)
                 .on("click", messages.previous)
                 .children(h.span.attr("aria-hidden", "true").children("←")),
-          h.ol.class("walkthrough-dots").children(
-            frames.slice(current?.start ?? 0, current?.end ?? 0).map((entry, offset) => {
-              const step = (current?.start ?? 0) + offset;
-              return h.li.key(String(step)).children(
-                h.button
-                  .attr("type", "button")
-                  .attr("aria-label", `Step ${step + 1}: ${entry.title}`)
-                  .attr("aria-current", step === index ? "step" : "false")
-                  .on("click", messages.select(step))
-                  .children(h.span.attr("aria-hidden", "true").children()),
-              );
-            }),
-          ),
+          h.span
+            .class("walkthrough-step-position")
+            .attr("aria-hidden", "true")
+            .children(`${index + 1} / ${frames.length}`),
           index === finalIndex && nextDay
             ? h.a
                 .class("walkthrough-step-button")
