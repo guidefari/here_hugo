@@ -99,7 +99,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "A product page needs the product, its stock level and its reviews. Each comes from a different service and has a different type. Run two requests at a time.",
     implication:
-      "`Effect.all` returns `{ product, stock, reviews }` with each type preserved. `concurrency: 2` sets the limit. `Promise.all` has no limit option, so we'd need a limiter as well.",
+      "`Effect.all` returns `{ product, stock, reviews }` with each type preserved. `concurrency: 2` sets the limit. `Promise.all` has no limit option, so we'd need a limiter as well. If page 7's stock request fails, `Effect.all` stops the product load, never starts reviews, then reports the stock error. Run this shows it.",
     docs: [api("Effect", "all", "Run a struct or tuple of Effects with a limit")],
     references: [
       {
@@ -118,20 +118,6 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
       "reviews: getReviews",
       "concurrency: 2",
     ),
-  },
-  {
-    snapshot: "day-03/21-named-loads",
-    section,
-    technology: "effect",
-    group: "named-loads",
-    title: "When the stock service fails mid-load",
-    filename: "src/product-page/load-product-page.ts",
-    explanation:
-      "Page 7's stock request fails after 0.15s. The product is still loading and reviews haven't started.",
-    implication: "`Effect.all` waits for the product load to stop, then reports the stock error.",
-    points: ["Stock: failed", "Product: interrupted", "Reviews: never started"],
-    lines: page,
-    focus: find(page, "stock: getStock", "Effect.all("),
   },
   {
     snapshot: "day-03/22-weighted-imports",
