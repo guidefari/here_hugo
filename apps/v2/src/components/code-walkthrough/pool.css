@@ -59,6 +59,44 @@
   opacity: 0.4;
   cursor: default;
 }
+.pool-controls .pool-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  font-weight: 700;
+  color: var(--pool-stop-line);
+  border-color: var(--pool-stop-line);
+  background: color-mix(in oklab, var(--pool-stop-line) 10%, transparent);
+}
+.pool-controls .pool-cancel::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  background: currentColor;
+}
+.pool-controls .pool-cancel:hover:not(:disabled),
+.pool-controls .pool-cancel:focus-visible {
+  color: var(--pool-chip-ink);
+  border-color: var(--pool-stop-line);
+  background: var(--pool-stop-line);
+}
+.pool-controls .pool-cancel:not(:disabled) {
+  animation: pool-cancel-ready 1.6s ease-out 2;
+}
+@keyframes pool-cancel-ready {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--pool-stop-line) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0.5rem transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pool-controls .pool-cancel:not(:disabled) {
+    animation: none;
+  }
+}
 .pool-concurrency {
   display: flex;
   gap: 0.5rem;
