@@ -1,6 +1,6 @@
 import { Effect, Semaphore } from "effect";
-import { importProduct } from "./simulate.ts";
-import type { Product } from "./simulate.ts";
+import { importProduct } from "../../simulation/supplier-capacity.ts";
+import type { Product } from "../../simulation/supplier-capacity.ts";
 
 const cost = (product: Product) => (product.gallery ? 2 : 1);
 

@@ -4,7 +4,7 @@
   "description": "Day 3: import a CSV export row by row, three at a time",
   "type": "module",
   "scripts": {
-    "start": "tsx main.ts"
+    "start": "tsx src/index.ts"
   },
   "dependencies": {
     "effect": "4.2.0"

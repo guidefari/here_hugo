@@ -4,7 +4,7 @@
   "description": "Day 3: load a product page's product, stock and reviews, two at a time",
   "type": "module",
   "scripts": {
-    "start": "tsx main.ts"
+    "start": "tsx src/index.ts"
   },
   "dependencies": {
     "effect": "4.2.0"

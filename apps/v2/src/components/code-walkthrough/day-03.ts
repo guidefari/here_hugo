@@ -1,21 +1,17 @@
 import typescriptSource from "../concurrency-demo/typescript.ts?raw";
 import unwiredSource from "../concurrency-demo/typescript-unwired.ts?raw";
-import effectSource from "./snapshots/day-03/10-effect-foreach/import-products.ts?raw";
-import effectProductsSource from "./snapshots/day-03/10-effect-foreach/products.ts?raw";
-import effectSupplierSource from "./snapshots/day-03/10-effect-foreach/supplier.ts?raw";
-import effectSimulateSource from "./snapshots/day-03/10-effect-foreach/simulate.ts?raw";
+import effectSource from "./snapshots/day-03/10-effect-foreach/src/products/import-products.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 import type { PoolRun } from "./pool-state";
-import { day03ShapeFrames, day03ShapeHoverSymbols, day03ShapeSharedFiles } from "./day-03-shapes";
+import { day03ShapeFrames, day03ShapeHoverSymbols } from "./day-03-shapes";
 
 const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
   source
     .replaceAll('"./contracts"', '"../shared/contracts"')
     .replaceAll('"./effect-product"', '"../shared/effect-product"')
     .replaceAll('"./effect"', '"../shared/effect"')
-    .replaceAll('"./products.ts"', '"../shared/products"')
     .trimEnd()
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
@@ -81,10 +77,6 @@ export const day03SharedFiles: ReadonlyMap<string, string> = new Map([
   ["contracts.ts", contractsSource],
   ["effect-product.ts", effectProductSource],
   ["product.ts", effectProductSource],
-  ["products.ts", effectProductsSource.replaceAll('.ts"', '"')],
-  ["supplier.ts", effectSupplierSource.replaceAll('.ts"', '"')],
-  ["simulate.ts", effectSimulateSource],
-  ...day03ShapeSharedFiles,
 ]);
 export const day03HoverSymbols = [
   "forEach",
@@ -173,7 +165,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "effect",
     ...code(
       "Use the concurrency option",
-      "effect/import-products.ts",
+      "src/products/import-products.ts",
       effect,
       "`Effect.forEach` imports the products with `concurrency: 3`. Each import holds its place until fetching and saving both finish.",
       "Effect starts the next product when one finishes. We supply the import and the limit, not the worker loop. Try the same limit as on the TypeScript step.",
@@ -254,7 +246,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "effect",
     ...code(
       "Cancel the whole import",
-      "effect/import-products.ts",
+      "src/products/import-products.ts",
       effect,
       "Press ■ at the same moment as the first try. It calls `Fiber.interrupt(importFiber)`, and `Effect.forEach` stops the running imports and waits for cleanup.",
       "Effect's HTTP client aborts their requests, so nothing saves after the cancel. We don't pass a signal through each function or track workers ourselves. The import code stays the same.",
@@ -336,7 +328,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     technology: "effect",
     ...code(
       "Keep the same forEach call",
-      "effect/import-products.ts",
+      "src/products/import-products.ts",
       effect,
       "The same `Effect.forEach` call already stops the other imports if one fails.",
       "No additional catch block or shared AbortController. The demo runs the same failure as TypeScript and waits for cleanup.",

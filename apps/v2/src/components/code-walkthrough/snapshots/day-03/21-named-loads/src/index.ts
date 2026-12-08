@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { loadProductPage } from "./product-page.ts";
-import { log } from "./simulate.ts";
+import { loadProductPage } from "./product-page/load-product-page.ts";
+import { log } from "../simulation/page-services.ts";
 
 log("product page 42");
 const { product, stock, reviews } = await Effect.runPromise(

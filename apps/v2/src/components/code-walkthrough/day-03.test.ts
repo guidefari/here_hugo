@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { compile } from "./compile";
 import { day03Frames, day03HoverSymbols, day03SharedFiles } from "./day-03";
 import { stepSections } from "./navigation";
+import { findSnapshot } from "./snapshots";
 
 it("pairs TypeScript and Effect inside each scenario", () => {
   expect(stepSections(day03Frames)).toEqual([
@@ -11,6 +12,18 @@ it("pairs TypeScript and Effect inside each scenario", () => {
     { label: "More examples", start: 10, end: 15 },
     { label: "What Effect buys us", start: 15, end: 16 },
   ]);
+});
+
+it("shows the real runnable file paths and imports for the Effect examples", () => {
+  const examples = day03Frames.filter((frame) => frame.filename.startsWith("src/"));
+  expect(examples).toHaveLength(7);
+  for (const frame of examples) {
+    const snapshot = findSnapshot(frame.snapshot ?? "");
+    expect(frame.lines.map(({ text }) => text).join("\n")).toBe(
+      snapshot?.files[frame.filename]?.trimEnd(),
+    );
+    expect(frame.lines.some(({ text }) => text.includes("../shared/"))).toBe(false);
+  }
 });
 
 it("compiles the Day 3 experience with real source code and valid execution targets", async () => {

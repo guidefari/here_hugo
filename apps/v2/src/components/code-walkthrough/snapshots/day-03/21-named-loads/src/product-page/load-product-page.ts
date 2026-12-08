@@ -1,5 +1,9 @@
 import { Effect } from "effect";
-import { getProduct, getReviews, getStock } from "./simulate.ts";
+import {
+  getProduct,
+  getReviews,
+  getStock,
+} from "../../simulation/page-services.ts";
 
 export const loadProductPage = (id: number) =>
   Effect.all(

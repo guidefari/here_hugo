@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import contractsSource from "../../concurrency-demo/contracts.ts?raw";
-import effectSource from "./day-03/10-effect-foreach/import-products.ts?raw";
+import effectSource from "./day-03/10-effect-foreach/src/products/import-products.ts?raw";
 import effectProductSource from "../../concurrency-demo/effect-product.ts?raw";
 import effectCancellationSource from "../../concurrency-demo/effect-cancellation.ts?raw";
 import productSource from "../../concurrency-demo/product.ts?raw";
@@ -63,7 +63,7 @@ describe("snapshots", () => {
       description: snapshot.title,
       private: true,
       type: "module",
-      scripts: { start: "tsx main.ts" },
+      scripts: { start: `tsx ${snapshot.entry}` },
       devDependencies: { tsx: "4.23.15" },
     };
     expect(manifest).toEqual(
@@ -87,7 +87,11 @@ describe("snapshots", () => {
       (entry) =>
         entry.id.includes("effect-") === snapshot.id.includes("effect-"),
     );
-    for (const name of ["simulate.ts", "tsconfig.json"]) {
+    const effect = snapshot.id.includes("effect-");
+    for (const name of [
+      effect ? "simulation/scenario.ts" : "simulate.ts",
+      "tsconfig.json",
+    ]) {
       expect(snapshot.files[name]).toBe(first?.files[name]);
     }
     if (!snapshot.id.includes("effect-")) {
@@ -98,9 +102,13 @@ describe("snapshots", () => {
     const expectedProduct = snapshot.id.includes("effect-")
       ? effectProductSource
       : productSource;
-    expect(demoSource(snapshot.files["product.ts"] ?? "")).toBe(
-      expectedProduct,
-    );
+    expect(
+      demoSource(
+        snapshot.files[
+          effect ? "src/products/import-product.ts" : "product.ts"
+        ] ?? "",
+      ),
+    ).toBe(expectedProduct);
   });
 
   it.each(day03.filter(({ id }) => id.includes("effect-")))(
@@ -109,7 +117,9 @@ describe("snapshots", () => {
       for (const source of Object.values(snapshot.files)) {
         expect(source).not.toMatch(/\bPromise\b|Effect\.tryPromise/);
       }
-      expect(snapshot.files["supplier.ts"]).toContain("Effect.onInterrupt");
+      expect(snapshot.files["simulation/supplier.ts"]).toContain(
+        "Effect.onInterrupt",
+      );
     },
   );
 
@@ -117,22 +127,43 @@ describe("snapshots", () => {
     "%s shows the same code as the walkthrough",
     (id, source) => {
       const snapshot = findSnapshot(id);
-      expect(demoSource(snapshot?.files["import-products.ts"] ?? "")).toBe(
-        source,
-      );
+      const path = id.includes("effect-")
+        ? "src/products/import-products.ts"
+        : "import-products.ts";
+      expect(demoSource(snapshot?.files[path] ?? "")).toBe(source);
     },
   );
 
   it("uses the same fiber cancellation boundary as the live demo", () => {
     const snapshot = findSnapshot("day-03/11-effect-cancel");
-    expect(demoSource(snapshot?.files["cancel.ts"] ?? "")).toBe(
+    expect(demoSource(snapshot?.files["src/cancel.ts"] ?? "")).toBe(
       effectCancellationSource,
     );
-    expect(snapshot?.files["main.ts"]).toContain(
+    expect(snapshot?.files["src/index.ts"]).toContain(
       "runImport(importProducts, onCancel)",
     );
-    expect(snapshot?.files["cancel.ts"]).toContain(
+    expect(snapshot?.files["src/cancel.ts"]).toContain(
       "Fiber.interrupt(importFiber)",
     );
   });
+
+  it.each(
+    snapshots.filter(
+      ({ id, entry }) => id.startsWith("day-03/") && entry === "src/index.ts",
+    ),
+  )(
+    "$id separates its source from simulation in the runnable file tree",
+    (snapshot) => {
+      expect(
+        Object.keys(snapshot.files).some((path) =>
+          path.startsWith("simulation/"),
+        ),
+      ).toBe(true);
+      expect(snapshot.files["main.ts"]).toBeUndefined();
+      expect(snapshot.files["products.ts"]).toBeUndefined();
+      expect(
+        Object.keys(snapshot.files).filter((path) => path.endsWith(".ts")),
+      ).not.toContain("simulate.ts");
+    },
+  );
 });

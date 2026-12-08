@@ -1,5 +1,5 @@
 import { Stream } from "effect";
-import { importRow, readExport } from "./simulate.ts";
+import { importRow, readExport } from "../../simulation/export-rows.ts";
 import { ReadExportError } from "./errors.ts";
 
 export const importExport = (file: string) =>

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { runImport } from "./cancel.ts";
-import { importProducts } from "./import-products.ts";
-import { log } from "./simulate.ts";
+import { importProducts } from "./products/import-products.ts";
+import { log } from "../simulation/scenario.ts";
 
 const onCancel = Effect.sleep(600).pipe(
   Effect.tap(() => Effect.sync(() => log("user cancels"))),

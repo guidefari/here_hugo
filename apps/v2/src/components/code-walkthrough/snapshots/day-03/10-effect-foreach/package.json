@@ -4,7 +4,7 @@
   "description": "Day 3: Effect.forEach with a concurrency limit",
   "type": "module",
   "scripts": {
-    "start": "tsx main.ts"
+    "start": "tsx src/index.ts"
   },
   "dependencies": {
     "effect": "4.2.0"

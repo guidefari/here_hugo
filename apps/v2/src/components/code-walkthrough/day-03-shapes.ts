@@ -1,23 +1,17 @@
-import streamSource from "./snapshots/day-03/20-stream-rows/import-export.ts?raw";
-import streamSimulate from "./snapshots/day-03/20-stream-rows/simulate.ts?raw";
-import streamErrors from "./snapshots/day-03/20-stream-rows/errors.ts?raw";
-import pageSource from "./snapshots/day-03/21-named-loads/product-page.ts?raw";
-import pageSimulate from "./snapshots/day-03/21-named-loads/simulate.ts?raw";
-import weightedSource from "./snapshots/day-03/22-weighted-imports/weighted-imports.ts?raw";
-import weightedSimulate from "./snapshots/day-03/22-weighted-imports/simulate.ts?raw";
+import streamSource from "./snapshots/day-03/20-stream-rows/src/exports/import-export.ts?raw";
+import pageSource from "./snapshots/day-03/21-named-loads/src/product-page/load-product-page.ts?raw";
+import weightedSource from "./snapshots/day-03/22-weighted-imports/src/products/weighted-imports.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 
-const sourceLines = (prefix: string, source: string, shared: string): ReadonlyArray<SourceLine> =>
+const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
   source
-    .replaceAll('"./simulate.ts"', `"../shared/${shared}"`)
-    .replaceAll('"./errors.ts"', '"../shared/export-errors"')
     .trimEnd()
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
 
-const stream = sourceLines("shape-stream", streamSource, "export-rows");
-const page = sourceLines("shape-page", pageSource, "page-services");
-const weighted = sourceLines("shape-weighted", weightedSource, "supplier-capacity");
+const stream = sourceLines("shape-stream", streamSource);
+const page = sourceLines("shape-page", pageSource);
+const weighted = sourceLines("shape-weighted", weightedSource);
 
 const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
   lines.flatMap((line) => (texts.some((text) => line.text.includes(text)) ? [line.id] : []));
@@ -29,13 +23,6 @@ const api = (module: string, symbol: string, description: string) => ({
   icon: "/walkthrough/effect.svg",
   description,
 });
-
-export const day03ShapeSharedFiles: ReadonlyMap<string, string> = new Map([
-  ["export-rows.ts", streamSimulate],
-  ["export-errors.ts", streamErrors],
-  ["page-services.ts", pageSimulate],
-  ["supplier-capacity.ts", weightedSimulate],
-]);
 
 export const day03ShapeHoverSymbols = [
   "Stream",
@@ -74,7 +61,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/20-stream-rows",
     section,
     title: "Import rows as the export arrives",
-    filename: "effect/import-export.ts",
+    filename: "src/exports/import-export.ts",
     explanation:
       "A supplier sends a 5,000-row CSV file. Loading it all before importing wastes memory. `Stream.fromAsyncIterable` reads it one row at a time.",
     implication:
@@ -105,7 +92,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     section,
     group: "named-loads",
     title: "Load a page's three parts, two at a time",
-    filename: "effect/product-page.ts",
+    filename: "src/product-page/load-product-page.ts",
     explanation:
       "A product page needs the product, its stock level and its reviews. Each comes from a different service and has a different type. Run two requests at a time.",
     implication:
@@ -134,7 +121,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     section,
     group: "named-loads",
     title: "Scenario: the stock service fails while the product loads",
-    filename: "effect/product-page.ts",
+    filename: "src/product-page/load-product-page.ts",
     explanation:
       "Page 7's stock request fails after 0.15s. The product is still loading and reviews haven't started.",
     implication: "`Effect.all` waits for the product load to stop, then reports the stock error.",
@@ -146,7 +133,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/22-weighted-imports",
     section,
     title: "Charge gallery products two units",
-    filename: "effect/weighted-imports.ts",
+    filename: "src/products/weighted-imports.ts",
     explanation:
       "The supplier allows 4 units of work at once. A plain product uses 1; a gallery uses 2 because its images take more work. Four gallery imports would use 8 units, so a count of products isn't enough.",
     implication:

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { log, timing } from "./simulate.ts";
-import { ProductImportError } from "./product.ts";
+import { log, timing } from "./scenario.ts";
+import { ProductImportError } from "../src/products/import-product.ts";
 
 export function fakeSupplier(options: { readonly failId?: number } = {}) {
   const inProgress = new Set<number>();

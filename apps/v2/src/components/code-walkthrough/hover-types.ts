@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { Effect, Schema } from "effect";
 import { API, SymbolFlags } from "typescript/unstable/async";
 import type { Node } from "typescript/unstable/ast";
@@ -35,6 +35,7 @@ const COMPILER_OPTIONS = {
   types: [],
   noEmit: true,
   skipLibCheck: true,
+  allowImportingTsExtensions: true,
 };
 
 export interface Hover {
@@ -47,6 +48,10 @@ export interface Hover {
 export interface HoverRequest {
   readonly code: string;
   readonly symbols: ReadonlyArray<string>;
+  readonly source?: {
+    readonly filename: string;
+    readonly files: Readonly<Record<string, string>>;
+  };
 }
 
 interface Target {
@@ -111,17 +116,40 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
   root: string = join(process.cwd(), ".walkthrough-types"),
   shared: ReadonlyMap<string, string> = new Map(),
 ): Effect.fn.Return<ReadonlyArray<ReadonlyArray<Hover>>, CompilerFailure> {
-  const frameFile = (index: number) => join(root, "frames", `frame-${index}.ts`);
+  const frameRoot = (index: number) => join(root, "frames", `frame-${index}`);
+  const frameFile = (index: number) => {
+    const source = requests[index]?.source;
+    return source
+      ? join(frameRoot(index), source.filename)
+      : join(root, "frames", `frame-${index}.ts`);
+  };
   const files = new Map<string, string>([
     [join(root, "shared", "errors.ts"), SHARED_SOURCE],
     ...[...shared].map(([name, source]): [string, string] => [join(root, "shared", name), source]),
   ]);
-  requests.forEach((request, index) => files.set(frameFile(index), request.code));
+  requests.forEach((request, index) => {
+    for (const [path, code] of Object.entries(request.source?.files ?? {})) {
+      if (path.endsWith(".ts")) files.set(join(frameRoot(index), path), code);
+    }
+    files.set(frameFile(index), request.code);
+  });
   const tsconfig = join(root, "tsconfig.json");
   files.set(
     tsconfig,
     JSON.stringify({ compilerOptions: COMPILER_OPTIONS, files: [...files.keys()] }),
   );
+  const directories = new Map<string, { files: Array<string>; directories: Array<string> }>();
+  for (const file of files.keys()) {
+    let path = file;
+    while (path !== root && path.startsWith(`${root}/`)) {
+      const parent = dirname(path);
+      const entries = directories.get(parent) ?? { files: [], directories: [] };
+      const names = path === file ? entries.files : entries.directories;
+      if (!names.includes(basename(path))) names.push(basename(path));
+      directories.set(parent, entries);
+      path = parent;
+    }
+  }
 
   const acquire = Effect.try({
     try: () =>
@@ -130,12 +158,8 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
         fs: {
           readFile: (name) => files.get(name),
           fileExists: (name) => (files.has(name) ? true : undefined),
-          directoryExists: (name) =>
-            [root, join(root, "frames"), join(root, "shared")].includes(name) ? true : undefined,
-          getAccessibleEntries: (name) =>
-            name === root
-              ? { files: ["tsconfig.json"], directories: ["frames", "shared"] }
-              : undefined,
+          directoryExists: (name) => (directories.has(name) ? true : undefined),
+          getAccessibleEntries: (name) => directories.get(name),
         },
       }),
     catch: (cause) =>

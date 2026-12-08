@@ -48,7 +48,7 @@ export const snapshots: ReadonlyArray<Snapshot> = [
   .map(([id, files]) => ({
     id,
     title: describe(files) ?? id,
-    entry: "main.ts",
+    entry: "src/index.ts" in files ? "src/index.ts" : "main.ts",
     files,
   }))
   .sort((left, right) => left.id.localeCompare(right.id));

@@ -2,8 +2,8 @@ import { expect, it } from "@effect/vitest";
 import { expectTypeOf } from "vitest";
 import { Effect } from "effect";
 import { makeImportOne, ProductImportError } from "../concurrency-demo/effect-product";
-import { importExport } from "./snapshots/day-03/20-stream-rows/import-export";
-import { ReadExportError } from "./snapshots/day-03/20-stream-rows/errors";
+import { importExport } from "./snapshots/day-03/20-stream-rows/src/exports/import-export";
+import { ReadExportError } from "./snapshots/day-03/20-stream-rows/src/exports/errors";
 
 it.effect("fetches before saving without widening a product's tagged error", () =>
   Effect.gen(function* () {

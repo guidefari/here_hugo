@@ -249,7 +249,15 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
     ]),
   ];
   const hovers = yield* computeHovers(
-    codes.map((code) => ({ code, symbols: hoverSymbols })),
+    codes.map((code, index) => {
+      const frame = frames[index];
+      const snapshot = frame?.snapshot ? findSnapshot(frame.snapshot) : undefined;
+      const source =
+        snapshot && frame && frame.filename in snapshot.files
+          ? { filename: frame.filename, files: snapshot.files }
+          : undefined;
+      return source ? { code, symbols: hoverSymbols, source } : { code, symbols: hoverSymbols };
+    }),
     undefined,
     shared,
   );
