@@ -241,21 +241,21 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Check the signal only between products",
       "import-products.ts",
       unwired,
-      "A first try: each worker checks the user's signal before it takes another product. `importOne` only gets the product id, so the signal never reaches a running fetch or save.",
-      "Press Play, then ■ while products load. Nothing new starts, but the three running imports still save. Switch to the Step 3 pool tab and try again. That pool passes the signal into every import, down to `fetch(url, { signal })`, and `Promise.allSettled` waits for their cleanup.",
+      "Three imports at a time works. Now the user wants to cancel.",
+      "Our pool can stop handing out products, but it can’t stop an import it has already started. That takes extra wiring, from the worker all the way down to the request. Compare “Stop new work” with “Stop running work” to see the difference.",
       find(unwired, "throwIfAborted", "await importOne"),
     ),
     references: [
       ref(
         unwired,
-        "checks the user's signal",
+        "stop handing out products",
         "throwIfAborted",
         "signal",
         "This only stops new products from starting.",
       ),
       ref(
         unwired,
-        "only gets the product id",
+        "can’t stop an import it has already started",
         "await importOne",
         "importOne",
         "No signal here, so a running fetch or save can't be stopped.",
@@ -263,18 +263,14 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
     links: [
       {
-        text: "Promise.allSettled",
-        href: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
-      },
-      {
-        text: "fetch(url, { signal })",
+        text: "request",
         href: "https://github.com/guidefari/effect-pilled/blob/main/packages/day-03-bounded-concurrency/src/plain/http-product.ts",
       },
     ],
     pool: pool("unwired", unwired, { cancel: true }),
     variant: {
-      primaryLabel: "First try",
-      label: "Step 3 pool",
+      primaryLabel: "Stop new work",
+      label: "Stop running work",
       filename: "import-products.ts",
       snapshot: "day-03/04-worker-pool",
       lines: plain,
@@ -336,7 +332,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "import-products.ts",
       uncoordinated,
       "The workers share the user's signal, but only the worker importing product 5 sees the error. The other two keep going. By the time the pool reports the error, we’ve saved seven products and none remain.",
-      "Switch to the Step 3 pool and press Play. Now the workers stop when product 5 fails. Compare the two results. The same product failed, but this time four products remain.",
+      "Switch to “Stop other workers” and press Play. Now the workers stop when product 5 fails. Compare the two results. The same product failed, but this time four products remain.",
       find(uncoordinated, "await importOne", "allSettled", "throw rejected.reason"),
     ),
     references: [
@@ -364,8 +360,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     ],
     pool: pool("uncoordinated", uncoordinated, { fail: true }),
     variant: {
-      primaryLabel: "First try",
-      label: "Step 3 pool",
+      primaryLabel: "Other workers continue",
+      label: "Stop other workers",
       filename: "import-products.ts",
       snapshot: "day-03/09-pool-failure",
       lines: plain,

@@ -159,7 +159,7 @@ try {
   );
   await settled();
   await check(
-    "step 3 pool tab: the wired TypeScript pool cancels like Effect",
+    "Stop running work: the wired TypeScript pool cancels like Effect",
     `for (const [selector, expected] of [
       [".pool-product.is-saved", 3],
       [".pool-product.is-interrupted", 3],
@@ -225,7 +225,7 @@ try {
   await settled();
   await checkResult("#1, #2, #3", "#5", "#4, #6, #7, #8");
   await check(
-    "step 3 pool tab: the wired TypeScript pool stops its siblings like Effect",
+    "Stop other workers: the wired TypeScript pool stops its siblings like Effect",
     `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
     const link = document.querySelector('a[href*="/play/?snapshot="]');
     if (!link || new URL(link.href).searchParams.get("snapshot") !== "day-03/09-pool-failure") throw new Error("The pool tab must open the failure example");

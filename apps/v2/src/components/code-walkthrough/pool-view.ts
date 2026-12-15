@@ -360,14 +360,15 @@ export function poolView<Msg>(
               ),
           ),
       ),
-      h.p
-        .class("pool-note")
-        .children(
-          "Simulated I/O: fetch 2s, save 1s. An interrupted import takes 0.7s to stop.",
-          ...(run.cancelAt === undefined ? [] : [` Auto-cancel at ${run.cancelAt / 1000}s.`]),
-          ...(run.fail === undefined
-            ? []
-            : [` Product ${run.fail.id}'s fetch fails after ${run.fail.afterMs / 1000}s.`]),
-        ),
+      ...(run.cancelAt === undefined
+        ? []
+        : [
+            h.p
+              .class("pool-note")
+              .children(`Cancels automatically after ${run.cancelAt / 1000} seconds.`),
+          ]),
+      ...(run.fail === undefined
+        ? []
+        : [h.p.class("pool-note").children(`Product ${run.fail.id} will fail.`)]),
     );
 }

@@ -98,10 +98,9 @@ it("gives each implementation the same concurrency, cancellation and failure con
 it("explains how cancellation reaches requests already running", () => {
   const plain = day03Frames.find(({ title }) => title === "Check the signal only between products");
   const effect = day03Frames.find(({ title }) => title === "Cancel the whole import");
-  expect(plain?.implication).toContain("fetch(url, { signal })");
+  expect(plain?.implication).toContain("from the worker all the way down to the request");
   expect(effect?.implication).toContain("HTTP client aborts their requests");
   for (const frame of [plain, effect]) {
-    expect(`${frame?.explanation} ${frame?.implication}`).toContain("cleanup");
     expect(
       frame?.links?.some((link) => "href" in link && link.href.endsWith("/http-product.ts")),
     ).toBe(true);
