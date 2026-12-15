@@ -20,6 +20,7 @@ import "../../components/playground/playground.css";
       <div class="playground-title">
         <span class="playground-name">Playground</span>
         <h1 class="playground-subtitle" data-play-subtitle>Run the Effect pilled code in your browser</h1>
+        <span class="playground-preparing" data-play-preparing hidden></span>
       </div>
       <div class="playground-actions" data-play-actions hidden>
         <button type="button" class="playground-button" data-play-reset>
@@ -34,6 +35,15 @@ import "../../components/playground/playground.css";
       </div>
     </header>
 
+    <div class="playground-loading" data-play-loading>
+      <div role="status" aria-atomic="true">
+        <strong data-play-loading-stage>Opening playground…</strong>
+        <p data-play-loading-detail>Preparing your workspace in this tab.</p>
+      </div>
+      <a href="" data-play-retry hidden>Taking too long? Reload</a>
+      <noscript>Enable JavaScript to run the playground.</noscript>
+    </div>
+
     <section class="playground-picker" data-play-picker hidden>
       <h2>Pick a snapshot</h2>
       <p>
@@ -46,7 +56,7 @@ import "../../components/playground/playground.css";
       </p>
     </section>
 
-    <p class="playground-error" data-play-error hidden></p>
+    <p class="playground-error" data-play-error role="alert" hidden></p>
 
     <section class="playground-workspace" data-play-workspace hidden>
       <nav class="playground-pane playground-sidebar" aria-label="Project">

@@ -36,6 +36,7 @@ async function initializeWorkspace(root: HTMLElement, snapshot: Snapshot): Promi
   const notice = requireElement(root, "[data-play-notice]");
   const terminalHost = requireElement(root, "[data-play-terminal]");
   const runButton = requireButton(root, "[data-play-run]");
+  const preparing = requireElement(root, "[data-play-preparing]");
   const resetButton = requireButton(root, "[data-play-reset]");
 
   const store = browserStore();
@@ -122,11 +123,14 @@ async function initializeWorkspace(root: HTMLElement, snapshot: Snapshot): Promi
   }
 
   function setStatus(next: RunStatusValue): void {
+    preparing.hidden = next !== RunStatus.booting && next !== RunStatus.installing;
+    preparing.textContent = statusLabel(next);
     statusText.textContent = statusLabel(next);
     status.dataset["status"] = next;
-    root.setAttribute("aria-busy", String(isBusy(next)));
+    terminalHost.setAttribute("aria-busy", String(isBusy(next)));
   }
 
+  requireElement(root, "[data-play-loading]").hidden = true;
   workspace.hidden = false;
   actions.hidden = false;
   const firstPath = paths[0];

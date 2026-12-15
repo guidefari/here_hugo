@@ -117,6 +117,7 @@ export function createRuntime(
     }
 
     onStatus(RunStatus.booting);
+    if (!mounted) output.write("Starting Node in this browser…\r\n");
     try {
       await exclusive(() => execute(files, isCurrent, start, observe, observation));
     } catch (error) {
@@ -158,6 +159,7 @@ export function createRuntime(
       const packageJson = files["package.json"] ?? "";
       if (installedPackageJson !== packageJson) {
         onStatus(RunStatus.installing);
+        output.write("Installing packages. Your code will run automatically.\r\n");
         output.write("\u001b[2m$ npm install\u001b[0m\r\n");
         const installCode = await observe(
           "install",

@@ -32,6 +32,48 @@
   display: none !important;
 }
 
+.playground-loading {
+  place-self: center;
+  padding: 1.5rem;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.playground-loading strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--theme-white);
+  font-size: 1rem;
+}
+
+.playground-loading strong::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--play-line);
+  border-top-color: var(--theme-white);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playground-loading strong::before {
+    animation: playground-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes playground-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.playground-loading p {
+  max-width: 44ch;
+  margin: 0.5rem auto;
+  text-wrap: pretty;
+}
+
 .playground-icon {
   flex: none;
   width: 1rem;
@@ -86,6 +128,17 @@
 .playground-name {
   flex: none;
   color: var(--theme-muted);
+}
+
+.playground-preparing {
+  flex: none;
+  margin-left: auto;
+  color: var(--theme-muted-strong);
+  font-size: 0.75rem;
+}
+
+.playground-preparing::after {
+  content: "…";
 }
 
 .playground-subtitle {
