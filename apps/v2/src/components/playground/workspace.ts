@@ -1,4 +1,5 @@
 import { requireButton, requireElement } from "./dom";
+import { mountCloneMenu } from "./clone-menu";
 import { createEditor } from "./editor";
 import type { SourceLocation } from "./editor-contract";
 import { applyEdits, browserStore, changedFiles, clearEdits, readEdits, writeEdits } from "./edits";
@@ -56,6 +57,7 @@ async function initializeWorkspace(root: HTMLElement, snapshot: Snapshot): Promi
     typeLoading.finish("failed");
     throw error;
   });
+  mountCloneMenu(root, snapshot, () => editor.contents());
   void editor.ready.then(
     () => typeLoading.finish(),
     (error: unknown) => {

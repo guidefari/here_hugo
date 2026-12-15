@@ -93,6 +93,18 @@ installs dependencies and runs `npm start`; Run or Cmd/Ctrl+Enter runs again.
 Edits autosave per snapshot in localStorage. Without `?snapshot`, it lists
 the available snapshots by day.
 
+The **Clone** menu offers two ways to run one example locally:
+
+- **Download ZIP** saves the project files as they appear in the editor, including
+  unsaved changes. The browser creates the archive locally.
+- **Copy Git command** checks out just the example's directory from the public
+  repository and changes into it. This gets the latest published version, which
+  can differ from a local preview. Examples missing from `origin/main` only offer
+  the ZIP.
+
+From the extracted folder or the directory the Git command opens, run
+`bun install` and `bun run start`.
+
 The walkthrough's "Run this" link adds `&from=<step>`, so the playground's
 back link returns to that step of the post (`origin.ts` maps each day to its
 post).

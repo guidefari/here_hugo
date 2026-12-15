@@ -16,7 +16,7 @@ export function renderFallback(container: HTMLElement, snapshotId: string, reaso
     create("p", { class: "playground-notice-title" }, ["Can't run the code in this browser."]),
     create("p", {}, [reason]),
     create("p", {}, [
-      "You can still read and edit every file on the left. To run it locally, copy the files into an empty folder and run ",
+      "You can still read and edit every file on the left. Use Clone to download a ZIP with your edits. Extract it, open the extracted directory, and run ",
       create("code", {}, ["npm install && npm start"]),
       " with Node 20 or newer.",
     ]),

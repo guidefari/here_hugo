@@ -23,6 +23,27 @@ import "../../components/playground/playground.css";
         <span class="playground-preparing" data-play-preparing hidden></span>
       </div>
       <div class="playground-actions" data-play-actions hidden>
+        <div class="playground-clone" data-play-clone>
+          <button type="button" class="playground-button" data-play-clone-toggle aria-expanded="false" aria-controls="playground-clone-panel">
+            Clone
+            <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+          </button>
+          <div id="playground-clone-panel" class="playground-clone-panel" data-play-clone-panel hidden>
+            <div data-play-clone-git>
+              <button type="button" class="playground-button" data-play-copy>Copy Git command</button>
+              <p>Checks out just this example from GitHub, without your edits.</p>
+              <label data-play-command-label hidden>
+                Copy this command manually:
+                <textarea data-play-command readonly rows="4" spellcheck="false"></textarea>
+              </label>
+            </div>
+            <p data-play-clone-unavailable hidden>This example isn’t on GitHub yet.</p>
+            <button type="button" class="playground-button" data-play-download>Download ZIP</button>
+            <p>Includes your edits. Unzip it and open the project folder.</p>
+            <p class="playground-clone-run">Run locally with Node 20+:<br /><code>npm install && npm start</code></p>
+            <p class="playground-clone-feedback" data-play-clone-feedback role="status" aria-live="polite"></p>
+          </div>
+        </div>
         <button type="button" class="playground-button" data-play-reset>
           <svg class="playground-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" /></svg>
           Reset

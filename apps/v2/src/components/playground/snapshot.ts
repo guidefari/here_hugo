@@ -1,5 +1,6 @@
 export interface Snapshot {
   readonly id: string;
+  readonly published?: boolean;
   readonly title: string;
   readonly entry: string;
   readonly files: Readonly<Record<string, string>>;
@@ -70,7 +71,10 @@ export function parseSnapshot(value: unknown): Snapshot | undefined {
   if (typeof title !== "string" || typeof entry !== "string" || !files) {
     return undefined;
   }
-  return { id, title, entry, files };
+  const snapshot = { id, title, entry, files };
+  return "published" in value && value.published === false
+    ? { ...snapshot, published: false }
+    : snapshot;
 }
 
 export function parseSnapshotIndex(value: unknown): ReadonlyArray<SnapshotSummary> {
