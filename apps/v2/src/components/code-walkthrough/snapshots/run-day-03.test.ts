@@ -23,6 +23,7 @@ const expected = new Map(
     "day-03/02-one-at-a-time": { limit: 1, result: "import finished" },
     "day-03/03-promise-all": { limit: 8, result: "import finished" },
     "day-03/04-worker-pool": { limit: 3, result: "import finished" },
+    "day-03/06-pool-cancel": { limit: 3, result: "import rejected" },
     "day-03/07-pool-unwired": { limit: 3, result: "import rejected" },
     "day-03/08-pool-uncoordinated": { limit: 3, result: "import rejected" },
     "day-03/09-pool-failure": { limit: 3, result: "import rejected" },
@@ -52,6 +53,35 @@ describe("running Day 3 snapshots under Node", () => {
     },
     35_000,
   );
+
+  it.concurrent("the pool stops running imports before reporting cancellation", async () => {
+    const lines = await output("day-03/06-pool-cancel");
+    const cancelled = lines.findIndex((line) => line.includes("user cancels"));
+    expect(cancelled).toBeGreaterThan(0);
+    expect(
+      lines
+        .filter((line) => / saved$/.test(line))
+        .map((line) => Number(/product (\d+) saved$/.exec(line)?.[1]))
+        .sort(),
+    ).toEqual([1, 2, 3]);
+    for (const id of [4, 5, 6]) {
+      const stopping = lines.findIndex((line) =>
+        line.includes(`product ${id} stopping`),
+      );
+      const stopped = lines.findIndex((line) =>
+        line.includes(`product ${id} stopped`),
+      );
+      expect(stopping).toBeGreaterThan(cancelled);
+      expect(stopped).toBeGreaterThan(stopping);
+      expect(stopped).toBeLessThan(lines.length - 1);
+    }
+    for (const id of [7, 8]) {
+      expect(
+        lines.some((line) => line.includes(`product ${id} fetching`)),
+      ).toBe(false);
+    }
+    expect(lines.at(-1)).toContain("import rejected");
+  }, 15_000);
 
   it.concurrent("the first-try pool lets running imports save after the user cancels", async () => {
     const lines = await output("day-03/07-pool-unwired");

@@ -23,6 +23,7 @@ const conceptSources = new Map(
   Object.entries({
     "day-03/03-promise-all": unboundedSource,
     "day-03/04-worker-pool": typescriptSource,
+    "day-03/06-pool-cancel": typescriptSource,
     "day-03/07-pool-unwired": unwiredSource,
     "day-03/08-pool-uncoordinated": uncoordinatedSource,
     "day-03/09-pool-failure": typescriptSource,
@@ -38,6 +39,7 @@ describe("snapshots", () => {
       "day-03/02-one-at-a-time",
       "day-03/03-promise-all",
       "day-03/04-worker-pool",
+      "day-03/06-pool-cancel",
       "day-03/07-pool-unwired",
       "day-03/08-pool-uncoordinated",
       "day-03/09-pool-failure",
