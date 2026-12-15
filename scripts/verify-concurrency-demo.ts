@@ -168,6 +168,10 @@ try {
       if (document.querySelectorAll(selector).length !== expected) throw new Error(selector);
     }
     if (!document.querySelector(".pool-experience").textContent.includes("after every import stopped")) throw new Error("Returned before cleanup finished");
+    const notes = document.querySelector(".walkthrough-step").textContent;
+    if (!notes.includes("This version can stop the running imports too") || notes.includes("can’t stop an import")) throw new Error("Stale cancellation explanation");
+    const runLink = document.querySelector('a[href*="/play/?snapshot="]');
+    if (!runLink || new URL(runLink.href).searchParams.get("snapshot") !== "day-03/06-pool-cancel") throw new Error("Wrong cancellation snapshot");
     if (!document.querySelector(".walkthrough-code-pane").textContent.includes("AbortSignal.any")) throw new Error("Code pane did not switch");`,
   );
 
@@ -229,6 +233,7 @@ try {
     `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
     const link = document.querySelector('a[href*="/play/?snapshot="]');
     if (!link || new URL(link.href).searchParams.get("snapshot") !== "day-03/09-pool-failure") throw new Error("The pool tab must open the failure example");
+    if (!document.querySelector(".walkthrough-step").textContent.includes("this pool stops the other workers")) throw new Error("Stale failure explanation");
     if (document.querySelectorAll(".pool-product.is-interrupted").length !== 2) throw new Error("Siblings not stopped");
     if (document.querySelectorAll(".pool-product.is-saved").length !== 3) throw new Error("Wrong saves");`,
   );

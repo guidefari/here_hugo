@@ -55,6 +55,7 @@ it("compiles the Day 3 experience with real source code and valid execution targ
 it("links every Day 3 code step to the snapshot that runs its concept", async () => {
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
   expect(walkthrough.frames[8]?.variant?.snapshot).toBe("day-03/09-pool-failure");
+  expect(walkthrough.frames[5]?.variant?.snapshot).toBe("day-03/06-pool-cancel");
   expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
     undefined,
     undefined,
@@ -99,10 +100,12 @@ it("explains how cancellation reaches requests already running", () => {
   const plain = day03Frames.find(({ title }) => title === "Check the signal only between products");
   const effect = day03Frames.find(({ title }) => title === "Cancel the whole import");
   expect(plain?.implication).toContain("from the worker all the way down to the request");
-  expect(effect?.implication).toContain("HTTP client aborts their requests");
+  expect(plain?.variant?.snapshot).toBe("day-03/06-pool-cancel");
+  expect(plain?.variant?.implication).toContain("can stop the running imports");
+  expect(effect?.implication).toContain("Nothing saves after cancellation");
   for (const frame of [plain, effect]) {
     expect(
-      frame?.links?.some((link) => "href" in link && link.href.endsWith("/http-product.ts")),
+      frame?.links?.some((link) => "href" in link && link.href.startsWith("/play/?snapshot=")),
     ).toBe(true);
   }
 });

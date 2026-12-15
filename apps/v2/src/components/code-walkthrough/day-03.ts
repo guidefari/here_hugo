@@ -242,7 +242,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "import-products.ts",
       unwired,
       "Three imports at a time works. Now the user wants to cancel.",
-      "Our pool can stop handing out products, but it can’t stop an import it has already started. That takes extra wiring, from the worker all the way down to the request. Compare “Stop new work” with “Stop running work” to see the difference.",
+      "Our pool can stop handing out products, but it can’t stop an import it has already started. That takes extra wiring, from the worker all the way down to the request. Select “Stop running work” to see the difference.",
       find(unwired, "throwIfAborted", "await importOne"),
     ),
     references: [
@@ -264,15 +264,36 @@ const frames: ReadonlyArray<SourceFrame> = [
     links: [
       {
         text: "request",
-        href: "https://github.com/guidefari/effect-pilled/blob/main/packages/day-03-bounded-concurrency/src/plain/http-product.ts",
+        href: "/play/?snapshot=day-03/07-pool-unwired&file=simulate.ts&from=6",
       },
     ],
     pool: pool("unwired", unwired, { cancel: true }),
     variant: {
       primaryLabel: "Stop new work",
       label: "Stop running work",
+      title: "Cancel running imports",
       filename: "import-products.ts",
-      snapshot: "day-03/04-worker-pool",
+      snapshot: "day-03/06-pool-cancel",
+      explanation: "Three imports at a time works. Now the user wants to cancel.",
+      implication:
+        "This version can stop the running imports too. The cancellation signal reaches every import, and the pool waits for them to stop before returning. Products already saved stay saved.",
+      references: [
+        ref(
+          plain,
+          "cancellation signal reaches every import",
+          "await importOne",
+          "signal",
+          "Each import receives the shared signal, so cancellation reaches the running fetch or save.",
+        ),
+        ref(
+          plain,
+          "waits for them to stop before returning",
+          "await Promise.allSettled",
+          "allSettled",
+          "Every worker settles before the pool reports cancellation.",
+        ),
+      ],
+      links: [],
       lines: plain,
       focus: find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
       pool: pool("typescript", plain, { cancel: true }),
@@ -287,7 +308,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "src/products/import-products.ts",
       effect,
       "Press ■ at the same point as before. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits for their cleanup.",
-      "Nothing saves after ■. This is the code from step 4, and we don't pass a signal anywhere. In the full example, Effect's HTTP client aborts their requests.",
+      "Nothing saves after cancellation. This is the code from step 4, and we don't pass a signal anywhere. Open the cancellation example in the playground to try it.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -309,8 +330,8 @@ const frames: ReadonlyArray<SourceFrame> = [
         href: "https://effect.website/docs/v4/api/effect/Effect/#forEach",
       },
       {
-        text: "Effect's HTTP client",
-        href: "https://github.com/guidefari/effect-pilled/blob/main/packages/day-03-bounded-concurrency/src/effect/http-product.ts",
+        text: "cancellation example",
+        href: "/play/?snapshot=day-03/11-effect-cancel&file=simulation/supplier.ts&from=7",
       },
     ],
     pool: pool("effect", effect, { cancel: true }),
@@ -362,6 +383,28 @@ const frames: ReadonlyArray<SourceFrame> = [
     variant: {
       primaryLabel: "Other workers continue",
       label: "Stop other workers",
+      title: "Stop the other workers",
+      explanation:
+        "When product 5 fails, this pool stops the other workers and waits for them to finish cleaning up.",
+      implication:
+        "We saved products 1, 2 and 3. Product 5 failed. Products 4 and 6 were interrupted, while 7 and 8 never started. Those four go in `remaining`. Compare “Other workers continue” to see how much the result changes.",
+      references: [
+        ref(
+          plain,
+          "stops the other workers",
+          "failure.abort(error)",
+          "failure",
+          "The failing worker aborts a signal shared by every running import.",
+        ),
+        ref(
+          plain,
+          "waits for them to finish cleaning up",
+          "await Promise.allSettled",
+          "allSettled",
+          "The pool does not return until every worker has settled.",
+        ),
+      ],
+      links: [],
       filename: "import-products.ts",
       snapshot: "day-03/09-pool-failure",
       lines: plain,
