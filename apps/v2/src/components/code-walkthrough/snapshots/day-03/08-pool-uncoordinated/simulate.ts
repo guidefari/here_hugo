@@ -30,6 +30,14 @@ const sleep = (ms: number, signal: AbortSignal) =>
     signal.addEventListener("abort", abort, { once: true });
   });
 
+export class ProductImportError extends Error {
+  readonly productId: number;
+  constructor(id: number) {
+    super(`Product ${id} could not be fetched`);
+    this.productId = id;
+  }
+}
+
 export function fakeSupplier(options: { readonly failId?: number } = {}) {
   const inProgress = new Set<number>();
 
@@ -46,7 +54,7 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
       try {
         if (name === "fetch" && id === options.failId) {
           await sleep(ms / 2, signal);
-          throw new Error(`Product ${id} could not be fetched`);
+          throw new ProductImportError(id);
         }
         await sleep(ms, signal);
         if (name === "save") {

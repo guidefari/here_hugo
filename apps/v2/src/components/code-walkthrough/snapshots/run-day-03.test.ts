@@ -25,6 +25,7 @@ const expected = new Map(
     "day-03/04-worker-pool": { limit: 3, result: "import finished" },
     "day-03/07-pool-unwired": { limit: 3, result: "import rejected" },
     "day-03/08-pool-uncoordinated": { limit: 3, result: "import rejected" },
+    "day-03/09-pool-failure": { limit: 3, result: "import rejected" },
     "day-03/10-effect-foreach": { limit: 3, result: "import finished" },
     "day-03/11-effect-cancel": { limit: 3, result: "import rejected" },
     "day-03/12-effect-failure": { limit: 3, result: "import rejected" },
@@ -70,11 +71,18 @@ describe("running Day 3 snapshots under Node", () => {
     const after = lines.slice(failed);
     expect(after.filter((line) => / saved$/.test(line))).toHaveLength(4);
     expect(lines.some((line) => line.includes("stopping"))).toBe(false);
-    expect(lines.at(-1)).toContain("import rejected");
+    expect(lines.some((line) => line.includes("import rejected"))).toBe(true);
+    expect(lines.at(-1)).toContain(
+      'report: {"saved":[1,2,3,4,6,7,8],"failed":[5],"remaining":[]}',
+    );
   }, 15_000);
 
-  it.concurrent.each(["11-effect-cancel", "12-effect-failure"])(
-    "Effect %s returns only after every import stops",
+  it.concurrent.each([
+    "09-pool-failure",
+    "11-effect-cancel",
+    "12-effect-failure",
+  ])(
+    "%s returns only after every import stops",
     async (snapshot) => {
       const lines = await output(`day-03/${snapshot}`);
       expect(lines.some((line) => line.includes("stopped"))).toBe(true);
@@ -83,7 +91,14 @@ describe("running Day 3 snapshots under Node", () => {
       expect(Math.abs(stopped - stopping - poolTiming.stopMs)).toBeLessThan(
         250,
       );
-      expect(lines.at(-1)).toContain("import rejected");
+      expect(lines.some((line) => line.includes("import rejected"))).toBe(true);
+      if (snapshot !== "11-effect-cancel") {
+        expect(lines.at(-1)).toContain(
+          'report: {"saved":[1,2,3],"failed":[5],"remaining":[4,6,7,8]}',
+        );
+      } else {
+        expect(lines.at(-1)).toContain("import rejected");
+      }
     },
     15_000,
   );

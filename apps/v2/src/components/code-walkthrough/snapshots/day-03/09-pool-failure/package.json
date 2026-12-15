@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-03-09-pool-failure",
+  "private": true,
+  "description": "Day 3: a worker pool stops other imports on failure",
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
