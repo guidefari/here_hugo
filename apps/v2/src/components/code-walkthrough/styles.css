@@ -141,7 +141,9 @@ code-walkthrough-player:defined {
   text-wrap: balance;
 }
 
-.walkthrough-explanation {
+.walkthrough-explanation,
+.walkthrough-implication {
+  color: var(--color-white);
   font-size: 1rem;
   line-height: 1.7;
   text-wrap: pretty;
@@ -163,12 +165,6 @@ code-walkthrough-player:defined {
 .walkthrough-figure figcaption {
   font-size: 0.75rem;
   color: var(--color-muted-strong);
-}
-
-.walkthrough-implication {
-  color: var(--color-white);
-  line-height: 1.65;
-  text-wrap: pretty;
 }
 
 .walkthrough-controls {
