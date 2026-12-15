@@ -99,7 +99,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "Today's subject: bounded concurrency",
       "Taking it full circle to a concept I learnt from BK.",
-      "I want three imports running at once. How much code do I have to write and maintain to keep that limit?",
+      "In plain TypeScript, we’ll write a worker pool. In Effect, we’ll use `forEach` with a concurrency limit. Then we’ll cancel both and make an import fail.",
     ),
     links: [
       { text: "Taking it full circle", href: "https://guidefari.com/bounded-concurrency-first/" },
@@ -113,8 +113,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     section: "Three at a time",
     ...text(
       "Scenario: import three products at a time",
-      "A user imports 5,000 products. Fetching them one at a time is slow; starting all 5,000 at once could overwhelm the supplier.",
-      "Each import fetches a product, then saves it. We'll run three at a time. The demo uses eight products so we can follow them.",
+      "We need to import 5,000 products. Processing them one at a time is slow, but starting all 5,000 at once leaves us with 5,000 imports competing for resources.",
+      "We’ll process three at a time. Each import fetches a product, then saves it before the next begins. The demo uses eight products so we can follow them.",
     ),
   },
   {
