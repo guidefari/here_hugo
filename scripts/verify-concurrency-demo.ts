@@ -51,16 +51,25 @@ async function settled() {
   );
 }
 
+async function checkResult(saved: string, failed: string, remaining: string) {
+  const groups = [`Saved: ${saved}`, `Failed: ${failed}`, `Remaining: ${remaining}`];
+  await check(
+    groups.join(" · "),
+    `const actual = [...document.querySelectorAll(".pool-result > span")].map(node => node.textContent);
+    if (JSON.stringify(actual) !== JSON.stringify(${JSON.stringify(groups)})) throw new Error("Unexpected batch result: " + actual.join(" / "));`,
+  );
+}
+
 try {
   await browser("set", "viewport", "1440", "900");
   await browser("open", url);
   await browser("wait", "--fn", 'document.querySelector(".code-walkthrough") !== null');
   await step("Write the worker pool");
   await check(
-    "ties the worker code to the helper we have to maintain",
-    `const text = document.body.innerText;
-    for (const phrase of ["Start three async functions", "worker loop", "maintain them"]) {
-      if (!text.includes(phrase)) throw new Error("Missing explanation: " + phrase);
+    "connects the worker pool explanation to the relevant code",
+    `const hovers = [...document.querySelectorAll(".walkthrough-prose-hover")].map(node => node.textContent);
+    for (const phrase of ["three workers", "concurrency limit", "finish cleaning up"]) {
+      if (!hovers.includes(phrase)) throw new Error("Missing code reference: " + phrase);
     }`,
   );
 
@@ -198,6 +207,7 @@ try {
 
   await step("Let each worker fail on its own");
   await settled();
+  await checkResult("#1, #2, #3, #4, #6, #7, #8", "#5", "None");
   await check(
     "first try: one failure leaves the other workers importing the whole batch",
     `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
@@ -213,9 +223,12 @@ try {
     'document.querySelector(".walkthrough-transport-button.is-ready")?.click()',
   );
   await settled();
+  await checkResult("#1, #2, #3", "#5", "#4, #6, #7, #8");
   await check(
     "step 3 pool tab: the wired TypeScript pool stops its siblings like Effect",
     `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
+    const link = document.querySelector('a[href*="/play/?snapshot="]');
+    if (!link || new URL(link.href).searchParams.get("snapshot") !== "day-03/09-pool-failure") throw new Error("The pool tab must open the failure example");
     if (document.querySelectorAll(".pool-product.is-interrupted").length !== 2) throw new Error("Siblings not stopped");
     if (document.querySelectorAll(".pool-product.is-saved").length !== 3) throw new Error("Wrong saves");`,
   );
@@ -223,6 +236,7 @@ try {
   for (const title of ["Keep the same forEach call"]) {
     await step(title);
     await settled();
+    await checkResult("#1, #2, #3", "#5", "#4, #6, #7, #8");
     await check(
       `${title}: reports failure only after the other imports stop`,
       `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");

@@ -54,6 +54,7 @@ it("compiles the Day 3 experience with real source code and valid execution targ
 
 it("links every Day 3 code step to the snapshot that runs its concept", async () => {
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
+  expect(walkthrough.frames[8]?.variant?.snapshot).toBe("day-03/09-pool-failure");
   expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
     undefined,
     undefined,

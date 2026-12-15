@@ -126,7 +126,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "import-products.ts",
       plain,
       "We start three workers that share a list of product IDs. Each worker takes the next ID, fetches the product and saves it before taking another.",
-      "The number of workers sets the concurrency limit. In this example, we stop the batch if the user cancels or one import fails. Either way, we wait for every worker to finish cleaning up.",
+      "The number of workers sets the concurrency limit. If the user cancels or an import fails, we stop the batch and wait for every worker to finish cleaning up. Only then do we know which products we saved.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
@@ -322,9 +322,9 @@ const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "One product fails",
     ...text(
-      "Scenario: one product fails",
-      "If one product has a bad SKU, we can flag it and keep going. If the supplier rejects our API key, every request will fail. We might as well stop.",
-      "For this demo, we’ll stop the batch when product 5 fails. We keep what we’ve saved, but neither version records which products to skip if we run the import again.",
+      "Product 5 failed. What’s left to import?",
+      "If I’m importing 5,000 products, “Product 5 failed” tells me what went wrong. It doesn’t tell me which products I can safely skip on the next run.",
+      "Let’s return three lists of product IDs: `saved`, `failed` and `remaining`. A product we interrupted still needs work, just like one we never started. Both go in `remaining`.",
     ),
   },
   {
@@ -335,8 +335,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Let each worker fail on its own",
       "import-products.ts",
       uncoordinated,
-      "The workers share the user's signal, but only the worker importing product 5 sees the error. It exits, leaving two workers to finish the batch.",
-      "Press Play. The pool reports the error only after the other workers finish. Switch to the Step 3 pool tab. This time the failing worker signals the others to stop, and `Promise.allSettled` waits for their cleanup.",
+      "The workers share the user's signal, but only the worker importing product 5 sees the error. The other two keep going. By the time the pool reports the error, we’ve saved seven products and none remain.",
+      "Switch to the Step 3 pool and press Play. Now the workers stop when product 5 fails. Compare the two results. The same product failed, but this time four products remain.",
       find(uncoordinated, "await importOne", "allSettled", "throw rejected.reason"),
     ),
     references: [
@@ -367,7 +367,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       primaryLabel: "First try",
       label: "Step 3 pool",
       filename: "import-products.ts",
-      snapshot: "day-03/04-worker-pool",
+      snapshot: "day-03/09-pool-failure",
       lines: plain,
       focus: find(plain, "failure.abort", "allSettled", "if (rejected)", "throw signal.reason"),
       pool: pool("typescript", plain, { fail: true }),
@@ -381,8 +381,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Keep the same forEach call",
       "src/products/import-products.ts",
       effect,
-      "By default, `Effect.forEach` stops the other imports when one fails. The concurrency limit only controls how many run at once.",
-      "Press Play. When product 5 fails, products 4 and 6 stop and products 7 and 8 never start. Effect reports the error after their cleanup, without a catch block or a shared AbortController.",
+      "With a concurrency limit of three, we’ve saved products 1, 2 and 3 when product 5 fails. `Effect.forEach` stops the other imports. Products 4 and 6 were in progress. Products 7 and 8 hadn’t started.",
+      "That leaves 4, 6, 7 and 8 in `remaining`. We can import those next and retry 5 separately. Select “Run this” to see how we build the result around `forEach`.",
       find(effect, "Effect.forEach"),
     ),
     references: [
