@@ -69,9 +69,6 @@ export function poolView<Msg>(
   if (!state.started) {
     summary = "Ready. Watch which products start.";
   }
-  if (state.paused) {
-    summary = `Paused at ${formatDuration(state.now)}. ${summary}`;
-  }
   if (state.outcome === "completed") {
     summary = `All 8 saved in ${formatDuration(state.now)}.`;
   }
@@ -93,13 +90,13 @@ export function poolView<Msg>(
             segment.end !== null &&
             segment.end > cancelledAt,
         ).length;
-  if (cancelledAt !== null && savedLate > 0) {
+  if (cancelledAt !== null && savedLate > 0 && state.outcome === "cancelled") {
+    summary = `Cancelled at ${formatDuration(cancelledAt)}. ${savedLate} running ${savedLate === 1 ? "import" : "imports"} saved anyway. The import returned at ${formatDuration(state.settledAt ?? state.now)}.`;
+  } else if (cancelledAt !== null && state.outcome === null && (running > 0 || savedLate > 0)) {
     summary =
-      state.outcome === "cancelled"
-        ? `Cancelled at ${formatDuration(cancelledAt)}. ${savedLate} running ${savedLate === 1 ? "import" : "imports"} saved anyway. It returned at ${formatDuration(state.settledAt ?? state.now)}.`
-        : `Cancelled at ${formatDuration(cancelledAt)}. The running imports never got the signal…`;
-  } else if (cancelledAt !== null && state.outcome === null && running > 0) {
-    summary = `Cancelled at ${formatDuration(cancelledAt)}. The running imports never got the signal…`;
+      run.implementation === "unwired"
+        ? `Cancelled at ${formatDuration(cancelledAt)}. The running imports never got the signal…`
+        : `Cancellation requested at ${formatDuration(cancelledAt)}.`;
   }
   const failure = state.segments.find((segment) => segment.outcome === "failed");
   const failedAt = failure?.end ?? null;
@@ -133,6 +130,9 @@ export function poolView<Msg>(
       late === 0
         ? ` It returned at ${formatDuration(state.settledAt)}, after every import stopped.`
         : ` It returned at ${formatDuration(state.settledAt)}, while ${plural(late)} ${late === 1 ? "was" : "were"} still stopping.`;
+  }
+  if (state.paused) {
+    summary = `Paused at ${formatDuration(state.now)}. ${summary}`;
   }
   const scale = Math.ceil(8 / state.concurrency) * 3000;
   const percent = (ms: number) => `${Math.min(100, (ms / scale) * 100)}%`;
@@ -280,7 +280,7 @@ export function poolView<Msg>(
             h.span.class("pool-key is-stopping").children("stopping"),
             ...(state.cancelledAt === null
               ? []
-              : [h.span.class("pool-key is-cancelled").children("cancel pressed")]),
+              : [h.span.class("pool-key is-cancelled").children("cancellation requested")]),
             ...(state.settledAt === null
               ? []
               : [h.span.class("pool-key is-returned").children("import returned")]),
@@ -360,7 +360,7 @@ export function poolView<Msg>(
               ),
           ),
       ),
-      ...(run.cancelAt === undefined
+      ...(run.cancelAt === undefined || state.cancelledAt !== null
         ? []
         : [
             h.p
