@@ -30,15 +30,36 @@ export const LiveRun = Schema.Struct({
 });
 export type LiveRun = typeof LiveRun.Type;
 
+const Links = Schema.Array(
+  Schema.Struct({
+    text: Schema.String,
+    href: Schema.String,
+  }),
+);
+
+const References = Schema.Array(
+  Schema.Struct({
+    text: Schema.String,
+    key: Schema.String,
+    note: Schema.optional(Schema.String),
+    lines: Schema.optional(Schema.Array(Schema.String)),
+  }),
+);
+
 export const FrameVariant = Schema.Struct({
   primaryLabel: Schema.String,
   label: Schema.String,
+  title: Schema.optional(Schema.String),
   filename: Schema.String,
   code: Schema.String,
   lines: Schema.Array(Line),
   focus: Schema.Array(Schema.String),
   snapshot: Schema.optional(Schema.String),
   pool: Schema.optional(PoolRun),
+  explanation: Schema.optional(Schema.String),
+  implication: Schema.optional(Schema.String),
+  links: Schema.optional(Links),
+  references: Schema.optional(References),
 });
 export type FrameVariant = typeof FrameVariant.Type;
 
@@ -51,24 +72,8 @@ export const Frame = Schema.Struct({
   points: Schema.optional(Schema.Array(Schema.String)),
   group: Schema.optional(Schema.String),
   section: Schema.optional(Schema.String),
-  links: Schema.optional(
-    Schema.Array(
-      Schema.Struct({
-        text: Schema.String,
-        href: Schema.String,
-      }),
-    ),
-  ),
-  references: Schema.optional(
-    Schema.Array(
-      Schema.Struct({
-        text: Schema.String,
-        key: Schema.String,
-        note: Schema.optional(Schema.String),
-        lines: Schema.optional(Schema.Array(Schema.String)),
-      }),
-    ),
-  ),
+  links: Schema.optional(Links),
+  references: Schema.optional(References),
   prose: Schema.optional(
     Schema.Array(
       Schema.Struct({

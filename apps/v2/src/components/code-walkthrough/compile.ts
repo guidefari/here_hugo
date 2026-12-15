@@ -59,11 +59,16 @@ export interface SourceFrame {
   readonly variant?: {
     readonly primaryLabel: string;
     readonly label: string;
+    readonly title?: string;
     readonly filename: string;
     readonly lines: ReadonlyArray<SourceLine>;
     readonly focus: ReadonlyArray<string>;
     readonly snapshot?: string;
     readonly pool?: PoolRun;
+    readonly explanation?: string;
+    readonly implication?: string;
+    readonly references?: SourceFrame["references"];
+    readonly links?: SourceFrame["links"];
   };
   readonly trace?: {
     readonly scenario: TraceScenarioId;
@@ -243,10 +248,12 @@ function variantFrame(frame: SourceFrame): ReadonlyArray<SourceFrame> {
     {
       title: `${frame.title} · ${variant.label}`,
       filename: variant.filename,
-      explanation: "",
-      implication: "",
+      explanation: variant.explanation ?? frame.explanation,
+      implication: variant.implication ?? frame.implication,
       lines: variant.lines,
       focus: variant.focus,
+      ...(variant.references === undefined ? {} : { references: variant.references }),
+      ...(variant.links === undefined ? {} : { links: variant.links }),
       ...(frame.technology === undefined ? {} : { technology: frame.technology }),
       ...(variant.snapshot === undefined ? {} : { snapshot: variant.snapshot }),
       ...(variant.pool === undefined ? {} : { pool: variant.pool }),
@@ -364,8 +371,10 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
                 frame.implication,
                 ...(frame.prose ?? []).map(({ text }) => text),
               ].some((text) => text.includes(link.text)) ||
-              !URL.canParse(link.href) ||
-              new URL(link.href).protocol !== "https:"
+              !(
+                link.href.startsWith("/play/?") ||
+                (URL.canParse(link.href) && new URL(link.href).protocol === "https:")
+              )
             ) {
               return yield* new FrameFailure({
                 message: `Invalid external link ${link.text} to ${link.href}`,
@@ -423,12 +432,17 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
       variant: {
         primaryLabel: variant.primaryLabel,
         label: variant.label,
+        ...(variant.title === undefined ? {} : { title: variant.title }),
         filename: alternative?.filename,
         code: alternative?.code,
         lines: alternative?.lines,
         focus: alternative?.focus,
         snapshot: alternative?.snapshot,
         pool: alternative?.pool,
+        ...(variant.explanation === undefined ? {} : { explanation: alternative?.explanation }),
+        ...(variant.implication === undefined ? {} : { implication: alternative?.implication }),
+        ...(variant.references === undefined ? {} : { references: alternative?.references }),
+        ...(variant.links === undefined ? {} : { links: alternative?.links }),
       },
     };
   });
