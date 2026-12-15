@@ -119,6 +119,7 @@
         "astro-mermaid": "^2.1.0",
         "astro-pagefind": "^2.0.0",
         "effect": "4.2.0",
+        "fflate": "0.8.3",
         "mermaid": "^12.0.0",
         "monaco-editor": "0.58.0",
         "shiki": "4.6.0",
