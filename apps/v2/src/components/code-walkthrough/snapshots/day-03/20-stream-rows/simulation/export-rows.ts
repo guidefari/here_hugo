@@ -27,7 +27,7 @@ export async function* readExport(file: string): AsyncGenerator<Row> {
   }
   log(`opening ${file}: 5,000 rows, this demo reads the first ${demoRows}`);
   for (let line = 1; line <= demoRows; line++) {
-    await wait(20);
+    await wait(250);
     log(`read row ${line} (${line - finished} read but not imported yet)`);
     yield { line, sku: `SKU-${1000 + line}` };
   }
@@ -37,7 +37,7 @@ export const importRow = (row: Row) =>
   Effect.gen(function* () {
     begun += 1;
     log(`row ${row.line} importing ${row.sku} (${begun - finished} importing)`);
-    yield* Effect.sleep("300 millis");
+    yield* Effect.sleep("2 seconds");
     finished += 1;
     log(`row ${row.line} imported`);
   });

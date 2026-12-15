@@ -35,7 +35,7 @@ async function runSnapshot(
       "--disable-warning=ExperimentalWarning",
       snapshot.entry,
     ],
-    { cwd: directory, timeout: 20_000 },
+    { cwd: directory, timeout: 30_000 },
   );
   return stdout.trimEnd().split("\n");
 }

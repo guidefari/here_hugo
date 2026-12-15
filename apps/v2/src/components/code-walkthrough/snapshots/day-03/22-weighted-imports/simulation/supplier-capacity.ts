@@ -17,14 +17,14 @@ export const products: ReadonlyArray<Product> = [
 ];
 
 const importMs = new Map([
-  [1, 300],
-  [2, 900],
-  [3, 600],
-  [4, 600],
-  [5, 200],
-  [6, 300],
-  [7, 600],
-  [8, 300],
+  [1, 1500],
+  [2, 4500],
+  [3, 3000],
+  [4, 3000],
+  [5, 1000],
+  [6, 1500],
+  [7, 3000],
+  [8, 1500],
 ]);
 
 const started = performance.now();
@@ -44,7 +44,7 @@ export const importProduct = (product: Product) =>
     const units = product.gallery ? 2 : 1;
     unitsInUse += units;
     log(`${describe(product)} importing (${unitsInUse} of 4 units in use)`);
-    yield* Effect.sleep(importMs.get(product.id) ?? 300);
+    yield* Effect.sleep(importMs.get(product.id) ?? 1500);
     unitsInUse -= units;
     log(`product ${product.id} imported (${unitsInUse} of 4 units in use)`);
   });

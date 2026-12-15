@@ -45,14 +45,14 @@ const load = <A>(name: string, ms: number, result: () => A) =>
   );
 
 export const getProduct = (id: number) =>
-  load("product", 400, (): Product => ({ id, name: `Product ${id}` }));
+  load("product", 2500, (): Product => ({ id, name: `Product ${id}` }));
 
 export const getStock = (id: number) =>
   id === 7
     ? Effect.gen(function* () {
         inFlight += 1;
         log(`loading stock (${inFlight} in flight)`);
-        yield* Effect.sleep(150);
+        yield* Effect.sleep(1000);
         inFlight -= 1;
         log("stock failed: the stock service is down");
         return yield* new StockUnavailable({
@@ -60,10 +60,10 @@ export const getStock = (id: number) =>
           message: "Stock service is down",
         });
       })
-    : load("stock", 250, (): Stock => ({ available: 12 }));
+    : load("stock", 1500, (): Stock => ({ available: 12 }));
 
 export const getReviews = (id: number) =>
-  load("reviews", 300, (): ReadonlyArray<Review> => [
+  load("reviews", 2000, (): ReadonlyArray<Review> => [
     { stars: 5 },
     { stars: id % 5 },
   ]);

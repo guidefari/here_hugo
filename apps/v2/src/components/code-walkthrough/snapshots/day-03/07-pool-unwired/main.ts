@@ -10,9 +10,9 @@ const user = new AbortController();
 setTimeout(() => {
   log("user cancels");
   user.abort(new Error("Import cancelled by the user"));
-}, 600);
+}, 4000);
 
-log("importing 8 products, 3 at a time, cancelling at 0.60s");
+log("importing 8 products, 3 at a time, cancelling at 4s");
 try {
   await importProducts(
     productIds,

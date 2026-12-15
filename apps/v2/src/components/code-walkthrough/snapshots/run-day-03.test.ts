@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { poolTiming } from "../../concurrency-demo/run";
 import { snapshots } from "./index";
 import { snapshotRunner } from "./run-snapshot";
 
 const output = snapshotRunner();
+
+function elapsedMs(lines: ReadonlyArray<string>, event: string) {
+  const line = lines.find((entry) => entry.includes(event));
+  if (!line) throw new Error(`Missing event: ${event}`);
+  return Number(line.slice(1, line.indexOf("s]"))) * 1000;
+}
 
 const mostInProgress = (lines: ReadonlyArray<string>) =>
   Math.max(
@@ -36,8 +43,13 @@ describe("running Day 3 snapshots under Node", () => {
         lines.some((line) => line.includes(outcome?.result ?? "missing")),
       ).toBe(true);
       expect(lines.every((line) => /^\[\d+\.\d{2}s\] /.test(line))).toBe(true);
+      const start = elapsedMs(lines, "product 1 fetching");
+      const fetched = elapsedMs(lines, "product 1 fetched");
+      const saved = elapsedMs(lines, "product 1 saved");
+      expect(Math.abs(fetched - start - poolTiming.fetchMs)).toBeLessThan(300);
+      expect(Math.abs(saved - fetched - poolTiming.saveMs)).toBeLessThan(300);
     },
-    15_000,
+    35_000,
   );
 
   it.concurrent("the first-try pool lets running imports save after the user cancels", async () => {
@@ -49,7 +61,7 @@ describe("running Day 3 snapshots under Node", () => {
     expect(after.some((line) => / fetching /.test(line))).toBe(false);
     expect(lines.some((line) => line.includes("stopping"))).toBe(false);
     expect(lines.at(-1)).toContain("import rejected");
-  });
+  }, 15_000);
 
   it.concurrent("the first-try failure pool keeps importing after a product fails", async () => {
     const lines = await output("day-03/08-pool-uncoordinated");
@@ -59,14 +71,20 @@ describe("running Day 3 snapshots under Node", () => {
     expect(after.filter((line) => / saved$/.test(line))).toHaveLength(4);
     expect(lines.some((line) => line.includes("stopping"))).toBe(false);
     expect(lines.at(-1)).toContain("import rejected");
-  });
+  }, 15_000);
 
   it.concurrent.each(["11-effect-cancel", "12-effect-failure"])(
     "Effect %s returns only after every import stops",
     async (snapshot) => {
       const lines = await output(`day-03/${snapshot}`);
       expect(lines.some((line) => line.includes("stopped"))).toBe(true);
+      const stopping = elapsedMs(lines, " stopping");
+      const stopped = elapsedMs(lines, " stopped");
+      expect(Math.abs(stopped - stopping - poolTiming.stopMs)).toBeLessThan(
+        250,
+      );
       expect(lines.at(-1)).toContain("import rejected");
     },
+    15_000,
   );
 });
