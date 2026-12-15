@@ -3,10 +3,10 @@ import { scenario } from "./simulate.ts";
 
 await scenario({
   name: "user leaves 1.2s into the 3s wait",
-  leaveAfterMs: 1700,
+  leaveAfterMs: 3000,
   responses: [
-    { status: 503, ms: 500 },
-    { status: 200, ms: 500 },
+    { status: 503, ms: 1800 },
+    { status: 200, ms: 1800 },
   ],
   run: () => getWithRetry("/api/products"),
 });

@@ -1,6 +1,6 @@
 export type Reply = number | "drop";
 
-const latencyMs = 100;
+const latencyMs = 1800;
 const started = performance.now();
 
 export function log(message: string): void {

@@ -56,7 +56,7 @@ const expected = new Map(
     ],
     "day-02/08-cancel-refresh": [
       { outcome: "cancelled", requests: 1, settles: "at once" },
-      { outcome: "cancelled", requests: 1, settles: "at once" },
+      { outcome: "cancelled", requests: 2, settles: "at once" },
     ],
   }),
 );
