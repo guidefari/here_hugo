@@ -5,7 +5,8 @@ import { makeImportOne } from "../concurrency-demo/product";
 import { makeImportOne as makeEffectImportOne } from "../concurrency-demo/effect-product";
 import type { ImportProduct, ImportOptions } from "../concurrency-demo/contracts";
 import type { ImportProduct as EffectImportProduct } from "../concurrency-demo/effect-product";
-import { applyPoolEvent, idlePool, productIds } from "./pool-state";
+import { applyPoolEvent, idlePool, poolResult, productIds } from "./pool-state";
+import type { PoolState } from "./pool-state";
 
 interface Operations {
   readonly plain: ImportProduct;
@@ -246,5 +247,38 @@ it("keeps saved, interrupted and never-started products distinct after cancellat
   expect(state.products.find((product) => product.id === 1)?.phase).toBe("saved");
   expect(state.products.find((product) => product.id === 4)?.phase).toBe("interrupted");
   expect(state.products.find((product) => product.id === 8)?.phase).toBe("waiting");
+  expect(poolResult(state)).toEqual({
+    saved: [1],
+    failed: [],
+    remaining: [2, 3, 4, 5, 6, 7, 8],
+  });
   expect(applyPoolEvent(state, { type: "begin", at: 5000, id: 8, stage: "fetch" })).toEqual(state);
+});
+
+it("reports settled results in input order using the actual product IDs", () => {
+  let state: PoolState = {
+    ...idlePool("custom", 2),
+    products: [
+      { id: 42, slot: 0, phase: "waiting" },
+      { id: 7, slot: 0, phase: "waiting" },
+      { id: 99, slot: 0, phase: "waiting" },
+      { id: 3, slot: 0, phase: "waiting" },
+    ],
+  };
+  state = applyPoolEvent(state, { type: "started" });
+  state = applyPoolEvent(state, { type: "begin", at: 0, id: 99, stage: "save" });
+  state = applyPoolEvent(state, { type: "end", at: 1, id: 99, outcome: "done" });
+  state = applyPoolEvent(state, { type: "end", at: 2, id: 7, outcome: "failed" });
+  state = applyPoolEvent(state, { type: "end", at: 3, id: 42, outcome: "interrupted" });
+  expect(poolResult(state)).toBeNull();
+  state = applyPoolEvent(state, { type: "settled", at: 4, outcome: "failed" });
+  expect(poolResult(state)).toEqual({ saved: [99], failed: [7], remaining: [42, 3] });
+});
+
+it("does not report a batch result before settling or after success", () => {
+  const state = idlePool("test", 1);
+  expect(poolResult(state)).toBeNull();
+  expect(
+    poolResult(applyPoolEvent(state, { type: "settled", at: 1, outcome: "completed" })),
+  ).toBeNull();
 });

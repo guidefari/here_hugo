@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html";
 import type { PoolRun, PoolState } from "./pool-state";
+import { poolResult } from "./pool-state";
 import { runStatusLine } from "./run-view";
 import type { RunControls } from "./run-view";
 import { formatDuration } from "./run-state";
@@ -13,6 +14,13 @@ export interface PoolMessages<Msg> {
 const active = (phase: string) => phase === "fetch" || phase === "save";
 const inSlot = (phase: string) => active(phase) || phase === "stopping";
 const plural = (count: number) => `${count} import${count === 1 ? "" : "s"}`;
+function resultGroup<Msg>(h: Html.H<Msg>, label: string, ids: ReadonlyArray<number>) {
+  return h.span.children(
+    h.strong.children(`${label}: `),
+    ids.length === 0 ? "None" : ids.map((id) => `#${id}`).join(", "),
+  );
+}
+
 const label = (phase: string) => {
   if (phase === "fetch") {
     return "fetching";
@@ -55,6 +63,7 @@ export function poolView<Msg>(
   controls: RunControls,
 ) {
   const saved = state.products.filter((product) => product.phase === "saved").length;
+  const result = poolResult(state);
   const running = state.products.filter((product) => active(product.phase)).length;
   let summary = `${running} active / ${state.concurrency} slot${state.concurrency === 1 ? "" : "s"} · ${saved} / 8 saved`;
   if (!state.started) {
@@ -170,22 +179,30 @@ export function poolView<Msg>(
                 ),
         ),
       ),
-
+      ...(result === null
+        ? []
+        : [
+            h.div
+              .class("pool-result")
+              .attr("role", "group")
+              .attr("aria-label", "Batch result")
+              .children(
+                resultGroup(h, "Saved", result.saved),
+                resultGroup(h, "Failed", result.failed),
+                resultGroup(h, "Remaining", result.remaining),
+              ),
+          ]),
       h.svg
         .class("pool-board")
         .attr("viewBox", "0 0 760 176")
         .attr("role", "group")
-        .attr("aria-label", "Products waiting, in work slots, and saved")
+        .attr("aria-label", "Products not yet saved, in work slots, and saved")
         .children(
           h.svgText
             .attr("x", "20")
             .attr("y", "19")
             .class("pool-heading")
-            .children(
-              state.outcome === "cancelled" || state.outcome === "failed"
-                ? "NOT STARTED / STOPPED"
-                : "WAITING",
-            ),
+            .children(result ? "NOT SAVED" : "WAITING"),
           h.svgText
             .attr("x", "265")
             .attr("y", "19")

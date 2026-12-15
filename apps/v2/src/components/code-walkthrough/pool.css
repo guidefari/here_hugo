@@ -97,6 +97,14 @@
   border-radius: 2px;
   font-weight: 700;
 }
+.pool-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1rem;
+}
+.pool-result strong {
+  color: var(--walkthrough-code-ink);
+}
 .pool-board {
   width: 100%;
   height: 7.5rem;

@@ -92,6 +92,19 @@ export const idlePool = (key: string, concurrency: PoolState["concurrency"]): Po
   segments: [],
 });
 
+export function poolResult(state: PoolState) {
+  if (state.outcome !== "failed" && state.outcome !== "cancelled") {
+    return null;
+  }
+  return {
+    saved: state.products.filter((product) => product.phase === "saved").map(({ id }) => id),
+    failed: state.products.filter((product) => product.phase === "failed").map(({ id }) => id),
+    remaining: state.products
+      .filter((product) => product.phase !== "saved" && product.phase !== "failed")
+      .map(({ id }) => id),
+  };
+}
+
 export function applyPoolEvent(state: PoolState, event: PoolEvent): PoolState {
   if (state.outcome !== null && !["tick", "stopping", "end"].includes(event.type)) {
     return state;
