@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-03-16-effect-validate",
+  "private": true,
+  "description": "Day 3: Effect.validate when product 5 fails",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

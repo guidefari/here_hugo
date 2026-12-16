@@ -67,11 +67,15 @@ describe("snapshots", () => {
       "day-03/13-effect-cleanup",
       "day-03/14-typescript-cleanup",
       "day-03/15-effect-finish-current",
+      "day-03/16-effect-validate",
     ]);
     for (const snapshot of snapshots) {
       expect(snapshot.title).not.toBe(snapshot.id);
     }
     expect(findSnapshot("day-03/04-worker-pool")?.entry).toBe("main.ts");
+    expect(findSnapshot("day-03/16-effect-validate")?.entry).toBe(
+      "src/index.ts",
+    );
     expect(findSnapshot("day-03/missing")).toBeUndefined();
   });
 
@@ -187,6 +191,13 @@ describe("snapshots", () => {
     );
     expect(snapshot?.files["src/products/import-products.ts"]).toContain(
       "Effect.uninterruptible(importProduct(id))",
+    );
+  });
+
+  it("uses Effect.validate with bounded concurrency", () => {
+    const snapshot = findSnapshot("day-03/16-effect-validate");
+    expect(snapshot?.files["src/products/import-products.ts"]).toContain(
+      "Effect.validate(productIds, importProduct, {\n  concurrency: 3,\n  discard: true,",
     );
   });
 

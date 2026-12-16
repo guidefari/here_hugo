@@ -33,6 +33,7 @@ const expected = new Map(
     "day-03/11-effect-cancel": { limit: 3, result: "import rejected" },
     "day-03/12-effect-failure": { limit: 3, result: "import rejected" },
     "day-03/15-effect-finish-current": { limit: 3, result: "import rejected" },
+    "day-03/16-effect-validate": { limit: 3, result: "import rejected" },
   }),
 );
 
@@ -146,6 +147,31 @@ describe("running Day 3 snapshots under Node", () => {
     expect(after.filter((line) => / saved$/.test(line))).toHaveLength(4);
     expect(lines.some((line) => line.includes("stopping"))).toBe(false);
     expect(lines.some((line) => line.includes("import rejected"))).toBe(true);
+    expect(lines.at(-1)).toContain(
+      'report: {"saved":[1,2,3,4,6,7,8],"failed":[5],"remaining":[]}',
+    );
+  }, 15_000);
+
+  it.concurrent("Effect.validate imports every product before reporting failure", async () => {
+    const lines = await output("day-03/16-effect-validate");
+    const failed = lines.findIndex((line) => line.includes("product 5 failed"));
+    const rejected = lines.findIndex((line) =>
+      line.includes("import rejected"),
+    );
+    expect(failed).toBeGreaterThan(0);
+    for (const id of [1, 2, 3, 4, 6, 7, 8]) {
+      const saved = lines.findIndex((line) =>
+        line.includes(`product ${id} saved`),
+      );
+      expect(saved).toBeGreaterThan(0);
+      expect(saved).toBeLessThan(rejected);
+    }
+    for (const id of [7, 8]) {
+      expect(
+        lines.findIndex((line) => line.includes(`product ${id} fetching`)),
+      ).toBeGreaterThan(failed);
+    }
+    expect(lines.some((line) => line.includes("stopping"))).toBe(false);
     expect(lines.at(-1)).toContain(
       'report: {"saved":[1,2,3,4,6,7,8],"failed":[5],"remaining":[]}',
     );
