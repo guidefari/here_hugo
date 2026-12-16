@@ -8,6 +8,7 @@ const posts = new Map(
     "day-01": { day: 1, permalink: "/effect-pilled-day-1-typed-errors/" },
     "day-02": { day: 2, permalink: "/effect-pilled-day-2-cancellation/" },
     "day-03": { day: 3, permalink: "/effect-pilled-day-3-bounded-concurrency/" },
+    "day-04": { day: 4, permalink: "/effect-pilled-day-4-streaming-http/" },
   }),
 );
 

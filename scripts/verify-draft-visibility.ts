@@ -59,6 +59,15 @@ for (const permalink of series) {
   }
 }
 console.log("✓ the playground lists snapshots for every published day");
+const draftDay = draft && /day-(\d+)-/.exec(draft)?.[1];
+if (
+  draftDay !== undefined &&
+  snapshotList.includes(`"day-${draftDay.padStart(2, "0")}/`) !== draftsVisible
+) {
+  throw new Error(
+    `The playground should ${draftsVisible ? "include" : "exclude"} draft snapshots for ${draft}`,
+  );
+}
 
 for (const permalink of series) {
   const page = await read(permalink);
@@ -72,3 +81,27 @@ for (const permalink of series) {
   }
 }
 console.log("✓ every day's series nav links every published day");
+
+if (draft) {
+  const draftPage = await read(draft);
+  if (!/<meta\s+name="robots"\s+content="noindex"\s*\/?>/.test(draftPage)) {
+    throw new Error(`The draft ${draft} must be marked noindex`);
+  }
+  if (!draftPage.includes("code-walkthrough-player")) {
+    throw new Error(`The draft ${draft} must render its walkthrough for direct review`);
+  }
+  for (const permalink of series) {
+    if (!draftPage.includes(permalink)) {
+      throw new Error(`The draft ${draft} is missing a return link to ${permalink}`);
+    }
+  }
+  console.log("✓ the draft supports direct review, is noindex, and links back to published days");
+
+  if (draftsVisible) {
+    const directStep = await read(`${draft}?step=12`);
+    if (!directStep.includes("code-walkthrough-player")) {
+      throw new Error(`The draft ${draft}?step=12 must support direct development review`);
+    }
+    console.log("✓ a direct draft step URL renders in development");
+  }
+}
