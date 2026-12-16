@@ -188,6 +188,30 @@ export function mountPlayers() {
           new CustomEvent(STEP_EVENT, { detail: readStep(location.href, total) }),
         );
       };
+      const followStep = (event: MouseEvent) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          !Schema.is(Schema.instanceOf(Element))(event.target)
+        ) {
+          return;
+        }
+        const link = event.target.closest<HTMLAnchorElement>('a[href^="?step="]');
+        if (!link || link.target || link.hasAttribute("download")) {
+          return;
+        }
+        event.preventDefault();
+        const next = withStep(location.href, readStep(link.href, total));
+        if (next !== location.href) {
+          history.pushState(history.state, "", next);
+        }
+        restore();
+      };
+      this.addEventListener("click", followStep);
       window.addEventListener("popstate", restore);
       const stopTypeDismissal = listenForTypeDismissal(this, (key) => {
         this.ownerDocument.dispatchEvent(new CustomEvent(typeDismissEvent, { detail: key }));
@@ -201,6 +225,7 @@ export function mountPlayers() {
         this.removeEventListener("keydown", stopFollowing);
         this.removeEventListener("pointerover", resumeFollowing);
         this.removeEventListener("click", resumeFollowing);
+        this.removeEventListener("click", followStep);
         stopTypeDismissal();
         window.removeEventListener("popstate", restore);
         window.removeEventListener("scroll", reposition, { capture: true });
