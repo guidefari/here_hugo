@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.hooks.json",
+  "include": ["*.ts", "../profile-spotify.ts"]
+}
