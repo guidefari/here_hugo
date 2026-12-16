@@ -258,7 +258,7 @@ try {
     if (document.querySelectorAll(".pool-product.is-saved").length !== 3) throw new Error("Wrong saves");`,
   );
 
-  for (const title of ["Keep the same forEach call"]) {
+  for (const title of ["What happens when one import fails?"]) {
     await step(title);
     await settled();
     await checkResult("#1, #2, #3", "#5", "#4, #6, #7, #8");

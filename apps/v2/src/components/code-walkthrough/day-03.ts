@@ -235,9 +235,9 @@ const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "User cancels",
     ...text(
-      "Scenario: the user cancels the import",
-      "The user starts a big import, then cancels it. Abort the requests already running and do not start waiting products.",
-      "Keep products already saved. Wait for the running imports to clean up before reporting cancellation.",
+      "What should happen when we cancel?",
+      "Four seconds in, we’ve saved products 1, 2 and 3. We’re fetching the next three when the user cancels.",
+      "We want to keep the three products we saved, stop the three fetches and leave products 7 and 8 alone. Is it enough to stop taking IDs from the queue?",
     ),
   },
   {
@@ -284,7 +284,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "import-products.ts",
       plain,
-      "This version can stop the running imports too. The cancellation signal reaches every import, and the pool waits for them to stop before returning.",
+      "This version can stop the running imports too. The cancellation signal reaches every import, so a fetch or save can abort. The pool waits for all three workers before reporting the result.",
       "Products already saved stay saved. The interrupted products join those we never started in `remaining`.",
       find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
     ),
@@ -298,7 +298,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       ),
       ref(
         plain,
-        "waits for them to stop before returning",
+        "waits for all three workers",
         "await Promise.allSettled",
         "allSettled",
         "Every worker settles before the pool reports cancellation.",
@@ -314,8 +314,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "src/products/import-products.ts",
       effect,
-      "Press ■ at the same point as before. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits until they’ve stopped.",
-      "Nothing saves after cancellation. This is the code from step 4, and we don't pass a signal anywhere. Open the cancellation example in the playground to try it.",
+      "The caller interrupts the fiber running `Effect.forEach`. That interruption reaches all three running imports. We didn’t have to pass an `AbortSignal` through the worker pool.",
+      "Nothing saves after cancellation. In the playground, open the simulated supplier to see where each fetch stops.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -337,7 +337,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         href: "https://effect.website/docs/v4/api/effect/Effect/#forEach",
       },
       {
-        text: "cancellation example",
+        text: "simulated supplier",
         href: "/play/?snapshot=day-03/11-effect-cancel&file=simulation/supplier.ts&from=8",
       },
     ],
@@ -351,8 +351,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Close the session, even when cancelled",
       "src/import-with-session.ts",
       plainCleanup,
-      "Cancelling an import should stop fetching and saving, but it must still close the session it opened.",
-      "In TypeScript, `finally` runs after success, failure or cancellation. Awaiting the close keeps us from returning while the session is still open.",
+      "Suppose the supplier gives us a session for each import. When we cancel, the import still has to close the session it opened. What happens if that takes a second?",
+      "The signal makes `importProduct` reject, so we enter `finally`. We pass the signal to the import but leave it out of `closeSession`. Awaiting the close means the caller hears about the cancellation a second later.",
       find(plainCleanup, "try", "finally", "await"),
     ),
     references: [
@@ -361,14 +361,14 @@ const frames: ReadonlyArray<SourceFrame> = [
         "session it opened",
         "await operations.openSession",
         "openSession",
-        "Acquire the session before starting the work that uses it.",
+        "If opening the session fails, we never enter the try block. There’s nothing to close.",
       ),
       ref(
         plainCleanup,
         "Awaiting the close",
         "await operations.closeSession",
         "closeSession",
-        "An awaited finally block finishes before this function resolves or rejects.",
+        "Without await, the caller could get the cancellation error while the session was still closing.",
       ),
     ],
     trace: {
@@ -387,8 +387,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Close the session, even when cancelled",
       "src/import-with-session.ts",
       cleanup,
-      "Cancelling an import should stop fetching and saving, but it must still close the session it opened.",
-      "Here, closing the simulated session takes one second. The import stops at cancellation; the caller returns only after the session is closed.",
+      "In TypeScript we put `closeSession` in `finally`. With `Effect.acquireUseRelease`, we tell Effect how to open the session, use it and close it.",
+      "Once the session opens, Effect runs the close step whether the import succeeds, fails or gets interrupted. Watch the trace: the import stops at 1.2s, but the caller waits until 2.2s for the session to close.",
       find(
         cleanup,
         "acquireUseRelease",
@@ -400,14 +400,14 @@ const frames: ReadonlyArray<SourceFrame> = [
     references: [
       ref(
         cleanup,
-        "close the session it opened",
+        "close step",
         "session.closeSession",
         "closeSession",
-        "The release step runs after success, failure or cancellation.",
+        "Interrupting the import won’t interrupt the close operation.",
       ),
       ref(
         cleanup,
-        "caller returns only after the session is closed",
+        "Effect.acquireUseRelease",
         "Effect.acquireUseRelease",
         "acquireUseRelease",
         "The import uses the session, then waits for release before the caller receives its outcome.",
@@ -470,7 +470,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       label: "Stop other workers",
       title: "Stop the other workers",
       explanation:
-        "When product 5 fails, this pool stops the other workers and waits for them to stop.",
+        "When product 5 fails, this pool stops the other workers by aborting their shared signal. It waits for every worker to finish before reporting the error.",
       implication:
         "We saved products 1, 2 and 3. Product 5 failed. Products 4 and 6 were interrupted, while 7 and 8 never started. Those four go in `remaining`. Compare “Other workers continue” to see how much the result changes.",
       references: [
@@ -483,7 +483,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         ),
         ref(
           plain,
-          "waits for them to stop",
+          "waits for every worker to finish",
           "await Promise.allSettled",
           "allSettled",
           "The pool does not return until every worker has settled.",
@@ -502,11 +502,11 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/12-effect-failure",
     technology: "effect",
     ...code(
-      "Keep the same forEach call",
+      "What happens when one import fails?",
       "src/products/import-products.ts",
       effect,
-      "With a concurrency limit of three, we’ve saved products 1, 2 and 3 when product 5 fails. `Effect.forEach` stops the other imports. Products 4 and 6 were in progress. Products 7 and 8 hadn’t started.",
-      "That leaves 4, 6, 7 and 8 in `remaining`. We can import those next and retry 5 separately. Select “Run this” to see how we build the result around `forEach`.",
+      "In the TypeScript pool, we had to tell the other workers about the failure. Here, `Effect.forEach` stops the other imports as soon as product 5 fails. We use the same concurrency limit and the same code as before.",
+      "We still have to track what we saved. Choose “Run this” to see how we work out which IDs belong in `remaining`: 4 and 6 were interrupted, and 7 and 8 never started.",
       find(effect, "Effect.forEach"),
     ),
     references: [
