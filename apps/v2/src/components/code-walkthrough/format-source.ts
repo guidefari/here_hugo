@@ -112,5 +112,12 @@ export async function formatSource(frame: SourceFrame): Promise<SourceFrame> {
   if (frame.trace !== undefined) {
     formatted.trace = { ...frame.trace, focus: remapBlocks(frame.trace.focus) };
   }
+  if (frame.execution) {
+    const line = remap([frame.execution.line]).at(-1);
+    if (!line) {
+      throw new Error(`Missing execution target in ${frame.title}`);
+    }
+    formatted.execution = { ...frame.execution, line };
+  }
   return formatted;
 }

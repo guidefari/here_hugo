@@ -6,11 +6,17 @@ import { SeriesNav } from "./series-nav";
 import { listenForTypeDismissal, TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { readStep, STEP_EVENT, withStep } from "./url-state";
 
-const highlightedRows = (root: HTMLElement) =>
-  [...root.querySelectorAll<HTMLElement>(".walkthrough-line.is-highlighted")].flatMap((line) => {
+const highlightedRows = (root: HTMLElement) => {
+  const output = root.querySelector<HTMLElement>(".walkthrough-line:has(.execution-output-line)");
+  const lines =
+    output && !root.querySelector(".walkthrough-hover.is-referenced")
+      ? [output]
+      : [...root.querySelectorAll<HTMLElement>(".walkthrough-line.is-highlighted")];
+  return lines.flatMap((line) => {
     const row = Number(line.dataset.visualRow);
     return line.dataset.extraRows ? [row, row + Number(line.dataset.extraRows)] : [row];
   });
+};
 
 function revealHighlight(root: HTMLElement, rows: ReadonlyArray<number>) {
   const pane = root.querySelector<HTMLElement>(".walkthrough-code-scroll");

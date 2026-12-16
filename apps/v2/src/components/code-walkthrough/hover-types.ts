@@ -136,10 +136,10 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
     files.set(frameFile(index), request.code);
   });
   const tsconfig = join(root, "tsconfig.json");
-  files.set(
-    tsconfig,
-    JSON.stringify({ compilerOptions: COMPILER_OPTIONS, files: [...files.keys()] }),
-  );
+  const compilerOptions = [...files.values()].some((source) => /from ["']node:/.test(source))
+    ? { ...COMPILER_OPTIONS, types: ["node"] }
+    : COMPILER_OPTIONS;
+  files.set(tsconfig, JSON.stringify({ compilerOptions, files: [...files.keys()] }));
   const directories = new Map<string, { files: Array<string>; directories: Array<string> }>();
   for (const file of files.keys()) {
     let path = file;

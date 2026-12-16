@@ -10,6 +10,7 @@ import type { LiveRun } from "./schema";
 import type { TraceScenarioId } from "../cancellation-demo/composition";
 import type { PoolRun } from "./pool-state";
 import { findSnapshot } from "./snapshots";
+import type { InlineExecution } from "./execution-state";
 import { formatSource } from "./format-source";
 
 export interface SourceLine {
@@ -58,6 +59,7 @@ export interface SourceFrame {
   readonly lines: ReadonlyArray<SourceLine>;
   readonly focus: ReadonlyArray<string>;
   readonly snapshot?: string;
+  readonly execution?: InlineExecution;
   readonly run?: LiveRun;
   readonly pool?: PoolRun;
   readonly trace?: {
@@ -158,6 +160,9 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
       }
       ids.add(line.id);
       contents.set(line.id, line.text);
+    }
+    if (frame.execution && !ids.has(frame.execution.line)) {
+      return yield* new FrameFailure({ message: `Missing execution target in ${frame.title}` });
     }
     for (const id of frame.focus) {
       if (!ids.has(id)) {
