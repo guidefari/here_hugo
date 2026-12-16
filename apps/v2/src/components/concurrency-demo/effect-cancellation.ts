@@ -1,7 +1,7 @@
 import { Effect, Fiber } from "effect";
 
-export const runImport = Effect.fnUntraced(function* (
-  program: Effect.Effect<void, Error>,
+export const runImport = Effect.fnUntraced(function* <E>(
+  program: Effect.Effect<void, E>,
   onCancel: Effect.Effect<void>,
 ) {
   const importFiber = yield* Effect.forkChild(program);

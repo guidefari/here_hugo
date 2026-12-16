@@ -3,6 +3,7 @@ import finishSource from "./snapshots/day-03/07-pool-unwired/import-products.ts?
 import finishEffectSource from "./snapshots/day-03/15-effect-finish-current/src/products/import-products.ts?raw";
 import uncoordinatedSource from "./snapshots/day-03/08-pool-uncoordinated/import-products.ts?raw";
 import effectSource from "./snapshots/day-03/10-effect-foreach/src/products/import-products.ts?raw";
+import validateSource from "./snapshots/day-03/16-effect-validate/src/products/import-products.ts?raw";
 import cleanupSource from "./snapshots/day-03/13-effect-cleanup/src/import-with-session.ts?raw";
 import plainCleanupSource from "./snapshots/day-03/14-typescript-cleanup/src/import-with-session.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
@@ -24,6 +25,7 @@ const finish = sourceLines("pool-ts-finish", finishSource);
 const finishEffect = sourceLines("pool-effect-finish", finishEffectSource);
 const uncoordinated = sourceLines("pool-ts-uncoordinated", uncoordinatedSource);
 const effect = sourceLines("pool-effect", effectSource);
+const validate = sourceLines("pool-effect-validate", validateSource);
 const cleanup = sourceLines("cleanup", cleanupSource);
 const plainCleanup = sourceLines("cleanup-ts", plainCleanupSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
@@ -45,9 +47,12 @@ const ref = (
 function pool(
   implementation: PoolRun["implementation"],
   lines: ReadonlyArray<SourceLine>,
-  options: { readonly cancel?: PoolRun["cancelPolicy"]; readonly fail?: boolean } = {},
+  options: {
+    readonly cancel?: PoolRun["cancelPolicy"];
+    readonly fail?: NonNullable<PoolRun["fail"]>["policy"];
+  } = {},
 ): PoolRun {
-  const call = "Effect.forEach";
+  const call = options.fail === "continue" ? "Effect.validate" : "Effect.forEach";
   const finish = find(lines, "await Promise.all", "if (rejected)", call);
   const focus = {
     admit: find(lines, "remaining.next()", "concurrency:", "length: Math.min", call),
@@ -61,7 +66,7 @@ function pool(
   if (options.cancel) {
     return { ...base, cancelAt: 4000, cancelPolicy: options.cancel };
   }
-  return options.fail ? { ...base, fail: { id: 5, afterMs: 1000 } } : base;
+  return options.fail ? { ...base, fail: { id: 5, afterMs: 1000, policy: options.fail } } : base;
 }
 
 const text = (title: string, explanation: string, implication: string): SourceFrame => ({
@@ -88,6 +93,7 @@ export const day03SharedFiles: ReadonlyMap<string, string> = new Map([
 ]);
 export const day03HoverSymbols = [
   "forEach",
+  "validate",
   "AbortController",
   "signal",
   "remaining",
@@ -440,7 +446,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/08-pool-uncoordinated",
     technology: "typescript",
     ...code(
-      "Let each worker fail on its own",
+      "Keep importing after a failure",
       "import-products.ts",
       uncoordinated,
       "All three workers share the user's signal, but only the worker importing product 5 sees the error. The other two keep going.",
@@ -470,7 +476,43 @@ const frames: ReadonlyArray<SourceFrame> = [
         "Reached only after every other worker has run out of products.",
       ),
     ],
-    pool: pool("uncoordinated", uncoordinated, { fail: true }),
+    pool: pool("typescript", uncoordinated, { fail: "continue" }),
+  },
+  {
+    section: "One product fails",
+    snapshot: "day-03/16-effect-validate",
+    technology: "effect",
+    ...code(
+      "Keep importing after a failure",
+      "src/products/import-products.ts",
+      validate,
+      "`Effect.validate` tries every product and reports all the errors at the end. When product 5 fails, its slot opens up for product 7.",
+      "The TypeScript pool lost a worker when product 5 failed. Effect keeps all three slots available. Both versions save the other seven products.",
+      find(validate, "Effect.validate", "concurrency: 3"),
+    ),
+    references: [
+      ref(
+        validate,
+        "tries every product",
+        "Effect.validate",
+        "validate",
+        "A failed import counts as a result. It doesn’t stop the other imports.",
+      ),
+      ref(
+        validate,
+        "three slots",
+        "concurrency: 3",
+        "concurrency",
+        "As soon as an import finishes or fails, another can start.",
+      ),
+    ],
+    links: [
+      {
+        text: "Effect.validate",
+        href: "https://effect.website/docs/v4/api/effect/Effect/#validate",
+      },
+    ],
+    pool: pool("effect", validate, { fail: "continue" }),
   },
   {
     section: "One product fails",
@@ -500,18 +542,18 @@ const frames: ReadonlyArray<SourceFrame> = [
         "The pool does not return until every worker has settled.",
       ),
     ],
-    pool: pool("typescript", plain, { fail: true }),
+    pool: pool("typescript", plain, { fail: "stop" }),
   },
   {
     section: "One product fails",
     snapshot: "day-03/12-effect-failure",
     technology: "effect",
     ...code(
-      "What happens when one import fails?",
+      "Stop the other workers",
       "src/products/import-products.ts",
       effect,
-      "When product 5 fails, `Effect.forEach` stops the other imports. We only set a concurrency limit. Effect handles the interruption for us.",
-      "We still have to track which products we saved. In the playground, `remaining` is every ID we didn’t record as saved or failed: 4, 6, 7 and 8.",
+      "Keep the same concurrency limit, but replace `Effect.validate` with `Effect.forEach`. Now the first failure stops the other imports.",
+      "When product 5 fails, Effect interrupts 4 and 6 before 7 or 8 can start. All four go in `remaining`.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -533,7 +575,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     links: [
       { text: "Effect.forEach", href: "https://effect.website/docs/v4/api/effect/Effect/#forEach" },
     ],
-    pool: pool("effect", effect, { fail: true }),
+    pool: pool("effect", effect, { fail: "stop" }),
   },
   ...day03ShapeFrames,
   {

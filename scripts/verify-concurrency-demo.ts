@@ -256,17 +256,19 @@ try {
     );
   }
 
-  await step("Let each worker fail on its own");
-  await settled();
-  await checkResult("#1, #2, #3, #4, #6, #7, #8", "#5", "None");
-  await check(
-    "first try: one failure leaves the other workers importing the whole batch",
-    `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
+  for (const technology of ["typescript", "effect"] as const) {
+    await step("Keep importing after a failure", technology);
+    await settled();
+    await checkResult("#1, #2, #3, #4, #6, #7, #8", "#5", "None");
+    await check(
+      `${technology}: one failure leaves the other workers importing the whole batch`,
+      `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
     if (document.querySelectorAll(".pool-product.is-failed").length !== 1) throw new Error("Missing failure");
     if (document.querySelectorAll(".pool-product.is-interrupted").length !== 0) throw new Error("Something stopped");
     if (document.querySelectorAll(".pool-product.is-saved").length !== 7) throw new Error("Rest of batch not imported");
     if (!document.querySelector(".pool-experience").textContent.includes("saved 4 more in between")) throw new Error("Missing summary");`,
-  );
+    );
+  }
 
   await step("Stop the other workers", "typescript");
   await settled();
@@ -283,19 +285,16 @@ try {
     if (document.querySelectorAll(".pool-product.is-saved").length !== 3) throw new Error("Wrong saves");`,
   );
 
-  for (const title of ["What happens when one import fails?"]) {
-    await step(title);
-    await settled();
-    await checkResult("#1, #2, #3", "#5", "#4, #6, #7, #8");
-    await check(
-      `${title}: reports failure only after the other imports stop`,
-      `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
+  await step("Stop the other workers", "effect");
+  await settled();
+  await checkResult("#1, #2, #3", "#5", "#4, #6, #7, #8");
+  await check(
+    "Effect: reports failure only after the other imports stop",
+    `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
       if (document.querySelectorAll(".pool-product.is-failed").length !== 1) throw new Error("Missing failure");
       if (document.querySelectorAll(".pool-product.is-interrupted").length !== 2) throw new Error("Wrong interrupted products");
       if (!document.querySelector(".pool-experience").textContent.includes("after every import stopped")) throw new Error("Returned before cleanup finished");`,
-    );
-  }
-
+  );
   await step("Build a worker pool");
   await browser("click", '[aria-label="1 work slots"]');
   await browser(

@@ -148,22 +148,31 @@ export const runPool = (
       );
     });
     send({ type: "started" });
-    const effectProgram = Effect.suspend(() => {
-      if (caller.signal.aborted) {
-        return Effect.interrupt;
-      }
-      const importProduct =
-        run.cancelPolicy === "finish-current"
-          ? (id: number) => Effect.uninterruptible(effectImportOne(id))
-          : effectImportOne;
-      return runImport(
-        Effect.forEach(productIds, importProduct, {
+    const effectProgram = Effect.suspend(
+      (): Effect.Effect<void, Error | ReadonlyArray<Error>> => {
+        if (caller.signal.aborted) {
+          return Effect.interrupt;
+        }
+        const importProduct =
+          run.cancelPolicy === "finish-current"
+            ? (id: number) => Effect.uninterruptible(effectImportOne(id))
+            : effectImportOne;
+        const options = {
           concurrency: run.concurrency,
           discard: true,
-        }),
-        onCancel,
-      );
-    });
+        } as const;
+        if (run.fail?.policy === "continue") {
+          return runImport(
+            Effect.validate(productIds, importProduct, options),
+            onCancel,
+          );
+        }
+        return runImport(
+          Effect.forEach(productIds, importProduct, options),
+          onCancel,
+        );
+      },
+    );
     const program =
       run.implementation === "effect"
         ? effectProgram
@@ -180,7 +189,7 @@ export const runPool = (
                     (id) => importOne(id, { signal: options.lifetime }),
                     importOptions,
                   )
-                : run.implementation === "uncoordinated"
+                : run.fail?.policy === "continue"
                   ? uncoordinated(productIds, importOne, importOptions)
                   : plainProgram(productIds, importOne, importOptions);
             completion.then(

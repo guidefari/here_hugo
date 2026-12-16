@@ -8,6 +8,40 @@ import type { PoolEvent } from "./pool-state";
 afterEach(() => vi.useRealTimers());
 
 for (const implementation of ["typescript", "effect"] as const) {
+  it.effect(`${implementation}: report product 5's failure after saving the other seven`, () =>
+    Effect.gen(function* () {
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"],
+      });
+      const events: Array<PoolEvent> = [];
+      const done = yield* runPool(
+        {
+          implementation,
+          concurrency: 3,
+          focus: {},
+          fail: { id: 5, afterMs: 1000, policy: "continue" },
+        },
+        (event) => events.push(event),
+        { lifetime: new AbortController().signal, cancel: new AbortController().signal },
+      ).pipe(Effect.forkChild);
+      yield* Effect.promise(() => vi.runAllTimersAsync());
+      yield* Fiber.join(done);
+      const state = events.reduce(applyPoolEvent, idlePool("test", 3));
+      expect(state.outcome).toBe("failed");
+      expect(poolResult(state)).toEqual({
+        saved: [1, 2, 3, 4, 6, 7, 8],
+        failed: [5],
+        remaining: [],
+      });
+      expect(events.at(-1)?.type).toBe("settled");
+      if (implementation === "effect") {
+        const failure = state.segments.find((segment) => segment.id === 5);
+        const next = state.segments.find((segment) => segment.id === 7);
+        expect(next?.start).toBe(failure?.end);
+      }
+      expect(vi.getTimerCount()).toBe(0);
+    }),
+  );
   it.effect(`${implementation}: finish current imports without starting another`, () =>
     Effect.gen(function* () {
       vi.useFakeTimers({
@@ -58,7 +92,9 @@ for (const implementation of ["typescript", "effect"] as const) {
             implementation,
             concurrency: 3,
             focus: {},
-            ...(outcome === "cancelled" ? { cancelAt: 4000 } : { fail: { id: 5, afterMs: 1000 } }),
+            ...(outcome === "cancelled"
+              ? { cancelAt: 4000 }
+              : { fail: { id: 5, afterMs: 1000, policy: "stop" } }),
           },
           (event) => events.push(event),
           { lifetime: new AbortController().signal, cancel: new AbortController().signal },

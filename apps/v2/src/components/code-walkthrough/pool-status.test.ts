@@ -136,7 +136,7 @@ it.effect("reports saves after a failure before the failure is returned", () =>
       { type: "end", at: 1000, id: 1, outcome: "failed" },
       { type: "tick", at: 1400 },
     );
-    const running = yield* HtmlScene.make(TestPool, { state, run: run("uncoordinated") });
+    const running = yield* HtmlScene.make(TestPool, { state, run: run("typescript") });
     running
       .expect(L.role("status"))
       .toHaveText("Product 1 failed at 1.0s. Other workers are still running…");
@@ -150,7 +150,7 @@ it.effect("reports saves after a failure before the failure is returned", () =>
     );
     const result = yield* HtmlScene.make(TestPool, {
       state: settled,
-      run: run("uncoordinated"),
+      run: run("typescript"),
     });
     result
       .expect(L.role("status"))
