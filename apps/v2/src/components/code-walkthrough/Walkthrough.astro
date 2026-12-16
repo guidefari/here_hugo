@@ -4,7 +4,7 @@ import { day01Frames, day01HoverSymbols } from "./day-01";
 import { day01PostFrames } from "./day-01-post";
 import { day02Frames, day02HoverSymbols, day02SharedFiles } from "./day-02";
 import { day03Frames, day03HoverSymbols, day03SharedFiles } from "./day-03";
-import { day04Frames } from "./day-04";
+import { day04Frames, day04HoverSymbols } from "./day-04";
 import "./styles.css";
 import "./pool.css";
 import "./demo-layout.css";
@@ -14,7 +14,7 @@ const { presentation = false, title = "One request. Two ways to retry.", walkthr
 const definitions = new Map([
   ["day-02-cancellation", { frames: day02Frames, symbols: day02HoverSymbols, shared: day02SharedFiles }],
   ["day-03-bounded-concurrency", { frames: day03Frames, symbols: day03HoverSymbols, shared: day03SharedFiles }],
-  ["day-04-streaming-http", { frames: day04Frames, symbols: [], shared: new Map<string, string>() }],
+  ["day-04-streaming-http", { frames: day04Frames, symbols: day04HoverSymbols, shared: new Map<string, string>() }],
 ]);
 const definition = definitions.get(id);
 const walkthrough = definition

@@ -4,7 +4,9 @@ function link(text: string, frame: SourceFrame | undefined) {
   if (!frame) {
     throw new Error(`Missing Day 4 example for ${text}`);
   }
-  return { text, target: frame.title, technology: frame.technology };
+  return frame.technology
+    ? { text, target: frame.title, technology: frame.technology }
+    : { text, target: frame.title };
 }
 
 export function conclusion(

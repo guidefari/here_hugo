@@ -6,6 +6,7 @@ import ndjson from "./snapshots/day-04/07-export/src/export.ts?raw";
 import polling from "./snapshots/day-04/08-polling/src/poll.ts?raw";
 import subscription from "./snapshots/day-04/09-subscription/src/subscription.ts?raw";
 import type { SourceFrame } from "./compile";
+import type { InlineExecution } from "./execution-state";
 
 export const exampleHoverSymbols = [
   "debounce",
@@ -36,6 +37,7 @@ export const exampleHoverSymbols = [
 ];
 
 interface Example {
+  readonly demo: InlineExecution["demo"];
   readonly slug: string;
   readonly file: string;
   readonly source: string;
@@ -47,80 +49,87 @@ interface Example {
 
 const examples: ReadonlyArray<Example> = [
   {
+    demo: "search",
     slug: "03-search",
     file: "search.ts",
     source: search,
-    title: "Search only for the latest settled query",
+    title: "Keep an old search from replacing new results",
     explanation:
-      "A shopper types, pauses, then changes their search before the first response arrives. Wait for 300 ms of quiet with `Stream.debounce`. `Stream.changes` skips the repeated settled query. `Stream.switchMap` interrupts the previous request when a different settled query arrives.",
+      "You search for “effect”, then add “streams” before the results arrive. If the first search finishes last, it could replace the results you wanted.",
     implication:
-      "“e” and “ef” never start requests. “effect” starts once, then gets interrupted. Only “effect streams” reaches the screen. A new keystroke alone does not cancel: the new query must pass the debounce. The request adapter must support interruption too; this one uses an interruptible simulated request.",
+      "`Stream.debounce` waits for 300 ms of quiet. `Stream.changes` skips repeats. When “effect streams” gets through, `Stream.switchMap` interrupts the “effect” search. That happens after the pause, not on the first keystroke. A real fetch would also need to honour the abort signal.",
     symbols: ["debounce", "changes", "switchMap"],
   },
   {
+    demo: "batching",
     slug: "04-batching",
     file: "batch.ts",
     source: batching,
     title: "Send three events or flush after one second",
     explanation:
-      'A busy page should send analytics together, but a quiet page should not leave two events waiting forever. `Stream.groupedWithin(3, "1 second")` sends whichever limit is reached first. The timer starts with the first event in each batch, not at subscription.',
+      "Sending a request for every click is expensive. Waiting for three clicks could leave a quiet page with two unsent events.",
     implication:
-      "Events 1–3 fill a batch before the timer. Events 4–5 flush on time, before event 6 arrives. Event 6 also flushes on time while the source is still open. `Stream.runForEach` sends one batch at a time. This groups events; it does not make delivery durable.",
+      "`Stream.groupedWithin` groups the first three events together. Event 4 starts a new batch. A second later, only event 5 has joined it, so `Stream.runForEach` sends the pair without waiting for event 6. Closing the page can still lose unsent events.",
     symbols: ["groupedWithin", "runForEach"],
   },
   {
+    demo: "pagination",
     slug: "05-pagination",
     file: "pages.ts",
     source: pagination,
     title: "Stop fetching pages after five products",
     explanation:
-      "A picker needs five products, not the whole catalogue. `Stream.paginate` requests a page and follows its next cursor only when more values are needed. The adapter returns the page’s rows and `Option.none()` when no cursor remains.",
+      "The picker shows five products. The API returns three per page. `Stream.paginate` uses the cursor from each response to request the next page.",
     implication:
-      "`Stream.take(5)` reads pages 1 and 2, emits products 1–5, and never requests page 3. Product 6 was already fetched in page 2; stopping cannot undo that request.",
+      "`Stream.take(5)` stops after product 5. We already paid for product 6 because it came on page 2, but we never request page 3.",
     symbols: ["paginate", "take"],
   },
   {
+    demo: "progress",
     slug: "06-progress",
     file: "progress.ts",
     source: progress,
     title: "Add completed rows to the progress count",
     explanation:
-      "A user watches an import finish rows one by one. `Stream.scan` emits the initial zero, then adds each completion count. The viewer receives progress without collecting every event.",
+      "An import runs on the server. The progress panel needs a running total. `Stream.scan` starts at zero and adds each new count without keeping the history.",
     implication:
-      "The demo disconnects the viewer after two rows. Its subscription stops; the separately owned job still saves rows 3–5. Disconnecting from progress is not a request to cancel the job. This demo keeps the job in the outer scope, not in a durable worker.",
+      "Close the panel after row 2 and the job still saves rows 3–5. The panel owns the subscription. It doesn’t own the job.",
     symbols: ["scan", "runForEach"],
   },
   {
+    demo: "export",
     slug: "07-export",
     file: "export.ts",
     source: ndjson,
     title: "Decode export rows as bytes arrive",
     explanation:
-      "A user imports an NDJSON export without waiting for the whole download. `Stream.decodeText` handles UTF-8 across byte chunks; `Stream.splitLines` joins partial lines. `decodeRow` parses each JSON line with its schema.",
+      "A supplier sends one JSON record per line (NDJSON). A download can split a character or a line. `Stream.decodeText` handles the characters and `Stream.splitLines` puts each line back together.",
     implication:
-      "`Stream.mapEffect` saves at most two rows concurrently and downstream demand slows reading. Rows finish before the response closes. No whole-export array is collected. A single oversized line can still grow the line buffer; untrusted exports also need a line-size limit.",
+      "`Stream.mapEffect` validates each row, then saves up to two at once. Slow saves slow down reading. An invalid row stops this import. We never collect the whole export, though one huge line can still fill memory.",
     symbols: ["decodeText", "splitLines", "mapEffect"],
   },
   {
+    demo: "polling",
     slug: "08-polling",
     file: "poll.ts",
     source: polling,
-    title: "Poll until the job reaches a terminal state",
+    title: "Stop polling when the report is ready",
     explanation:
-      "A user waits for a report whose API has no live updates. `Stream.fromEffectSchedule` requests status immediately, then uses `Schedule.spaced` between requests. `Stream.changes` hides repeated statuses.",
+      "The reports API only tells us the current status. `Stream.fromEffectSchedule` checks immediately, then waits half a second between checks. `Stream.changes` skips repeated answers.",
     implication:
-      "`Stream.takeUntil` includes “complete” or “failed”, then stops polling. Five requests produce three screen updates: queued, running, complete. Request failures still fail the stream; retries are a separate policy.",
+      "Five requests give us three updates: queued, running, complete. `Stream.takeUntil` lets the final status through, then stops polling whether the job succeeded or failed.",
     symbols: ["fromEffectSchedule", "changes", "takeUntil"],
   },
   {
+    demo: "subscription",
     slug: "09-subscription",
     file: "subscription.ts",
     source: subscription,
     title: "Release a live feed when the viewer stops",
     explanation:
-      "A price panel renders more slowly than prices arrive. `Stream.callback` bridges the push source with a two-value sliding buffer: when full, discard the oldest queued price. This is suitable for current prices, not a ledger that must retain every event.",
+      "Prices arrive faster than the panel can display them. `Stream.callback` keeps two waiting prices. When a third arrives, it drops the oldest. That works for a live quote. It would lose trades in a ledger.",
     implication:
-      "`Effect.acquireRelease` owns unsubscribe. After four displayed prices, `Stream.take` closes the scope and releases the feed. Aborting the run also releases it. The buffer bounds queued values, not bytes or work already running in the producer.",
+      "`Stream.take` ends the stream after four prices. `Effect.acquireRelease` calls the unsubscribe function when the stream ends, even if we interrupt it early.",
     symbols: ["callback", "acquireRelease", "take"],
   },
 ];
@@ -135,13 +144,18 @@ export const exampleFrames: ReadonlyArray<SourceFrame> = examples.map((example) 
     }));
   return {
     snapshot: `day-04/${example.slug}`,
+    execution: { demo: example.demo, line: lines.at(-1)?.id ?? "" },
     section: "Other streams you already have",
     technology: "effect",
     group: `day04-${example.slug}`,
     filename: `src/${example.file}`,
     title: example.title,
-    explanation: example.explanation,
-    implication: example.implication,
+    explanation: `${example.explanation} ${example.implication}`,
+    implication: "",
+    prose: [
+      { id: `${example.slug}-problem`, text: example.explanation },
+      { id: `${example.slug}-result`, text: example.implication },
+    ],
     lines,
     focus: lines
       .filter(({ text }) => example.symbols.some((symbol) => text.includes(`.${symbol}`)))

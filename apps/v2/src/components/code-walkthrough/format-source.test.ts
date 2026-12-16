@@ -3,9 +3,15 @@ import { format } from "oxfmt";
 import { day01Frames } from "./day-01";
 import { day02Frames } from "./day-02";
 import { day03Frames } from "./day-03";
+import { day04Frames } from "./day-04";
 import { formatSource } from "./format-source";
 
-for (const [day, frames] of Object.entries({ day01Frames, day02Frames, day03Frames })) {
+for (const [day, frames] of Object.entries({
+  day01Frames,
+  day02Frames,
+  day03Frames,
+  day04Frames,
+})) {
   it(`${day}: formats every snippet and preserves its linked lines`, async () => {
     const contents = new Map<string, string>();
     for (const frame of frames) {
@@ -38,6 +44,7 @@ for (const [day, frames] of Object.entries({ day01Frames, day02Frames, day03Fram
         ...Object.values(formatted.run?.blocks ?? {}).flat(),
         ...Object.values(formatted.pool?.focus ?? {}).flat(),
         ...Object.values(formatted.trace?.focus ?? {}).flat(),
+        ...(formatted.execution ? [formatted.execution.line] : []),
       ];
       for (const target of targets) {
         expect(ids, `${frame.title}: ${target}`).toContain(target);
