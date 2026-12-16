@@ -47,14 +47,28 @@ export const day03ShapeHoverSymbols = [
 
 const section = "Beyond a worker pool";
 
-const reader =
-  "`readExport(file)` yields one CSV row at a time. `Stream.fromAsyncIterable` turns that reader into an Effect stream.";
-const imports =
-  "`Stream.mapEffect` calls `importRow` for each row. With `concurrency: 3`, up to three imports can run at once.";
-const backpressure =
-  "While rows 1, 2 and 3 are importing, the reader waits. When row 1 finishes, the stream asks for row 4. That’s backpressure.";
-const drain =
-  "`Stream.runDrain` gives us an Effect that runs the stream without keeping a list of results.";
+const csvProse = [
+  {
+    id: "csv-reader",
+    text: "`readExport(file)` yields one CSV row at a time. `Stream.fromAsyncIterable` turns that reader into an Effect stream.",
+  },
+  {
+    id: "csv-pipe",
+    text: "With `.pipe`, we can write the steps in the order we use them. Each step gets the previous step’s result.",
+  },
+  {
+    id: "csv-imports",
+    text: "`Stream.mapEffect` runs `importRow` for each row, up to three at a time (`concurrency: 3`).",
+  },
+  {
+    id: "csv-backpressure",
+    text: "While rows 1, 2 and 3 are importing, the reader waits. When row 1 finishes, the stream asks for row 4. That’s backpressure.",
+  },
+  {
+    id: "csv-drain",
+    text: "`Stream.runDrain` takes the stream from `mapEffect` and returns an Effect that runs the imports without collecting their results.",
+  },
+];
 
 export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
@@ -74,14 +88,10 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     technology: "effect",
     title: "Read the next row when an import finishes",
     filename: "src/exports/import-export.ts",
-    explanation: `${reader} ${imports}`,
-    implication: `${backpressure} ${drain}`,
-    prose: [
-      { id: "csv-reader", text: reader },
-      { id: "csv-imports", text: imports },
-      { id: "csv-backpressure", text: backpressure },
-      { id: "csv-drain", text: drain },
-    ],
+    explanation: csvProse.map(({ text }) => text).join(" "),
+    implication: "",
+    prose: csvProse,
+    links: [{ text: "Effect stream", href: "https://effect.website/docs/v4/api/effect/Stream/" }],
     docs: [
       api("Stream", "mapEffect", "Concurrency for a stream of work"),
       api("Stream", "fromAsyncIterable", "Read an async iterator as a stream"),
@@ -98,6 +108,12 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
         line: lineOf(stream, "Stream.fromAsyncIterable"),
         symbol: "fromAsyncIterable",
         note: "The second argument turns a file read failure into a ReadExportError.",
+      },
+      {
+        text: ".pipe",
+        line: lineOf(stream, ".pipe("),
+        symbol: "pipe",
+        note: "Here, rows.pipe(f, g) means g(f(rows)).",
       },
       {
         text: "Stream.mapEffect",
