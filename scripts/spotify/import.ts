@@ -137,7 +137,7 @@ export function importPrepared(directory: string, database: string): void {
   const db = new Database(database);
   try {
     db.exec("PRAGMA foreign_keys = ON");
-    db.exec(readFileSync(join(import.meta.dir, "migrations/001_initial.sql"), "utf8"));
+    db.exec(readFileSync(new URL("./migrations/001_initial.sql", import.meta.url), "utf8"));
     db.exec("BEGIN IMMEDIATE");
     try {
       const existing = db.query("SELECT id FROM spotify_imports WHERE id = ?").get(id);
