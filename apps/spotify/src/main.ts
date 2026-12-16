@@ -5,9 +5,12 @@ import { production } from "./data";
 import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource-variable/fraunces/index.css";
 import "./style.css";
+import { watchPlaylistScroll } from "./playlist-scroll";
 
 const root = document.getElementById("app");
 if (root) {
+  const stopWatching = watchPlaylistScroll(root);
+  window.addEventListener("pagehide", stopWatching, { once: true });
   root.addEventListener(
     "error",
     (event) => {

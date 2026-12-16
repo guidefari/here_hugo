@@ -1,6 +1,7 @@
 # Public playlist catalogue
 
-The public shelf is a checked-in projection, not a live view of private databases.
+The source snapshot is checked in; the public shelf is served from Cloudflare KV,
+not bundled into frontend JavaScript or exposed as a view of private databases.
 Spotify is authoritative for playlist metadata; Jev tags are suggestions. The
 December 16 snapshot contains 392 owned and 133 followed public playlists.
 
@@ -20,8 +21,36 @@ errors are failures, not untagged answers. No model calls run in visitors' brows
 writes `apps/spotify/src/playlist-catalog.json`.
 
 The six-cover initial shelf is replaced by a searchable, paged catalogue.
-`playlists.ts` owns filtering; `PublicShelf.ts` owns controls and presentation.
+`catalogue-page.ts` owns bounded server filtering and revision-bound cursors.
+`PublicShelf.ts` and `PlaylistFilters.ts` own controls and presentation.
 The same UI runs locally and publicly.
+
+## Owner publishing
+
+The existing loopback Bun server exposes `GET /api/playlists` and authenticated
+same-origin POSTs to `/api/playlists/visibility` and `/api/playlists/publish`.
+A per-process local token and exact Origin checks protect mutations. The token
+never appears in public responses. The server binds only to `127.0.0.1`.
+
+Public/Hidden buttons save drafts to `playlist-visibility.json` in the private
+Mac archive directory, with atomic file replacement and revision checks. Publish
+shelf sends only visible metadata to `catalogue:public` in the existing Worker KV.
+Spotify playlist privacy is not modified. Publishing uses the existing Mac-to-Linux
+SSH connection and Cloudflare credentials on Linux, never browser credentials or
+a new hosted administration service. Linux must be reachable to publish.
+
+`publish-catalogue.ts` is the fixed server-side publisher. A rejected publish leaves
+the published shelf alone. A timeout can mean the write succeeded without a reply;
+check the public shelf before retrying. Local drafts are retained. Republishing
+the same draft is idempotent. KV propagation can take about a minute.
+Previously public metadata may remain in old browser caches or Git history.
+
+The public API rejects mutations and strips owner-only fields. It returns 48
+entries by default, at most 72, plus a cursor tied to filters and the published
+revision. Clients use IntersectionObserver with a button fallback and deduplicate
+appended IDs. GET retries stop after three attempts, retry only network errors,
+429s and 5xx responses, and respect short Retry-After values. Mutations are not
+blindly retried. Existing cards stay visible after pagination failures.
 
 ## One-way sync target
 

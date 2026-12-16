@@ -7,6 +7,8 @@ import {
   LoadNow,
   LoadArchive,
   LoadPage,
+  LoadCatalogue,
+  EditCatalogue,
   Clock,
   initial,
   Cover,
@@ -112,7 +114,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   const track = m.now?.track;
   const loading = m.checking && !m.now;
   const failed = !loading && (!m.now || m.now.state === "disconnected");
-  const pick = m.now?.state === "idle" ? featured : undefined;
+  const pick = m.now?.state === "idle" ? featured(m.catalogue) : undefined;
   let title = track?.title ?? pick?.title ?? "Off air";
   let detail = track?.album ?? (pick ? "For deep work" : "Nothing playing right now.");
   if (loading) {
@@ -166,6 +168,11 @@ const empty = { items: [], more: false };
 export const App = Room.make({
   init: ($) => {
     const start = $.set({
+      catalogue: null,
+      catalogueLoading: true,
+      catalogueBusy: false,
+      catalogueError: null,
+      catalogueAppend: false,
       publicFilter: publicInitial,
       now: null,
       checking: true,
@@ -179,11 +186,87 @@ export const App = Room.make({
       list: false,
     })
       .run(LoadNow.make({}))
+      .run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }))
       .run(Clock.make({}));
     return broadcast ? start : start.run(LoadArchive.make({}));
   },
   update: {
-    ChangedPublicFilter: ($, { filter }) => $.evolve({ publicFilter: filter }),
+    ChangedPublicFilter: ($, { filter }) =>
+      $.evolve({
+        publicFilter: filter,
+        catalogueLoading: true,
+        catalogueError: null,
+        catalogueAppend: false,
+      }).run(LoadCatalogue.make({ filter, cursor: null, append: false })),
+    LoadedCatalogue: ($, { page, append }) => {
+      const previous = $.model.catalogue;
+      const playlists =
+        append && previous
+          ? [...new Map([...previous.playlists, ...page.playlists].map((p) => [p.id, p])).values()]
+          : page.playlists;
+      return $.evolve({
+        catalogue: { ...page, playlists },
+        catalogueLoading: false,
+        catalogueBusy: false,
+        catalogueError: null,
+      });
+    },
+    CatalogueFailed: ($, { message }) =>
+      $.evolve({ catalogueLoading: false, catalogueBusy: false, catalogueError: message }),
+    MorePlaylists: ($) => {
+      if ($.model.catalogueLoading || $.model.catalogueError || !$.model.catalogue?.nextCursor) {
+        return $;
+      }
+      return $.evolve({ catalogueLoading: true, catalogueAppend: true }).run(
+        LoadCatalogue.make({
+          filter: $.model.publicFilter,
+          cursor: $.model.catalogue.nextCursor,
+          append: true,
+        }),
+      );
+    },
+    RetryCatalogue: ($) =>
+      $.evolve({ catalogueLoading: true, catalogueError: null }).run(
+        LoadCatalogue.make({
+          filter: $.model.publicFilter,
+          cursor: $.model.catalogueAppend ? ($.model.catalogue?.nextCursor ?? null) : null,
+          append: $.model.catalogueAppend,
+        }),
+      ),
+    VisibilityChanged: ($, { id, visible }) => {
+      const c = $.model.catalogue;
+      if (!c?.editable || !c.token || $.model.catalogueBusy) {
+        return $;
+      }
+      return $.evolve({ catalogueBusy: true, catalogueError: null }).run(
+        EditCatalogue.make({
+          path: "visibility",
+          token: c.token,
+          payload: { id, visible, revision: c.revision ?? 0 },
+        }),
+      );
+    },
+    PublishCatalogue: ($) => {
+      const c = $.model.catalogue;
+      if (!c?.editable || !c.token || $.model.catalogueBusy) {
+        return $;
+      }
+      return $.evolve({ catalogueBusy: true, catalogueError: null }).run(
+        EditCatalogue.make({
+          path: "publish",
+          token: c.token,
+          payload: { revision: c.revision ?? 0 },
+        }),
+      );
+    },
+    CatalogueEdited: ($, { result }) => {
+      const c = $.model.catalogue;
+      return $.evolve({
+        catalogue: c ? { ...c, ...result } : null,
+        catalogueBusy: false,
+        catalogueError: null,
+      });
+    },
     LoadedPlayback: ($, { data }) => $.evolve({ now: data, checking: false }),
     Ticked: ($) => $.run(LoadNow.make({})).run(Clock.make({})),
     ClickedRefresh: ($) => {

@@ -5,6 +5,42 @@ import { nowPlaying } from "../../../packages/spotify-api/spotify";
 import worker from "./index";
 import { poll } from "./poll";
 import { musicJob } from "@here/telemetry/music";
+import source from "../src/playlist-catalog.json";
+
+it("serves bounded public catalogue pages without owner controls or hidden entries", async () => {
+  const hidden = source.playlists[0].id;
+  const env = {
+    ASSETS: { fetch: async () => new Response() },
+    CURRENT: {
+      get: async (key: string) =>
+        key === "catalogue:public" ? JSON.stringify({ ...source, hidden: [hidden] }) : null,
+      put: async () => {
+        throw new Error("No public writes");
+      },
+    },
+  };
+  const response = await worker.fetch(
+    new Request("https://example.com/api/playlists?limit=1"),
+    env,
+  );
+  expect(response.status).toBe(200);
+  const page: unknown = await response.json();
+  expect(page).toMatchObject({ total: 524, editable: false, dirty: false });
+  expect(page).not.toHaveProperty("hidden");
+  expect(page).not.toHaveProperty("token");
+  expect(JSON.stringify(page)).not.toContain(hidden);
+  expect(
+    (
+      await worker.fetch(
+        new Request("https://example.com/api/playlists/visibility", { method: "POST" }),
+        env,
+      )
+    ).status,
+  ).toBe(403);
+  expect(
+    (await worker.fetch(new Request("https://example.com/api/playlists?limit=999"), env)).status,
+  ).toBe(400);
+});
 
 it.each(["user-read-playback-state", "user-library-read"])(
   "checks grant scope and restores OpenSound sessions across scheduled polls: %s",

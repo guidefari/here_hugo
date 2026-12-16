@@ -1,18 +1,14 @@
 import { expect, it } from "vitest";
-import {
-  catalogue,
-  featured,
-  genreNames,
-  moodNames,
-  publicInitial,
-  selectPlaylists,
-} from "./playlists";
+import { Catalogue, genreNames, moodNames, publicInitial, selectPlaylists } from "./playlists";
+import source from "./playlist-catalog.json";
+import { Schema } from "effect";
+const catalogue = Schema.decodeUnknownSync(Catalogue)(source);
 
 it("publishes a complete, deduplicated snapshot with safe links and no track samples", () => {
   expect(catalogue.playlists).toHaveLength(525);
   expect(new Set(catalogue.playlists.map((p) => p.id)).size).toBe(525);
   expect(catalogue.playlists.filter((p) => p.own)).toHaveLength(392);
-  expect(featured?.title.toLowerCase()).toContain("ambient");
+  expect(catalogue.playlists.some((p) => p.id === "5vhNkJdvdPCs7GhLZDJ7R5")).toBe(true);
   for (const p of catalogue.playlists) {
     expect(p.url).toBe(`https://open.spotify.com/playlist/${p.id}`);
     expect(p).not.toHaveProperty("samples");

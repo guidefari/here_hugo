@@ -4,6 +4,8 @@ import { NowPlaying } from "../src/data";
 import { poll } from "./poll";
 import { connect } from "./connect";
 import type { Store } from "./poll";
+import { Catalogue } from "../src/playlists";
+import { cataloguePage } from "../../../packages/spotify-api/catalogue-page";
 
 interface Environment {
   readonly CURRENT: Store;
@@ -34,12 +36,23 @@ export default {
     env: Environment,
     ctx?: { waitUntil(task: Promise<boolean>): void },
   ) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (!pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
     if (pathname === "/api/auth/spotify/callback") {
       return connect(request, env.CURRENT);
+    }
+    if (pathname === "/api/playlists" && request.method === "GET") {
+      const headers = { "Cache-Control": "no-store" };
+      const raw = await env.CURRENT.get("catalogue:public");
+      const value = Schema.decodeUnknownOption(Schema.fromJsonString(Catalogue))(raw);
+      if (Option.isNone(value)) {
+        return new Response(null, { status: 503, headers });
+      }
+      const page = cataloguePage(value.value, url.searchParams);
+      return Response.json(page.data, { status: page.status, headers });
     }
     if (pathname !== "/api/now-playing") {
       return new Response(null, { status: 403 });

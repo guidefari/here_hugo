@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import source from "./playlist-catalog.json";
 
 export const genreNames = {
   ambient: "Ambient",
@@ -43,13 +42,30 @@ export const Playlist = Schema.Struct({
   genre: Schema.optionalKey(genre),
   mood: Schema.optionalKey(mood),
 });
-export const catalogue = Schema.decodeUnknownSync(
-  Schema.Struct({
-    capturedAt: Schema.String,
-    model: Schema.String,
-    playlists: Schema.Array(Playlist),
-  }),
-)(source);
+export const Catalogue = Schema.Struct({
+  capturedAt: Schema.String,
+  model: Schema.String,
+  playlists: Schema.Array(Playlist),
+  revision: Schema.optionalKey(Schema.Int),
+  hidden: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+export const CataloguePage = Schema.Struct({
+  ...Catalogue.fields,
+  total: Schema.Number,
+  matched: Schema.Number,
+  nextCursor: Schema.NullOr(Schema.String),
+  editable: Schema.Boolean,
+  token: Schema.optionalKey(Schema.String),
+  dirty: Schema.Boolean,
+  genres: Schema.Record(Schema.String, Schema.Number),
+  moods: Schema.Record(Schema.String, Schema.Number),
+  featured: Schema.NullOr(Playlist),
+});
+export const CatalogueEdit = Schema.Struct({
+  revision: Schema.Int,
+  hidden: Schema.Array(Schema.String),
+  dirty: Schema.Boolean,
+});
 export const PublicFilter = Schema.Struct({
   q: Schema.String,
   genre: Schema.String,
@@ -64,7 +80,12 @@ export const publicInitial: typeof PublicFilter.Type = {
   owner: "all",
   limit: 48,
 };
-export const featured = catalogue.playlists.find((p) => p.id === "5vhNkJdvdPCs7GhLZDJ7R5");
+export function featured(catalogue: typeof CataloguePage.Type | null) {
+  if (catalogue?.featured && !catalogue.hidden?.includes(catalogue.featured.id)) {
+    return catalogue.featured;
+  }
+  return catalogue?.playlists.find((p) => p.own && !catalogue.hidden?.includes(p.id));
+}
 export function selectPlaylists(
   items: ReadonlyArray<typeof Playlist.Type>,
   filter: typeof PublicFilter.Type,

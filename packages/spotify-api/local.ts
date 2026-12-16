@@ -7,12 +7,15 @@ import { explorer } from "./explore";
 import { archiveDirectory } from "./local-session";
 import { playback } from "./playback";
 import { sync } from "./sync";
+import { catalogueAdmin } from "./catalogue-admin";
+import { publishCatalogue } from "./publish-catalogue";
 
 const assets = process.argv[2] ?? "apps/spotify/dist";
 const database = join(archiveDirectory, "listening.sqlite");
 const catalog = explorer(database, join(archiveDirectory, "supplement/supplement.sqlite"));
 const port = 43_127;
 const origin = `http://127.0.0.1:${port}`;
+const playlists = catalogueAdmin(archiveDirectory, publishCatalogue);
 const headers = {
   "Cache-Control": "private, no-store",
   "Cross-Origin-Resource-Policy": "same-origin",
@@ -21,18 +24,24 @@ const headers = {
 };
 
 serve({
+  maxRequestBodySize: 8192,
   hostname: "127.0.0.1",
   port,
   async fetch(request) {
     const url = new URL(request.url);
     if (
       request.headers.get("host") !== `127.0.0.1:${port}` ||
-      request.method !== "GET" ||
+      (request.method !== "GET" &&
+        !(request.method === "POST" && url.pathname.startsWith("/api/playlists/"))) ||
       (url.pathname.startsWith("/api/") &&
         ((request.headers.has("origin") && request.headers.get("origin") !== origin) ||
           request.headers.get("sec-fetch-site") === "cross-site"))
     ) {
       return new Response(null, { status: 403 });
+    }
+    const playlistResponse = await playlists.handle(request, origin);
+    if (playlistResponse) {
+      return playlistResponse;
     }
     if (url.pathname === "/api/explore") {
       const results = catalog.search(url.searchParams);

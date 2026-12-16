@@ -1,6 +1,7 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { PublicFilter } from "./playlists";
+import { PublicFilter, CataloguePage, CatalogueEdit } from "./playlists";
+import { readCatalogue, editCatalogue } from "./catalogue-client";
 import { Effect, Schema } from "effect";
 import {
   Archive,
@@ -15,6 +16,11 @@ import {
 
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
+  catalogue: Schema.NullOr(CataloguePage),
+  catalogueLoading: Schema.Boolean,
+  catalogueBusy: Schema.Boolean,
+  catalogueError: Schema.NullOr(Schema.String),
+  catalogueAppend: Schema.Boolean,
   publicFilter: PublicFilter,
   now: Schema.NullOr(NowPlaying),
   checking: Schema.Boolean,
@@ -28,6 +34,13 @@ export const Model = Schema.Struct({
   list: Schema.Boolean,
 });
 export const Message = UiSchema.TaggedEnum({
+  LoadedCatalogue: { page: CataloguePage, append: Schema.Boolean },
+  CatalogueFailed: { message: Schema.String },
+  MorePlaylists: {},
+  RetryCatalogue: {},
+  VisibilityChanged: { id: Schema.String, visible: Schema.Boolean },
+  PublishCatalogue: {},
+  CatalogueEdited: { result: CatalogueEdit },
   ChangedPublicFilter: { filter: PublicFilter },
   LoadedPlayback: { data: Schema.NullOr(NowPlaying) },
   LoadedArchive: { data: Archive },
@@ -44,6 +57,44 @@ export const Message = UiSchema.TaggedEnum({
   ToggledList: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadCatalogue = Command.make(
+  "room/LoadCatalogue",
+  {
+    args: { filter: PublicFilter, cursor: Schema.NullOr(Schema.String), append: Schema.Boolean },
+    mode: "switch",
+  },
+  ({ filter, cursor, append }) =>
+    Effect.tryPromise((signal) => readCatalogue(filter, cursor, signal)).pipe(
+      Effect.match({
+        onSuccess: (page) => Message.LoadedCatalogue({ page, append }),
+        onFailure: () =>
+          Message.CatalogueFailed({
+            message: "Couldn’t load playlists. Retry, or reset filters if the catalogue changed.",
+          }),
+      }),
+    ),
+);
+export const EditCatalogue = Command.make(
+  "room/EditCatalogue",
+  {
+    args: {
+      path: Schema.Literals(["visibility", "publish"]),
+      payload: Schema.Unknown,
+      token: Schema.String,
+    },
+  },
+  ({ path, payload, token }) =>
+    Effect.tryPromise((signal) => editCatalogue(path, payload, token, signal)).pipe(
+      Effect.match({
+        onSuccess: (result) => Message.CatalogueEdited({ result }),
+        onFailure: () =>
+          Message.CatalogueFailed({
+            message:
+              "Couldn’t confirm the change. Refresh to check your draft and public shelf before retrying.",
+          }),
+      }),
+    ),
+);
 export const LoadNow = Command.make("room/LoadNow", { args: {}, mode: "switch" }, () =>
   Effect.tryPromise(readNowPlaying).pipe(
     Effect.match({
