@@ -49,20 +49,24 @@ const section = "Beyond a worker pool";
 
 const permitProse = [
   {
+    id: "permit-setup",
+    text: "We’re adding eight products to our online shop. We can download four files at a time from our supplier’s website.",
+  },
+  {
     id: "permit-cost",
-    text: "A product with a photo gallery uses twice as much of the supplier’s capacity. So we count permits instead of products. The `cost` is two permits with a gallery and one without.",
+    text: "Each product has one file with its name and price. If it has a photo gallery, we download a second file alongside the first. `cost` counts how many files we need.",
   },
   {
     id: "permit-gate",
-    text: "`Semaphore.make(4)` gives us four permits to share. `Semaphore.withPermits` borrows the permits an import needs and returns them when it finishes.",
+    text: "`Semaphore.make(4)` gives us four permits, one per download. `Semaphore.withPermits` waits for enough permits to start the import and returns them when it finishes.",
   },
   {
     id: "permit-order",
-    text: "Products 1, 2 and 3 use all four permits. Product 1 finishes first and frees one. Product 4 has a gallery, so it needs two. Product 5 can start with just one.",
+    text: "Product 2 appears twice because it has photos. When product 1 finishes, only one permit frees up. Product 4 needs two, so it waits. Product 5 needs just one, so it starts.",
   },
   {
     id: "permit-limit",
-    text: 'Why `concurrency: "unbounded"`? All eight products can ask for permits at once. Only those with enough permits can start importing.',
+    text: '`concurrency: "unbounded"` lets all eight imports ask for permits at once. The semaphore still limits us to four downloads.',
   },
 ];
 
@@ -244,7 +248,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
         text: "cost",
         line: lineOf(weighted, "const cost"),
         symbol: "cost",
-        note: "Products 2, 4 and 7 have galleries. Each needs two permits at the same time.",
+        note: "product.gallery is true for products 2, 4 and 7. Each has a separate file of photos.",
       },
       {
         text: 'concurrency: "unbounded"',
