@@ -39,6 +39,35 @@ it("filters before ranking and shares only unambiguous album covers", () => {
       expect(tracks?.[1]).toMatchObject({ title: "Ending", artwork: null });
       expect(catalog.search(new URLSearchParams("sort=recent"))?.items[0]?.title).toBe("New");
       expect(catalog.search(new URLSearchParams("q=OTHER&year=2021"))?.items).toEqual([]);
+      expect(catalog.albumArt("A", "LP")).toBe("https://i.scdn.co/image/abc");
+      expect(catalog.albumArt("B", "LP")).toBeNull();
+    } finally {
+      catalog.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("finds repeats in the selected year's last month and excludes recently revisited favorites", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rediscover-"));
+  const history = join(dir, "history.sqlite");
+  try {
+    const db = new Database(history);
+    db.exec(`CREATE TABLE spotify_listening_events(uri,title,artist,album,ended_at,ms_played,kind);
+      CREATE TABLE spotify_recent_plays(uri,title,artist,album,played_at);
+      INSERT INTO spotify_listening_events
+        SELECT name,name,'A','LP',day,45000,'track'
+        FROM (SELECT 'Forgotten' name UNION SELECT 'Revisited')
+        CROSS JOIN (SELECT '2020-03-01' day UNION SELECT '2020-12-10' UNION SELECT '2020-12-30');
+      INSERT INTO spotify_recent_plays VALUES ('Revisited','Revisited','A','LP',datetime('now'));`);
+    db.close();
+    const catalog = explorer(history, join(dir, "missing"));
+    try {
+      const repeats = catalog.search(new URLSearchParams("sort=repeat&year=2020"));
+      expect(repeats?.items.map((item) => item.events)).toEqual([2, 2]);
+      const old = catalog.search(new URLSearchParams("sort=rediscover&year=2020"));
+      expect(old?.items.map((item) => item.title)).toEqual(["Forgotten"]);
     } finally {
       catalog.close();
     }
