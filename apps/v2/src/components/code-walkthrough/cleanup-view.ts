@@ -1,16 +1,20 @@
 import type { Html } from "effect/ui/html";
 import { traceScenarios } from "../cancellation-demo/composition";
 import type { Frame } from "./schema";
-import { traceSummary, type TraceState } from "./trace-state";
+import { traceSummary } from "./trace-state";
+import type { TraceState } from "./trace-state";
+
+const timestamp = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 export function cleanupRows<Msg>(h: Html.H<Msg>, frame: Frame, trace?: TraceState | null) {
   const rows = new Map<string, ReturnType<typeof row>>();
-  if (!trace?.scenario.startsWith("cleanup") || !frame.trace) return rows;
+  if (!trace?.scenario.startsWith("cleanup") || !frame.trace) {
+    return rows;
+  }
 
   const cancel = traceScenarios[trace.scenario].leaveAtMs;
   const scale = Math.max((trace.leftAt ?? cancel) + 1000, trace.now);
   const percent = (ms: number) => `${(ms / scale) * 100}%`;
-  const timestamp = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
   function row(lane: string, start: number, end: number, label: string, running: boolean) {
     return h.span
