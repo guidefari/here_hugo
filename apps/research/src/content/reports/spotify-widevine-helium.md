@@ -3,7 +3,7 @@ title: "Why does Spotify want to install Widevine in Helium?"
 description: "What the web player can check before you press Play, what Allow changes, and why Helium mentions fingerprinting."
 date: "2026-12-16"
 tags: ["browsers", "helium", "spotify", "drm", "privacy"]
-draft: true
+draft: false
 ---
 
 > “open.spotify.com wants to install Widevine to play protected content.”
