@@ -36,6 +36,16 @@ export default defineConfig({
   site: "https://guidefari.com",
   output: "static",
   integrations: [
+    {
+      name: "isolate-dev-dependencies",
+      hooks: {
+        "astro:config:setup"({ command, updateConfig }) {
+          if (command === "dev") {
+            updateConfig({ vite: { cacheDir: "node_modules/.vite-dev" } });
+          }
+        },
+      },
+    },
     mermaid({
       theme: "neutral",
       autoTheme: true,
