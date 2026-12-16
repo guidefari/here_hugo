@@ -38,7 +38,10 @@ afterEach(async () => {
 
 describe("progressive check selection", () => {
   it("skips prose-only changes outside application content", () => {
-    expect(pushChecks(["README.md"])).toEqual([]);
+    expect(
+      pushChecks(["README.md", "packages/theme/README.md", "apps/research/README.md"]),
+    ).toEqual([]);
+    expect(pushChecks(["apps/research/src/content/reports/example.md"]).length).toBeGreaterThan(0);
   });
 
   it("checks shared telemetry and its consumers without builds", () => {
@@ -67,6 +70,15 @@ describe("progressive check selection", () => {
     expect(commands).toContain("bun run --cwd apps/discord-crosspost typecheck");
     expect(commands).toContain("bun --bun x --no-install vitest run --dir scripts --maxWorkers=2");
     expect(commands).not.toContain("bun run --cwd apps/v2 sync");
+  });
+
+  it("rechecks formatting and lint when their configuration changes", () => {
+    expect(pushChecks([".oxfmtrc.json"]).map(({ label }) => label)).toContain(
+      "apps/v2: check:walkthrough-format",
+    );
+    expect(pushChecks(["apps/research/.oxlintrc-gpu.json"]).map(({ label }) => label)).toContain(
+      "Type-aware lint",
+    );
   });
 });
 

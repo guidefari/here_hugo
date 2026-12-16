@@ -7,15 +7,23 @@ export const isCode = (path: string) => /\.(?:[cm]?[jt]sx?|astro)$/.test(path);
 export const isFormattedCode = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
 export function pushChecks(paths: ReadonlyArray<string>): ReadonlyArray<HookCheck> {
-  const has = (prefix: string) => paths.some((path) => path.startsWith(prefix));
-  const global = paths.some((path) =>
-    /^(?:package\.json|bun\.lock|tsconfig[^/]*\.json|oxlint[^/]*|lint-baseline\.json)$/.test(path),
+  const relevant = paths.filter(
+    (path) => !/\.(?:md|txt)$/.test(path) || /^apps\/(?:v2|research)\/src\/content\//.test(path),
+  );
+  const has = (prefix: string) => relevant.some((path) => path.startsWith(prefix));
+  const global = relevant.some((path) =>
+    /^(?:package\.json|bun\.lock|tsconfig[^/]*\.json|oxlint[^/]*|\.oxfmtrc[^/]*|lint-baseline\.json)$/.test(
+      path,
+    ),
   );
   const shared = global || has("packages/");
   const blog = shared || has("apps/v2/");
   const research = shared || has("apps/research/");
   const checks: Array<HookCheck> = [];
-  const lint = global || paths.some(isCode);
+  const lint =
+    global ||
+    relevant.some(isCode) ||
+    relevant.some((path) => /(?:^|\/)(?:tsconfig[^/]*|\.oxlintrc[^/]*)\.json$/.test(path));
   const add = (label: string, ...command: Array<string>) => checks.push({ label, command });
   const workspace = (path: string, script: string, ...args: Array<string>) =>
     add(`${path}: ${script}`, "bun", "run", "--cwd", path, script, ...args);
