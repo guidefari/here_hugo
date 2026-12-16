@@ -81,10 +81,10 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     frame(start);
   };
   frame(start);
-  root.querySelector("select")?.addEventListener("change", e => {
-    if (!(e.target instanceof HTMLSelectElement) || !e.target.value) return;
-    const index = Number(e.target.value);
-    e.target.value = "";
+  root.addEventListener("e46-topic", e => {
+    if (!(e instanceof CustomEvent)) return;
+    const index = topics.findIndex(topic => topic.id === e.detail);
+    if (index < 0) return;
     frame({ chapter: String(topics[index]?.chapter), section: String(index) });
     openDetail(index);
   }, { signal });
@@ -203,7 +203,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     if (button.dataset.index !== undefined) openDetail(topic, Number(button.dataset.index));
   }, { signal });
   window.addEventListener("keydown", e => {
-    if (dialog.open || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (dialog.open || (e.target instanceof Element && e.target.closest(".topic-menu")) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
     switch (e.key) {
       case " ": space = true; return;
       case "+": case "=": motion("zoom"); scale(zoom * 1.3); break;

@@ -52,7 +52,16 @@
 .e46 header,.e46 nav { position:absolute; display:flex; align-items:center; font:500 13px var(--font-sans); }
 .e46 header { top:0; left:0; right:0; justify-content:space-between; gap:24px; padding:8px 20px; background:#fffef9; box-shadow:0 2px 9px #28241a15; cursor:auto; white-space:nowrap; }
 .e46 .topics { display:flex; overflow-x:auto; touch-action:pan-x; scrollbar-width:none; }
-.e46 header select { width:125px; height:40px; background:transparent; color:inherit; font:inherit; border:none; cursor:pointer; }
+.e46 .topic-menu button { display:flex; align-items:center; gap:14px; height:38px; padding:0 14px; border:1px solid #d9d6cf; border-radius:8px; }
+.e46 .topic-menu button span { width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0; rotate:45deg; margin-top:-4px; }
+.e46 .topic-menu button[aria-expanded=true] span { rotate:225deg; margin-top:4px; }
+.e46 .topic-menu button:is(:hover,[aria-expanded=true]) { background:#efece4; }
+.e46 .topic-position { border:0; padding:0; background:transparent; overflow:visible; color:inherit; }
+.e46 .topic-popup { width:min(320px,92vw); max-height:min(76dvh,var(--available-height,76dvh)); overflow:auto; overscroll-behavior:contain; touch-action:pan-y; padding:8px; border:1px solid #d9d6cf; border-radius:12px; background:#fffef9; box-shadow:0 12px 36px #28241a26; outline:none; }
+.e46 .topic-label { padding:14px 10px 6px; color:#94321c; font:600 11px var(--font-mono); text-transform:uppercase; letter-spacing:.06em; }
+.e46 .topic-popup [role=menuitem] { display:grid; align-items:center; grid-template-columns:28px 1fr auto; padding:0 10px; height:36px; border-radius:6px; cursor:pointer; outline:none; font-size:14px; }
+.e46 .topic-popup :is(small,span) { font:12px var(--font-mono); color:#716c62; }
+.e46 .topic-popup [role=menuitem]:is(:focus,[data-highlighted]) { background:#efece4; color:#94321c; }
 .e46 .topics button { padding:0 12px; min-height:44px; }
 .e46 .topics button:is(:hover,[aria-pressed=true]) { color:#a43417; text-decoration:underline; text-underline-offset:6px; }
 .e46 nav { bottom:max(20px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); background:#21211f; color:white; border-radius:12px; padding:4px; box-shadow:0 6px 18px #221e1830; }

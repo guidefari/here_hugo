@@ -2,6 +2,7 @@ import { Html } from "effect/ui/html";
 import type { Message } from "../app";
 import type { HtmlBuilder } from "../ui-types";
 import { boardTitle, chapters, topics } from "./board";
+import { TopicMenu } from "./topic-menu";
 import { Canvas } from "./canvas";
 import "./styles.css";
 
@@ -33,10 +34,7 @@ export function e46View(h: HtmlBuilder<Message>) {
             chapters.map((name, index) =>
               h.button.key(name).attr("type", "button").attr("data-focus", String(index)).children(name)),
           ),
-          h.select.attr("aria-label", "Open topic").children(
-            h.option.attr("value", "").children("All topics"),
-            topics.map(({ name }, index) => h.option.key(name).attr("value", String(index)).children(name)),
-          ),
+          TopicMenu(h, { key: "topics" }),
         ),
         h.nav.attr("aria-label", "Board controls").children(
           control("out", "Zoom out", "−"), control("actual", "Actual size", "100%"),
