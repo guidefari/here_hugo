@@ -5,7 +5,7 @@ import type { boardImages } from "./images";
 export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boardImages>, signal: AbortSignal) {
   const image = dialog.querySelector<HTMLImageElement>(".details img");
   const video = dialog.querySelector("video");
-  const title = dialog.querySelector("article h3");
+  const title = dialog.querySelector<HTMLElement>("article h3");
   const note = dialog.querySelector("article p");
   const source = dialog.querySelector<HTMLAnchorElement>(".source");
   const original = dialog.querySelector<HTMLAnchorElement>(".original");
@@ -55,10 +55,12 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
     boardEvent("detail");
     if (!photo) return clear();
     status.textContent = `${current + 1} / ${photos.length}`;
-    title.textContent = photo.title;
-    note.textContent = photo.note;
-    source.href = photo.source;
-    source.textContent = `${photo.credit} ↗`;
+    title.hidden = !photo.title;
+    title.textContent = photo.title ?? "";
+    note.textContent = photo.note ?? "";
+    if (photo.source) source.href = photo.source;
+    else source.removeAttribute("href");
+    source.textContent = photo.credit ? `${photo.credit} ↗` : "";
     original.hidden = !photo.original;
     if (photo.original) original.href = photo.original;
     else original.removeAttribute("href");
@@ -66,7 +68,7 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
     video.hidden = !photo.video;
     if (photo.video) {
       images.release(image);
-      video.setAttribute("aria-label", photo.title);
+      video.setAttribute("aria-label", photo.alt);
       video.poster = photo.src;
       video.src = photo.video;
     } else {
@@ -83,7 +85,7 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
       if (!item) return images.release(thumb);
       button.dataset.index = String(index);
       button.classList.toggle("clip", Boolean(item.video));
-      button.setAttribute("aria-label", `${index + 1}. ${item.title}`);
+      button.setAttribute("aria-label", `${index + 1}. ${item.alt}`);
       button.setAttribute("aria-current", String(index === current));
       images.show(thumb, item, false);
     });
@@ -124,6 +126,7 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
     heading.textContent = topic.name;
     brief.textContent = topic.brief;
     dialog.classList.toggle("notes-only", !topic.photos.length);
+    dialog.classList.toggle("photos-only", topic.id === "current");
     dialog.classList.toggle("static-topic", topic.photos.length < 2);
     if (swatches) swatches.hidden = topic.id !== "seats";
     notes.forEach((section, i) => {

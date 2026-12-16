@@ -4,6 +4,7 @@ import { boardEvent, observeBoard } from "@here/telemetry/board";
 import { boardImages } from "./images";
 import { details } from "./details";
 import { observeMotion } from "./motion";
+import { topics } from "./board";
 
 export const Canvas = Mount.makeStream("E46Canvas", {}, (root: HTMLElement) =>
   Stream.callback<never>(Effect.fnUntraced(function*() {
@@ -84,7 +85,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     if (!(e.target instanceof HTMLSelectElement) || !e.target.value) return;
     const index = Number(e.target.value);
     e.target.value = "";
-    frame({ chapter: String(Math.floor(index / 6)), section: String(index) });
+    frame({ chapter: String(topics[index]?.chapter), section: String(index) });
     openDetail(index);
   }, { signal });
   mounted();

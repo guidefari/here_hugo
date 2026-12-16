@@ -1,6 +1,7 @@
 import { wheelAsset } from "../wheels/assets";
 import saved from "./instagram.json";
-import { sections } from "./sections";
+import { chapters as referenceChapters, sections } from "./sections";
+import { current } from "./current";
 
 export const boardTitle = "E46 / BMW 320Ci · Moodboard";
 
@@ -22,12 +23,13 @@ function cabrio(id: number) {
   };
 }
 
-type Reference = ReturnType<typeof commons> & {
-  title: string;
-  note: string;
+type Print = {
+  src: string;
+  credit?: string;
+  source?: string;
+  title?: string;
+  note?: string;
   alt: string;
-};
-type Print = Reference & {
   id: string;
   preview?: string;
   original?: string;
@@ -189,6 +191,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
   },
 ];
 
+const technicalTopics = new Set(["suspension", "brakes", "shell", "fitment", "cooling", "audio"]);
 const references = saved.flatMap((post) =>
   post.media.map((item) => {
     const position =
@@ -200,17 +203,14 @@ const references = saved.flatMap((post) =>
       topic: item.topic,
       order: item.order,
       id: item.preview,
-      title: item.title,
+      ...(technicalTopics.has(item.topic) ? { title: item.title, note: item.note } : {}),
       alt: item.title,
       src: item.display,
       preview: item.preview,
       original: item.original,
       source: source.href,
       credit: `@${post.username} on Instagram${position}`,
-      note:
-        "posterOnly" in item
-          ? `${item.note} Watch the reel on Instagram.`
-          : item.note,
+      ...("posterOnly" in item ? { note: "Watch the reel on Instagram." } : {}),
       ...("video" in item && typeof item.video === "string"
         ? { video: item.video }
         : {}),
@@ -218,9 +218,17 @@ const references = saved.flatMap((post) =>
   }),
 );
 
-export const topics = sections.map((section) => {
+const referencesByTopic = sections.map((section, index) => {
   const photos: readonly Print[] = [...references, ...originals]
     .filter((photo) => photo.topic === section.id)
     .sort((a, b) => a.order - b.order);
-  return { ...section, photos };
+  return { ...section, photos, chapter: Math.floor(index / 6) + Number(current.length > 0) };
 });
+
+export const chapters = current.length ? ["My 320Ci", ...referenceChapters] : referenceChapters;
+export const topics = current.length
+  ? [
+      { id: "current", name: "My 320Ci", chapter: 0, photos: Array.from<Print>(current), notes: [], brief: "", caption: "" },
+      ...referencesByTopic,
+    ]
+  : referencesByTopic;

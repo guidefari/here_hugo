@@ -16,6 +16,7 @@
 }
 .e46 .wall { position:absolute; inset:0 auto auto 0; transform-origin:0 0; display:grid; grid-template-columns:repeat(3, 920px); gap:110px 95px; }
 .e46 .cluster { position:relative; height:585px; }
+.e46 .cluster[data-section=current] { grid-column:1/-1; justify-self:center; width:920px; }
 .e46 .topic-heading { display:flex; align-items:baseline; gap:22px; font-size:52px; font-weight:650; letter-spacing:-.045em; line-height:1.2; width:100%; }
 .e46 .topic-heading small { font:500 32px var(--font-mono); color:#a43417; }
 .e46 .topic-heading span { margin-left:auto; font:500 27px var(--font-mono); letter-spacing:0; }
@@ -23,7 +24,7 @@
 .e46 .paper { position:absolute; width:max-content; cursor:grab; }
 .e46 button { border:none; font:inherit; color:inherit; cursor:pointer; background:none; padding:0; }
 .e46 .print {
-  padding:10px 10px 0;
+  padding:10px;
   background:#fffef9;
   box-shadow:0 3px 6px #2c211527, 2px 12px 22px #2c211519;
   text-align:left;
@@ -42,7 +43,7 @@
 .e46 .slip { width:425px; top:130px; left:8px; padding:30px; text-align:left; background:#fbecb6; rotate:-3deg; box-shadow:2px 6px 14px #302d2020; font-size:27px; line-height:1.35; }
 .e46 .slip[data-side="1"] { top:150px; left:494px; rotate:3deg; }
 .e46 .slip strong { display:block; margin-bottom:10px; }
-.e46 .print span { display:block; padding:10px 5px; font:500 23px/1.4 var(--font-mono); }
+.e46 .print span { position:absolute; bottom:20px; left:20px; color:white; background:#0009; padding:6px 12px; }
 .e46 .question { left:30px; top:525px; font:italic 51px/1.1 var(--font-display); rotate:-2deg; }
 .e46 .cluster:nth-child(even) .question { left:auto; right:14px; rotate:2deg; }
 .e46 .cluster:nth-child(3) .question { background:#f8e69d; padding:4px 20px; }
@@ -71,7 +72,9 @@
 @keyframes e46-sharpen { from { opacity:0; } to { opacity:1; } }
 .e46 .context article { border-bottom:1px solid #d9d6cf; padding-bottom:18px; margin-bottom:18px; }
 .e46 .context article h3 { margin:0 0 12px; font-size:1.35rem; }
-.e46 .context article small { font:550 12px var(--font-mono); color:#94321c; }
+.e46 .photos-only .reader { grid-template-columns:1fr; }
+.e46 .photos-only .context { display:none; }
+.e46 .photos-only .details { height:100%; }
 .e46 .build-notes h3 { font:600 14px var(--font-mono); color:#94321c; }
 .e46 .build-notes p,.e46 .brief { font-size:.92rem; }
 .e46 .notes-only .reader { display:block; overflow:auto; }
