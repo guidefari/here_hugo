@@ -2,7 +2,8 @@ import type { Html } from "effect/ui/html";
 import type { PoolRun, PoolState } from "./pool-state";
 import { poolResult } from "./pool-state";
 import { runStatusLine } from "./run-view";
-import type { RunControls } from "./run-view";
+import { transportView } from "./controls-view";
+import type { Transport } from "./controls-view";
 import { formatDuration } from "./run-state";
 import { longestImportMs } from "../concurrency-demo/timing";
 
@@ -61,15 +62,12 @@ export function poolView<Msg>(
   run: PoolRun,
   pointed: string | null,
   messages: PoolMessages<Msg>,
-  controls: RunControls,
+  transport: Transport<Msg>,
 ) {
   const saved = state.products.filter((product) => product.phase === "saved").length;
   const result = poolResult(state);
   const running = state.products.filter((product) => active(product.phase)).length;
   let summary = `${running} active / ${state.concurrency} slot${state.concurrency === 1 ? "" : "s"} · ${saved} / 8 saved`;
-  if (!state.started) {
-    summary = "Ready. Watch which products start.";
-  }
   if (state.outcome === "completed") {
     summary = `All 8 saved in ${formatDuration(state.now)}.`;
   }
@@ -159,7 +157,7 @@ export function poolView<Msg>(
     .attr("data-saved", String(saved))
     .children(
       h.div.class("pool-controls").children(
-        runStatusLine(h, summary, controls.playing),
+        transportView(h, transport, true),
         h.div.class("pool-concurrency").children(
           h.span.class("pool-control-label").children("Concurrency"),
           run.implementation !== "unbounded" &&
@@ -188,6 +186,7 @@ export function poolView<Msg>(
                 ),
         ),
       ),
+      ...(state.started ? [runStatusLine(h, summary, true)] : []),
       ...(result === null
         ? []
         : [

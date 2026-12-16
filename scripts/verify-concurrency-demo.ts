@@ -308,7 +308,14 @@ try {
     `if (document.querySelectorAll(".pool-product.is-interrupted").length !== 4) throw new Error("Wrong interruption count");
     if (document.querySelector(".pool-experience").dataset.saved !== "0") throw new Error("Unexpected save");`,
   );
-  await browser("click", ".walkthrough-transport-button:not(.is-primary)");
+  await browser("click", '.pool-controls [aria-label="Reset import"]');
+  await check(
+    "reset clears the timeline and waits for Play beside Concurrency",
+    `if (!document.querySelector(".pool-controls .is-ready")) throw new Error("Missing Play");
+    if (document.querySelector(".walkthrough-stepper .walkthrough-transport")) throw new Error("Duplicate controls");
+    if (document.querySelector(".pool-segment, .pool-result, .pool-controls + .walkthrough-run-status")) throw new Error("Stale run");`,
+  );
+  await browser("click", ".pool-controls .is-ready");
   await browser(
     "wait",
     "--fn",

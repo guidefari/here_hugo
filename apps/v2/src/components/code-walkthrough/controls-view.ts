@@ -35,15 +35,15 @@ const PRESSED = {
   replay: undefined,
 } as const;
 
-function transportView<Msg>(h: Html.H<Msg>, transport: Transport<Msg>) {
+export function transportView<Msg>(h: Html.H<Msg>, transport: Transport<Msg>, reset = false) {
   const primary = PRIMARY[transport.primary.kind];
   const message = transport.primary.kind === "idle" ? undefined : transport.primary.message;
   const again = h.button
     .class("walkthrough-transport-button")
     .attr("type", "button")
-    .attr("aria-label", "Run again")
-    .attr("aria-keyshortcuts", "r")
-    .attr("title", "Run again (r)")
+    .attr("aria-label", reset ? "Reset import" : "Run again")
+    .attr("aria-keyshortcuts", reset ? undefined : "r")
+    .attr("title", reset ? "Reset import" : "Run again (r)")
     .attr("disabled", transport.again === undefined ? "" : undefined);
   const play = h.button
     .class(
@@ -86,7 +86,7 @@ export function controlsView<Msg>(
   index: number,
   messages: ControlMessages<Msg>,
   indexId: string,
-  transport: Transport<Msg>,
+  transport: Transport<Msg> | undefined,
   series?: SeriesNav,
 ) {
   const { previous: previousDay, next: nextDay } = adjacentDays(series);
@@ -100,7 +100,7 @@ export function controlsView<Msg>(
       .class("walkthrough-stepper")
       .attr("aria-label", "Walkthrough steps")
       .children(
-        transportView(h, transport),
+        ...(transport ? [transportView(h, transport)] : []),
         h.div.class("walkthrough-section").children(
           h.button
             .class("walkthrough-section-toggle")

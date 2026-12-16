@@ -185,7 +185,11 @@ code-walkthrough-player:defined {
   gap: 1rem;
 }
 
-.walkthrough-stepper button {
+.has-pool .walkthrough-stepper {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+:is(.walkthrough-stepper, .walkthrough-transport) button {
   box-sizing: border-box;
   display: inline-grid;
   place-items: center;
@@ -354,7 +358,7 @@ code-walkthrough-player:defined {
   min-width: 0;
 }
 
-.code-walkthrough .walkthrough-stepper button:focus-visible {
+.code-walkthrough :is(.walkthrough-stepper, .walkthrough-transport) button:focus-visible {
   outline: 1px solid var(--color-highlight);
   outline-offset: -2px;
 }
@@ -390,30 +394,30 @@ code-walkthrough-player:defined {
   gap: 0.35rem;
 }
 
-.walkthrough-stepper .walkthrough-transport-button {
+.walkthrough-transport .walkthrough-transport-button {
   width: 2rem;
   height: 2rem;
   font-size: 0.85rem;
   border: 1px solid var(--color-border-strong);
 }
 
-.walkthrough-stepper .walkthrough-transport-button:not(:disabled):hover {
+.walkthrough-transport .walkthrough-transport-button:not(:disabled):hover {
   color: var(--color-white);
   background: color-mix(in oklab, var(--color-text) 8%, transparent);
 }
 
-.walkthrough-stepper .walkthrough-transport-button.is-ready {
+.walkthrough-transport .walkthrough-transport-button.is-ready {
   color: var(--walkthrough-on-mark);
   background: var(--walkthrough-mark);
   border-color: var(--walkthrough-mark);
 }
 
-.walkthrough-stepper .walkthrough-transport-button.is-ready:hover {
+.walkthrough-transport .walkthrough-transport-button.is-ready:hover {
   color: var(--walkthrough-on-mark);
   background: color-mix(in oklab, var(--walkthrough-mark) 85%, var(--color-white));
 }
 
-.walkthrough-stepper .walkthrough-transport-button.is-stop {
+.walkthrough-transport .walkthrough-transport-button.is-stop {
   --walkthrough-stop: #e49ea8;
   color: var(--walkthrough-stop);
   transition:
@@ -422,7 +426,7 @@ code-walkthrough-player:defined {
     border-color 160ms ease-out;
 }
 
-:root[data-theme="light"] .walkthrough-stepper .walkthrough-transport-button.is-stop {
+:root[data-theme="light"] .walkthrough-transport .walkthrough-transport-button.is-stop {
   --walkthrough-stop: #b8505f;
 }
 
@@ -434,18 +438,18 @@ code-walkthrough-player:defined {
   background: currentColor;
 }
 
-.walkthrough-stepper .walkthrough-transport-button.is-stop:not(:disabled) {
+.walkthrough-transport .walkthrough-transport-button.is-stop:not(:disabled) {
   border-color: var(--walkthrough-stop);
   background: color-mix(in oklab, var(--walkthrough-stop) 14%, transparent);
   animation: walkthrough-stop-ready 1.6s ease-out 2;
 }
 
-.walkthrough-stepper .walkthrough-transport-button.is-stop:not(:disabled):hover {
+.walkthrough-transport .walkthrough-transport-button.is-stop:not(:disabled):hover {
   color: var(--walkthrough-code-bg);
   background: var(--walkthrough-stop);
 }
 
-.walkthrough-stepper .walkthrough-transport-button.is-stop:disabled {
+.walkthrough-transport .walkthrough-transport-button.is-stop:disabled {
   color: inherit;
 }
 
@@ -459,7 +463,7 @@ code-walkthrough-player:defined {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .walkthrough-stepper .walkthrough-transport-button.is-stop:not(:disabled) {
+  .walkthrough-transport .walkthrough-transport-button.is-stop:not(:disabled) {
     animation: none;
   }
 }

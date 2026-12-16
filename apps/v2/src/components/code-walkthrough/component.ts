@@ -47,6 +47,7 @@ const Message = UiSchema.TaggedEnum({
   SelectedPoolLimit: { value: Schema.Literals([1, 2, 3, 4]) },
   SelectedVariant: { value: Schema.Boolean },
   ClickedCancelPool: {},
+  ClickedResetPool: {},
   ClickedPausePool: {},
   ClickedRunAgain: {},
   ClickedPlay: {},
@@ -231,6 +232,16 @@ export const CodeWalkthroughNoDeps = Html.component({
     },
     ClickedCancelPool: ($) =>
       $.model.pool ? $.run(CancelPool.make({ key: $.model.pool.key })) : $.model,
+    ClickedResetPool: ($) => {
+      if (!$.model.pool) return $.model;
+      const nonce = $.model.nonce + 1;
+      return $.evolve({
+        nonce,
+        pool: idlePool(`${$.model.index}:${nonce}`, $.model.pool.concurrency),
+        playing: false,
+        tracePointed: null,
+      });
+    },
     ClickedPausePool: ($) =>
       $.model.pool ? $.run(PausePool.make({ key: $.model.pool.key })) : $.model,
     ClickedRunAgain: ($) => {
@@ -325,7 +336,8 @@ export const CodeWalkthroughNoDeps = Html.component({
         hide: (key) => Message.HidType({ key }),
       },
     });
-    const demos = demoViews(h, frame, paneState, messages);
+    const transport = transportFor(model.playing, run, trace, pool, frame.pool);
+    const demos = demoViews(h, frame, paneState, messages, transport);
     const showMap = !hasCode && props.presentation === true;
     const select = (index: number) => Message.SelectedStep({ index });
     return h.section
@@ -401,7 +413,7 @@ export const CodeWalkthroughNoDeps = Html.component({
               select,
             },
             `${props.typeDismissEvent ?? "walkthrough"}-steps`,
-            transportFor(model.playing, run, trace, pool, frame.pool),
+            pool ? undefined : transport,
             props.series,
           ),
         ),
@@ -454,7 +466,8 @@ function transportFor(
   poolRun: Frame["pool"],
 ): Transport<typeof Message.Type> {
   const started = run?.started || trace?.started || pool?.started;
-  const again = started ? Message.ClickedRunAgain() : undefined;
+  const restart = pool ? Message.ClickedResetPool() : Message.ClickedRunAgain();
+  const again = started ? restart : undefined;
   const stop =
     playing &&
     pool?.started &&

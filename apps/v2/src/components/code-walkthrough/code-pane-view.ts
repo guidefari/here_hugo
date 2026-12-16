@@ -14,6 +14,7 @@ import type { PoolState } from "./pool-state";
 import { poolView } from "./pool-view";
 import { playgroundHref } from "./playground-link";
 import type { PoolMessages } from "./pool-view";
+import type { Transport } from "./controls-view";
 
 export interface PaneState {
   readonly copy: "Idle" | "Copied" | "Failed";
@@ -57,6 +58,7 @@ export function demoViews<Msg>(
   frame: Frame,
   state: PaneState,
   messages: PaneMessages<Msg>,
+  transport: Transport<Msg>,
 ) {
   const run = frame.run && state.run;
   const trace = frame.trace && state.trace;
@@ -67,7 +69,7 @@ export function demoViews<Msg>(
       ? [traceView(h, trace, traceActiveKeys(frame, state), messages.trace, controls)]
       : []),
     ...(state.pool && frame.pool
-      ? [poolView(h, state.pool, frame.pool, state.tracePointed, messages.pool, controls)]
+      ? [poolView(h, state.pool, frame.pool, state.tracePointed, messages.pool, transport)]
       : []),
   ];
 }

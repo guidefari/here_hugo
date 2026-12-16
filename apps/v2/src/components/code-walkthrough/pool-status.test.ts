@@ -25,7 +25,7 @@ const TestPool = Html.component({
       h.props.run,
       null,
       { point: () => Message.Noop(), clear: Message.Noop(), limit: () => Message.Noop() },
-      { playing: true },
+      { primary: { kind: "idle" }, again: undefined, stop: undefined },
     ),
 });
 
