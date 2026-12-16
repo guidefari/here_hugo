@@ -1,5 +1,6 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
+import { PublicFilter } from "./playlists";
 import { Effect, Schema } from "effect";
 import {
   Archive,
@@ -14,6 +15,7 @@ import {
 
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
+  publicFilter: PublicFilter,
   now: Schema.NullOr(NowPlaying),
   checking: Schema.Boolean,
   archive: Schema.NullOr(Archive),
@@ -26,6 +28,7 @@ export const Model = Schema.Struct({
   list: Schema.Boolean,
 });
 export const Message = UiSchema.TaggedEnum({
+  ChangedPublicFilter: { filter: PublicFilter },
   LoadedPlayback: { data: Schema.NullOr(NowPlaying) },
   LoadedArchive: { data: Archive },
   ArchivePrivate: {},

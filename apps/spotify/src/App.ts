@@ -16,6 +16,7 @@ import {
 import type { Model } from "./room";
 import { Shelf } from "./Shelf";
 import { featured, PublicShelf } from "./PublicShelf";
+import { publicInitial } from "./playlists";
 import { icons } from "./icons";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
@@ -113,7 +114,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   const failed = !loading && (!m.now || m.now.state === "disconnected");
   const pick = m.now?.state === "idle" ? featured : undefined;
   let title = track?.title ?? pick?.title ?? "Off air";
-  let detail = track?.album ?? pick?.note ?? "Nothing playing right now.";
+  let detail = track?.album ?? (pick ? "For deep work" : "Nothing playing right now.");
   if (loading) {
     title = "Tuning in…";
     detail = "Checking what’s playing on Spotify.";
@@ -165,6 +166,7 @@ const empty = { items: [], more: false };
 export const App = Room.make({
   init: ($) => {
     const start = $.set({
+      publicFilter: publicInitial,
       now: null,
       checking: true,
       archive: null,
@@ -181,6 +183,7 @@ export const App = Room.make({
     return broadcast ? start : start.run(LoadArchive.make({}));
   },
   update: {
+    ChangedPublicFilter: ($, { filter }) => $.evolve({ publicFilter: filter }),
     LoadedPlayback: ($, { data }) => $.evolve({ now: data, checking: false }),
     Ticked: ($) => $.run(LoadNow.make({})).run(Clock.make({})),
     ClickedRefresh: ($) => {
@@ -237,6 +240,6 @@ export const App = Room.make({
             .children("Archive unavailable. Try again")
         : null,
       m.access === "private" ? Broadcast(h, m) : null,
-      m.access === "private" ? PublicShelf(h) : null,
+      m.access === "private" ? PublicShelf(h, m) : null,
     ),
 });

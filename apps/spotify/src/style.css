@@ -363,6 +363,72 @@ h2 {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.picks-intro,
+.picks-footnote {
+  color: var(--muted);
+  max-width: 65ch;
+  line-height: 1.6;
+}
+.picks-intro {
+  margin: -8px 0 24px;
+}
+.picks-tools {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) repeat(3, minmax(130px, 1fr));
+  gap: 16px;
+}
+.picks-tools label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.picks-tools input,
+.picks-tools select {
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #211e1a;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.picks-summary {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.picks-summary button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.playlist-tags {
+  min-height: 20px;
+  margin-top: 3px;
+}
+.more-playlists {
+  display: block;
+  min-height: 46px;
+  padding: 10px 24px;
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  margin: 36px auto;
+}
+.picks-footnote {
+  font-size: 13px;
+  margin-top: 32px;
+}
+.picks-empty {
+  padding: 40px 0;
+  min-height: 140px;
+}
 .tools {
   gap: 12px;
 }
@@ -579,6 +645,9 @@ input::placeholder {
   }
 }
 @media (max-width: 780px) {
+  .picks-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   :root {
     --width: 91vw;
   }

@@ -17,7 +17,7 @@ const headers = {
   "Cache-Control": "private, no-store",
   "Cross-Origin-Resource-Policy": "same-origin",
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' https://*.scdn.co https://image-cdn-ak.spotifycdn.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+    "default-src 'self'; img-src 'self' https://*.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
 };
 
 serve({

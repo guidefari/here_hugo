@@ -1,51 +1,142 @@
-import { Cover, Room } from "./room";
+import { Cover, Message, Room, number } from "./room";
+import type { Model } from "./room";
+import {
+  catalogue,
+  genreNames,
+  moodNames,
+  publicInitial,
+  selectPlaylists,
+  tagName,
+} from "./playlists";
+import type { PublicFilter } from "./playlists";
 
-function playlist(id: string, title: string, note: string, cover: string) {
-  return {
-    title,
-    note,
-    url: `https://open.spotify.com/playlist/${id}`,
-    artwork: `https://image-cdn-ak.spotifycdn.com/image/ab67706c0000da84${cover}`,
-  };
-}
+export { featured } from "./playlists";
 
-const picks = [
-  playlist("5vhNkJdvdPCs7GhLZDJ7R5", "Ambient", "For deep work", "71cd67e526874de248366b0c"),
-  playlist("1IsMOpogKs7R67Ze7r1maM", "DUB", "Bass and space", "02fddbb06117c103b234762d"),
-  playlist("72tDeidmpN5wiYoUvo6CP7", "Vanilla deep", "Deep house", "e8b049e5abb8aaae1dfbf334"),
-  playlist(
-    "0Ma18DuACCDWAikawUddCp",
-    "Electronica",
-    "Weird and unbound",
-    "40ef8a323196b880ebc3f9f3",
-  ),
-  playlist("2EUE4tuMhz9B3clCBVNMVN", "August", "Chill picks from 2020", "69ec63aaa645a1fee76cc36a"),
-  playlist("2oUjkjbIhsXISnsXI7wr59", "Techno 2020", "After hours", "721e24b03de4f31c831e1385"),
-];
+const options = (labels: Record<string, string>, axis: "genre" | "mood") =>
+  Object.entries(labels).filter(([id]) => catalogue.playlists.some((p) => p[axis] === id));
 
-export const featured = picks[0];
-
-export const PublicShelf = Room.fragment((h) =>
-  h.section
+export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
+  const filter = m.publicFilter;
+  const items = selectPlaylists(catalogue.playlists, filter);
+  const change = (next: Partial<typeof PublicFilter.Type>) =>
+    Message.ChangedPublicFilter({ filter: { ...filter, ...next, limit: 48 } });
+  return h.section
     .class("shelf picks")
-    .attr("aria-label", "Selected playlists")
+    .attr("aria-label", "Playlist catalogue")
     .children(
-      h.h2.children("Playlists by Guidefari"),
-      h.div.class("records").children(
-        ...picks.map((pick) =>
-          h.a
-            .key(pick.url)
-            .attr("href", pick.url)
-            .attr("target", "_blank")
-            .attr("rel", "noreferrer")
-            .attr("aria-label", `Open ${pick.title} on Spotify`)
+      h.h2.children("The playlist shelf"),
+      h.p
+        .class("picks-intro")
+        .children("My playlists and the ones I keep coming back to. Find a sound, or pick a mood."),
+      h.div.class("picks-tools").children(
+        h.label.children(
+          "Search",
+          h.input
+            .attr("type", "search")
+            .attr("maxlength", "120")
+            .attr("placeholder", "Playlist or creator")
+            .value(filter.q)
+            .on("input", ({ value }) => change({ q: value })),
+        ),
+        h.label.children(
+          "Genre",
+          h.select
+            .value(filter.genre)
+            .on("change", ({ value }) => change({ genre: value }))
             .children(
-              Cover(h, pick.artwork, pick.title),
-              h.span
-                .class("caption")
-                .children(h.strong.children(pick.title), h.span.children(pick.note)),
+              h.option.attr("value", "").children("All genres"),
+              ...options(genreNames, "genre").map(([id, label]) =>
+                h.option.attr("value", id).children(label),
+              ),
+              h.option.attr("value", "untagged").children("Not yet tagged"),
+            ),
+        ),
+        h.label.children(
+          "Mood",
+          h.select
+            .value(filter.mood)
+            .on("change", ({ value }) => change({ mood: value }))
+            .children(
+              h.option.attr("value", "").children("Any mood"),
+              ...options(moodNames, "mood").map(([id, label]) =>
+                h.option.attr("value", id).children(label),
+              ),
+              h.option.attr("value", "untagged").children("Not yet tagged"),
+            ),
+        ),
+        h.label.children(
+          "Collection",
+          h.select
+            .value(filter.owner)
+            .on("change", ({ value }) => {
+              const owner = value === "mine" || value === "followed" ? value : "all";
+              return change({ owner });
+            })
+            .children(
+              h.option.attr("value", "all").children("All playlists"),
+              h.option.attr("value", "mine").children("By Guidefari"),
+              h.option.attr("value", "followed").children("Following"),
             ),
         ),
       ),
-    ),
-);
+      h.div
+        .class("picks-summary")
+        .children(
+          h.p
+            .attr("role", "status")
+            .children(`${number(items.length)} of ${number(catalogue.playlists.length)} playlists`),
+          h.button
+            .on("click", Message.ChangedPublicFilter({ filter: publicInitial }))
+            .children("Reset filters"),
+        ),
+      h.div.class("records").children(
+        ...items.slice(0, filter.limit).map((p) =>
+          h.a
+            .key(p.id)
+            .attr("href", p.url)
+            .attr("target", "_blank")
+            .attr("rel", "noreferrer")
+            .attr("aria-label", `Open ${p.title} by ${p.owner} on Spotify`)
+            .children(
+              Cover(h, p.artwork, p.title),
+              h.span
+                .class("caption")
+                .children(
+                  h.strong.attr("title", p.title).children(p.title),
+                  h.span
+                    .attr("title", p.owner)
+                    .children(
+                      `${p.own ? "Guidefari" : p.owner} · ${number(p.tracks)} ${p.tracks === 1 ? "track" : "tracks"}`,
+                    ),
+                  h.span
+                    .class("playlist-tags")
+                    .children(
+                      [tagName("genre", p.genre ?? ""), tagName("mood", p.mood ?? "")]
+                        .filter(Boolean)
+                        .join(" · ") || "Not yet tagged",
+                    ),
+                ),
+            ),
+        ),
+      ),
+      items.length === 0
+        ? h.p
+            .class("picks-empty")
+            .children("No playlists match. Try another mood, genre or search.")
+        : null,
+      items.length > filter.limit
+        ? h.button
+            .class("more-playlists")
+            .on(
+              "click",
+              Message.ChangedPublicFilter({ filter: { ...filter, limit: filter.limit + 48 } }),
+            )
+            .children(`Show more (${number(items.length - filter.limit)} remaining)`)
+        : null,
+      h.p
+        .class("picks-footnote")
+        .children(
+          `Snapshot ${new Date(catalogue.capturedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Mood and genre tags are Jev suggestions, not Spotify classifications. Some playlists are intentionally mixed or still untagged.`,
+        ),
+    );
+});
