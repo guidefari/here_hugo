@@ -7,6 +7,7 @@ import {
 import type { SpotifyLayerOptions } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
 import { grantStore, playbackScope } from "./token-store";
+import { collectRecent } from "./recent-history";
 import type { Store } from "./token-store";
 
 const Track = Schema.Struct({
@@ -30,6 +31,7 @@ const Playback = Schema.NullOr(
 );
 
 const Recent = Schema.Struct({
+  next: Schema.optionalKey(Schema.NullOr(Schema.String)),
   items: Schema.Array(Schema.Struct({ played_at: Schema.String, track: Track })),
 });
 
@@ -104,20 +106,36 @@ export function nowPlaying(session: string | SpotifyLayerOptions) {
   );
 }
 
-export function recentPlays(accessToken: string) {
-  return Effect.gen(function* () {
-    const client = yield* SpotifyRequest;
-    const { items } = yield* client.getJsonWithSchema("/me/player/recently-played", Recent, {
-      query: { limit: 50 },
-    });
-    return items.map(({ played_at, track }) => ({
-      playedAt: new Date(played_at).toISOString(),
-      uri: track.uri,
-      ...describeTrack(track),
-    }));
-  }).pipe(
-    Effect.provide(makeSpotifyLayer({ retry: { maxRetries: 0 } }, { accessToken })),
-    Effect.timeout("10 seconds"),
-    Effect.runPromise,
+export function recentPlays(accessToken: string, after?: number) {
+  return collectRecent(
+    (cursor) =>
+      Effect.gen(function* () {
+        const client = yield* SpotifyRequest;
+        const { items, next } = yield* client.getJsonWithSchema(
+          "/me/player/recently-played",
+          Recent,
+          {
+            query: { limit: 50, ...cursor },
+          },
+        );
+        return {
+          next: next ?? null,
+          items: items.map(({ played_at, track }) => ({
+            playedAt: new Date(played_at).toISOString(),
+            uri: track.uri,
+            ...describeTrack(track),
+          })),
+        };
+      }).pipe(
+        Effect.provide(
+          makeSpotifyLayer(
+            { retry: { maxRetries: 2, baseDelayMs: 400, maxDelayMs: 3000 } },
+            { accessToken },
+          ),
+        ),
+        Effect.timeout("10 seconds"),
+        Effect.runPromise,
+      ),
+    after,
   );
 }

@@ -2,14 +2,31 @@ import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { archiveDirectory, spotuifyAccess } from "./local-session";
 import { recentPlays } from "./spotify";
+import { Schema } from "effect";
 
 export async function sync(remember?: (uri: string, image: string | null) => void) {
-  const rows = await recentPlays(spotuifyAccess());
   const db = new Database(join(archiveDirectory, "listening.sqlite"), {
     create: false,
     readwrite: true,
   });
   try {
+    const table = db
+      .query("SELECT name FROM sqlite_master WHERE type='table' AND name='spotify_recent_plays'")
+      .get();
+    let after: number | undefined;
+    if (table) {
+      const checkpoint = Schema.decodeUnknownSync(
+        Schema.Struct({ playedAt: Schema.NullOr(Schema.String) }),
+      )(db.query("SELECT MAX(played_at) playedAt FROM spotify_recent_plays").get());
+      if (checkpoint.playedAt) {
+        const timestamp = Date.parse(checkpoint.playedAt);
+        if (!Number.isFinite(timestamp)) {
+          throw new Error("Invalid history checkpoint");
+        }
+        after = Math.max(0, timestamp - 5 * 60_000);
+      }
+    }
+    const rows = await recentPlays(spotuifyAccess(), after);
     return db.transaction(() => {
       db.run(`CREATE TABLE IF NOT EXISTS spotify_recent_plays (
         played_at TEXT NOT NULL, uri TEXT NOT NULL, title TEXT NOT NULL,

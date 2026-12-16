@@ -121,7 +121,7 @@ async function collect() {
     process.stderr.write("Spotify sync unavailable. Check spotuify authentication.\n");
   } finally {
     await job.finish(ok);
-    setTimeout(() => void collect(), 15 * 60 * 1000);
+    setTimeout(() => void collect(), 5 * 60 * 1000);
   }
 }
 
