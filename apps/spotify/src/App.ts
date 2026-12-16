@@ -103,13 +103,50 @@ const Playback = Room.fragment((h, m: typeof Model.Type) => {
         .children(Icon(h, icons.refresh)),
     );
 });
+const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
+  const track = m.now?.track;
+  const title = track?.title ?? "Off air";
+  const link = safeLink(track?.url ?? null);
+  return h.main.class("feature").children(
+    track?.artwork ? h.img.class("wash").attr("src", track.artwork).attr("alt", "") : null,
+    h.div.class("feature-inner").children(
+      h.div
+        .class("pressing")
+        .children(h.div.class("disc"), Cover(h, track?.artwork ?? "/icon-512.png", title, true)),
+      h.div
+        .class("notes")
+        .attr("aria-live", "polite")
+        .children(
+          h.h1
+            .class(title.length > 24 ? "long" : "")
+            .attr("title", title)
+            .children(title),
+          h.span.class("artist").children(track?.artist ?? "Guidefari’s listening room"),
+          h.p.class("album").children(track?.album ?? "Nothing playing right now."),
+          h.p.class("metadata").children("Updates every minute"),
+          h.div
+            .class("actions")
+            .children(
+              link
+                ? h.a
+                    .class("open")
+                    .attr("href", link)
+                    .attr("rel", "noreferrer")
+                    .children("Open in Spotify", Icon(h, icons.open))
+                : null,
+            ),
+        ),
+    ),
+  );
+});
 const empty = { items: [], more: false };
+const broadcast = typeof location !== "undefined" && location.hostname === "spotify.guidefari.com";
 export const App = Room.make({
-  init: ($) =>
-    $.set({
+  init: ($) => {
+    const start = $.set({
       now: null,
       archive: null,
-      access: "loading",
+      access: broadcast ? "private" : "loading",
       filter: initial,
       page: empty,
       index: 0,
@@ -118,12 +155,14 @@ export const App = Room.make({
       list: false,
     })
       .run(LoadNow.make({}))
-      .run(Clock.make({}))
-      .run(LoadArchive.make({})),
+      .run(Clock.make({}));
+    return broadcast ? start : start.run(LoadArchive.make({}));
+  },
   update: {
     LoadedPlayback: ($, { data }) => $.evolve({ now: data }),
     Ticked: ($) => $.run(LoadNow.make({})).run(Clock.make({})),
-    ClickedRefresh: ($) => $.run(LoadNow.make({})).run(LoadArchive.make({})),
+    ClickedRefresh: ($) =>
+      broadcast ? $.run(LoadNow.make({})) : $.run(LoadNow.make({})).run(LoadArchive.make({})),
     ArchivePrivate: ($) => $.evolve({ archive: null, access: "private", page: empty }),
     ArchiveFailed: ($) => $.evolve({ archive: null, access: "failed", page: empty }),
     LoadedArchive: ($, { data }) =>
@@ -173,14 +212,6 @@ export const App = Room.make({
             .on("click", Message.ClickedRefresh())
             .children("Archive unavailable. Try again")
         : null,
-      m.access === "private"
-        ? h.main
-            .class("public")
-            .children(
-              m.now?.track ? Cover(h, m.now.track.artwork, m.now.track.title) : null,
-              h.h1.children(m.now?.track?.title ?? "Off air"),
-              h.p.children(m.now?.track?.artist ?? "Nothing playing right now."),
-            )
-        : null,
+      m.access === "private" ? Broadcast(h, m) : null,
     ),
 });
