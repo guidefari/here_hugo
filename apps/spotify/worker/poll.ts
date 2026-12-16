@@ -35,7 +35,7 @@ async function access(store: Store, raw: string, job?: Job) {
   job?.mark("refresh");
   const response = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(8000),
     body: new URLSearchParams({
       grant_type: "refresh_token",

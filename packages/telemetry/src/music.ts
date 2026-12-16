@@ -53,7 +53,7 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
     const response = await send(endpoint, {
       method: "POST",
       body,
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) {

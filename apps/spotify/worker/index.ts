@@ -21,14 +21,14 @@ const snapshot = Schema.decodeUnknownOption(
 export default {
   async scheduled(_event: unknown, env: Environment) {
     const job = musicJob("spotify.poll", "grant");
-    let ok = false;
     try {
       await poll(env.CURRENT, undefined, job);
-      ok = true;
     } catch {
+      await job.finish(false);
       throw new Error("Spotify synchronization failed");
-    } finally {
-      await job.finish(ok);
+    }
+    if (!(await job.finish(true))) {
+      throw new Error("Playback synchronized but Sentry delivery failed");
     }
   },
   async fetch(
