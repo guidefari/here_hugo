@@ -25,3 +25,5 @@ apps/research/.generated
 apps/research/public/rss.xml
 .env
 apps/research/public/wheels/
+/.cache/music-*
+/.cache/playlist-*
