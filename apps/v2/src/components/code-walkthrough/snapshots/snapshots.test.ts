@@ -12,6 +12,9 @@ import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
 import { findSnapshot, snapshots } from "./index";
 
 const day03 = snapshots.filter(({ id }) => /^day-03\/(0|1)\d-/.test(id));
+const poolSnapshots = day03.filter(
+  ({ id }) => id !== "day-03/13-effect-cleanup",
+);
 
 const demoSource = (source: string) =>
   source
@@ -46,6 +49,7 @@ describe("snapshots", () => {
       "day-03/10-effect-foreach",
       "day-03/11-effect-cancel",
       "day-03/12-effect-failure",
+      "day-03/13-effect-cleanup",
     ]);
     for (const snapshot of snapshots) {
       expect(snapshot.title).not.toBe(snapshot.id);
@@ -87,36 +91,39 @@ describe("snapshots", () => {
     }
   });
 
-  it.each(day03)("$id copies the shared files unchanged", (snapshot) => {
-    const first = day03.find(
-      (entry) =>
-        entry.id.includes("effect-") === snapshot.id.includes("effect-"),
-    );
-    const effect = snapshot.id.includes("effect-");
-    for (const name of [
-      effect ? "simulation/scenario.ts" : "simulate.ts",
-      "tsconfig.json",
-    ]) {
-      expect(snapshot.files[name]).toBe(first?.files[name]);
-    }
-    if (!snapshot.id.includes("effect-")) {
-      expect(demoSource(snapshot.files["contracts.ts"] ?? "")).toBe(
-        contractsSource,
+  it.each(poolSnapshots)(
+    "$id copies the shared files unchanged",
+    (snapshot) => {
+      const first = poolSnapshots.find(
+        (entry) =>
+          entry.id.includes("effect-") === snapshot.id.includes("effect-"),
       );
-    }
-    const expectedProduct = snapshot.id.includes("effect-")
-      ? effectProductSource
-      : productSource;
-    expect(
-      demoSource(
-        snapshot.files[
-          effect ? "src/products/import-product.ts" : "product.ts"
-        ] ?? "",
-      ),
-    ).toBe(expectedProduct);
-  });
+      const effect = snapshot.id.includes("effect-");
+      for (const name of [
+        effect ? "simulation/scenario.ts" : "simulate.ts",
+        "tsconfig.json",
+      ]) {
+        expect(snapshot.files[name]).toBe(first?.files[name]);
+      }
+      if (!snapshot.id.includes("effect-")) {
+        expect(demoSource(snapshot.files["contracts.ts"] ?? "")).toBe(
+          contractsSource,
+        );
+      }
+      const expectedProduct = snapshot.id.includes("effect-")
+        ? effectProductSource
+        : productSource;
+      expect(
+        demoSource(
+          snapshot.files[
+            effect ? "src/products/import-product.ts" : "product.ts"
+          ] ?? "",
+        ),
+      ).toBe(expectedProduct);
+    },
+  );
 
-  it.each(day03.filter(({ id }) => id.includes("effect-")))(
+  it.each(poolSnapshots.filter(({ id }) => id.includes("effect-")))(
     "$id runs native Effects without promise adapters",
     (snapshot) => {
       for (const source of Object.values(snapshot.files)) {

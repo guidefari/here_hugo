@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Effect } from "effect";
 import { applyTraceEvent, idleTrace } from "../code-walkthrough/trace-state";
+import { importWithSession } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/import-with-session";
+import { Session } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/session";
+import { createImportSimulation } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/simulation/session";
 import { runTrace } from "./composition";
 import type { TraceEvent, TraceScenarioId } from "./composition";
 
@@ -66,6 +70,18 @@ describe("composition traces", () => {
     expect(timers).toBe(0);
   });
 
+  it("interrupts importing immediately and waits for session close", async () => {
+    const { state, timers } = await play("cleanup");
+    expect(state.settled?.outcome).toBe("cancelled");
+    expect(summarise(state)).toEqual([["work:interrupted"], ["work:done"]]);
+    const [importing, closing] = state.segments;
+    expect(importing?.end).toBe(state.leftAt);
+    expect(closing?.start).toBe(state.leftAt);
+    expect(closing?.end).toBe((state.leftAt ?? 0) + 1000);
+    expect(state.settled?.at).toBe(closing?.end);
+    expect(timers).toBe(0);
+  });
+
   it("stops each run within a tick of the user leaving", async () => {
     for (const scenario of ["import", "batch", "refresh"] as const) {
       const { state } = await play(scenario);
@@ -75,4 +91,50 @@ describe("composition traces", () => {
       ).toBeLessThanOrEqual(5);
     }
   });
+});
+
+describe("import session lifecycle", () => {
+  it.each(["success", "failure", "cancel"] as const)(
+    "closes the acquired session once on %s",
+    async (outcome) => {
+      vi.useFakeTimers();
+      const events: string[] = [];
+      const simulation = createImportSimulation((event) => {
+        events.push(
+          event.type === "begin" || event.type === "end"
+            ? `${event.type}:${event.lane}`
+            : event.type,
+        );
+      });
+      const dependencies =
+        outcome === "failure"
+          ? {
+              ...simulation,
+              importProduct: () => Effect.fail(new Error("import failed")),
+            }
+          : simulation;
+      const controller = new AbortController();
+      const result = Effect.runPromiseExit(
+        importWithSession.pipe(Effect.provideService(Session, dependencies)),
+        {
+          signal: controller.signal,
+        },
+      );
+      await vi.advanceTimersByTimeAsync(outcome === "cancel" ? 1200 : 0);
+      expect(simulation.session.state).toBe("open");
+      if (outcome === "cancel") {
+        controller.abort();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(events).toContain("end:importing");
+        expect(events).toContain("begin:close session");
+        expect(simulation.session.state).toBe("open");
+      }
+      await vi.runAllTimersAsync();
+      const exit = await result;
+      expect(exit._tag).toBe(outcome === "success" ? "Success" : "Failure");
+      expect(simulation.session.state).toBe("closed");
+      expect(simulation.session.closeCount).toBe(1);
+      expect(events.filter((event) => event === "closed")).toHaveLength(1);
+    },
+  );
 });

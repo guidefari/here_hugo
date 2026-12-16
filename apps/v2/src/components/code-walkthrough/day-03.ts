@@ -2,6 +2,7 @@ import typescriptSource from "./snapshots/day-03/04-worker-pool/import-products.
 import unwiredSource from "./snapshots/day-03/07-pool-unwired/import-products.ts?raw";
 import uncoordinatedSource from "./snapshots/day-03/08-pool-uncoordinated/import-products.ts?raw";
 import effectSource from "./snapshots/day-03/10-effect-foreach/src/products/import-products.ts?raw";
+import cleanupSource from "./snapshots/day-03/13-effect-cleanup/src/import-with-session.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
@@ -20,6 +21,7 @@ const plain = sourceLines("pool-ts", typescriptSource);
 const unwired = sourceLines("pool-ts-unwired", unwiredSource);
 const uncoordinated = sourceLines("pool-ts-uncoordinated", uncoordinatedSource);
 const effect = sourceLines("pool-effect", effectSource);
+const cleanup = sourceLines("cleanup", cleanupSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
   lines.find((entry) => entry.text.includes(text))?.id ?? text;
 const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
@@ -89,6 +91,9 @@ export const day03HoverSymbols = [
   "importOne",
   "concurrency",
   "allSettled",
+  "acquireUseRelease",
+  "openSession",
+  "closeSession",
   "next",
   ...day03ShapeHoverSymbols,
 ];
@@ -126,7 +131,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "import-products.ts",
       plain,
       "We start three workers that share a list of product IDs. Each worker takes the next ID, fetches the product and saves it before taking another.",
-      "The number of workers sets the concurrency limit. If the user cancels or an import fails, we stop the batch and wait for every worker to finish cleaning up. Only then do we know which products we saved.",
+      "The number of workers sets the concurrency limit. If the user cancels or an import fails, we stop the batch and wait for every worker to stop. Only then do we know which products we saved.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
@@ -183,7 +188,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       ),
       ref(
         plain,
-        "finish cleaning up",
+        "wait for every worker to stop",
         "await Promise.allSettled",
         "allSettled",
         "Wait for every worker to settle before reporting a failure or cancellation.",
@@ -307,7 +312,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel the whole import",
       "src/products/import-products.ts",
       effect,
-      "Press ■ at the same point as before. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits for their cleanup.",
+      "Press ■ at the same point as before. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits until they’ve stopped.",
       "Nothing saves after cancellation. This is the code from step 4, and we don't pass a signal anywhere. Open the cancellation example in the playground to try it.",
       find(effect, "Effect.forEach"),
     ),
@@ -335,6 +340,48 @@ const frames: ReadonlyArray<SourceFrame> = [
       },
     ],
     pool: pool("effect", effect, { cancel: true }),
+  },
+  {
+    section: "Cleanup",
+    snapshot: "day-03/13-effect-cleanup",
+    technology: "effect",
+    ...code(
+      "Finish cleanup before returning",
+      "src/import-with-session.ts",
+      cleanup,
+      "Cancelling an import should stop fetching and saving, but it must still close the session it opened.",
+      "Here, closing the simulated session takes one second. The import stops at cancellation; the caller returns only after the session is closed.",
+      find(
+        cleanup,
+        "acquireUseRelease",
+        "session.openSession",
+        "session.importProduct",
+        "session.closeSession",
+      ),
+    ),
+    references: [
+      ref(
+        cleanup,
+        "close the session it opened",
+        "session.closeSession",
+        "closeSession",
+        "The release step runs after success, failure or cancellation.",
+      ),
+      ref(
+        cleanup,
+        "caller returns only after the session is closed",
+        "Effect.acquireUseRelease",
+        "acquireUseRelease",
+        "The import uses the session, then waits for release before the caller receives its outcome.",
+      ),
+    ],
+    trace: {
+      scenario: "cleanup",
+      focus: {
+        importing: find(cleanup, "session.importProduct"),
+        "close session": find(cleanup, "session.closeSession"),
+      },
+    },
   },
   {
     section: "One product fails",
@@ -385,7 +432,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       label: "Stop other workers",
       title: "Stop the other workers",
       explanation:
-        "When product 5 fails, this pool stops the other workers and waits for them to finish cleaning up.",
+        "When product 5 fails, this pool stops the other workers and waits for them to stop.",
       implication:
         "We saved products 1, 2 and 3. Product 5 failed. Products 4 and 6 were interrupted, while 7 and 8 never started. Those four go in `remaining`. Compare “Other workers continue” to see how much the result changes.",
       references: [
@@ -398,7 +445,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         ),
         ref(
           plain,
-          "waits for them to finish cleaning up",
+          "waits for them to stop",
           "await Promise.allSettled",
           "allSettled",
           "The pool does not return until every worker has settled.",

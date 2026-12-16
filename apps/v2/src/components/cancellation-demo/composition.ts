@@ -1,4 +1,7 @@
 import { Effect, Exit, Schedule } from "effect";
+import { importWithSession } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/import-with-session";
+import { Session } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/session";
+import { createImportSimulation } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/simulation/session";
 import { sleep } from "./network";
 
 export type TraceKind = "work" | "wait";
@@ -87,6 +90,19 @@ export const traceScenarios = {
         Effect.tap(() => Effect.sync(() => tracer.begin("products", "wait"))),
         Effect.repeat(Schedule.spaced("3 seconds")),
       ),
+  },
+  cleanup: {
+    lanes: ["importing", "close session"],
+    leaveAtMs: 1200,
+    scaleMs: 3000,
+    note: "The import is interrupted at 1.2s. Closing the simulated session takes a 1s acknowledgement, not Effect overhead.",
+    program: (tracer: Tracer) => {
+      const simulation = createImportSimulation((event) => {
+        if (event.type === "begin") tracer.begin(event.lane, "work");
+        if (event.type === "end") tracer.end(event.lane, event.interrupted);
+      });
+      return importWithSession.pipe(Effect.provideService(Session, simulation));
+    },
   },
 } as const;
 

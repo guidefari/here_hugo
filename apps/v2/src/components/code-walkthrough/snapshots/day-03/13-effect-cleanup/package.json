@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-03-13-effect-cleanup",
+  "private": true,
+  "description": "Day 3: resource cleanup after cancellation",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

@@ -68,7 +68,7 @@ try {
   await check(
     "connects the worker pool explanation to the relevant code",
     `const hovers = [...document.querySelectorAll(".walkthrough-prose-hover")].map(node => node.textContent);
-    for (const phrase of ["three workers", "concurrency limit", "finish cleaning up"]) {
+    for (const phrase of ["three workers", "concurrency limit", "wait for every worker to stop"]) {
       if (!hovers.includes(phrase)) throw new Error("Missing code reference: " + phrase);
     }`,
   );
@@ -208,6 +208,24 @@ try {
       await browser("screenshot", "/tmp/day03-parent-cancellation.png");
     }
   }
+
+  await step("Finish cleanup before returning");
+  await browser(
+    "wait",
+    "--fn",
+    'document.querySelector(".walkthrough-run.is-trace.is-settled") !== null',
+  );
+  await check(
+    "cleanup is separate: import stops at cancellation and returns after closing the session",
+    `const trace = document.querySelector(".walkthrough-run.is-trace");
+    if (!trace.textContent.includes("Session closed before returning")) throw new Error("Cleanup did not finish");
+    const markers = [...trace.querySelectorAll(".walkthrough-run-rule")];
+    const cancellation = markers.find(node => node.textContent.includes("cancelled"));
+    const returned = markers.find(node => node.textContent.includes("returned"));
+    if (!cancellation || !returned || parseFloat(returned.style.left) <= parseFloat(cancellation.style.left)) throw new Error("Return did not follow cleanup");
+    if (!trace.querySelector(".walkthrough-run-segment.is-interrupted")) throw new Error("Import was not interrupted");
+    if (document.querySelector(".pool-experience")) throw new Error("Cleanup should not be a pool delay");`,
+  );
 
   await step("Let each worker fail on its own");
   await settled();

@@ -1569,6 +1569,19 @@ code-walkthrough-player:defined {
   background: var(--walkthrough-after);
 }
 
+.walkthrough-run-rule.is-cleanup-return span {
+  top: 1.7rem;
+  right: 0.35rem;
+  left: auto;
+}
+
+@media (max-width: 56rem) {
+  .walkthrough-run-rule.is-cleanup-cancel span {
+    right: 0.35rem;
+    left: auto;
+  }
+}
+
 .walkthrough-run-axis {
   position: relative;
   grid-column: 2;
