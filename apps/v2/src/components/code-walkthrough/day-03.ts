@@ -109,6 +109,37 @@ export const day03HoverSymbols = [
   ...day03ShapeHoverSymbols,
 ];
 
+const conclusion = [
+  {
+    id: "limits",
+    text: "We had 5,000 products to import. `Effect.forEach` let us run three imports at a time without writing a worker pool.",
+  },
+  {
+    id: "cancellation",
+    text: "We chose what Cancel meant: stop running imports or let them finish. `Effect.acquireUseRelease` closed the session even on cancellation.",
+  },
+  {
+    id: "failure",
+    text: "When product 5 failed, we could stop the batch or use `Effect.validate` to keep going and collect the errors.",
+  },
+  {
+    id: "streaming",
+    text: "`Stream.mapEffect` let us read the CSV at the pace we could import it.",
+  },
+  {
+    id: "dependent-results",
+    text: "On the product page, `Effect.all` cancelled the request for details when the stock request failed.",
+  },
+  {
+    id: "sharing",
+    text: "A shared semaphore limited Alice and Bob to three requests between them, even though they started separate imports.",
+  },
+  {
+    id: "takeaway",
+    text: "The code that fetches and saves a product doesn’t need to know any of these rules.",
+  },
+];
+
 const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "Three at a time",
@@ -580,11 +611,11 @@ const frames: ReadonlyArray<SourceFrame> = [
   ...day03ShapeFrames,
   {
     section: "What Effect buys us",
-    ...text(
-      "What did Effect.forEach replace?",
-      "To import three products at a time in TypeScript, we wrote a worker pool. We started three workers, gave them a shared list of IDs and waited for them all to finish.",
-      "With `Effect.forEach`, we passed in the IDs, `importProduct` and `concurrency: 3`. As soon as one import finished, Effect started the next one.",
-    ),
+    ...text("What did Effect give us?", conclusion.map(({ text }) => text).join(" "), ""),
+    prose: conclusion,
+    links: [
+      { text: "shared semaphore", href: "https://effect.website/docs/v4/api/effect/Semaphore/" },
+    ],
     docs: [
       {
         label: "Run the Day 3 examples",
@@ -596,12 +627,6 @@ const frames: ReadonlyArray<SourceFrame> = [
         label: "Bounded concurrency first",
         href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
         description: "BK's note that prompted this comparison",
-      },
-      {
-        label: "Effect.forEach",
-        href: "https://effect.website/docs/v4/api/effect/Effect/#forEach",
-        icon: "/walkthrough/effect.svg",
-        description: "The built-in concurrency option",
       },
       {
         label: "Day 2: cancellation",
