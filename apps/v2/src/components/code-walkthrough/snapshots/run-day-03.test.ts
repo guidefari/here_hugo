@@ -30,6 +30,7 @@ const expected = new Map(
     "day-03/10-effect-foreach": { limit: 3, result: "import finished" },
     "day-03/11-effect-cancel": { limit: 3, result: "import rejected" },
     "day-03/12-effect-failure": { limit: 3, result: "import rejected" },
+    "day-03/15-effect-finish-current": { limit: 3, result: "import rejected" },
   }),
 );
 
@@ -97,16 +98,35 @@ describe("running Day 3 snapshots under Node", () => {
     expect(lines.at(-1)).toContain("import rejected");
   }, 15_000);
 
-  it.concurrent("the first-try pool lets running imports save after the user cancels", async () => {
-    const lines = await output("day-03/07-pool-unwired");
-    const cancelled = lines.findIndex((line) => line.includes("user cancels"));
-    expect(cancelled).toBeGreaterThan(0);
-    const after = lines.slice(cancelled);
-    expect(after.filter((line) => / saved$/.test(line))).toHaveLength(3);
-    expect(after.some((line) => / fetching /.test(line))).toBe(false);
-    expect(lines.some((line) => line.includes("stopping"))).toBe(false);
-    expect(lines.at(-1)).toContain("import rejected");
-  }, 15_000);
+  it.concurrent.each(["07-pool-unwired", "15-effect-finish-current"])(
+    "%s finishes current imports before reporting cancellation",
+    async (snapshot) => {
+      const lines = await output(`day-03/${snapshot}`);
+      const cancelled = lines.findIndex((line) =>
+        line.includes("user cancels"),
+      );
+      expect(cancelled).toBeGreaterThan(0);
+      expect(Math.abs(elapsedMs(lines, "user cancels") - 4000)).toBeLessThan(
+        300,
+      );
+      const after = lines.slice(cancelled);
+      expect(
+        after
+          .filter((line) => / saved$/.test(line))
+          .map((line) => Number(/product (\d+) saved$/.exec(line)?.[1]))
+          .sort((a, b) => a - b),
+      ).toEqual([4, 5, 6]);
+      expect(after.some((line) => / fetching /.test(line))).toBe(false);
+      for (const id of [7, 8]) {
+        expect(
+          lines.some((line) => line.includes(`product ${id} fetching`)),
+        ).toBe(false);
+      }
+      expect(lines.some((line) => line.includes("stopping"))).toBe(false);
+      expect(lines.at(-1)).toContain("import rejected");
+    },
+    15_000,
+  );
 
   it.concurrent("the first-try failure pool keeps importing after a product fails", async () => {
     const lines = await output("day-03/08-pool-uncoordinated");

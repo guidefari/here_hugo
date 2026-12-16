@@ -1,7 +1,7 @@
 {
   "name": "effect-pilled-day-03-07-pool-unwired",
   "private": true,
-  "description": "Day 3: a first try at cancellation that misses running imports",
+  "description": "Day 3: finish current imports with a worker pool",
   "type": "module",
   "scripts": {
     "start": "tsx main.ts"

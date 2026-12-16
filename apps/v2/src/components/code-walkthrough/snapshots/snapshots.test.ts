@@ -66,6 +66,7 @@ describe("snapshots", () => {
       "day-03/12-effect-failure",
       "day-03/13-effect-cleanup",
       "day-03/14-typescript-cleanup",
+      "day-03/15-effect-finish-current",
     ]);
     for (const snapshot of snapshots) {
       expect(snapshot.title).not.toBe(snapshot.id);
@@ -173,6 +174,19 @@ describe("snapshots", () => {
     );
     expect(snapshot?.files["src/cancel.ts"]).toContain(
       "Fiber.interrupt(importFiber)",
+    );
+  });
+
+  it("finishes current Effect imports using the same cancellation boundary", () => {
+    const snapshot = findSnapshot("day-03/15-effect-finish-current");
+    expect(demoSource(snapshot?.files["src/cancel.ts"] ?? "")).toBe(
+      effectCancellationSource,
+    );
+    expect(snapshot?.files["src/index.ts"]).toContain(
+      "runImport(importProducts, onCancel)",
+    );
+    expect(snapshot?.files["src/products/import-products.ts"]).toContain(
+      "Effect.uninterruptible(importProduct(id))",
     );
   });
 
