@@ -581,9 +581,9 @@ const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "What Effect buys us",
     ...text(
-      "The part I’d rather not write twice",
-      "I want to decide how many imports run at once and what Cancel means. I’d rather leave the job of starting and stopping workers to a library.",
-      "With `Effect.forEach`, I could change what Cancel meant without rewriting the worker pool. I wrapped `importProduct` in `Effect.uninterruptible` to let it finish, and took the wrapper off to let it stop.",
+      "What did Effect.forEach replace?",
+      "To import three products at a time in TypeScript, we wrote a worker pool. We started three workers, gave them a shared list of IDs and waited for them all to finish.",
+      "With `Effect.forEach`, we passed in the IDs, `importProduct` and `concurrency: 3`. As soon as one import finished, Effect started the next one.",
     ),
     docs: [
       {
