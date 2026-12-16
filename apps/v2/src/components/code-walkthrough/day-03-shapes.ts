@@ -50,12 +50,12 @@ const section = "Beyond a worker pool";
 export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     section,
-    title: "What should we limit?",
+    title: "When should we read row 4?",
     filename: "",
     explanation:
-      "We’ve been counting products. That works well when we have a list of IDs and each import takes about the same amount of work.",
+      "Eight product IDs fit comfortably in an array. Now imagine a CSV with a million rows.",
     implication:
-      "We’ll try rows from a file, requests for a page and imports that take different amounts of work. Choose “Run this” to follow each example in the playground.",
+      "If we load the whole file first, we’re holding a million rows in memory just to start three imports.",
     lines: [],
     focus: [],
   },
