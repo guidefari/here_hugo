@@ -1573,25 +1573,44 @@ code-walkthrough-player:defined {
   background: var(--walkthrough-after);
 }
 
-.code-walkthrough .cleanup-step {
+.cleanup-row {
+  position: sticky;
+  left: 1rem;
   display: grid;
-  grid-template-columns: 3.2rem 1fr;
-  width: 100%;
-  margin: 0;
-  padding: 0.35rem;
-  border: 0;
-  border-left: 2px solid transparent;
-  background: transparent;
-  color: var(--walkthrough-code-text);
-  font: inherit;
-  text-align: left;
-  cursor: default;
+  grid-template-columns: 3.5rem 1fr;
+  align-content: center;
+  width: min(29rem, 100cqi - 5rem);
+  height: 2lh;
+  margin-left: 3.8em;
+  color: var(--walkthrough-mark);
+  user-select: none;
 }
 
-.code-walkthrough .cleanup-step[data-active="true"] {
-  border-color: var(--walkthrough-mark);
-  background: color-mix(in oklab, var(--walkthrough-mark) 10%, transparent);
-  font-weight: 600;
+.walkthrough-code-scroll:has(.cleanup-row) {
+  container-type: inline-size;
+}
+
+.cleanup-row > span {
+  font-size: 0.75rem;
+}
+
+.cleanup-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 4px;
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.cleanup-track > span {
+  position: absolute;
+  height: 100%;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cleanup-row[data-running="true"] .cleanup-track > span {
+    transition: width 400ms linear;
+  }
 }
 
 .walkthrough-run-axis {

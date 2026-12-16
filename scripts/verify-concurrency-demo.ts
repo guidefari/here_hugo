@@ -228,24 +228,30 @@ try {
     await browser(
       "wait",
       "--fn",
-      'document.querySelector(".cleanup-step[data-active=true]")?.textContent.includes("Cancel stops")',
-    );
-    await check(
-      `${technology}: the caller waits during cleanup`,
-      `const steps = document.querySelectorAll(".cleanup-step");
-       if (!steps[1].querySelector("span").textContent || steps[2].querySelector("span").textContent) throw new Error("Expected only the first two timestamps");`,
+      'document.querySelector(".walkthrough-line.is-highlighted .cleanup-row[data-lane=import][data-running=true]") !== null',
     );
     await browser(
       "wait",
       "--fn",
-      'document.querySelector(".walkthrough-run.is-trace.is-settled") !== null',
+      'document.querySelector(".walkthrough-line.is-highlighted .cleanup-row[data-lane=close][data-running=true]") !== null',
+    );
+    await check(
+      `${technology}: the caller waits during cleanup`,
+      `const [work, close] = document.querySelectorAll(".walkthrough-code .cleanup-row");
+       if (!work.parentElement.textContent.includes("importProduct") || !work.textContent.includes("Import cancelled")) throw new Error("Missing cancellation at importProduct");
+       if (!close.parentElement.textContent.includes("closeSession") || !close.textContent.includes("caller waits")) throw new Error("Missing wait at closeSession");`,
+    );
+    await browser(
+      "wait",
+      "--fn",
+      'document.querySelector(".cleanup-row[data-lane=close]")?.textContent.includes("caller gets the error")',
     );
     await check(
       `${technology}: import stops at cancellation and returns after closing the session`,
-      `const trace = document.querySelector(".walkthrough-run.is-trace");
-    if (!trace.textContent.includes("Session closed")) throw new Error("Cleanup did not finish");
-    const times = [...trace.querySelectorAll(".cleanup-step span")].map(node => parseFloat(node.textContent));
-    if (!(times[0] === 0 && times[1] >= 1.2 && times[2] >= times[1] + 0.9)) throw new Error("Unexpected cleanup timestamps: " + times);
+      `const times = [...document.querySelectorAll(".cleanup-row")].map(node => parseFloat(node.textContent));
+    if (!(times[0] >= 1.2 && times[1] >= times[0] + 0.9)) throw new Error("Unexpected cleanup timestamps: " + times);
+    const [work, close] = [...document.querySelectorAll(".cleanup-track > span")].map(el => el.getBoundingClientRect());
+    if (!work.width || !close.width || Math.abs(work.right - close.left) > 1) throw new Error("Cleanup must start where the import stopped");
     if (document.querySelector(".pool-experience")) throw new Error("Cleanup should not be a pool delay");`,
     );
   }

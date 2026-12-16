@@ -40,44 +40,6 @@ const pointable = <Msg>(
     .on("focus", messages.point(key))
     .on("blur", messages.clear);
 
-const timestamp = (at: number | null) => (at === null ? "" : `${(at / 1000).toFixed(1)}s`);
-
-function cleanupView<Msg>(
-  h: Html.H<Msg>,
-  trace: TraceState,
-  active: ReadonlyArray<string>,
-  messages: TraceMessages<Msg>,
-) {
-  const finished = trace.settled?.outcome === "cancelled";
-  const result = finished ? "Session closed. Caller gets the error." : traceSummary(trace);
-  const step = (lane: string, at: number | null, label: string) =>
-    pointable(h.button, lane, messages)
-      .class("cleanup-step")
-      .attr("data-active", String(active.includes(lane)))
-      .children(h.span.children(timestamp(at)), label);
-
-  return h.div
-    .class(`walkthrough-run is-trace is-cleanup ${trace.settled ? "is-settled" : "is-running"}`)
-    .attr("role", "group")
-    .attr("aria-label", "Session cleanup")
-    .children(
-      h.div
-        .class("cleanup-steps")
-        .attr("aria-live", "polite")
-        .children(
-          step("importing", trace.started ? 0 : null, "Session opens. Import starts."),
-          step("close session", trace.leftAt, "Cancel stops the import. Cleanup starts."),
-          h.p
-            .class("cleanup-step")
-            .attr("data-active", String(trace.settled !== null && !active.length))
-            .children(
-              h.span.children(timestamp(trace.settled?.at ?? null)),
-              trace.settled ? result : "Session closes. Caller gets the error.",
-            ),
-        ),
-    );
-}
-
 export function traceView<Msg>(
   h: Html.H<Msg>,
   trace: TraceState,
@@ -85,9 +47,6 @@ export function traceView<Msg>(
   messages: TraceMessages<Msg>,
   controls: RunControls,
 ) {
-  if (trace.scenario.startsWith("cleanup")) {
-    return cleanupView(h, trace, active, messages);
-  }
   const scale = traceScenarios[trace.scenario].scaleMs;
   const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / scale) * 100))}%`;
   const end = trace.settled?.at ?? trace.now;

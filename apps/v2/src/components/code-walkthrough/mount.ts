@@ -7,8 +7,10 @@ import { listenForTypeDismissal, TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { readStep, STEP_EVENT, withStep } from "./url-state";
 
 const highlightedRows = (root: HTMLElement) =>
-  [...root.querySelectorAll(".walkthrough-line.is-highlighted")].map((line) =>
-    Number(line.querySelector(".walkthrough-line-number")?.textContent),
+  [...root.querySelectorAll<HTMLElement>(".walkthrough-line.is-highlighted")].flatMap((line) =>
+    line.dataset.traceRow
+      ? [Number(line.dataset.traceRow), Number(line.dataset.traceRow) + 2]
+      : [Number(line.querySelector(".walkthrough-line-number")?.textContent)],
   );
 
 function revealHighlight(root: HTMLElement, rows: ReadonlyArray<number>) {

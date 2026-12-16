@@ -65,7 +65,7 @@ export function demoViews<Msg>(
   const controls = { playing: state.playing };
   return [
     ...(run ? [runView(h, run, state.target, messages.run, controls)] : []),
-    ...(trace
+    ...(trace && !trace.scenario.startsWith("cleanup")
       ? [traceView(h, trace, traceActiveKeys(frame, state), messages.trace, controls)]
       : []),
     ...(state.pool && frame.pool
@@ -170,6 +170,6 @@ export function codePaneView<Msg>(
             ]
           : []),
       ),
-      codeView(h, walkthrough, frame, messages.hover, focus),
+      codeView(h, walkthrough, frame, messages.hover, focus, trace),
     );
 }

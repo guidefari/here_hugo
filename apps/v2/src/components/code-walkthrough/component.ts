@@ -350,7 +350,7 @@ export const CodeWalkthroughNoDeps = Html.component({
           props.presentation && "is-presentation",
           !hasCode && !showMap && "is-text-only",
           showMap && "has-map",
-          (run || trace || pool) && "has-run",
+          demos.length > 0 && "has-run",
           pool && "has-pool",
         ]
           .filter(Boolean)

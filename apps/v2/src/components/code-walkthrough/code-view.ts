@@ -1,4 +1,6 @@
 import type { Html } from "effect/ui/html";
+import { cleanupRows } from "./cleanup-view";
+import type { TraceState } from "./trace-state";
 import type { Frame, Walkthrough } from "./schema";
 
 const LINE_HEIGHT = 20 / 13;
@@ -82,6 +84,7 @@ export function codeView<Msg>(
   frame: Frame,
   hover: HoverMessages<Msg>,
   focusOverride?: ReadonlyArray<string>,
+  trace?: TraceState | null,
 ) {
   const lines = new Map(
     walkthrough.frames.flatMap((entry) => entry.lines.map((line) => [line.id, line])),
@@ -103,6 +106,9 @@ export function codeView<Msg>(
     focus = referenced ?? [targetLine.id];
   }
   const hasFocus = focus.length > 0;
+  const annotations = cleanupRows(h, frame, trace);
+  const annotated = frame.lines.flatMap((line, index) => (annotations.has(line.id) ? [index] : []));
+  const height = frame.lines.length + annotated.length * 2;
 
   return h.div
     .class("walkthrough-code-scroll")
@@ -112,7 +118,7 @@ export function codeView<Msg>(
     .children(
       h.pre
         .class("walkthrough-code")
-        .style({ height: `calc(${frame.lines.length * LINE_HEIGHT}em + 2 * var(--code-pad))` })
+        .style({ height: `calc(${height * LINE_HEIGHT}em + 2 * var(--code-pad))` })
         .children(
           h.code.children(
             [...lines.values()].map((line) => {
@@ -121,6 +127,8 @@ export function codeView<Msg>(
               const highlighted = visible && hasFocus && focus.includes(line.id);
               const dimmed = visible && hasFocus && !highlighted;
               const row = position ?? resting.get(line.id) ?? 0;
+              const visualRow = row + annotated.filter((index) => index < row).length * 2;
+              const annotation = annotations.get(line.id);
               return h.span
                 .key(line.id)
                 .class(
@@ -128,13 +136,14 @@ export function codeView<Msg>(
                     "walkthrough-line",
                     visible && "is-visible",
                     highlighted && "is-highlighted",
-                    dimmed && "is-dimmed",
+                    dimmed && !annotation && "is-dimmed",
                   ]
                     .filter(Boolean)
                     .join(" "),
                 )
                 .attr("aria-hidden", `${!visible}`)
-                .style({ transform: `translateY(${row * LINE_HEIGHT}em)` })
+                .attr("data-trace-row", annotation ? String(visualRow + 1) : undefined)
+                .style({ transform: `translateY(${visualRow * LINE_HEIGHT}em)` })
                 .children(
                   h.span
                     .class("walkthrough-line-number")
@@ -176,6 +185,7 @@ export function codeView<Msg>(
                       .children(token.text);
                   }),
                   "\n",
+                  ...(annotation ? [annotation] : []),
                 );
             }),
           ),
