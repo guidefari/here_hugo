@@ -30,15 +30,15 @@ describe.each(implementations)(
       const lines = stdout.trim().split("\n");
       expect(lines.every((line) => /^\[\d+\.\d{2}s\]/.test(line))).toBe(true);
       expect(stdout).toContain(
-        'success: outcome: {"status":"completed","answer":"Hello café ☕"}',
+        'success: outcome: {"status":"completed","answer":"On weekdays, the café closes at 6 pm."}',
       );
       expect(stdout).toContain(
-        'stop: outcome: {"status":"stopped","answer":"Hello"}',
+        'stop: outcome: {"status":"stopped","answer":"On weekdays,"}',
       );
       expect(stdout).toContain(
-        'disconnect: outcome: {"status":"failed","answer":"Hello café","message":"Unexpected EOF before completed"}',
+        'disconnect: outcome: {"status":"failed","answer":"On weekdays, the café closes","message":"Unexpected EOF before completed"}',
       );
-      expect(stdout).not.toContain('stop: answer: "Hello café');
+      expect(stdout).not.toContain('stop: answer: "On weekdays, the café');
       expect(
         lines.filter((line) => line.includes("producer timer cleared")),
       ).toHaveLength(3);
@@ -60,10 +60,11 @@ describe.each(implementations)(
           lines.some((line) => line.includes("response body closed")),
         ).toBe(true);
         const expected = {
-          success: '{"status":"completed","answer":"Hello café ☕"}',
-          stop: '{"status":"stopped","answer":"Hello"}',
+          success:
+            '{"status":"completed","answer":"On weekdays, the café closes at 6 pm."}',
+          stop: '{"status":"stopped","answer":"On weekdays,"}',
           disconnect:
-            '{"status":"failed","answer":"Hello café","message":"Unexpected EOF before completed"}',
+            '{"status":"failed","answer":"On weekdays, the café closes","message":"Unexpected EOF before completed"}',
         };
         expect(lines.at(-1)).toContain(`outcome: ${expected[mode]}`);
       },
@@ -128,7 +129,7 @@ describe.each(implementations)(
         "success",
         (line) => {
           lines.push(line);
-          if (line.includes('answer: "Hello"')) {
+          if (line.includes('answer: "On weekdays,"')) {
             timer = setTimeout(() => external.abort(), 25);
           }
         },
@@ -139,7 +140,9 @@ describe.each(implementations)(
       } finally {
         clearTimeout(timer);
       }
-      expect(lines.at(-1)).toContain('{"status":"stopped","answer":"Hello"}');
+      expect(lines.at(-1)).toContain(
+        '{"status":"stopped","answer":"On weekdays,"}',
+      );
       expect(lines.some((line) => line.includes("response body closed"))).toBe(
         true,
       );

@@ -2,8 +2,8 @@ export type Mode = "success" | "stop" | "disconnect";
 
 const frame = (value: unknown) => `data: ${JSON.stringify(value)}\r\n\r\n`;
 const encoder = new TextEncoder();
-const first = frame({ type: "delta", text: "Hello" });
-const second = frame({ type: "delta", text: " café" });
+const first = frame({ type: "delta", text: "On weekdays," });
+const second = frame({ type: "delta", text: " the café closes" });
 const prefix = encoder.encode(first + second);
 const split =
   encoder.encode(first + second.slice(0, second.indexOf("é"))).length + 1;
@@ -17,7 +17,8 @@ export function chunks(mode: Mode): readonly Uint8Array[] {
   if (mode !== "disconnect") {
     parts.push(
       encoder.encode(
-        frame({ type: "delta", text: " ☕" }) + frame({ type: "completed" }),
+        frame({ type: "delta", text: " at 6 pm." }) +
+          frame({ type: "completed" }),
       ),
     );
   }

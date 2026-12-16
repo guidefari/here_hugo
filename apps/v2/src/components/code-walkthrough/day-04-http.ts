@@ -70,20 +70,15 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     title: "When is an answer finished?",
     filename: "",
     explanation:
-      "A user asks an LLM a question. We want to show the answer as text arrives, not wait for the whole response.",
+      "You ask a chatbot, “What time does the café close?” It starts typing: “On weekdays, the café closes…” Then nothing.",
     implication:
-      "Then they press Stop. Or the server closes the response halfway through. Keep the text already shown, but do not label a partial answer as completed.",
-    points: [
-      "Success: append text deltas until the server sends completed.",
-      "Stop: cancel the request and keep the partial answer.",
-      "Disconnect: report failure if the response ends before completed.",
-    ],
+      "Streaming lets you read the first few words while the model generates the rest. But how does the app tell a finished answer from a dropped connection? And what should it keep if you press Stop?",
     lines: [],
     focus: [],
   },
   {
     section: "Stream an answer",
-    title: "Decode bytes and frame SSE events in both versions",
+    title: "Turn incoming bytes into messages",
     technology: "typescript",
     snapshot: "day-04/01-typescript",
     filename: "src/protocol.ts",
@@ -96,9 +91,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "TextDecoderStream",
     ),
     explanation:
-      "A network chunk is not an event. One chunk can end halfway through café, halfway through a JSON value, or contain several SSE events. `TextDecoderStream` joins split UTF-8 characters; `EventSourceParserStream` frames complete SSE messages.",
+      "Our server sends server-sent events (SSE). Each carries a piece of text (a delta), a completion notice or an error. One read might contain two events or end halfway through the “é” in “café”.",
     implication:
-      "Both versions use this same framing pipeline, then decode each JSON payload as delta, completed or failed. The inline run scripts the response body; the runnable snapshots use the same bytes over a real loopback Node HTTP server.",
+      "`TextDecoderStream` puts the characters together. `EventSourceParserStream` finds the boundaries between events. Only then can we parse the JSON. Both versions use this code. The playground serves the same scripted reply over HTTP.",
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),
       reference(
@@ -121,11 +116,12 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...plainFrame,
-    title: "Append each delta until completed",
+    execution: { demo: "typescript", mode: "success", line: find(plain, "emit(answer)")[0] ?? "" },
+    title: "Show the answer as it arrives",
     explanation:
-      "The user waits for the answer. `reader.read` waits for the next framed message. Decode it, append each delta to `answer`, and emit the cumulative text: Hello, Hello café, Hello café ☕.",
+      "`reader.read` waits for one event. Each delta adds a few words to `answer`. We can show “On weekdays,” before we know the closing time.",
     implication:
-      "Only completed returns success. The finally block aborts the request, cancels the reader and releases its lock, even if the server keeps the connection open after that event.",
+      "Once we receive `completed`, we can return the answer. The `finally` block cancels the reader and releases its lock even if the server keeps the connection open.",
     focus: find(
       plain,
       "reader.read()",
@@ -147,11 +143,12 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...effectFrame,
-    title: "Consume deltas with Stream.runForEach",
+    execution: { demo: "effect", mode: "success", line: find(effect, "emit(answer)")[0] ?? "" },
+    title: "Let Stream read the next event",
     explanation:
-      "The user waits for the same answer. `Stream.fromReadableStream` reads the same framed messages. `Stream.mapEffect` decodes each payload; `Stream.runForEach` appends and emits each delta.",
+      "`Stream.fromReadableStream` turns the browser’s stream into an Effect stream. Read the `.pipe` from top to bottom. `Stream.mapEffect` decodes each message. `Stream.takeUntil` lets the completion event through, then stops.",
     implication:
-      "`Stream.takeUntil` includes the completed event, then stops reading and cancels the reader. We still require that event before returning success. Effect owns the reader lifecycle; our code still owns what completed means.",
+      "`Stream.runForEach` runs the pipeline and updates the answer as each delta arrives. We no longer call `read` in a loop or release the reader ourselves.",
     focus: find(
       effect,
       "Stream.fromReadableStream",
@@ -180,11 +177,17 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...plainFrame,
+    execution: {
+      demo: "typescript",
+      mode: "stop",
+      line: find(plain, "reader.releaseLock")[0] ?? "",
+    },
+    section: "Press Stop",
     title: "Cancel fetch and the reader when the user presses Stop",
     explanation:
-      "The user presses Stop after Hello. `AbortSignal.any` combines the caller’s signal with the request lifetime. That signal reaches fetch, so cancellation also interrupts a pending body read.",
+      "You press Stop after “On weekdays,”. `AbortSignal.any` lets either the Stop button or our cleanup code abort the fetch, even while we wait for more text.",
     implication:
-      "`throwIfAborted` checks before and after each read. The catch block returns stopped with Hello, not failed or completed. The finally block cancels the reader and releases its lock on every exit.",
+      "`throwIfAborted` checks the signal on either side of each read. We keep the words already on screen and mark the answer as stopped.",
     focus: find(
       plain,
       "AbortSignal.any",
@@ -209,11 +212,17 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...effectFrame,
+    execution: {
+      demo: "effect",
+      mode: "stop",
+      line: find(effect, "Effect.runPromiseExit")[0] ?? "",
+    },
+    section: "Press Stop",
     title: "Interrupt the stream when the user presses Stop",
     explanation:
-      "The user presses Stop after the same Hello. Pass their signal to `Effect.runPromiseExit`. Interruption stops the stream, whose reader cleanup cancels the body.",
+      "Pass the Stop button’s signal to `Effect.runPromiseExit`. Pressing Stop interrupts the running program, including the stream reading the response.",
     implication:
-      "`Effect.acquireUseRelease` also aborts the fetch lifetime on every exit, including interruption. At the outer boundary we translate that interruption into stopped and keep Hello. There is no handwritten reader loop or lock management.",
+      "`Effect.acquireUseRelease` aborts the request when the program exits. That stops our client from reading. Whether the provider also stops generating or billing depends on its API.",
     focus: find(
       effect,
       "Effect.acquireUseRelease",
@@ -235,11 +244,13 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...plainFrame,
-    title: "Reject EOF before completed",
+    execution: { demo: "typescript", mode: "disconnect", line: find(plain, "next.done")[0] ?? "" },
+    section: "Lose the connection",
+    title: "Keep the unfinished answer",
     explanation:
-      "The server sends Hello café, then closes without completed. A resolved `reader.read` with done does not prove that the LLM finished. We return failed with the partial answer.",
+      "The server closes the response after “On weekdays, the café closes”. `reader.read` says `done`. That means there are no more bytes. We never got the `completed` event.",
     implication:
-      "An explicit failed event is different from EOF: it carries the provider’s error message. Both paths preserve Hello café and run cleanup. A broken transport rejects the read and follows the same failure path.",
+      "We keep the partial answer and show an error. If the provider sends a `failed` event, we can show its reason. A broken connection can also cause the read itself to fail.",
     focus: find(
       plain,
       "next.done",
@@ -253,11 +264,17 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...effectFrame,
-    title: "Fail the stream if completed never arrived",
+    execution: {
+      demo: "effect",
+      mode: "disconnect",
+      line: find(effect, "if (!completed)")[0] ?? "",
+    },
+    section: "Lose the connection",
+    title: "Check for the completion event",
     explanation:
-      "The server closes after the same Hello café. Stream termination alone is not enough: `completed` must be true. Otherwise we fail with `ReplyFailed` and keep the partial answer.",
+      "Effect can finish reading the stream without an error even when the answer is incomplete. That’s why we check `completed` after the last event.",
     implication:
-      "An explicit failed event fails during consumption with the provider’s message. Unexpected EOF fails after consumption. Reader cleanup and request cleanup run in both cases. Effect removes lifecycle bookkeeping, not the protocol’s completion rule.",
+      "If it’s false, we return the partial text with an error. Retrying automatically could start a different answer or repeat the words already on screen.",
     focus: find(
       effect,
       "let completed",
