@@ -110,7 +110,7 @@ export const Shelf = Room.fragment((h, m: typeof Model.Type) => {
   const year = m.archive?.years.find((y) => String(y.year) === f.year);
   const period = year ?? m.archive;
   const descriptions = {
-    top: "Ranked by listens in this period.",
+    top: "Spotify tracks ranked by play count. Partial plays count.",
     recent: "Most recent listen per track.",
     repeat:
       f.year && Number(f.year) < new Date().getFullYear()
