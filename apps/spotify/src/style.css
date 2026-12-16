@@ -1,0 +1,90 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+:root { font-family: "DM Sans", sans-serif; color: #202c29; background: #f2f3ed; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, a { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+::selection { background: #c6e37d; color: #202c29; }
+:focus-visible { outline: 3px solid #477d5e; outline-offset: 4px; }
+.page { max-width: 1500px; margin: auto; padding: 0 6.5%; }
+.site-header { height: 90px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8ded6; }
+.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: -.04em; font-size: 19px; }
+.brand-mark { background: #263e32; color: #dcf4ad; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 19px; }
+.header-note, .private-label { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #738078; }
+.main { max-width: 1190px; margin: auto; }
+.intro { padding: 75px 0 53px; display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: Manrope, sans-serif; letter-spacing: -.04em; }
+h1 { font-size: clamp(42px, 6vw, 72px); line-height: 1.05; font-weight: 800; }
+.intro p { margin-top: 16px; color: #65736b; font-size: 16px; line-height: 1.6; }
+.refresh { border: 1px solid #cbd4ca; border-radius: 30px; background: transparent; color: #35463b; padding: 11px 17px; white-space: nowrap; font-weight: 600; font-size: 13px; }
+.refresh:hover { background: #e3e9dc; }
+.now-section { background: #dfe9d7; padding: 30px; border-radius: 4px; }
+.section-heading { display: flex; justify-content: space-between; align-items: start; gap: 20px; }
+.section-heading h2 { font-size: 20px; font-weight: 800; }
+.section-heading p { color: #738078; font-size: 14px; margin-top: 7px; }
+.live-label { display: inline-flex; align-items: center; gap: 8px; color: #506858; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #9daea0; }
+.dot.active { background: #42865e; box-shadow: 0 0 0 4px #c6dcc2; }
+.now-content { display: flex; gap: 32px; margin-top: 27px; align-items: center; }
+.artwork { width: 190px; flex: 0 0 190px; aspect-ratio: 1; background: #b8c9b2; overflow: hidden; }
+.artwork img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.artwork-empty { width: 100%; height: 100%; display: grid; place-items: center; background: #b4c8b0; }
+.record { width: 72%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: repeating-radial-gradient(circle, #354d40 0 2px, #405a49 3px 4px); }
+.record-center { width: 28%; aspect-ratio: 1; border-radius: 50%; background: #c4da99; border: 10px solid #d7e8bd; }
+.track-info { min-width: 0; }
+.track-label { font-size: 10px; letter-spacing: .12em; font-weight: 700; color: #637b68; margin-bottom: 12px; }
+.track-info h3 { font-size: clamp(25px, 3vw, 39px); line-height: 1.15; overflow-wrap: anywhere; }
+.artist { margin-top: 9px; font-size: 17px; color: #435c4a; }
+.album { margin-top: 7px; color: #667e6a; font-size: 13px; }
+.track-link { display: inline-block; margin-top: 23px; font-size: 13px; font-weight: 700; text-underline-offset: 4px; }
+.archive-section { padding: 65px 0 75px; }
+.private-label { padding-top: 5px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #d7ddd5; border-bottom: 1px solid #d7ddd5; margin-top: 29px; }
+.stat { padding: 23px 20px 25px 0; display: flex; flex-direction: column; gap: 9px; }
+.stat span { color: #718078; font-size: 12px; }
+.stat strong { font-family: Manrope, sans-serif; font-size: 27px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.archive-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 45px; }
+.subheading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.subheading h3 { font-size: 17px; }
+.subheading > span { color: #829087; font-size: 11px; }
+.year-row { width: 100%; display: grid; grid-template-columns: 47px 1fr 56px; align-items: center; gap: 13px; border: 0; border-bottom: 1px solid #e0e5dd; background: transparent; padding: 13px 0; text-align: left; color: #596a60; font-size: 13px; }
+.year-row:hover, .year-row.selected { color: #1d3528; font-weight: 700; }
+.year-bar { height: 5px; background: #e0e8dd; overflow: hidden; }
+.year-bar span { display: block; height: 100%; background: #a4bba0; }
+.year-row.selected .year-bar span { background: #487956; }
+.year-count { text-align: right; font-variant-numeric: tabular-nums; }
+.year-detail { color: #607366; font-size: 12px; line-height: 1.6; margin-top: 17px; }
+.recent-list { list-style: none; padding: 0; margin: 0; }
+.recent-list li { padding: 12px 0; border-bottom: 1px solid #e0e5dd; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.recent-track { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.recent-track strong { font-size: 13px; overflow-wrap: anywhere; }
+.recent-track span, .recent-list time { color: #79877e; font-size: 12px; }
+.recent-list time { white-space: nowrap; }
+.empty-state { margin-top: 28px; border-top: 1px solid #d7ddd5; padding: 30px 0; }
+.empty-state h3 { font-size: 17px; }
+.empty-state p, .empty-copy { margin-top: 9px; color: #68786e; font-size: 14px; line-height: 1.6; }
+.footer { border-top: 1px solid #d8ded6; padding: 25px 0 35px; display: flex; justify-content: space-between; color: #7b8980; font-size: 12px; gap: 20px; }
+@media (max-width: 700px) {
+  .page { padding: 0 6%; }
+  .site-header { height: 72px; }
+  .header-note { display: none; }
+  .intro { padding: 50px 0 32px; align-items: start; }
+  .intro p { font-size: 14px; }
+  .now-section { padding: 22px; }
+  .now-content { gap: 19px; align-items: start; }
+  .artwork { width: 34%; flex-basis: 34%; }
+  .track-info h3 { font-size: 23px; }
+  .artist { font-size: 14px; }
+  .archive-section { padding: 48px 0; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .archive-grid { grid-template-columns: 1fr; gap: 40px; }
+}
+@media (max-width: 420px) {
+  .intro { flex-direction: column; }
+  .now-content { flex-direction: column; }
+  .artwork { width: 100%; max-width: 180px; }
+  .private-label { display: none; }
+}

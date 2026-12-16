@@ -1,0 +1,18 @@
+{
+  "name": "@here-hugo/spotify",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src vite.config.ts"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "^7.3.1"
+  }
+}
