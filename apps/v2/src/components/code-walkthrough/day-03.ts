@@ -614,7 +614,21 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text("What did Effect give us?", conclusion.map(({ text }) => text).join(" "), ""),
     prose: conclusion,
     links: [
-      { text: "shared semaphore", href: "https://effect.website/docs/v4/api/effect/Semaphore/" },
+      { text: "Effect.forEach", target: "Let Effect manage the workers" },
+      { text: "worker pool", target: "Build a worker pool" },
+      { text: "stop running imports", target: "Cancel running imports", technology: "effect" },
+      { text: "let them finish", target: "Let running imports finish", technology: "effect" },
+      {
+        text: "Effect.acquireUseRelease",
+        target: "Close the session, even when cancelled",
+        technology: "effect",
+      },
+      { text: "stop the batch", target: "Stop the other workers", technology: "effect" },
+      { text: "Effect.validate", target: "Keep importing after a failure", technology: "effect" },
+      { text: "Stream.mapEffect", target: "Read the next row when an import finishes" },
+      { text: "Effect.all", target: "What if the stock request fails?" },
+      { text: "shared semaphore", target: "Three requests between them" },
+      { text: "separate imports", target: "What if two users import products at once?" },
     ],
     docs: [
       {
@@ -627,6 +641,12 @@ const frames: ReadonlyArray<SourceFrame> = [
         label: "Bounded concurrency first",
         href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
         description: "BK's note that prompted this comparison",
+      },
+      {
+        label: "Semaphore",
+        href: "https://effect.website/docs/v4/api/effect/Semaphore/",
+        icon: "/walkthrough/effect.svg",
+        description: "Share a limit across imports",
       },
       {
         label: "Day 2: cancellation",
