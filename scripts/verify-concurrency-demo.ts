@@ -268,18 +268,16 @@ try {
     if (!document.querySelector(".pool-experience").textContent.includes("saved 4 more in between")) throw new Error("Missing summary");`,
   );
 
-  await browser("click", '.walkthrough-variant-tab[aria-pressed="false"]');
-  await browser(
-    "eval",
-    'document.querySelector(".walkthrough-transport-button.is-ready")?.click()',
-  );
+  await step("Stop the other workers", "typescript");
   await settled();
   await checkResult("#1, #2, #3", "#5", "#4, #6, #7, #8");
   await check(
     "Stop other workers: the wired TypeScript pool stops its siblings like Effect",
     `if (document.querySelector(".pool-experience").dataset.outcome !== "failed") throw new Error("Wrong outcome");
     const link = document.querySelector('a[href*="/play/?snapshot="]');
-    if (!link || new URL(link.href).searchParams.get("snapshot") !== "day-03/09-pool-failure") throw new Error("The pool tab must open the failure example");
+    if (!link || new URL(link.href).searchParams.get("snapshot") !== "day-03/09-pool-failure") throw new Error("The slide must open the failure example");
+    if (new URL(link.href).searchParams.get("from") !== new URL(location.href).searchParams.get("step")) throw new Error("Wrong return step");
+    if (document.querySelector(".walkthrough-variant-tab")) throw new Error("Failure tabs still present");
     if (!document.querySelector(".walkthrough-step").textContent.includes("this pool stops the other workers")) throw new Error("Stale failure explanation");
     if (document.querySelectorAll(".pool-product.is-interrupted").length !== 2) throw new Error("Siblings not stopped");
     if (document.querySelectorAll(".pool-product.is-saved").length !== 3) throw new Error("Wrong saves");`,

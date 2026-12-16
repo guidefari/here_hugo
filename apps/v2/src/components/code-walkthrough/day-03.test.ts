@@ -9,9 +9,9 @@ it("pairs TypeScript and Effect inside each scenario", () => {
     { label: "Three at a time", start: 0, end: 4 },
     { label: "User cancels", start: 4, end: 9 },
     { label: "Cleanup", start: 9, end: 11 },
-    { label: "One product fails", start: 11, end: 14 },
-    { label: "Beyond a worker pool", start: 14, end: 18 },
-    { label: "What Effect buys us", start: 18, end: 19 },
+    { label: "One product fails", start: 11, end: 15 },
+    { label: "Beyond a worker pool", start: 15, end: 19 },
+    { label: "What Effect buys us", start: 19, end: 20 },
   ]);
 });
 
@@ -42,7 +42,7 @@ it("compiles the Day 3 experience with real source code and valid execution targ
       },
     ],
   });
-  expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(8);
+  expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(9);
   expect(walkthrough.frames.some((frame) => frame.title === "Build a worker pool")).toBe(true);
   expect(walkthrough.frames.at(-1)?.docs).toContainEqual({
     label: "Run the Day 3 examples",
@@ -54,8 +54,6 @@ it("compiles the Day 3 experience with real source code and valid execution targ
 
 it("links every Day 3 code step to the snapshot that runs its concept", async () => {
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
-  expect(walkthrough.frames[12]?.variant?.snapshot).toBe("day-03/09-pool-failure");
-  expect(walkthrough.frames[5]?.variant).toBeUndefined();
   expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
     undefined,
     undefined,
@@ -70,6 +68,7 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/13-effect-cleanup",
     undefined,
     "day-03/08-pool-uncoordinated",
+    "day-03/09-pool-failure",
     "day-03/12-effect-failure",
     undefined,
     "day-03/20-stream-rows",
@@ -84,7 +83,8 @@ it("gives each implementation the same concurrency, cancellation and failure con
     { plainIndex: 2, effectIndex: 3 },
     { plainIndex: 5, effectIndex: 6 },
     { plainIndex: 7, effectIndex: 8 },
-    { plainIndex: 12, effectIndex: 13 },
+    { plainIndex: 12, effectIndex: 14 },
+    { plainIndex: 13, effectIndex: 14 },
   ];
   for (const { plainIndex, effectIndex } of pairs) {
     expect(day03Frames[plainIndex]?.technology).toBe("typescript");
@@ -109,7 +109,6 @@ it("pairs each cancellation policy with its own runnable code", () => {
     "interrupt",
   ]);
   for (const frame of examples) {
-    expect(frame.variant).toBeUndefined();
     expect(frame.snapshot).toBeDefined();
     const source = frame.lines.map((line) => line.text).join("\n");
     if (frame.technology === "effect") {

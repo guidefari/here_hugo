@@ -26,7 +26,6 @@ import { clampStep, STEP_EVENT, withStep } from "./url-state";
 import { applyPoolEvent, idlePool, PoolEvent, PoolState } from "./pool-state";
 import { livePool, POOL_CANCEL, POOL_PAUSE } from "./pool-stream";
 import { poolSource } from "./pool-source";
-import { activeFrame } from "./frame-variant";
 
 const Message = UiSchema.TaggedEnum({
   ClickedNext: {},
@@ -44,7 +43,6 @@ const Message = UiSchema.TaggedEnum({
   TraceProgressed: { key: Schema.String, event: TraceEvent },
   PoolProgressed: { key: Schema.String, event: PoolEvent },
   SelectedPoolLimit: { value: Schema.Literals([1, 2, 3, 4]) },
-  SelectedVariant: { value: Schema.Boolean },
   ClickedCancelPool: {},
   ClickedResetPool: {},
   ClickedPausePool: {},
@@ -72,7 +70,6 @@ const enterStep = (
   index,
   nonce,
   playing,
-  variant: false,
   run: frames[index]?.run ? idleRun(`${index}:${nonce}`) : null,
   trace: traceOf(frames[index], `${index}:${nonce}`),
   pool: frames[index]?.pool ? idlePool(`${index}:${nonce}`, frames[index].pool.concurrency) : null,
@@ -156,7 +153,6 @@ export const CodeWalkthroughNoDeps = Html.component({
     pool: Schema.NullOr(PoolState),
     tracePointed: Schema.NullOr(Schema.String),
     playing: Schema.Boolean,
-    variant: Schema.Boolean,
   }),
   message: Message,
 }).make({
@@ -210,22 +206,6 @@ export const CodeWalkthroughNoDeps = Html.component({
           })
         : $.model;
     },
-    SelectedVariant: ($, { value }) => {
-      const frame = $.props.frames[$.model.index];
-      if (frame?.variant === undefined || value === $.model.variant) {
-        return $.model;
-      }
-      const nonce = $.model.nonce + 1;
-      const pool = activeFrame(frame, value).pool;
-      return $.evolve({
-        nonce,
-        variant: value,
-        playing: false,
-        pool: pool ? idlePool(`${$.model.index}:${nonce}`, pool.concurrency) : null,
-        tracePointed: null,
-        hover: null,
-      });
-    },
     ClickedCancelPool: ($) =>
       $.model.pool ? $.run(CancelPool.make({ key: $.model.pool.key })) : $.model,
     ClickedResetPool: ($) => {
@@ -266,7 +246,7 @@ export const CodeWalkthroughNoDeps = Html.component({
       $.run(
         CopyCode.make({
           code: poolSource(
-            activeFrame($.props.frames[$.model.index] ?? $.props.frames[0], $.model.variant),
+            $.props.frames[$.model.index] ?? $.props.frames[0],
             $.model.pool?.concurrency,
           ).code,
         }),
@@ -278,10 +258,7 @@ export const CodeWalkthroughNoDeps = Html.component({
   },
   view: (h, model) => {
     const props = h.props;
-    const frame = poolSource(
-      activeFrame(props.frames[model.index] ?? props.frames[0], model.variant),
-      model.pool?.concurrency,
-    );
+    const frame = poolSource(props.frames[model.index] ?? props.frames[0], model.pool?.concurrency);
     const typeText = hoverText(frame, model.hover);
     const hasCode = frame.lines.length > 0;
     const run = frame.run ? model.run : null;
@@ -307,10 +284,8 @@ export const CodeWalkthroughNoDeps = Html.component({
       tracePointed: model.tracePointed,
       target,
       playing: model.playing,
-      variant: model.variant,
     };
     const messages = paneMessages(h, {
-      variant: (value) => Message.SelectedVariant({ value }),
       copy: Message.ClickedCopy(),
       toggle: Message.ToggledFocus(),
       pool: {
@@ -423,8 +398,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     ...(model.playing && model.pool && props.frames[model.index]?.pool
       ? [
           Subscription.make("live-pool", model.pool.key, (key) => {
-            const current = props.frames[model.index];
-            const pool = current ? activeFrame(current, model.variant).pool : undefined;
+            const pool = props.frames[model.index]?.pool;
             return pool && model.pool
               ? livePool(key, { ...pool, concurrency: model.pool.concurrency }).pipe(
                   Stream.map((event) => Message.PoolProgressed({ key, event })),

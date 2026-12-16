@@ -56,20 +56,6 @@ export interface SourceFrame {
   readonly snapshot?: string;
   readonly run?: LiveRun;
   readonly pool?: PoolRun;
-  readonly variant?: {
-    readonly primaryLabel: string;
-    readonly label: string;
-    readonly title?: string;
-    readonly filename: string;
-    readonly lines: ReadonlyArray<SourceLine>;
-    readonly focus: ReadonlyArray<string>;
-    readonly snapshot?: string;
-    readonly pool?: PoolRun;
-    readonly explanation?: string;
-    readonly implication?: string;
-    readonly references?: SourceFrame["references"];
-    readonly links?: SourceFrame["links"];
-  };
   readonly trace?: {
     readonly scenario: TraceScenarioId;
     readonly focus: Readonly<Record<string, ReadonlyArray<string>>>;
@@ -105,24 +91,6 @@ interface CompiledReference {
   readonly key: string;
   note?: string;
   lines?: ReadonlyArray<string>;
-}
-
-type SourceFrameBuilder = { -readonly [Key in keyof SourceFrame]: SourceFrame[Key] };
-
-interface CompiledVariant {
-  primaryLabel: string;
-  label: string;
-  title?: string;
-  filename: string | undefined;
-  code: string | undefined;
-  lines: ReadonlyArray<{ id: string; tokens: ReadonlyArray<CompiledToken> }> | undefined;
-  focus: ReadonlyArray<string> | undefined;
-  snapshot: string | undefined;
-  pool: PoolRun | undefined;
-  explanation?: string;
-  implication?: string;
-  references?: ReadonlyArray<{ text: string } & CompiledReference>;
-  links?: ReadonlyArray<{ text: string; href: string }>;
 }
 
 class FrameFailure extends Schema.TaggedError<FrameFailure>()("FrameFailure", {
@@ -257,50 +225,15 @@ export function attachHovers(
   );
 }
 
-function variantFrame(frame: SourceFrame): ReadonlyArray<SourceFrame> {
-  const variant = frame.variant;
-  if (variant === undefined) {
-    return [];
-  }
-  const result: SourceFrameBuilder = {
-    title: `${frame.title} · ${variant.label}`,
-    filename: variant.filename,
-    explanation: variant.explanation ?? frame.explanation,
-    implication: variant.implication ?? frame.implication,
-    lines: variant.lines,
-    focus: variant.focus,
-  };
-  if (variant.references !== undefined) {
-    result.references = variant.references;
-  }
-  if (variant.links !== undefined) {
-    result.links = variant.links;
-  }
-  if (frame.technology !== undefined) {
-    result.technology = frame.technology;
-  }
-  if (variant.snapshot !== undefined) {
-    result.snapshot = variant.snapshot;
-  }
-  if (variant.pool !== undefined) {
-    result.pool = variant.pool;
-  }
-  return [result];
-}
-
 const compileFrames = Effect.fn("Walkthrough.compile")(function* (
   title: string,
   authored: ReadonlyArray<SourceFrame>,
   symbols: ReadonlyArray<string> = [],
   shared: ReadonlyMap<string, string> = new Map(),
 ) {
-  const sourceFrames = [
-    ...authored.map(({ variant: _variant, ...frame }) => frame),
-    ...authored.flatMap(variantFrame),
-  ];
-  yield* validate(sourceFrames);
+  yield* validate(authored);
   const frames = yield* Effect.tryPromise({
-    try: () => Promise.all(sourceFrames.map(formatSource)),
+    try: () => Promise.all(authored.map(formatSource)),
     catch: (cause) =>
       new HighlightFailure({
         message: cause instanceof Error ? cause.message : "Could not format walkthrough code",
@@ -445,46 +378,7 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
       }),
     { concurrency: "unbounded" },
   );
-  let extra = authored.length;
-  const folded = authored.map((source, index) => {
-    const frame = compiled[index];
-    const variant = source.variant;
-    if (variant === undefined || frame === undefined) {
-      return frame;
-    }
-    const alternative = compiled[extra];
-    extra += 1;
-    const compiledVariant: CompiledVariant = {
-      primaryLabel: variant.primaryLabel,
-      label: variant.label,
-      filename: alternative?.filename,
-      code: alternative?.code,
-      lines: alternative?.lines,
-      focus: alternative?.focus,
-      snapshot: alternative?.snapshot,
-      pool: alternative?.pool,
-    };
-    if (variant.title !== undefined) {
-      compiledVariant.title = variant.title;
-    }
-    if (variant.explanation !== undefined && alternative !== undefined) {
-      compiledVariant.explanation = alternative.explanation;
-    }
-    if (variant.implication !== undefined && alternative !== undefined) {
-      compiledVariant.implication = alternative.implication;
-    }
-    if (variant.references !== undefined && alternative !== undefined) {
-      compiledVariant.references = alternative.references;
-    }
-    if (variant.links !== undefined && alternative !== undefined) {
-      compiledVariant.links = alternative.links;
-    }
-    return {
-      ...frame,
-      variant: compiledVariant,
-    };
-  });
-  return yield* Schema.decodeUnknownEffect(Walkthrough)({ title, frames: folded });
+  return yield* Schema.decodeUnknownEffect(Walkthrough)({ title, frames: compiled });
 });
 
 export function compile(
