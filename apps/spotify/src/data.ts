@@ -17,7 +17,7 @@ export const Archive = Schema.Struct({
   events: Schema.Number,
   tracks: Schema.Number,
   hours: Schema.Number,
-  scrobbles: Schema.Number,
+  scrobbles: Schema.NullOr(Schema.Number),
   years: Schema.Array(
     Schema.Struct({
       year: Schema.Number,

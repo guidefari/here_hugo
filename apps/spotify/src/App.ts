@@ -166,7 +166,10 @@ const ArchiveView = Definition.fragment((h, model: typeof Model.Type) => {
           ["Listening events", number.format(archive.events)],
           ["Distinct tracks", number.format(archive.tracks)],
           ["Hours listened", hours.format(archive.hours)],
-          ["Scrobbles", number.format(archive.scrobbles)],
+          [
+            "Last.fm scrobbles",
+            archive.scrobbles === null ? "Pending" : number.format(archive.scrobbles),
+          ],
         ].map(([label, value]) =>
           h.div
             .class("stat")
