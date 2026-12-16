@@ -49,7 +49,9 @@ it("reports failed playback without sending credentials or provider errors", asy
   expect(await job.finish(false)).toBe(false);
   expect(bodies.join("")).not.toContain("sensitive");
   expect(bodies.join("")).toContain("spotify.poll failed at playback");
-  expect(bodies.join("")).toContain("guidefari-spotify-playback");
+  expect(bodies.join("")).toContain("spotify.operations");
+  expect(bodies.join("")).toContain("spotify.duration");
+  expect(bodies.join("")).not.toContain("check_in");
 });
 
 it("keeps the archive private and publishes only short-lived track details", async () => {

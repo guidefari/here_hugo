@@ -27,9 +27,7 @@ export default {
       await job.finish(false);
       throw new Error("Spotify synchronization failed");
     }
-    if (!(await job.finish(true))) {
-      throw new Error("Playback synchronized but Sentry delivery failed");
-    }
+    await job.finish(true);
   },
   async fetch(
     request: Request,

@@ -1,4 +1,5 @@
 import { sentryDsn } from "./dsn";
+import type { SerializedMetric } from "@sentry/core";
 
 type Job = "spotify.poll" | "spotify.feed" | "spotify.sync" | "spotify.connect";
 type Stage =
@@ -44,10 +45,14 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
     since = end;
     stage = next;
   }
-  async function post<T>(type: "event" | "transaction" | "check_in", data: T) {
+  async function post<T>(type: "event" | "transaction" | "trace_metric", data: T) {
     const event_id = id();
+    const item =
+      type === "trace_metric"
+        ? { type, item_count: 2, content_type: "application/vnd.sentry.items.trace-metric+json" }
+        : { type };
     const body =
-      [{ event_id, dsn: sentryDsn }, { type }, { ...data, event_id }]
+      [{ event_id, dsn: sentryDsn }, item, type === "trace_metric" ? data : { ...data, event_id }]
         .map((row) => JSON.stringify(row))
         .join("\n") + "\n";
     const response = await send(endpoint, {
@@ -93,23 +98,29 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
         }),
       );
     }
-    if (job === "spotify.poll") {
-      deliveries.push(
-        post("check_in", {
-          check_in_id: id(),
-          monitor_slug: "guidefari-spotify-playback",
-          status: ok ? "ok" : "error",
-          environment,
-          duration: (since - started) / 1000,
-          monitor_config: {
-            schedule: { type: "crontab", value: "* * * * *" },
-            checkin_margin: 2,
-            max_runtime: 1,
-            timezone: "UTC",
-          },
-        }),
-      );
-    }
+    const metric: Pick<SerializedMetric, "timestamp" | "trace_id" | "span_id" | "attributes"> = {
+      timestamp: since / 1000,
+      trace_id,
+      span_id,
+      attributes: {
+        application: { type: "string", value: "spotify" },
+        "sentry.environment": { type: "string", value: environment },
+        operation: { type: "string", value: job },
+        outcome: { type: "string", value: ok ? "ok" : "error" },
+        stage: { type: "string", value: stage },
+      },
+    };
+    const items: Array<SerializedMetric> = [
+      { ...metric, name: "spotify.operations", type: "counter", value: 1 },
+      {
+        ...metric,
+        name: "spotify.duration",
+        type: "distribution",
+        unit: "millisecond",
+        value: Math.max(0, since - started),
+      },
+    ];
+    deliveries.push(post("trace_metric", { version: 2, items }));
     const results = await Promise.allSettled(deliveries);
     return results.every((result) => result.status === "fulfilled");
   }
