@@ -1,11 +1,17 @@
 import { Effect, Stream } from "effect";
 import { Mount } from "effect/ui";
-import { prints } from "./board";
+import { boardEvent, observeBoard } from "@here/telemetry/board";
+import { boardImages } from "./images";
+import { details } from "./details";
+import { observeMotion } from "./motion";
 
 export const Canvas = Mount.makeStream("E46Canvas", {}, (root: HTMLElement) =>
   Stream.callback<never>(Effect.fnUntraced(function*() {
     const controller = new AbortController();
-    yield* Effect.addFinalizer(() => Effect.sync(() => controller.abort()));
+    yield* Effect.addFinalizer(() => Effect.sync(() => {
+      controller.abort();
+      boardEvent("unmount");
+    }));
     attach(root, controller.signal);
   })),
 );
@@ -15,11 +21,16 @@ function attach(root: HTMLElement, signal: AbortSignal) {
   const percent = root.querySelector("button[data-action=actual]");
   const dialog = root.querySelector("dialog");
   if (!wall || !percent || !dialog) return;
-  const papers = Array.from(wall.querySelectorAll<HTMLElement>(".paper"));
+  const mounted = observeBoard("mount");
+  const images = boardImages(root, signal);
+  const openDetail = details(dialog, images, signal);
+  const papers = Array.from(wall.querySelectorAll<HTMLElement>(".paper, .compare"));
+  const tabs = root.querySelectorAll<HTMLButtonElement>("[data-focus]");
   let x = 0;
   let y = 0;
   let zoom = 1;
   let layer = 0;
+  const motion = observeMotion(signal);
 
   const draw = () => {
     wall.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
@@ -27,6 +38,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     const grid = 24 * zoom * 2 ** Math.round(-Math.log2(zoom));
     root.style.backgroundSize = `${grid}px ${grid}px`;
     percent.textContent = `${Math.round(zoom * 100)}%`;
+    images.setZoom(zoom);
   };
   const scale = (value: number, cx = root.clientWidth / 2, cy = root.clientHeight / 2) => {
     const next = Math.min(5, Math.max(.05, value));
@@ -35,18 +47,22 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     zoom = next;
     draw();
   };
-  const frame = (initial = false) => {
-    const boxes = papers.map(p => p.getBoundingClientRect());
+  let focus: string | undefined;
+  const frame = (topic?: string) => {
+    const boxes = papers.filter(p => topic === undefined || p.closest<HTMLElement>(".cluster")?.dataset.topic === topic)
+      .map(p => p.getBoundingClientRect());
+    if (!boxes.length) return;
+    focus = topic;
+    tabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.focus === topic)));
     const left = (Math.min(...boxes.map(b => b.left)) - x) / zoom;
     const right = (Math.max(...boxes.map(b => b.right)) - x) / zoom;
     const top = (Math.min(...boxes.map(b => b.top)) - y) / zoom;
     const bottom = (Math.max(...boxes.map(b => b.bottom)) - y) / zoom;
     const w = root.clientWidth;
     const h = root.clientHeight;
-    zoom = Math.max(.01, Math.min((w - 36) / (right - left), (h - 155) / (bottom - top)));
-    if (initial) zoom = Math.min(w / 745, h / 1060);
-    x = w / 2 - (initial ? 820 : (left + right) / 2) * zoom;
-    y = h / 2 - (initial ? 555 : (top + bottom) / 2) * zoom;
+    zoom = Math.max(.05, Math.min((w - 40) / (right - left), (h - 195) / (bottom - top)));
+    x = w / 2 - (left + right) / 2 * zoom;
+    y = w <= 600 && topic !== undefined ? 100 - top * zoom : h / 2 - (top + bottom) / 2 * zoom;
     draw();
   };
   const reset = () => {
@@ -54,10 +70,11 @@ function attach(root: HTMLElement, signal: AbortSignal) {
       paper.style.translate = "";
       paper.style.zIndex = "";
     }
-    frame(true);
+    frame();
   };
-  frame(true);
-  window.addEventListener("resize", () => frame(true), { signal });
+  frame(root.clientWidth < 700 ? "0" : undefined);
+  mounted();
+  window.addEventListener("resize", () => frame(focus), { signal });
 
   const points = new Map<number, PointerEvent>();
   let target: HTMLElement | null = null;
@@ -74,7 +91,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     };
   };
   root.addEventListener("pointerdown", e => {
-    if (dialog.open || !(e.target instanceof Element) || e.target.closest("nav") || e.button > 1) return;
+    if (dialog.open || !(e.target instanceof Element) || e.target.closest("nav,header,.compare") || e.button > 1) return;
     points.set(e.pointerId, e);
     if (points.size === 1) {
       moved = false;
@@ -100,12 +117,14 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     const dx = after.cx - before.cx;
     const dy = after.cy - before.cy;
     if (target) {
+      motion("move");
       const [tx = "0", ty = "0"] = target.style.translate.split(" ");
       target.style.translate = `${parseFloat(tx || "0") + dx / zoom}px ${parseFloat(ty) + dy / zoom}px`;
       return;
     }
     x += dx;
     y += dy;
+    motion(before.distance > 0 ? "zoom" : "pan");
     if (before.distance > 0) scale(zoom * after.distance / before.distance, after.cx, after.cy);
     else draw();
   }, { signal });
@@ -125,6 +144,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     if (safariPinch === undefined || !("scale" in e) || typeof e.scale !== "number") return;
     e.preventDefault();
     if (points.size >= 2) return;
+    motion("zoom");
     const cx = "clientX" in e && typeof e.clientX === "number" ? e.clientX : undefined;
     const cy = "clientY" in e && typeof e.clientY === "number" ? e.clientY : undefined;
     scale(safariPinch * e.scale, cx, cy);
@@ -135,6 +155,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     e.preventDefault();
     if (safariPinch !== undefined) return;
     const mode = e.ctrlKey ? "zoom" : "pan";
+    motion(mode);
     if (mode === "zoom") {
       scale(zoom * Math.exp(-e.deltaY * .01), e.clientX, e.clientY);
       return;
@@ -144,46 +165,41 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     draw();
   }, { passive: false, signal });
   root.addEventListener("click", e => {
-    if (e.target === dialog) dialog.close();
-    if (!(e.target instanceof Element)) return;
+    if (!(e.target instanceof Element) || dialog.contains(e.target)) return;
     const button = e.target.closest("button");
     if (!button) return;
+    if (button.dataset.focus !== undefined) {
+      const finish = observeBoard("topic");
+      frame(button.dataset.focus);
+      finish();
+      return;
+    }
+    const topic = Number(button.closest<HTMLElement>(".cluster")?.dataset.topic);
     switch (button.dataset.action) {
-      case "close": return dialog.close();
-      case "in": return scale(zoom * 1.3);
-      case "out": return scale(zoom / 1.3);
-      case "actual": return scale(1);
-      case "fit": return frame();
-      case "reset": return reset();
+      case "compare": return openDetail(topic);
+      case "in": motion("zoom"); return scale(zoom * 1.3);
+      case "out": motion("zoom"); return scale(zoom / 1.3);
+      case "actual": motion("zoom"); return scale(1);
+      case "fit": boardEvent("fit"); return frame();
+      case "reset": boardEvent("reset"); return reset();
     }
     if (moved && e.detail) return;
-    const print = prints[Number(button.dataset.index)];
-    const image = dialog.querySelector("img");
-    const heading = dialog.querySelector("h2");
-    const note = dialog.querySelector("p");
-    const link = dialog.querySelector("a");
-    if (!print || !image || !heading || !note || !link) return;
-    image.src = print.src;
-    image.alt = print.alt;
-    heading.textContent = print.title;
-    note.textContent = print.note;
-    link.href = print.source;
-    link.textContent = `${print.credit} ↗`;
-    dialog.showModal();
+    if (button.dataset.index !== undefined) openDetail(topic, Number(button.dataset.index));
   }, { signal });
   window.addEventListener("keydown", e => {
     if (dialog.open || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
     switch (e.key) {
       case " ": space = true; return;
-      case "+": case "=": scale(zoom * 1.3); break;
-      case "-": scale(zoom / 1.3); break;
-      case "0": frame(); break;
+      case "+": case "=": motion("zoom"); scale(zoom * 1.3); break;
+      case "-": motion("zoom"); scale(zoom / 1.3); break;
+      case "0": boardEvent("fit"); frame(); break;
       case "ArrowLeft": x += 80; break;
       case "ArrowRight": x -= 80; break;
       case "ArrowUp": y += 80; break;
       case "ArrowDown": y -= 80; break;
       default: return;
     }
+    if (e.key.startsWith("Arrow")) motion("pan");
     e.preventDefault();
     draw();
   }, { signal });
