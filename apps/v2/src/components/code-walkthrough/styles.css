@@ -1573,17 +1573,31 @@ code-walkthrough-player:defined {
   background: var(--walkthrough-after);
 }
 
-.walkthrough-run-rule.is-cleanup-return span {
-  top: 1.7rem;
-  right: 0.35rem;
-  left: auto;
+.cleanup-heading {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
 }
 
-@media (max-width: 56rem) {
-  .walkthrough-run-rule.is-cleanup-cancel span {
-    right: 0.35rem;
-    left: auto;
-  }
+.code-walkthrough .cleanup-step {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  width: 100%;
+  margin: 0;
+  padding: 0.35rem;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--walkthrough-code-text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.code-walkthrough .cleanup-step[data-active="true"] {
+  border-color: var(--walkthrough-mark);
+  background: color-mix(in oklab, var(--walkthrough-mark) 10%, transparent);
+  font-weight: 600;
 }
 
 .walkthrough-run-axis {

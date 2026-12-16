@@ -40,6 +40,47 @@ const pointable = <Msg>(
     .on("focus", messages.point(key))
     .on("blur", messages.clear);
 
+const timestamp = (at: number | null) => (at === null ? "" : `${(at / 1000).toFixed(1)}s`);
+
+function cleanupView<Msg>(
+  h: Html.H<Msg>,
+  trace: TraceState,
+  active: ReadonlyArray<string>,
+  messages: TraceMessages<Msg>,
+) {
+  const finished = trace.settled?.outcome === "cancelled";
+  const result = finished ? "Session closed. Caller gets the error." : traceSummary(trace);
+  const step = (lane: string, at: number | null, label: string) =>
+    pointable(h.button, lane, messages)
+      .class("cleanup-step")
+      .attr("data-active", String(active.includes(lane)))
+      .children(h.span.children(timestamp(at)), label);
+
+  return h.div
+    .class(`walkthrough-run is-trace is-cleanup ${trace.settled ? "is-settled" : "is-running"}`)
+    .attr("role", "group")
+    .attr("aria-label", "Session cleanup")
+    .children(
+      h.div
+        .class("cleanup-heading")
+        .children(h.span.children("Playback at ¼ speed"), h.span.children(timestamp(trace.now))),
+      h.div
+        .class("cleanup-steps")
+        .attr("aria-live", "polite")
+        .children(
+          step("importing", trace.started ? 0 : null, "Session opens. Import starts."),
+          step("close session", trace.leftAt, "Cancel stops the import. Cleanup starts."),
+          h.p
+            .class("cleanup-step")
+            .attr("data-active", String(trace.settled !== null && !active.length))
+            .children(
+              h.span.children(timestamp(trace.settled?.at ?? null)),
+              trace.settled ? result : "Session closes. Caller gets the error.",
+            ),
+        ),
+    );
+}
+
 export function traceView<Msg>(
   h: Html.H<Msg>,
   trace: TraceState,
@@ -47,11 +88,13 @@ export function traceView<Msg>(
   messages: TraceMessages<Msg>,
   controls: RunControls,
 ) {
+  if (trace.scenario.startsWith("cleanup")) {
+    return cleanupView(h, trace, active, messages);
+  }
   const scale = traceScenarios[trace.scenario].scaleMs;
   const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / scale) * 100))}%`;
   const end = trace.settled?.at ?? trace.now;
-  const cleanup = trace.scenario.startsWith("cleanup");
-  const callerEnd = cleanup ? end : (trace.leftAt ?? end);
+  const callerEnd = trace.leftAt ?? end;
   const rows = trace.lanes.length + 1;
   const ticks = Array.from({ length: Math.floor(scale / 2000) + 1 }, (_, index) => index * 2000);
 
@@ -106,17 +149,14 @@ export function traceView<Msg>(
         .class("walkthrough-run-plot")
         .style({ gridTemplateRows: `repeat(${rows}, 1.6rem) 1rem` })
         .children(
-          h.span
-            .class("walkthrough-run-label")
-            .attr("aria-hidden", "true")
-            .children(cleanup ? "caller" : "screen"),
+          h.span.class("walkthrough-run-label").attr("aria-hidden", "true").children("screen"),
           h.div.class("walkthrough-run-lane is-caller").children(
             ...(trace.started
               ? [
                   h.span
                     .class("walkthrough-run-caller")
                     .style({ width: percent(callerEnd) })
-                    .children(cleanup ? "waiting" : "open"),
+                    .children("open"),
                 ]
               : []),
           ),
@@ -129,26 +169,11 @@ export function traceView<Msg>(
             : [
                 h.span
                   .key("leave-rule")
-                  .class(
-                    cleanup ? "walkthrough-run-rule is-cleanup-cancel" : "walkthrough-run-rule",
-                  )
+                  .class("walkthrough-run-rule")
                   .attr("aria-hidden", "true")
                   .style({ left: percent(trace.leftAt), gridRow: `1 / ${rows + 1}` })
-                  .children(
-                    h.span.children(
-                      `${cleanup ? "cancelled" : "user left"} · ${formatDuration(trace.leftAt)}`,
-                    ),
-                  ),
+                  .children(h.span.children(`user left · ${formatDuration(trace.leftAt)}`)),
               ]),
-          ...(cleanup && trace.settled !== null
-            ? [
-                h.span
-                  .class("walkthrough-run-rule is-cleanup-return")
-                  .attr("aria-hidden", "true")
-                  .style({ left: percent(trace.settled.at), gridRow: `1 / ${rows + 1}` })
-                  .children(h.span.children(`returned · ${formatDuration(trace.settled.at)}`)),
-              ]
-            : []),
           h.span
             .class("walkthrough-run-axis")
             .attr("aria-hidden", "true")

@@ -25,7 +25,7 @@ export const liveRun = (run: LiveRun) =>
     ),
   );
 
-export const liveTrace = (scenario: TraceScenarioId) =>
+const traceEvents = (scenario: TraceScenarioId) =>
   Stream.callback<TraceEvent>((queue) =>
     Effect.acquireRelease(
       Effect.sync(() => {
@@ -42,3 +42,19 @@ export const liveTrace = (scenario: TraceScenarioId) =>
       (lifetime) => Effect.sync(() => lifetime.abort()),
     ),
   );
+
+export const liveTrace = (scenario: TraceScenarioId) => {
+  const events = traceEvents(scenario);
+  if (!scenario.startsWith("cleanup")) return events;
+  return Stream.suspend(() => {
+    let previous = 0;
+    return events.pipe(
+      Stream.mapEffect((event) => {
+        const at = event.type === "started" ? 0 : event.at;
+        const delay = (at - previous) * 4;
+        previous = at;
+        return delay > 0 ? Effect.as(Effect.sleep(delay), event) : Effect.succeed(event);
+      }),
+    );
+  });
+};

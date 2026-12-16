@@ -228,17 +228,24 @@ try {
     await browser(
       "wait",
       "--fn",
+      'document.querySelector(".cleanup-step[data-active=true]")?.textContent.includes("Cancel stops")',
+    );
+    await check(
+      `${technology}: the caller waits during cleanup`,
+      `const steps = document.querySelectorAll(".cleanup-step");
+       if (!steps[1].querySelector("span").textContent || steps[2].querySelector("span").textContent) throw new Error("Expected only the first two timestamps");`,
+    );
+    await browser(
+      "wait",
+      "--fn",
       'document.querySelector(".walkthrough-run.is-trace.is-settled") !== null',
     );
     await check(
       `${technology}: import stops at cancellation and returns after closing the session`,
       `const trace = document.querySelector(".walkthrough-run.is-trace");
-    if (!trace.textContent.includes("The session closed before the import returned")) throw new Error("Cleanup did not finish");
-    const markers = [...trace.querySelectorAll(".walkthrough-run-rule")];
-    const cancellation = markers.find(node => node.textContent.includes("cancelled"));
-    const returned = markers.find(node => node.textContent.includes("returned"));
-    if (!cancellation || !returned || parseFloat(returned.style.left) <= parseFloat(cancellation.style.left)) throw new Error("Return did not follow cleanup");
-    if (!trace.querySelector(".walkthrough-run-segment.is-interrupted")) throw new Error("Import was not interrupted");
+    if (!trace.textContent.includes("Session closed")) throw new Error("Cleanup did not finish");
+    const times = [...trace.querySelectorAll(".cleanup-step span")].map(node => parseFloat(node.textContent));
+    if (!(times[0] === 0 && times[1] >= 1.2 && times[2] >= times[1] + 0.9)) throw new Error("Unexpected cleanup timestamps: " + times);
     if (document.querySelector(".pool-experience")) throw new Error("Cleanup should not be a pool delay");`,
     );
   }
