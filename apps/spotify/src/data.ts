@@ -1,5 +1,9 @@
 import { Schema } from "effect";
 
+export const broadcast =
+  typeof location !== "undefined" &&
+  ["music.guidefari.com", "spotify.guidefari.com"].includes(location.hostname);
+
 export const Track = Schema.Struct({
   title: Schema.String,
   artist: Schema.String,

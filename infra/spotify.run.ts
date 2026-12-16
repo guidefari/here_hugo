@@ -37,7 +37,9 @@ export default Stack(
     const site = yield* Worker("NowPlaying", {
       name: `here-spotify-${stage}`,
       main: "apps/spotify/worker/index.ts",
-      domain: production ? "spotify.guidefari.com" : undefined,
+      domain: production
+        ? { name: "music.guidefari.com", aliases: ["spotify.guidefari.com"] }
+        : undefined,
       workersDev: !production,
       compatibility: { date: "2026-07-11" },
       assets: {

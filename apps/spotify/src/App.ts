@@ -1,6 +1,6 @@
 import { Command } from "@effect/ui";
 import { Effect } from "effect";
-import { safeLink } from "./data";
+import { broadcast, safeLink } from "./data";
 import {
   Room,
   Message,
@@ -156,7 +156,6 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   );
 });
 const empty = { items: [], more: false };
-const broadcast = typeof location !== "undefined" && location.hostname === "spotify.guidefari.com";
 export const App = Room.make({
   init: ($) => {
     const start = $.set({
