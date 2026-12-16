@@ -115,29 +115,33 @@ function attach(root: HTMLElement, signal: AbortSignal) {
   };
   root.addEventListener("pointerup", end, { signal });
   root.addEventListener("pointercancel", end, { signal });
-  let pinch = 0;
+  let safariPinch: number | undefined;
   root.addEventListener("gesturestart", e => {
     if (dialog.open) return;
     e.preventDefault();
-    pinch = zoom;
+    safariPinch = zoom;
   }, { passive: false, signal });
   root.addEventListener("gesturechange", e => {
-    if (!pinch || !("scale" in e) || typeof e.scale !== "number") return;
+    if (safariPinch === undefined || !("scale" in e) || typeof e.scale !== "number") return;
     e.preventDefault();
-    if (points.size < 2) scale(pinch * e.scale);
+    if (points.size >= 2) return;
+    const cx = "clientX" in e && typeof e.clientX === "number" ? e.clientX : undefined;
+    const cy = "clientY" in e && typeof e.clientY === "number" ? e.clientY : undefined;
+    scale(safariPinch * e.scale, cx, cy);
   }, { passive: false, signal });
-  root.addEventListener("gestureend", () => { pinch = 0; }, { signal });
+  root.addEventListener("gestureend", () => { safariPinch = undefined; }, { signal });
   root.addEventListener("wheel", e => {
     if (dialog.open) return;
     e.preventDefault();
-    if (pinch) return;
-    if (!e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
-      x -= e.deltaX || e.deltaY;
-      if (!e.shiftKey) y -= e.deltaY;
-      draw();
-    } else {
-      scale(zoom * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY);
+    if (safariPinch !== undefined) return;
+    const mode = e.ctrlKey ? "zoom" : "pan";
+    if (mode === "zoom") {
+      scale(zoom * Math.exp(-e.deltaY * .01), e.clientX, e.clientY);
+      return;
     }
+    x -= e.shiftKey ? e.deltaX || e.deltaY : e.deltaX;
+    if (!e.shiftKey) y -= e.deltaY;
+    draw();
   }, { passive: false, signal });
   root.addEventListener("click", e => {
     if (e.target === dialog) dialog.close();
@@ -184,5 +188,8 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     draw();
   }, { signal });
   window.addEventListener("keyup", e => { if (e.key === " ") space = false; }, { signal });
-  window.addEventListener("blur", () => { space = false; }, { signal });
+  window.addEventListener("blur", () => {
+    space = false;
+    safariPinch = undefined;
+  }, { signal });
 }
