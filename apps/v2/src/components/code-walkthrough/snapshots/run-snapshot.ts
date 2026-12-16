@@ -4,13 +4,21 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { Schema } from "effect";
 import { afterAll, beforeAll } from "vitest";
 import { findSnapshot } from "./index";
 import type { Snapshot } from "./index";
 
 const run = promisify(execFile);
-const effectPackage = dirname(
-  createRequire(import.meta.url).resolve("effect/package.json"),
+const require = createRequire(import.meta.url);
+const decodeManifest = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      dependencies: Schema.optional(
+        Schema.Record(Schema.String, Schema.String),
+      ),
+    }),
+  ),
 );
 
 async function runSnapshot(
@@ -23,11 +31,16 @@ async function runSnapshot(
     await writeFile(join(directory, name), contents);
   }
   await mkdir(join(directory, "node_modules"));
-  await symlink(
-    effectPackage,
-    join(directory, "node_modules", "effect"),
-    "dir",
-  );
+  const manifest = decodeManifest(snapshot.files["package.json"]);
+  for (const name of ["effect", "eventsource-parser"]) {
+    if (manifest.dependencies?.[name]) {
+      await symlink(
+        dirname(require.resolve(`${name}/package.json`)),
+        join(directory, "node_modules", name),
+        "dir",
+      );
+    }
+  }
   const { stdout } = await run(
     "node",
     [

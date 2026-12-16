@@ -96,16 +96,27 @@ describe("snapshots", () => {
       scripts: { start: `tsx ${snapshot.entry}` },
       devDependencies: { tsx: "4.23.15" },
     };
+    const loopback = /^day-04\/(01-typescript|02-effect)$/.test(snapshot.id);
+    const dependencies: Record<string, string> = {};
+    if (usesEffect) {
+      dependencies.effect = "4.2.0";
+    }
+    if (loopback) {
+      dependencies["eventsource-parser"] = "4.1.3";
+    }
     expect(manifest).toEqual(
-      usesEffect
-        ? { ...baseManifest, dependencies: { effect: "4.2.0" } }
-        : baseManifest,
+      usesEffect || loopback ? { ...baseManifest, dependencies } : baseManifest,
     );
     const sources = Object.values(snapshot.files);
     for (const source of sources) {
-      expect(source).not.toMatch(/\bBun\b|from "bun"|https?:\/\//);
+      const checked = loopback
+        ? source.replaceAll("http://127.0.0.1:", "")
+        : source;
+      expect(checked).not.toMatch(/\bBun\b|from "bun"|https?:\/\//);
     }
-    if (sources.some((source) => /\bfetch\(/.test(source))) {
+    if (loopback) {
+      expect(sources.some((source) => source.includes("127.0.0.1"))).toBe(true);
+    } else if (sources.some((source) => /\bfetch\(/.test(source))) {
       expect(
         sources.some((source) => source.includes("globalThis.fetch =")),
       ).toBe(true);
