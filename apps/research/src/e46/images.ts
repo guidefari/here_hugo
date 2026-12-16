@@ -6,6 +6,7 @@ type Photo = typeof topics[number]["photos"][number];
 export function boardImages(root: HTMLElement, signal: AbortSignal) {
   const visible = new Set<HTMLImageElement>();
   const sources = new Map<HTMLImageElement, Photo>();
+  const upgrades = new Map<HTMLImageElement, HTMLImageElement>();
   const active = new Map<HTMLImageElement, { photo: Photo; full: boolean; cancel: () => void }>();
   let sampleTimer: number | undefined;
   let zoomTimer: number | undefined;
@@ -13,6 +14,7 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
   const sample = () => {
     let pixels = 0;
     for (const image of active.keys()) pixels += image.naturalWidth * image.naturalHeight;
+    for (const image of upgrades.values()) pixels += image.naturalWidth * image.naturalHeight;
     boardFootprint(active.size, pixels);
     if (import.meta.env.DEV) {
       root.dataset.images = String(active.size);
@@ -39,23 +41,52 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
     if (previous?.photo !== photo) release(image);
     else previous.cancel();
     const preview = photo.preview ?? `/e46/${photo.id}.webp`;
-    let finish: ReturnType<typeof observeBoard>;
+    let finish: ReturnType<typeof observeBoard> | undefined;
     const cancel = () => {
+      const layer = upgrades.get(image);
+      if (layer) {
+        upgrades.delete(image);
+        layer.remove();
+        layer.removeAttribute("src");
+        image.dataset.quality = "preview";
+        scheduleSample();
+      }
       image.onload = null;
       image.onerror = null;
-      finish("cancelled");
+      finish?.("cancelled");
     };
     active.set(image, { photo, full, cancel });
+    const upgrade = async () => {
+      finish = observeBoard("full");
+      const layer = new Image();
+      layer.alt = "";
+      layer.className = "upgrade";
+      upgrades.set(image, layer);
+      layer.src = photo.src;
+      try {
+        await layer.decode();
+      } catch {
+        if (upgrades.get(image) !== layer) return;
+        upgrades.delete(image);
+        finish("failed");
+        return;
+      }
+      if (upgrades.get(image) !== layer) return;
+      image.after(layer);
+      image.dataset.quality = "full";
+      finish("success");
+      scheduleSample();
+    };
     const load = (quality: "preview" | "full") => {
       finish = observeBoard(quality);
       image.onload = () => {
         image.dataset.quality = quality;
-        finish("success");
+        finish?.("success");
         scheduleSample();
-        if (full && quality === "preview") load("full");
+        if (full && quality === "preview") void upgrade();
       };
       image.onerror = () => {
-        finish("failed");
+        finish?.("failed");
         if (quality === "preview" && full) return load("full");
         if (quality === "full") {
           image.onload = scheduleSample;
@@ -66,7 +97,8 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
       };
       image.src = quality === "full" ? photo.src : preview;
     };
-    load(full && image.dataset.quality === "preview" ? "full" : "preview");
+    if (image.dataset.quality !== "preview") load("preview");
+    else if (full) void upgrade();
   };
   const refresh = () => {
     let remaining = 4;
