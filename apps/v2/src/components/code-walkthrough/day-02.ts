@@ -194,7 +194,7 @@ const signalBlocks = (wait: string, cancelled: ReadonlyArray<string>) => ({
   completed: ["return"],
 });
 const effectBlocks = {
-  request: ["effect-promise", "effect-fetch", "effect-promise-end"],
+  request: ["effect-fetch", "effect-promise", "effect-promise-end"],
   response: ["effect-promise", "effect-fetch", "effect-promise-end", "effect-return"],
   rejected: ["effect-promise", "effect-fetch", "effect-promise-end", "effect-http"],
   failed: ["effect-promise", "effect-fetch", "effect-run"],

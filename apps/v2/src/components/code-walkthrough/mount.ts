@@ -7,11 +7,10 @@ import { listenForTypeDismissal, TYPE_DISMISS_EVENT } from "./type-dismissal";
 import { readStep, STEP_EVENT, withStep } from "./url-state";
 
 const highlightedRows = (root: HTMLElement) =>
-  [...root.querySelectorAll<HTMLElement>(".walkthrough-line.is-highlighted")].flatMap((line) =>
-    line.dataset.traceRow
-      ? [Number(line.dataset.traceRow), Number(line.dataset.traceRow) + 2]
-      : [Number(line.querySelector(".walkthrough-line-number")?.textContent)],
-  );
+  [...root.querySelectorAll<HTMLElement>(".walkthrough-line.is-highlighted")].flatMap((line) => {
+    const row = Number(line.dataset.visualRow);
+    return line.querySelector(".execution-row") ? [row, row + 2] : [row];
+  });
 
 function revealHighlight(root: HTMLElement, rows: ReadonlyArray<number>) {
   const pane = root.querySelector<HTMLElement>(".walkthrough-code-scroll");
@@ -21,7 +20,8 @@ function revealHighlight(root: HTMLElement, rows: ReadonlyArray<number>) {
   }
   const style = getComputedStyle(pre);
   const lineHeight = Number.parseFloat(style.lineHeight);
-  const padding = Number.parseFloat(style.getPropertyValue("--code-pad")) || 0;
+  const padding =
+    Number.parseFloat(getComputedStyle(pre.querySelector(".walkthrough-line") ?? pre).top) || 0;
   const top = (Math.min(...rows) - 1) * lineHeight + padding;
   const bottom = Math.max(...rows) * lineHeight + padding;
   if (top >= pane.scrollTop && bottom <= pane.scrollTop + pane.clientHeight) {

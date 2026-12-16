@@ -228,29 +228,29 @@ try {
     await browser(
       "wait",
       "--fn",
-      'document.querySelector(".walkthrough-line.is-highlighted .cleanup-row[data-lane=import][data-running=true]") !== null',
+      'document.querySelector(".walkthrough-line.is-highlighted .execution-row[data-lane=import][data-running=true]") !== null',
     );
     await browser(
       "wait",
       "--fn",
-      'document.querySelector(".walkthrough-line.is-highlighted .cleanup-row[data-lane=close][data-running=true]") !== null',
+      'document.querySelector(".walkthrough-line.is-highlighted .execution-row[data-lane=close][data-running=true]") !== null',
     );
     await check(
       `${technology}: the caller waits during cleanup`,
-      `const [work, close] = document.querySelectorAll(".walkthrough-code .cleanup-row");
+      `const [work, close] = document.querySelectorAll(".walkthrough-code .execution-row");
        if (!work.parentElement.textContent.includes("importProduct") || !work.textContent.includes("Import cancelled")) throw new Error("Missing cancellation at importProduct");
        if (!close.parentElement.textContent.includes("closeSession") || !close.textContent.includes("caller waits")) throw new Error("Missing wait at closeSession");`,
     );
     await browser(
       "wait",
       "--fn",
-      'document.querySelector(".cleanup-row[data-lane=close]")?.textContent.includes("caller gets the error")',
+      'document.querySelector(".execution-row[data-lane=close]")?.textContent.includes("caller gets the error")',
     );
     await check(
       `${technology}: import stops at cancellation and returns after closing the session`,
-      `const times = [...document.querySelectorAll(".cleanup-row")].map(node => parseFloat(node.textContent));
+      `const times = [...document.querySelectorAll(".execution-row")].map(node => parseFloat(node.textContent));
     if (!(times[0] >= 1.2 && times[1] >= times[0] + 0.9)) throw new Error("Unexpected cleanup timestamps: " + times);
-    const [work, close] = [...document.querySelectorAll(".cleanup-track > span")].map(el => el.getBoundingClientRect());
+    const [work, close] = [...document.querySelectorAll(".execution-segment")].map(el => el.getBoundingClientRect());
     if (!work.width || !close.width || Math.abs(work.right - close.left) > 1) throw new Error("Cleanup must start where the import stopped");
     if (document.querySelector(".pool-experience")) throw new Error("Cleanup should not be a pool delay");`,
     );

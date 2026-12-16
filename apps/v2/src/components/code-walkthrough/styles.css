@@ -1573,7 +1573,7 @@ code-walkthrough-player:defined {
   background: var(--walkthrough-after);
 }
 
-.cleanup-row {
+.execution-row {
   position: sticky;
   left: 1rem;
   display: grid;
@@ -1586,30 +1586,42 @@ code-walkthrough-player:defined {
   user-select: none;
 }
 
-.walkthrough-code-scroll:has(.cleanup-row) {
+.walkthrough-code-scroll:has(.execution-row) {
   container-type: inline-size;
 }
 
-.cleanup-row > span {
+.execution-row > span {
   font-size: 0.75rem;
 }
 
-.cleanup-track {
+.execution-track {
   position: relative;
   grid-column: 1 / -1;
   height: 4px;
   background: color-mix(in oklab, currentColor 12%, transparent);
 }
 
-.cleanup-track > span {
+.execution-segment {
   position: absolute;
   height: 100%;
   background: currentColor;
 }
 
+.execution-marker {
+  position: absolute;
+  top: -3px;
+  height: 10px;
+  width: 2px;
+  background: var(--walkthrough-code-text);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .cleanup-row[data-running="true"] .cleanup-track > span {
-    transition: width 400ms linear;
+  .execution-row[data-running="true"] .execution-segment {
+    transition: width 100ms linear;
+  }
+
+  .execution-row.is-cleanup[data-running="true"] .execution-segment {
+    transition-duration: 400ms;
   }
 }
 

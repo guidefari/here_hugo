@@ -31,7 +31,7 @@ async function settled() {
     "--timeout",
     "15000",
     "--fn",
-    `document.querySelector(".walkthrough-run.is-settled") !== null`,
+    `document.querySelector(".walkthrough-outcome") !== null`,
   );
 }
 
@@ -131,32 +131,44 @@ const correctedWait = stepOf("Scenario: user leaves during the sleep, signal on 
 const runs = [
   {
     step: originalWait,
-    status: /^Finished \d\.\ds after the user left\. 2 requests made\.$/,
+    requests: 2,
+    waits: 1,
+    interrupted: null,
     line: "return response",
   },
   {
     step: stepOf("Scenario: user leaves during a request"),
-    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    requests: 1,
+    waits: 0,
+    interrupted: "request",
     line: "signal?.throwIfAborted()",
   },
   {
     step: fetchOnlyWait,
-    status: /^Stopped 1\.\ds after the user left\. 1 request made\.$/,
+    requests: 1,
+    waits: 1,
+    interrupted: null,
     line: "signal?.throwIfAborted()",
   },
   {
     step: correctedWait,
-    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    requests: 1,
+    waits: 1,
+    interrupted: "wait",
     line: "await sleep(3000, { signal })",
   },
   {
     step: stepOf("Scenario: user leaves during a request, in Effect"),
-    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    requests: 1,
+    waits: 0,
+    interrupted: "request",
     line: "return Effect.runPromise(request, { signal })",
   },
   {
     step: stepOf("Scenario: user leaves during the retry wait, in Effect"),
-    status: /^Stopped \d+ms after the user left\. 1 request made\.$/,
+    requests: 1,
+    waits: 1,
+    interrupted: "wait",
     line: "return Effect.runPromise(request, { signal })",
   },
 ];
@@ -165,17 +177,23 @@ try {
   await browser("set", "viewport", "1440", "900");
   await browser("set", "media", "dark");
 
-  for (const { step, status, line } of runs) {
+  for (const { step, requests, waits, interrupted, line } of runs) {
     await open(step);
     await settled();
     await check(
       `step ${step} settles with its measured outcome and confirmed conclusion`,
-      `const text = document.querySelector(".walkthrough-run-status").textContent;
-      if (!${status}.test(text)) throw new Error("status: " + text);
+      `const rows = [...document.querySelectorAll(".walkthrough-line .execution-row")];
+      const segments = (lane) => document.querySelectorAll('.execution-row[data-lane="' + lane + '"] .execution-track > .execution-segment');
+      if (segments("request").length !== ${requests} || segments("wait").length !== ${waits}) throw new Error("wrong attempts");
+      if (!rows.length || rows.some((row) => row.dataset.running !== "false")) throw new Error("rows still running");
+      const interrupted = [...document.querySelectorAll('.execution-segment[data-interrupted="true"]')];
+      if (interrupted.length !== ${interrupted === null ? 0 : 1}) throw new Error("wrong interrupted segment count");
+      if (${JSON.stringify(interrupted)} !== null && interrupted[0]?.closest(".execution-row")?.dataset.lane !== ${JSON.stringify(interrupted)}) throw new Error("wrong interrupted lane");
+      if (![...document.querySelectorAll("[role=status]")].some((node) => node.textContent.trim())) throw new Error("missing status");
       if (!document.querySelector(".walkthrough-outcome:not(.is-unexpected)")) throw new Error("conclusion hidden");
-      const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent.replace(/^\\d+/, "").trim().replace(/;$/, ""));
+      const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent.split("\\n")[0].replace(/^\\d+/, "").trim().replace(/;$/, ""));
       if (lit.length !== 1 || lit[0] !== ${JSON.stringify(line)}) throw new Error("highlight: " + JSON.stringify(lit));
-      if (!document.querySelector(".walkthrough-run-rule")) throw new Error("missing caller-left rule")`,
+      if (!document.querySelector(".execution-marker")) throw new Error("missing caller-left marker")`,
     );
   }
 
@@ -197,7 +215,7 @@ try {
   await browser(
     "wait",
     "--fn",
-    `document.querySelector(".walkthrough-run-segment.is-wait.is-active") !== null`,
+    `document.querySelector('.execution-row[data-lane="wait"][data-running="true"]') !== null`,
   );
   await check(
     "the active wait segment and the sleep line light up together",
@@ -207,16 +225,6 @@ try {
     const pane = document.querySelector(".walkthrough-code-scroll").getBoundingClientRect();
     if (rect.top < pane.top || rect.bottom > pane.bottom) throw new Error("highlight off screen")`,
   );
-  await browser("hover", ".walkthrough-run-segment.is-request");
-  await check(
-    "pointing at the 503 request highlights the fetch and HttpError path",
-    `const lit = [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent);
-    if (lit.length !== 2) throw new Error(JSON.stringify(lit));
-    if (!lit.some((line) => line.includes("await fetch(url)")) || !lit.some((line) => line.includes("throw new HttpError(response.status)"))) throw new Error(JSON.stringify(lit));
-    if (lit.some((line) => line.includes("NetworkError"))) throw new Error("highlighted a path that did not run")`,
-  );
-  await browser("hover", ".walkthrough-filename");
-
   await browser("focus", ".code-walkthrough");
   await browser("press", "ArrowRight");
   await browser("wait", "800");
@@ -229,34 +237,32 @@ try {
   await settled();
   await check(
     "leaving a live step mid-run and returning starts a clean run",
-    `const status = document.querySelector(".walkthrough-run-status").textContent;
-    if (!status.endsWith("2 requests made.")) throw new Error(status);
-    const segments = document.querySelectorAll(".walkthrough-run-segment").length;
+    `const segments = document.querySelectorAll(".execution-track > .execution-segment").length;
     if (segments !== 3) throw new Error("segments " + segments);
     if (new URL(location.href).searchParams.get("step") !== "${originalWait}") throw new Error(location.href)`,
   );
 
   await open(fetchOnlyWait);
-  await browser("wait", "--fn", `document.querySelector(".walkthrough-run-rule") !== null`);
+  await browser("wait", "--fn", `document.querySelector(".execution-marker") !== null`);
   await browser("click", ".walkthrough-transport-button:not(.is-primary)");
   await check(
     "Run again disposes the active run immediately",
-    `if (document.querySelector(".walkthrough-run-rule")) throw new Error("stale caller-left rule");
-    if (document.querySelectorAll(".walkthrough-run-segment").length !== 0) throw new Error("stale segments")`,
+    `if (document.querySelector(".execution-marker")) throw new Error("stale caller-left marker");
+    if (document.querySelectorAll(".execution-track > .execution-segment").length !== 0) throw new Error("stale segments");
+    if (!document.querySelector('.execution-row[data-lane="request"]') || !document.querySelector('.execution-row[data-lane="wait"]')) throw new Error("rows not reserved")`,
   );
   await settled();
   await check(
     "the restarted run is unaffected by the disposed one",
-    `const status = document.querySelector(".walkthrough-run-status").textContent;
-    if (!/^Stopped 1\\.\\ds after the user left\\. 1 request made\\.$/.test(status)) throw new Error(status);
-    if (document.querySelectorAll(".walkthrough-run-segment").length !== 2) throw new Error("segments")`,
+    `if (!document.querySelector(".walkthrough-outcome:not(.is-unexpected)")) throw new Error("wrong outcome");
+    if (document.querySelectorAll(".execution-track > .execution-segment").length !== 2) throw new Error("segments")`,
   );
 
   await browser("focus", ".code-walkthrough");
   await browser("press", "r");
   await check(
     "r restarts the run from the keyboard",
-    `if (document.querySelector(".walkthrough-run.is-settled")) throw new Error("did not restart")`,
+    `if (document.querySelector(".walkthrough-outcome")) throw new Error("did not restart")`,
   );
   await browser("press", "ArrowLeft");
   await browser("back");
@@ -285,11 +291,11 @@ try {
   await check(
     "portrait keeps code, trace and stepper on screen with reduced motion",
     `if (document.documentElement.scrollWidth > innerWidth) throw new Error("horizontal overflow");
-    const run = document.querySelector(".walkthrough-run").getBoundingClientRect();
     const controls = document.querySelector(".walkthrough-controls").getBoundingClientRect();
-    if (run.bottom > innerHeight || controls.bottom > innerHeight + 1) throw new Error("trace or controls off screen");
-    if (getComputedStyle(document.querySelector(".walkthrough-run")).animationName !== "none") throw new Error("reduced motion ignored");
-    if (getComputedStyle(document.querySelector(".walkthrough-run-segment")).transitionDuration !== "0s") throw new Error("segment transition kept");
+    if (controls.bottom > innerHeight + 1) throw new Error("controls off screen");
+    const rows = [...document.querySelectorAll(".walkthrough-line .execution-row")];
+    if (!rows.length || rows.some((row) => row.getBoundingClientRect().width <= 0)) throw new Error("inline rows missing");
+    if (getComputedStyle(document.querySelector(".execution-segment")).transitionDuration !== "0s") throw new Error("segment transition kept");
     const again = document.querySelector(".walkthrough-transport-button:not(.is-primary)").getBoundingClientRect();
     if (again.height > 40) throw new Error("run again button wraps")`,
   );
@@ -348,6 +354,46 @@ try {
       if (!code.includes(${JSON.stringify(operation)})) throw new Error("missing example");
       if (!code.includes("Effect.runPromise(program, { signal })")) throw new Error("missing signal boundary")`,
     );
+    if (title === "Example: user leaves while a batch loads") {
+      await browser(
+        "wait",
+        "--timeout",
+        "15000",
+        "--fn",
+        `document.querySelector(".walkthrough-run.is-settled") !== null`,
+      );
+      await check(
+        "batch still interrupts the two active requests and never starts the third",
+        `if (document.querySelectorAll(".walkthrough-run-segment.is-interrupted").length !== 2) throw new Error("batch interruptions");
+        if (!document.querySelector(".walkthrough-trace-never")) throw new Error("queued request started")`,
+      );
+      continue;
+    }
+    await browser(
+      "wait",
+      "--timeout",
+      "15000",
+      "--fn",
+      `document.querySelector(".execution-marker") !== null && document.querySelector('.execution-segment[data-interrupted="true"]') !== null && document.querySelector('.execution-row[data-running="true"]') === null`,
+    );
+    if (title === "Example: user cancels a big import") {
+      await check(
+        "import completes read, interrupts validation and never starts save",
+        `const segments = (lane) => document.querySelectorAll('.walkthrough-line .execution-row[data-lane="' + lane + '"] .execution-track > .execution-segment');
+        if (segments("readExport").length !== 1 || segments("readExport")[0].dataset.interrupted !== "false") throw new Error("read");
+        if (segments("validateTracks").length !== 1 || segments("validateTracks")[0].dataset.interrupted !== "true") throw new Error("validation");
+        if (!document.querySelector('.execution-row[data-lane="saveTracks"]') || segments("saveTracks").length !== 0) throw new Error("save");
+        if (![...document.querySelectorAll("[role=status]")].some((node) => node.textContent.trim())) throw new Error("missing status")`,
+      );
+    } else {
+      await check(
+        "dashboard stops the refresh wait after two completed requests",
+        `const segments = (lane) => document.querySelectorAll('.walkthrough-line .execution-row[data-lane="' + lane + '"] .execution-track > .execution-segment');
+        if (segments("products").length !== 2 || [...segments("products")].some((node) => node.dataset.interrupted !== "false")) throw new Error("requests");
+        if (segments("products:wait").length !== 2 || segments("products:wait")[1].dataset.interrupted !== "true") throw new Error("refresh wait");
+        if (![...document.querySelectorAll("[role=status]")].some((node) => node.textContent.trim())) throw new Error("missing status")`,
+      );
+    }
   }
 
   await browser("open", `${origin}/effect-pilled-day-1-typed-errors/?step=4`);
@@ -371,7 +417,7 @@ try {
       "eval",
       `JSON.stringify({
     url: location.href,
-    status: document.querySelector(".walkthrough-run-status")?.textContent,
+    status: [...document.querySelectorAll("[role=status]")].map((node) => node.textContent),
     lit: [...document.querySelectorAll(".walkthrough-line.is-highlighted")].map((node) => node.textContent),
   })`,
     ).catch(() => "no page state"),

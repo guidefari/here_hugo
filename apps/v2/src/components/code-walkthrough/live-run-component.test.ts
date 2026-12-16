@@ -29,10 +29,11 @@ it.effect("waits for Play on live steps and hides their conclusion until a run s
       .expect(L.role("heading", { name: "Scenario: user leaves during the 3s sleep" }))
       .toExist();
     scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");
-    scene.expect(Locator.text("Read the code, then press Play.")).toExist();
+    scene.expect(Locator.attr("data-lane", "request")).toExist();
+    scene.expect(Locator.attr("data-lane", "wait")).toExist();
     scene.click(L.role("button", { name: "Play" }));
     scene.expect(L.role("button", { name: "Run again" })).toHaveAttribute("disabled", "");
-    scene.expect(Locator.text("Opening the product screen…")).toExist();
+    scene.expect(L.role("button", { name: "Play" })).toHaveAttribute("disabled", "");
     scene
       .expect(Locator.attr("class", "walkthrough-implication walkthrough-outcome"))
       .toHaveCount(0);

@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html";
-import { cleanupRows } from "./cleanup-view";
+import { executionRows } from "./execution-view";
+import type { RunState } from "./run-state";
 import type { TraceState } from "./trace-state";
 import type { Frame, Walkthrough } from "./schema";
 
@@ -85,6 +86,7 @@ export function codeView<Msg>(
   hover: HoverMessages<Msg>,
   focusOverride?: ReadonlyArray<string>,
   trace?: TraceState | null,
+  run?: RunState | null,
 ) {
   const lines = new Map(
     walkthrough.frames.flatMap((entry) => entry.lines.map((line) => [line.id, line])),
@@ -106,7 +108,7 @@ export function codeView<Msg>(
     focus = referenced ?? [targetLine.id];
   }
   const hasFocus = focus.length > 0;
-  const annotations = cleanupRows(h, frame, trace);
+  const annotations = executionRows(h, frame, run, trace);
   const annotated = frame.lines.flatMap((line, index) => (annotations.has(line.id) ? [index] : []));
   const height = frame.lines.length + annotated.length * 2;
 
@@ -142,7 +144,7 @@ export function codeView<Msg>(
                     .join(" "),
                 )
                 .attr("aria-hidden", `${!visible}`)
-                .attr("data-trace-row", annotation ? String(visualRow + 1) : undefined)
+                .attr("data-visual-row", String(visualRow + 1))
                 .style({ transform: `translateY(${visualRow * LINE_HEIGHT}em)` })
                 .children(
                   h.span

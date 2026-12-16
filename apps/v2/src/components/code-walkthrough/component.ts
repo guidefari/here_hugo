@@ -16,7 +16,6 @@ import {
   meetsExpectation,
   RunEvent,
   RunState,
-  RunTarget,
 } from "./run-state";
 import { liveRun, liveTrace } from "./run-stream";
 import { Walkthrough } from "./schema";
@@ -51,7 +50,6 @@ const Message = UiSchema.TaggedEnum({
   ClickedPausePool: {},
   ClickedRunAgain: {},
   ClickedPlay: {},
-  PointedRun: { target: RunTarget },
   PointedTrace: { key: Schema.String },
   ClearedPhase: {},
 });
@@ -79,7 +77,6 @@ const enterStep = (
   trace: traceOf(frames[index], `${index}:${nonce}`),
   pool: frames[index]?.pool ? idlePool(`${index}:${nonce}`, frames[index].pool.concurrency) : null,
   tracePointed: null,
-  pointed: null,
 });
 
 export class CopyCode extends Command.Service<CopyCode>()("walkthrough/CopyCode", {
@@ -158,7 +155,6 @@ export const CodeWalkthroughNoDeps = Html.component({
     trace: Schema.NullOr(TraceState),
     pool: Schema.NullOr(PoolState),
     tracePointed: Schema.NullOr(Schema.String),
-    pointed: Schema.NullOr(RunTarget),
     playing: Schema.Boolean,
     variant: Schema.Boolean,
   }),
@@ -261,12 +257,9 @@ export const CodeWalkthroughNoDeps = Html.component({
         : $.model;
     },
     ClickedPlay: ($) => $.evolve({ playing: true }),
-    PointedRun: ($, { target }) => $.evolve({ pointed: target }),
     PointedTrace: ($, { key }) => $.evolve({ tracePointed: key }),
     ClearedPhase: ($) =>
-      $.model.pointed === null && $.model.tracePointed === null
-        ? $.model
-        : $.evolve({ pointed: null, tracePointed: null }),
+      $.model.tracePointed === null ? $.model : $.evolve({ tracePointed: null }),
     ShowedType: ($, { key }) => $.evolve({ hover: key }),
     HidType: ($, { key }) => ($.model.hover === key ? $.evolve({ hover: null }) : $.model),
     ClickedCopy: ($) =>
@@ -294,7 +287,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     const run = frame.run ? model.run : null;
     const trace = frame.trace ? model.trace : null;
     const pool = frame.pool ? model.pool : null;
-    const target = model.pointed ?? activeTarget(run);
+    const target = activeTarget(run);
     let outcome: "pending" | "confirmed" | "unexpected" | null = null;
     if (frame.run) {
       if (!run?.settled) {
@@ -324,10 +317,6 @@ export const CodeWalkthroughNoDeps = Html.component({
         point: (key) => Message.PointedTrace({ key }),
         clear: Message.ClearedPhase(),
         limit: (value) => Message.SelectedPoolLimit({ value }),
-      },
-      run: {
-        point: (target) => Message.PointedRun({ target }),
-        clear: Message.ClearedPhase(),
       },
       trace: {
         point: (key) => Message.PointedTrace({ key }),

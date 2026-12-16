@@ -2,12 +2,10 @@ import type { Html } from "effect/ui/html";
 import { codeView } from "./code-view";
 import type { HoverMessages } from "./code-view";
 import type { RunState, RunTarget } from "./run-state";
-import { runView } from "./run-view";
 import { focusKey, openSegments } from "./trace-state";
 import type { TraceState } from "./trace-state";
 import { traceView } from "./trace-view";
 import type { TraceMessages } from "./trace-view";
-import type { RunMessages } from "./run-view";
 import type { Frame, Walkthrough } from "./schema";
 import { poolFocus } from "./pool-state";
 import type { PoolState } from "./pool-state";
@@ -35,7 +33,6 @@ export interface PaneMessages<Msg> {
   readonly toggle: Msg;
   readonly variant: (value: boolean) => Msg;
   readonly hover: HoverMessages<Msg>;
-  readonly run: RunMessages<Msg>;
   readonly trace: TraceMessages<Msg>;
   readonly pool: PoolMessages<Msg>;
 }
@@ -61,12 +58,10 @@ export function demoViews<Msg>(
   messages: PaneMessages<Msg>,
   transport: Transport<Msg>,
 ) {
-  const run = frame.run && state.run;
   const trace = frame.trace && state.trace;
   const controls = { playing: state.playing };
   return [
-    ...(run ? [runView(h, run, state.target, messages.run, controls)] : []),
-    ...(trace && !trace.scenario.startsWith("cleanup")
+    ...(trace?.scenario === "batch"
       ? [traceView(h, trace, traceActiveKeys(frame, state), messages.trace, controls)]
       : []),
     ...(state.pool && frame.pool
@@ -169,6 +164,6 @@ export function codePaneView<Msg>(
             ]
           : []),
       ),
-      codeView(h, walkthrough, frame, messages.hover, focus, trace),
+      codeView(h, walkthrough, frame, messages.hover, focus, trace, run),
     );
 }
