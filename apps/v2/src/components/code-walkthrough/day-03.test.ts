@@ -10,8 +10,8 @@ it("pairs TypeScript and Effect inside each scenario", () => {
     { label: "User cancels", start: 4, end: 9 },
     { label: "Cleanup", start: 9, end: 11 },
     { label: "One product fails", start: 11, end: 16 },
-    { label: "Beyond a worker pool", start: 16, end: 21 },
-    { label: "What Effect buys us", start: 21, end: 22 },
+    { label: "Beyond a worker pool", start: 16, end: 22 },
+    { label: "What Effect buys us", start: 22, end: 23 },
   ]);
 });
 
@@ -75,6 +75,7 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/20-stream-rows",
     "day-03/21-named-loads",
     "day-03/21-named-loads",
+    undefined,
     "day-03/22-weighted-imports",
     undefined,
   ]);

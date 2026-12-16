@@ -47,26 +47,41 @@ export const day03ShapeHoverSymbols = [
 
 const section = "Beyond a worker pool";
 
-const permitProse = [
+const downloadProse = [
   {
     id: "permit-setup",
-    text: "We’re adding eight products to our online shop. We can download four files at a time from our supplier’s website.",
+    text: "We’re adding eight products to our online shop. Our supplier lets us download four files at a time. Each product has a file with its name and price. Some have a second file of photos that we download at the same time.",
   },
   {
+    id: "permit-count",
+    text: "What if we set `concurrency: 4` on `Effect.forEach`? Products 1 and 3 need one file each. Products 2 and 4 need two each. That’s four imports but six downloads.",
+  },
+  {
+    id: "permit-comparison",
+    text: "`Effect.validate` lets us keep going after an import fails and collect the errors. `Stream.mapEffect` lets us import rows as we read them. In both examples, the concurrency limit still counts imports.",
+  },
+  {
+    id: "permit-definition",
+    text: "A semaphore keeps count of how many slots are free. Each slot is called a permit. We’ll use one permit per download, so a single import can take two.",
+  },
+];
+
+const permitProse = [
+  {
     id: "permit-cost",
-    text: "Each product has one file with its name and price. If it has a photo gallery, we download a second file alongside the first. `cost` counts how many files we need.",
+    text: "`Semaphore.make(4)` creates four permits, one for each download we can run at once. `cost` tells us how many to ask for: one for the product details, plus one if there’s a photo gallery.",
   },
   {
     id: "permit-gate",
-    text: "`Semaphore.make(4)` gives us four permits, one per download. `Semaphore.withPermits` waits for enough permits to start the import and returns them when it finishes.",
+    text: 'We still use `Effect.forEach` to go through the products. With `concurrency: "unbounded"`, all eight can ask for permits right away.',
+  },
+  {
+    id: "permit-release",
+    text: "`Semaphore.withPermits` waits until all the permits a product needs are free, runs `importProduct`, then gives them back.",
   },
   {
     id: "permit-order",
-    text: "Product 2 appears twice because it has photos. When product 1 finishes, only one permit frees up. Product 4 needs two, so it waits. Product 5 needs just one, so it starts.",
-  },
-  {
-    id: "permit-limit",
-    text: '`concurrency: "unbounded"` lets all eight imports ask for permits at once. The semaphore still limits us to four downloads.',
+    text: "Product 2 takes two slots because it has photos. When product 1 finishes, it frees one slot. Product 4 needs two, so it waits. Product 5 only needs one.",
   },
 ];
 
@@ -227,6 +242,16 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
+    section,
+    title: "Four products can mean six downloads",
+    filename: "",
+    explanation: downloadProse.map(({ text }) => text).join(" "),
+    implication: "",
+    prose: downloadProse,
+    lines: [],
+    focus: [],
+  },
+  {
     snapshot: "day-03/22-weighted-imports",
     section,
     technology: "effect",
@@ -244,6 +269,12 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
       api("Semaphore", "make", "Create a semaphore with a number of permits"),
     ],
     references: [
+      { text: "Effect.forEach", line: lineOf(weighted, "Effect.forEach("), symbol: "forEach" },
+      {
+        text: "importProduct",
+        line: lineOf(weighted, "importProduct(product)"),
+        symbol: "importProduct",
+      },
       {
         text: "cost",
         line: lineOf(weighted, "const cost"),
