@@ -1,6 +1,5 @@
 import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { Schema } from "effect";
 
 const rows = Schema.decodeUnknownSync(
@@ -19,26 +18,31 @@ const rows = Schema.decodeUnknownSync(
 );
 
 export function explorer(database: string, supplement: string) {
-  const db = new Database(":memory:");
-  db.run("ATTACH DATABASE ? AS history", [`${pathToFileURL(database)}?mode=ro`]);
+  const db = new Database(database, { readonly: true });
   db.exec(`PRAGMA temp_store=MEMORY;
-    CREATE TABLE covers(uri TEXT PRIMARY KEY, image TEXT);
-    CREATE TABLE plays AS SELECT uri,title,artist,coalesce(album,'') album,ended_at,ms_played
-      FROM history.spotify_listening_events WHERE kind='track' AND ms_played>0
+    CREATE TEMP TABLE covers(uri TEXT PRIMARY KEY, image TEXT);
+    CREATE TEMP TABLE plays AS SELECT uri,title,artist,coalesce(album,'') album,ended_at,ms_played
+      FROM main.spotify_listening_events WHERE kind='track' AND ms_played>0
       AND title IS NOT NULL AND artist IS NOT NULL;
     CREATE INDEX play_times ON plays(ended_at);
     CREATE INDEX play_tracks ON plays(uri);`);
   if (existsSync(supplement)) {
-    db.run("ATTACH DATABASE ? AS cache", [`${pathToFileURL(supplement)}?mode=ro`]);
+    db.run("ATTACH DATABASE ? AS cache", [supplement]);
     db.exec(`INSERT OR IGNORE INTO covers SELECT uri,image_url FROM cache.media_items
       WHERE kind='track' AND image_url LIKE 'https://i.scdn.co/image/%';
-      DETACH DATABASE cache;`);
+      DETACH DATABASE cache;
+      WITH sleeves AS (
+        SELECT artist,album,min(image) image FROM plays JOIN covers USING(uri)
+        WHERE artist<>'' AND album<>'' GROUP BY artist,album HAVING count(DISTINCT image)=1
+      )
+      INSERT OR IGNORE INTO covers SELECT uri,min(image) FROM plays JOIN sleeves USING(artist,album)
+        GROUP BY uri HAVING count(DISTINCT image)=1;`);
   }
   const cover = db.prepare("INSERT OR REPLACE INTO covers VALUES (?,?)");
   const lookup = db.prepare(`WITH all_plays AS (
     SELECT * FROM plays
     UNION ALL
-    SELECT uri,title,artist,album,played_at,NULL FROM history.spotify_recent_plays
+    SELECT uri,title,artist,album,played_at,NULL FROM main.spotify_recent_plays
     WHERE played_at>(SELECT max(ended_at) FROM plays)
   ), ranked AS (
     SELECT uri,title,artist,album,max(ended_at) endedAt,count(*) events,total(ms_played)/3600000 hours
