@@ -60,7 +60,6 @@ export const httpHoverSymbols = [
   "acquireUseRelease",
   "tryPromise",
   "runPromiseExit",
-  "ReplyFailed",
   "completed",
   "answer",
 ];
@@ -268,10 +267,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "Effect.catch",
       'status: "failed"',
     ),
-    references: [
-      reference(effect, "completed", "let completed = false", "completed"),
-      reference(effect, "ReplyFailed", "class ReplyFailed", "ReplyFailed"),
-    ],
+    references: [reference(effect, "completed", "let completed = false", "completed")],
     docs: [api("Stream", "runForEach"), api("Effect", "acquireUseRelease")],
   },
 ];
