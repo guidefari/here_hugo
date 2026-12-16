@@ -16,14 +16,12 @@ export interface PoolTiming {
   readonly fetchMs: number;
   readonly saveMs: number;
   readonly tickMs: number;
-  readonly stopMs: number;
 }
 export const poolTiming: PoolTiming = {
   leadMs: 400,
   fetchMs: 2000,
   saveMs: 1000,
   tickMs: 100,
-  stopMs: 700,
 };
 
 export const runPool = (
@@ -103,11 +101,7 @@ export const runPool = (
           throw error;
         }
         send({ type: "stopping", id, at: at() });
-        const stopped = sleep(timing.stopMs, { signal: options.lifetime }).then(
-          () => send({ type: "end", id, outcome: "interrupted", at: at() }),
-          () => {},
-        );
-        await stopped;
+        send({ type: "end", id, outcome: "interrupted", at: at() });
         throw error;
       }
     };
@@ -138,12 +132,8 @@ export const runPool = (
           ),
         ),
         Effect.onInterrupt(() =>
-          Effect.gen(function* () {
+          Effect.sync(() => {
             send({ type: "stopping", id, at: at() });
-            yield* Effect.tryPromise({
-              try: () => sleep(timing.stopMs, { signal: options.lifetime }),
-              catch: (cause) => cause,
-            }).pipe(Effect.catch(() => Effect.void));
             send({ type: "end", id, outcome: "interrupted", at: at() });
           }),
         ),

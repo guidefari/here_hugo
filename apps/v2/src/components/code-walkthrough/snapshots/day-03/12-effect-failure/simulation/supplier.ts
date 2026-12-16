@@ -28,10 +28,9 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
         }),
       ),
       Effect.onInterrupt(() =>
-        Effect.gen(function* () {
+        Effect.sync(() => {
           inProgress.delete(id);
           log(`product ${id} stopping`);
-          yield* Effect.sleep(timing.stopMs);
           log(`product ${id} stopped`);
         }),
       ),

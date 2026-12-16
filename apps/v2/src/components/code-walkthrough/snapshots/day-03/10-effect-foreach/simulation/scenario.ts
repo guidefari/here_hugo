@@ -1,6 +1,6 @@
 export const productIds = [1, 2, 3, 4, 5, 6, 7, 8];
 
-export const timing = { fetchMs: 2000, saveMs: 1000, stopMs: 700 };
+export const timing = { fetchMs: 2000, saveMs: 1000 };
 
 const started = performance.now();
 

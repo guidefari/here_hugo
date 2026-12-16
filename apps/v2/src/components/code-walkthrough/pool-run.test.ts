@@ -41,11 +41,12 @@ for (const implementation of ["typescript", "effect"] as const) {
           "waiting",
         ]);
         expect(vi.getTimerCount()).toBe(0);
-        const lastStop = Math.max(
-          ...state.segments
-            .filter((segment) => segment.stopping !== null)
-            .map(({ end }) => end ?? 0),
-        );
+        const interrupted = state.segments.filter((segment) => segment.stopping !== null);
+        expect(interrupted).toHaveLength(outcome === "failed" ? 2 : 3);
+        for (const segment of interrupted) {
+          expect(segment.end).toBe(segment.stopping);
+        }
+        const lastStop = Math.max(...interrupted.map(({ end }) => end ?? 0));
         expect(state.settledAt).toBeGreaterThanOrEqual(lastStop);
       }),
   );

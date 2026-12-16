@@ -277,7 +277,6 @@ export function poolView<Msg>(
             h.span.class("pool-history-name").children("Timelines"),
             h.span.class("pool-key is-fetch").children("fetch"),
             h.span.class("pool-key is-save").children("save"),
-            h.span.class("pool-key is-stopping").children("stopping"),
             ...(state.cancelledAt === null
               ? []
               : [h.span.class("pool-key is-cancelled").children("cancellation requested")]),

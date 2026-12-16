@@ -74,6 +74,10 @@ describe("running Day 3 snapshots under Node", () => {
       expect(stopping).toBeGreaterThan(cancelled);
       expect(stopped).toBeGreaterThan(stopping);
       expect(stopped).toBeLessThan(lines.length - 1);
+      expect(
+        elapsedMs(lines, `product ${id} stopped`) -
+          elapsedMs(lines, `product ${id} stopping`),
+      ).toBeLessThan(300);
     }
     for (const id of [7, 8]) {
       expect(
@@ -115,12 +119,27 @@ describe("running Day 3 snapshots under Node", () => {
     "%s returns only after every import stops",
     async (snapshot) => {
       const lines = await output(`day-03/${snapshot}`);
-      expect(lines.some((line) => line.includes("stopped"))).toBe(true);
-      const stopping = elapsedMs(lines, " stopping");
-      const stopped = elapsedMs(lines, " stopped");
-      expect(Math.abs(stopped - stopping - poolTiming.stopMs)).toBeLessThan(
-        250,
+      const stoppedLines = lines.filter((line) =>
+        /product \d+ stopped$/.test(line),
       );
+      expect(stoppedLines.length).toBeGreaterThan(0);
+      const rejected = lines.findIndex((line) =>
+        line.includes("import rejected"),
+      );
+      for (const line of stoppedLines) {
+        const id = Number(/product (\d+) stopped$/.exec(line)?.[1]);
+        const stopping = lines.findIndex((entry) =>
+          entry.includes(`product ${id} stopping`),
+        );
+        const stopped = lines.indexOf(line);
+        expect(stopping).toBeGreaterThanOrEqual(0);
+        expect(stopped).toBeGreaterThan(stopping);
+        expect(stopped).toBeLessThan(rejected);
+        expect(
+          elapsedMs(lines, `product ${id} stopped`) -
+            elapsedMs(lines, `product ${id} stopping`),
+        ).toBeLessThan(300);
+      }
       expect(lines.some((line) => line.includes("import rejected"))).toBe(true);
       if (snapshot !== "11-effect-cancel") {
         expect(lines.at(-1)).toContain(

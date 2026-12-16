@@ -2,7 +2,7 @@ import type { ImportProduct } from "./contracts.ts";
 
 export const productIds = [1, 2, 3, 4, 5, 6, 7, 8];
 
-export const timing = { fetchMs: 2000, saveMs: 1000, stopMs: 700 };
+export const timing = { fetchMs: 2000, saveMs: 1000 };
 
 const started = performance.now();
 
@@ -10,11 +10,6 @@ export function log(message: string): void {
   const seconds = ((performance.now() - started) / 1000).toFixed(2);
   console.log(`[${seconds}s] ${message}`);
 }
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -68,7 +63,6 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
           throw error;
         }
         log(`product ${id} stopping`);
-        await wait(timing.stopMs);
         log(`product ${id} stopped`);
         throw error;
       }
