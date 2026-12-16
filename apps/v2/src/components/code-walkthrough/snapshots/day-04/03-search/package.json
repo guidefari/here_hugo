@@ -4,9 +4,12 @@
   "description": "Day 4: debounce, deduplicate and interrupt stale searches",
   "type": "module",
   "scripts": {
-    "start": "node --experimental-strip-types src/index.ts"
+    "start": "tsx src/index.ts"
   },
   "dependencies": {
     "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
   }
 }

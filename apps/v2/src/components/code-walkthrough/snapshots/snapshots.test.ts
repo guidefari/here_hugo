@@ -88,15 +88,17 @@ describe("snapshots", () => {
       source.includes('from "effect"'),
     );
     expect(snapshot.title).toMatch(/^Day \d: /);
+    const loopback = /^day-04\/(01-typescript|02-effect)$/.test(snapshot.id);
     const baseManifest = {
       name: `effect-pilled-${snapshot.id.replace("/", "-")}`,
       description: snapshot.title,
       private: true,
       type: "module",
       scripts: { start: `tsx ${snapshot.entry}` },
-      devDependencies: { tsx: "4.23.15" },
+      devDependencies: loopback
+        ? { "@types/node": "26.1.1", tsx: "4.23.15" }
+        : { tsx: "4.23.15" },
     };
-    const loopback = /^day-04\/(01-typescript|02-effect)$/.test(snapshot.id);
     const dependencies: Record<string, string> = {};
     if (usesEffect) {
       dependencies.effect = "4.2.0";

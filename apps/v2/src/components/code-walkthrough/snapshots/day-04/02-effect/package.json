@@ -1,6 +1,7 @@
 {
   "name": "effect-pilled-day-04-02-effect",
   "private": true,
+  "description": "Day 4: read a streamed chat answer with Effect",
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts"

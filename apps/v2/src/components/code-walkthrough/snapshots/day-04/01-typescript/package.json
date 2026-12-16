@@ -1,6 +1,7 @@
 {
   "name": "effect-pilled-day-04-01-typescript",
   "private": true,
+  "description": "Day 4: read a streamed chat answer in TypeScript",
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts"
