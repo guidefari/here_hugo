@@ -47,6 +47,15 @@ export const day03ShapeHoverSymbols = [
 
 const section = "Beyond a worker pool";
 
+const reader =
+  "`readExport(file)` yields one CSV row at a time. `Stream.fromAsyncIterable` turns that reader into an Effect stream.";
+const imports =
+  "`Stream.mapEffect` calls `importRow` for each row. With `concurrency: 3`, up to three imports can run at once.";
+const backpressure =
+  "While rows 1, 2 and 3 are importing, the reader waits. When row 1 finishes, the stream asks for row 4. That’s backpressure.";
+const drain =
+  "`Stream.runDrain` gives us an Effect that runs the stream without keeping a list of results.";
+
 export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     section,
@@ -63,32 +72,65 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/20-stream-rows",
     section,
     technology: "effect",
-    title: "Import a file without loading it all into memory",
+    title: "Read the next row when an import finishes",
     filename: "src/exports/import-export.ts",
-    explanation:
-      "We can import the first row of a CSV before we’ve read the rest of the file. `Stream.fromAsyncIterable` turns our row reader into a stream.",
-    implication:
-      "Watch row 4 in the playground. With `concurrency: 3`, `Stream.mapEffect` waits for an import to finish before asking for that row. The imports set the pace for the reader. That’s backpressure.",
+    explanation: `${reader} ${imports}`,
+    implication: `${backpressure} ${drain}`,
+    prose: [
+      { id: "csv-reader", text: reader },
+      { id: "csv-imports", text: imports },
+      { id: "csv-backpressure", text: backpressure },
+      { id: "csv-drain", text: drain },
+    ],
     docs: [
       api("Stream", "mapEffect", "Concurrency for a stream of work"),
       api("Stream", "fromAsyncIterable", "Read an async iterator as a stream"),
     ],
     references: [
       {
+        text: "readExport(file)",
+        line: lineOf(stream, "readExport(file)"),
+        symbol: "readExport",
+        note: "This async generator pauses after each row until the stream asks for another.",
+      },
+      {
         text: "Stream.fromAsyncIterable",
         line: lineOf(stream, "Stream.fromAsyncIterable"),
         symbol: "fromAsyncIterable",
-        note: "Turns the file reader into a stream. The second argument names the error if reading fails.",
+        note: "The second argument turns a file read failure into a ReadExportError.",
+      },
+      {
+        text: "Stream.mapEffect",
+        line: lineOf(stream, "Stream.mapEffect"),
+        symbol: "mapEffect",
+      },
+      {
+        text: "importRow",
+        line: lineOf(stream, "importRow, {"),
+        symbol: "importRow",
+        note: "In this demo each import takes two seconds.",
       },
       {
         text: "concurrency: 3",
         line: lineOf(stream, "concurrency: 3"),
-        symbol: "mapEffect",
-        note: "At most three importRow Effects run at once. The stream pulls another row when one finishes.",
+        symbol: "concurrency",
+        note: "One free slot is enough. We don’t wait for all three imports to finish.",
+      },
+      {
+        text: "Stream.runDrain",
+        line: lineOf(stream, "Stream.runDrain"),
+        symbol: "runDrain",
+        note: "The resulting Effect still reports failures.",
       },
     ],
     lines: stream,
-    focus: find(stream, "Stream.fromAsyncIterable", "readExport(file)", "Stream.mapEffect"),
+    focus: find(
+      stream,
+      "Stream.fromAsyncIterable",
+      "readExport(file)",
+      "Stream.mapEffect",
+      "Stream.runDrain",
+    ),
   },
   {
     snapshot: "day-03/21-named-loads",
