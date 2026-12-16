@@ -352,6 +352,17 @@ h2 {
 .shelf {
   padding: 40px 0 70px;
 }
+.picks h2 {
+  font-size: clamp(25px, 2.4vw, 36px);
+  margin-bottom: 24px;
+}
+.picks a {
+  min-width: 0;
+}
+.picks a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .tools {
   gap: 12px;
 }
@@ -531,7 +542,8 @@ input::placeholder {
   .disc {
     transition: transform 0.45s cubic-bezier(0.2, 0.75, 0.15, 1);
   }
-  .records button:hover img {
+  .records button:hover img,
+  .picks a:hover img {
     transform: scale(1.06);
   }
   .pressing:hover .disc {
@@ -541,6 +553,9 @@ input::placeholder {
 @media (max-width: 1130px) {
   .records:not(.list) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .picks .records {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .years span {
     display: none;

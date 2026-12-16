@@ -15,6 +15,7 @@ import {
 } from "./room";
 import type { Model } from "./room";
 import { Shelf } from "./Shelf";
+import { featured, PublicShelf } from "./PublicShelf";
 import { icons } from "./icons";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
@@ -110,8 +111,9 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   const track = m.now?.track;
   const loading = m.checking && !m.now;
   const failed = !loading && (!m.now || m.now.state === "disconnected");
-  let title = track?.title ?? "Off air";
-  let detail = track?.album ?? "Nothing playing right now.";
+  const pick = m.now?.state === "idle" ? featured : undefined;
+  let title = track?.title ?? pick?.title ?? "Off air";
+  let detail = track?.album ?? pick?.note ?? "Nothing playing right now.";
   if (loading) {
     title = "Tuning in…";
     detail = "Checking what’s playing on Spotify.";
@@ -119,13 +121,14 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
     title = "Can’t connect";
     detail = "Playback is unavailable. Retrying in 30 seconds.";
   }
-  const link = safeLink(track?.url ?? null);
+  const link = safeLink(track?.url ?? pick?.url ?? null);
+  const artwork = track?.artwork ?? pick?.artwork;
   return h.main.class("feature").children(
-    track?.artwork ? h.img.class("wash").attr("src", track.artwork).attr("alt", "") : null,
+    artwork ? h.img.class("wash").attr("src", artwork).attr("alt", "") : null,
     h.div.class("feature-inner").children(
       h.div
         .class("pressing")
-        .children(h.div.class("disc"), Cover(h, track?.artwork ?? "/icon-512.png", title, true)),
+        .children(h.div.class("disc"), Cover(h, artwork ?? "/icon-512.png", title, true)),
       h.div
         .class("notes")
         .attr("aria-live", "polite")
@@ -134,9 +137,11 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
             .class(title.length > 24 ? "long" : "")
             .attr("title", title)
             .children(title),
-          h.span.class("artist").children(track?.artist ?? "Guidefari’s listening room"),
+          h.span
+            .class("artist")
+            .children(track?.artist ?? (pick ? "Featured playlist" : "Guidefari’s listening room")),
           h.p.class("album").children(detail),
-          h.p.class("metadata").children("Updates every minute"),
+          h.p.class("metadata").children(pick ? "Curated by Guidefari" : "Updates automatically"),
           h.div
             .class("actions")
             .children(
@@ -144,6 +149,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
                 ? h.a
                     .class("open")
                     .attr("href", link)
+                    .attr("target", "_blank")
                     .attr("rel", "noreferrer")
                     .children("Open in Spotify", Icon(h, icons.open))
                 : null,
@@ -231,5 +237,6 @@ export const App = Room.make({
             .children("Archive unavailable. Try again")
         : null,
       m.access === "private" ? Broadcast(h, m) : null,
+      m.access === "private" ? PublicShelf(h) : null,
     ),
 });
