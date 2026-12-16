@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["bun"],
+    "noEmit": true,
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "git-hooks.ts",
+    "git-hooks.test.ts",
+    "hook-plan.ts",
+    "lint.ts",
+    "lint-report.ts",
+    "../oxlint.commit.config.ts"
+  ]
+}

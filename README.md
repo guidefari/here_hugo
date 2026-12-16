@@ -41,6 +41,34 @@ Install dependencies:
 bun install
 ```
 
+Enable the repository's Git hooks once per clone:
+
+```shell
+bun run hooks:install
+```
+
+The checks get broader as changes move toward production:
+
+- **Pre-commit:** syntax lint and formatting for staged code only. Uses temporary
+  copies of the index, so partially staged files are checked as committed, not as
+  they appear in the editor. No auto-fixes, stashing, type-checks, tests, or builds.
+- **Pre-push:** type-aware lint and types/tests for affected applications, including
+  consumers of shared packages. Checks run sequentially; lint/format use two
+  threads and Vitest uses at most two workers. No production builds or deployments.
+- **CI:** the complete verification, builds, production plan, and deployment.
+
+Both lint stages respect `lint-baseline.json`; hooks do not expand it. Ordinary
+README changes skip code tools. Application content still gets its application
+checks. A root toolchain change broadens pre-push checks to every application.
+
+Pre-push validates the checked-out outgoing tip and requires a clean tracked
+checkout, so unrelated local edits cannot accidentally make a broken commit pass.
+It refuses other-branch pushes instead of claiming to validate code it did not
+check. New remote branches get full checks, while branch deletion skips them.
+Installation preserves an existing custom `core.hooksPath`.
+
+Run `bun run hooks:test` to exercise check selection and real Git index handling.
+
 Start the development server using Turbo:
 ```shell
 bun run dev

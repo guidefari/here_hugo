@@ -20,6 +20,9 @@
   ],
   "main": "index.js",
   "scripts": {
+    "hooks:install": "bun scripts/git-hooks.ts install",
+    "hooks:typecheck": "tsc --project scripts/tsconfig.hooks.json",
+    "hooks:test": "bun run hooks:typecheck && bun --bun x vitest run scripts/git-hooks.test.ts --maxWorkers=2",
     "lint": "bun run --cwd apps/v2 sync && bun run --cwd apps/research content:build && bun scripts/lint.ts && bun run --cwd apps/research lint:gpu",
     "lint:audit": "oxlint .",
     "lint:effect": "effect-tsgo oxlint --type-aware --config oxlint.effect.json apps/v2/src/components/concurrency-demo/effect*.ts apps/v2/src/components/cancellation-demo/effect.ts apps/v2/src/components/code-walkthrough/snapshots",
