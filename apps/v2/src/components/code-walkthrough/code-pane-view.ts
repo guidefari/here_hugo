@@ -17,6 +17,7 @@ import type { PoolMessages } from "./pool-view";
 import type { Transport } from "./controls-view";
 
 export interface PaneState {
+  readonly step: number;
   readonly copy: "Idle" | "Copied" | "Failed";
   readonly expanded: boolean;
   readonly presentation: boolean;
@@ -118,8 +119,6 @@ export function codePaneView<Msg>(
       (key) => frame.pool?.focus[key] ?? [],
     );
   }
-  const stepIndex = walkthrough.frames.findIndex((entry) => entry.title === frame.title);
-  const step = stepIndex === -1 ? undefined : stepIndex + 1;
   return h.div
     .class(
       ["walkthrough-code-pane", (run || trace || state.pool) && "has-run"]
@@ -151,7 +150,7 @@ export function codePaneView<Msg>(
           ? [
               h.a
                 .class("walkthrough-run-link")
-                .attr("href", playgroundHref(frame.snapshot, step))
+                .attr("href", playgroundHref(frame.snapshot, state.step))
                 .attr("target", "_blank")
                 .attr("rel", "noopener")
                 .attr("aria-label", "Run this code in the playground (opens in a new tab)")

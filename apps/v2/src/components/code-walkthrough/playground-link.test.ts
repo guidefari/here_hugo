@@ -26,6 +26,21 @@ it.effect("links a code step to its snapshot in the playground, in a new tab", (
   }),
 );
 
+it.effect("returns to the active step when paired examples share a title", () =>
+  Effect.gen(function* () {
+    const props = yield* Effect.promise(() =>
+      compile("Cleanup", [
+        { ...frame, snapshot: "day-03/14-typescript-cleanup" },
+        { ...frame, snapshot: "day-03/13-effect-cleanup" },
+      ]),
+    );
+    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, { ...props, start: 1 });
+    scene
+      .expect(L.role("link", { name: "Run this code in the playground (opens in a new tab)" }))
+      .toHaveAttribute("href", "/play/?snapshot=day-03/13-effect-cleanup&from=2");
+  }),
+);
+
 it.effect("leaves steps without a snapshot unchanged", () =>
   Effect.gen(function* () {
     const props = yield* Effect.promise(() => compile("Plain", [frame]));

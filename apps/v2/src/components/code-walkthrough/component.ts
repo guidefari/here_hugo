@@ -304,6 +304,7 @@ export const CodeWalkthroughNoDeps = Html.component({
       }
     }
     const paneState: PaneState = {
+      step: model.index + 1,
       copy: model.copy,
       expanded: model.expanded,
       presentation: props.presentation === true,
