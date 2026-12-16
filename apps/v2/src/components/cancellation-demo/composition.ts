@@ -5,12 +5,15 @@ import { createImportSimulation } from "../code-walkthrough/snapshots/day-03/13-
 import { importWithSession as importWithNativeSession } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/src/import-with-session";
 import { createImportSimulation as createNativeImportSimulation } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/simulation/session";
 import { sleep } from "./network";
+import { loadProductPage } from "../code-walkthrough/snapshots/day-03/21-named-loads/src/product-page/load-product-page";
+import { RequestProgress } from "../code-walkthrough/snapshots/day-03/21-named-loads/simulation/page-services";
 
 export type TraceKind = "work" | "wait";
 
 export type TraceEvent =
   | { readonly type: "started" }
   | { readonly type: "tick"; readonly at: number }
+  | { readonly type: "failed"; readonly at: number; readonly lane: string }
   | {
       readonly type: "begin";
       readonly at: number;
@@ -31,6 +34,7 @@ export type TraceEvent =
     };
 
 interface Tracer {
+  readonly failed: (lane: string) => void;
   readonly begin: (lane: string, kind: TraceKind) => void;
   readonly end: (lane: string, interrupted: boolean) => void;
 }
@@ -54,7 +58,28 @@ const productMs = { "1": 4000, "2": 5000, "3": 3500 } satisfies Record<
   number
 >;
 
+const productPage = (id: number) => ({
+  lanes: ["product", "stock", "reviews"],
+  leaveAtMs: null,
+  scaleMs: 3600,
+  note: "",
+  program: (tracer: Tracer) =>
+    loadProductPage(id).pipe(
+      Effect.provideService(RequestProgress, (lane, status) => {
+        if (status === "loading") {
+          tracer.begin(lane, "work");
+        } else if (status === "failed") {
+          tracer.failed(lane);
+        } else {
+          tracer.end(lane, status === "interrupted");
+        }
+      }),
+    ),
+});
+
 export const traceScenarios = {
+  "page-success": productPage(42),
+  "page-failure": productPage(7),
   import: {
     lanes: ["readExport", "validateTracks", "saveTracks"],
     leaveAtMs: 5000,
@@ -179,16 +204,19 @@ export async function runTrace(
   lifetime.addEventListener("abort", () => clearInterval(ticker), {
     once: true,
   });
-  sleep(scenario.leaveAtMs, {
-    signal: AbortSignal.any([leaving.signal, lifetime]),
-  }).then(
-    () => {
-      emit({ type: "left", at: at() });
-      caller.abort();
-    },
-    () => {},
-  );
+  if (scenario.leaveAtMs !== null) {
+    sleep(scenario.leaveAtMs, {
+      signal: AbortSignal.any([leaving.signal, lifetime]),
+    }).then(
+      () => {
+        emit({ type: "left", at: at() });
+        caller.abort();
+      },
+      () => {},
+    );
+  }
   const tracer: Tracer = {
+    failed: (lane) => emit({ type: "failed", at: at(), lane }),
     begin: (lane, kind) => emit({ type: "begin", at: at(), lane, kind }),
     end: (lane, interrupted) =>
       emit({ type: "end", at: at(), lane, interrupted }),

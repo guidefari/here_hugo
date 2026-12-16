@@ -45,15 +45,16 @@ const traceEvents = (scenario: TraceScenarioId) =>
 
 export const liveTrace = (scenario: TraceScenarioId) => {
   const events = traceEvents(scenario);
-  if (!scenario.startsWith("cleanup")) {
+  if (!scenario.startsWith("cleanup") && !scenario.startsWith("page-")) {
     return events;
   }
+  const slowdown = scenario.startsWith("cleanup") ? 4 : 2;
   return Stream.suspend(() => {
     let previous = 0;
     return events.pipe(
       Stream.mapEffect((event) => {
         const at = event.type === "started" ? 0 : event.at;
-        const delay = (at - previous) * 4;
+        const delay = (at - previous) * slowdown;
         previous = at;
         return delay > 0 ? Effect.as(Effect.sleep(delay), event) : Effect.succeed(event);
       }),

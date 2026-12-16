@@ -47,6 +47,23 @@ export const day03ShapeHoverSymbols = [
 
 const section = "Beyond a worker pool";
 
+const pageFocus = {
+  product: find(page, "product: getProduct"),
+  stock: find(page, "stock: getStock"),
+  reviews: find(page, "reviews: getReviews"),
+};
+
+const pageExample = {
+  snapshot: "day-03/21-named-loads",
+  section,
+  technology: "effect",
+  group: "named-loads",
+  filename: "src/product-page/load-product-page.ts",
+  docs: [api("Effect", "all", "Run a struct or tuple of Effects with a limit")],
+  lines: page,
+  focus: [...find(page, "Effect.all(", "concurrency: 2"), ...Object.values(pageFocus).flat()],
+} as const;
+
 const csvProse = [
   {
     id: "csv-reader",
@@ -149,17 +166,13 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     ),
   },
   {
-    snapshot: "day-03/21-named-loads",
-    section,
-    technology: "effect",
-    group: "named-loads",
+    ...pageExample,
     title: "Three requests, but only two can run at once",
-    filename: "src/product-page/load-product-page.ts",
     explanation:
-      "Our product page needs details, stock and reviews. With `concurrency: 2`, we start with details and stock. On page 42, stock comes back first, so we can fetch reviews while we’re still waiting for details.",
+      "The page for product 42 needs details, stock and reviews. With `concurrency: 2`, `Effect.all` starts the first two requests. Reviews have to wait.",
     implication:
-      "Now watch page 7. This time the stock request fails. `Effect.all` interrupts the request for product details and reports the stock error. We never ask for reviews.",
-    docs: [api("Effect", "all", "Run a struct or tuple of Effects with a limit")],
+      "Stock comes back first. That frees up a slot for reviews while the details are still loading.",
+    trace: { scenario: "page-success", focus: pageFocus },
     references: [
       {
         text: "Effect.all",
@@ -174,15 +187,21 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
         note: "If either request succeeds, reviews can start. If one fails first, reviews never start.",
       },
     ],
-    lines: page,
-    focus: find(
-      page,
-      "Effect.all(",
-      "product: getProduct",
-      "stock: getStock",
-      "reviews: getReviews",
-      "concurrency: 2",
-    ),
+  },
+  {
+    ...pageExample,
+    title: "What if the stock request fails?",
+    explanation:
+      "We ask for the same three things for product 7. This time the stock service is down. `getStock` fails while `getProduct` is still running.",
+    implication:
+      "`Effect.all` needs all three results. It interrupts `getProduct` and returns the stock error. `getReviews` never starts.",
+    trace: { scenario: "page-failure", focus: pageFocus },
+    references: [
+      { text: "getStock", line: lineOf(page, "stock: getStock"), symbol: "getStock" },
+      { text: "getProduct", line: lineOf(page, "product: getProduct"), symbol: "getProduct" },
+      { text: "getReviews", line: lineOf(page, "reviews: getReviews"), symbol: "getReviews" },
+      { text: "Effect.all", line: lineOf(page, "Effect.all("), symbol: "all" },
+    ],
   },
   {
     snapshot: "day-03/22-weighted-imports",

@@ -8,6 +8,8 @@ const kind = Schema.Literals(["work", "wait"]);
 const outcome = Schema.Literals(["completed", "cancelled", "failed"]);
 
 export const TraceScenario = Schema.Literals([
+  "page-success",
+  "page-failure",
   "import",
   "batch",
   "refresh",
@@ -18,6 +20,7 @@ export const TraceScenario = Schema.Literals([
 export const TraceEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("started") }),
   Schema.Struct({ type: Schema.Literal("tick"), at }),
+  Schema.Struct({ type: Schema.Literal("failed"), at, lane: Schema.String }),
   Schema.Struct({ type: Schema.Literal("begin"), at, lane: Schema.String, kind }),
   Schema.Struct({
     type: Schema.Literal("end"),
@@ -31,6 +34,7 @@ export const TraceEvent = Schema.Union([
 export type TraceEvent = typeof TraceEvent.Type;
 
 export const TraceSegment = Schema.Struct({
+  failed: Schema.optional(Schema.Boolean),
   lane: Schema.String,
   kind,
   start: Schema.Number,
@@ -93,6 +97,16 @@ export function applyTraceEvent(state: TraceState, event: TraceEvent): TraceStat
           ...close(state.segments, event.at, false, event.lane),
           { lane: event.lane, kind: event.kind, start: event.at, end: null, interrupted: false },
         ],
+      };
+    case "failed":
+      return {
+        ...state,
+        now,
+        segments: state.segments.map((segment) =>
+          segment.lane === event.lane && segment.end === null
+            ? { ...segment, end: event.at, failed: true }
+            : segment,
+        ),
       };
     case "end":
       return {

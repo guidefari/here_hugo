@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { RunExpectation } from "./run-state";
 import { PoolRun } from "./pool-state";
+import { TraceScenario } from "./trace-state";
 
 export const Token = Schema.Struct({
   text: Schema.String,
@@ -90,7 +91,7 @@ export const Frame = Schema.Struct({
   pool: Schema.optional(PoolRun),
   trace: Schema.optional(
     Schema.Struct({
-      scenario: Schema.Literals(["import", "batch", "refresh", "cleanup", "cleanup-typescript"]),
+      scenario: TraceScenario,
       focus: Schema.Record(Schema.String, Schema.Array(Schema.String)),
     }),
   ),

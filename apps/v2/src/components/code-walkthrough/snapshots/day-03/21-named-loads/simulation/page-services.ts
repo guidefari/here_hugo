@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Context, Effect, Exit, Schema } from "effect";
 
 export class StockUnavailable extends Schema.TaggedError<
   StockUnavailable,
@@ -25,45 +25,68 @@ export function log(message: string): void {
   console.log(`[${seconds}s] ${message}`);
 }
 
-let inFlight = 0;
+type Request = "product" | "stock" | "reviews";
+type Status = "loading" | "loaded" | "failed" | "interrupted";
 
-const load = <A>(name: string, ms: number, result: () => A) =>
+export const RequestProgress = Context.Reference<
+  (name: Request, status: Status) => void
+>("RequestProgress", {
+  defaultValue: () => {
+    let inFlight = 0;
+    return (name, status) => {
+      if (status === "loading") {
+        inFlight += 1;
+        log(`loading ${name} (${inFlight} in flight)`);
+        return;
+      }
+      inFlight -= 1;
+      log(
+        status === "failed"
+          ? `${name} failed: the stock service is down`
+          : `${name} ${status}`,
+      );
+    };
+  },
+});
+
+const load = <A, E>(name: Request, ms: number, result: Effect.Effect<A, E>) =>
   Effect.gen(function* () {
-    inFlight += 1;
-    log(`loading ${name} (${inFlight} in flight)`);
-    yield* Effect.sleep(ms);
-    inFlight -= 1;
-    log(`${name} loaded`);
-    return result();
-  }).pipe(
-    Effect.onInterrupt(() =>
-      Effect.sync(() => {
-        inFlight -= 1;
-        log(`${name} interrupted`);
-      }),
-    ),
-  );
+    const report = yield* RequestProgress;
+    report(name, "loading");
+    return yield* Effect.sleep(ms).pipe(
+      Effect.andThen(result),
+      Effect.onExit((exit) =>
+        Effect.sync(() => {
+          if (Exit.isSuccess(exit)) {
+            report(name, "loaded");
+          } else {
+            report(name, Exit.hasInterrupts(exit) ? "interrupted" : "failed");
+          }
+        }),
+      ),
+    );
+  });
 
 export const getProduct = (id: number) =>
-  load("product", 2500, (): Product => ({ id, name: `Product ${id}` }));
+  load("product", 2500, Effect.succeed<Product>({ id, name: `Product ${id}` }));
 
 export const getStock = (id: number) =>
   id === 7
-    ? Effect.gen(function* () {
-        inFlight += 1;
-        log(`loading stock (${inFlight} in flight)`);
-        yield* Effect.sleep(1000);
-        inFlight -= 1;
-        log("stock failed: the stock service is down");
-        return yield* new StockUnavailable({
-          productId: id,
-          message: "Stock service is down",
-        });
-      })
-    : load("stock", 1500, (): Stock => ({ available: 12 }));
+    ? load(
+        "stock",
+        1000,
+        Effect.fail(
+          new StockUnavailable({
+            productId: id,
+            message: "Stock service is down",
+          }),
+        ),
+      )
+    : load("stock", 1500, Effect.succeed<Stock>({ available: 12 }));
 
 export const getReviews = (id: number) =>
-  load("reviews", 2000, (): ReadonlyArray<Review> => [
-    { stars: 5 },
-    { stars: id % 5 },
-  ]);
+  load(
+    "reviews",
+    2000,
+    Effect.succeed<ReadonlyArray<Review>>([{ stars: 5 }, { stars: id % 5 }]),
+  );

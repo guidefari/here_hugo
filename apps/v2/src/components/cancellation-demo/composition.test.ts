@@ -45,6 +45,29 @@ const summarise = (state: Awaited<ReturnType<typeof play>>["state"]) =>
   );
 
 describe("composition traces", () => {
+  it("starts reviews as soon as stock loads, before details finish", async () => {
+    const { state, timers } = await play("page-success");
+    expect(state.settled?.outcome).toBe("completed");
+    expect(state.leftAt).toBeNull();
+    expect(state.segments).toMatchObject([
+      { lane: "product", start: 0, end: 2500 },
+      { lane: "stock", start: 0, end: 1500 },
+      { lane: "reviews", start: 1500, end: 3500 },
+    ]);
+    expect(timers).toBe(0);
+  });
+
+  it("distinguishes the stock failure from interrupted details and queued reviews", async () => {
+    const { state, timers } = await play("page-failure");
+    expect(state.settled?.outcome).toBe("failed");
+    expect(state.leftAt).toBeNull();
+    expect(state.segments).toMatchObject([
+      { lane: "product", interrupted: true, end: 1000 },
+      { lane: "stock", failed: true, interrupted: false, end: 1000 },
+    ]);
+    expect(timers).toBe(0);
+  });
+
   it("stops the import mid-validation so saving never starts", async () => {
     const { state, timers } = await play("import");
     expect(state.settled?.outcome).toBe("cancelled");

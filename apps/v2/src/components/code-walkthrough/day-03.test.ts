@@ -10,14 +10,14 @@ it("pairs TypeScript and Effect inside each scenario", () => {
     { label: "User cancels", start: 4, end: 9 },
     { label: "Cleanup", start: 9, end: 11 },
     { label: "One product fails", start: 11, end: 16 },
-    { label: "Beyond a worker pool", start: 16, end: 20 },
-    { label: "What Effect buys us", start: 20, end: 21 },
+    { label: "Beyond a worker pool", start: 16, end: 21 },
+    { label: "What Effect buys us", start: 21, end: 22 },
   ]);
 });
 
 it("shows the real runnable file paths and imports for the Effect examples", () => {
   const examples = day03Frames.filter((frame) => frame.filename.startsWith("src/"));
-  expect(examples).toHaveLength(10);
+  expect(examples).toHaveLength(11);
   for (const frame of examples) {
     const snapshot = findSnapshot(frame.snapshot ?? "");
     expect(frame.lines.map(({ text }) => text).join("\n")).toBe(
@@ -73,6 +73,7 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/12-effect-failure",
     undefined,
     "day-03/20-stream-rows",
+    "day-03/21-named-loads",
     "day-03/21-named-loads",
     "day-03/22-weighted-imports",
     undefined,

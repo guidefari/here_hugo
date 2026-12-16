@@ -37,6 +37,21 @@ function waitLabel(run: RunState, wait: Span) {
 
 function traceLabel(lane: string, segments: ReadonlyArray<TraceSegment>, trace: TraceState) {
   const last = segments.at(-1);
+  if (trace.scenario.startsWith("page-")) {
+    if (!last) {
+      if (trace.settled) {
+        return "Never started";
+      }
+      return trace.started && lane === "reviews" ? "Waiting" : "";
+    }
+    if (last.failed) {
+      return "Failed";
+    }
+    if (last.interrupted) {
+      return "Interrupted";
+    }
+    return last.end === null ? "Loading" : "Loaded";
+  }
   if (!last) {
     return trace.settled ? "Not started" : "";
   }
@@ -74,7 +89,10 @@ export function executionRows<Msg>(
   let scale = 7200;
   if (trace) {
     const scenario = traceScenarios[trace.scenario];
-    scale = cleanup ? (left ?? scenario.leaveAtMs) + 1000 : scenario.scaleMs;
+    scale =
+      cleanup && scenario.leaveAtMs !== null
+        ? (left ?? scenario.leaveAtMs) + 1000
+        : scenario.scaleMs;
   }
   const percent = (ms: number) => `${(ms / Math.max(scale, now)) * 100}%`;
 
@@ -92,6 +110,7 @@ export function executionRows<Msg>(
     }
     return h.span
       .class(cleanup ? "execution-row is-cleanup" : "execution-row")
+      .attr("data-page-request", trace?.scenario.startsWith("page-") ? "" : undefined)
       .attr("data-lane", lane)
       .attr("data-running", String(last?.end === null))
       .children(
