@@ -2,8 +2,8 @@ import { file, serve } from "bun";
 import { join } from "node:path";
 import { archiveSummary } from "./archive";
 import { explorer } from "./explore";
-import { archiveDirectory, spotuifyAccess } from "./local-session";
-import { nowPlaying } from "./spotify";
+import { archiveDirectory } from "./local-session";
+import { playback } from "./playback";
 import { sync } from "./sync";
 
 const assets = process.argv[2] ?? "apps/spotify/dist";
@@ -41,15 +41,36 @@ serve({
     }
     if (url.pathname === "/api/now-playing") {
       try {
-        return Response.json(await nowPlaying(spotuifyAccess()), { headers });
+        return Response.json(await playback((artist, album) => catalog.albumArt(artist, album)), {
+          headers,
+        });
       } catch {
         return Response.json({ state: "disconnected", track: null }, { headers });
       }
     }
-    if (url.pathname === "/" || /^\/assets\/[\w.-]+\.(js|css|woff2|svg)$/.test(url.pathname)) {
+    const icon =
+      /^\/(favicon\.svg|favicon-32\.png|apple-touch-icon\.png|icon-(192|512)\.png|site\.webmanifest)$/.test(
+        url.pathname,
+      );
+    if (
+      url.pathname === "/" ||
+      icon ||
+      /^\/assets\/[\w.-]+\.(js|css|woff2|svg)$/.test(url.pathname)
+    ) {
       const asset = file(join(assets, url.pathname === "/" ? "index.html" : url.pathname));
       if (await asset.exists()) {
-        return new Response(asset, { headers });
+        const hashed = /^\/assets\/[\w.-]+-[\w-]{8,}\./.test(url.pathname);
+        const responseHeaders = new Headers(headers);
+        if (hashed) {
+          responseHeaders.set("Cache-Control", "private, max-age=31536000, immutable");
+        }
+        if (icon) {
+          responseHeaders.set("Cache-Control", "private, max-age=3600");
+        }
+        if (url.pathname === "/site.webmanifest") {
+          responseHeaders.set("Content-Type", "application/manifest+json");
+        }
+        return new Response(asset, { headers: responseHeaders });
       }
     }
     return new Response(null, { status: 404 });
