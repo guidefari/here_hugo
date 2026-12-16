@@ -73,6 +73,27 @@ enrichment revision; hidden entries are removed before filtering or counts.
 Publishing the shelf preserves attribution. Do not deploy or publish a changed
 classification snapshot without approval.
 
+## Publish from Linux
+
+The Mac is not needed to publish an approved enrichment snapshot:
+
+```sh
+bun scripts/spotify/publish-enrichment.ts
+bun scripts/spotify/publish-enrichment.ts --publish
+```
+
+The first command prepares a preview against the currently published Cloudflare
+catalogue. The second backs up the existing overlay and writes only
+`catalogue:enrichment`. Both require the existing Cloudflare environment
+credentials. Neither reads the OAuth grant or changes `catalogue:public`,
+visibility drafts, private archives or Spotify permissions.
+
+Publication requires a matching catalogue capture and complete enrichment for
+its public IDs. Entries absent from the published shelf are excluded. A second
+read detects concurrent visibility changes before the write. A failed write
+requires inspecting KV before retrying. The Worker and frontend are deployed
+separately through `infra/spotify.run.ts`.
+
 ## AI execution boundary
 
 As checked on 2026-12-16, Spotify Developer Terms dated December 8 explicitly
