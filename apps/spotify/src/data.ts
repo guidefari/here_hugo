@@ -18,6 +18,16 @@ export const Archive = Schema.Struct({
   tracks: Schema.Number,
   hours: Schema.Number,
   scrobbles: Schema.NullOr(Schema.Number),
+  overlap: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        entries: Schema.Int,
+        groups: Schema.Int,
+        shared: Schema.Int,
+        allThree: Schema.Int,
+      }),
+    ),
+  ),
   library: Schema.NullOr(
     Schema.Struct({
       saved: Schema.Int,

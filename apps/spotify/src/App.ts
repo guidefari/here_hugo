@@ -185,7 +185,14 @@ const ArchiveView = Definition.fragment((h, model: typeof Model.Type) => {
         ? h.p
             .class("empty-copy")
             .children(
-              `${number.format(archive.library.matched)} of ${number.format(archive.library.saved)} saved tracks appear in your history. Your ${number.format(archive.library.playlists)} playlists contain ${number.format(archive.library.entries)} entries.`,
+              `${number.format(archive.library.matched)} of ${number.format(archive.library.saved)} saved Spotify tracks appear in your history. Your ${number.format(archive.library.playlists)} Spotify playlists contain ${number.format(archive.library.entries)} entries.`,
+            )
+        : h.span(),
+      archive.overlap
+        ? h.p
+            .class("empty-copy")
+            .children(
+              `Spotify, Apple Music and TIDAL: ${number.format(archive.overlap.entries)} saves across ${number.format(archive.overlap.groups)} recording groups. ${number.format(archive.overlap.shared)} appear on multiple services, including ${number.format(archive.overlap.allThree)} on all three. Tracks without a recording code stay separate.`,
             )
         : h.span(),
       h.div.class("archive-grid").children(

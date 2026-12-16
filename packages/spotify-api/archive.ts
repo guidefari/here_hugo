@@ -43,7 +43,24 @@ export function archiveSummary(path: string) {
       ORDER BY endedAt DESC LIMIT 10`)
         .all(),
     );
+    const overlap = tables.has("music_library_sources")
+      ? Schema.decodeUnknownSync(
+          Schema.Struct({
+            entries: Schema.Int,
+            groups: Schema.Int,
+            shared: Schema.Int,
+            allThree: Schema.Int,
+          }),
+        )(
+          db
+            .query(`SELECT total(entries) entries,count(*) groups,
+          total(services>1) shared,total(services=3) allThree
+          FROM music_library_groups WHERE kind='tracks'`)
+            .get(),
+        )
+      : null;
     return {
+      overlap,
       ...summary,
       years,
       recent,
