@@ -6,6 +6,8 @@ import type { RunState, Segment } from "./run-state";
 import { focusKey, traceSummary } from "./trace-state";
 import type { TraceState, TraceSegment } from "./trace-state";
 import { permitView } from "./permit-view";
+import type { ExecutionState } from "./execution-state";
+import { executionOutput } from "./execution-output";
 
 interface Span {
   readonly start: number;
@@ -82,8 +84,12 @@ export function executionRows<Msg>(
   frame: Frame,
   run?: RunState | null,
   trace?: TraceState | null,
+  execution?: ExecutionState | null,
 ) {
   const rows = new Map<string, ReturnType<typeof row>>();
+  if (execution && frame.execution) {
+    rows.set(frame.execution.line, executionOutput(h, execution));
+  }
   const now = run?.now ?? trace?.now ?? 0;
   const left = run?.leftAt ?? trace?.leftAt ?? null;
   const cleanup = trace?.scenario.startsWith("cleanup");

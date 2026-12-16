@@ -105,6 +105,8 @@ export function mountPlayers() {
       this.addEventListener("focusout", recoverFocus);
       let revealed: HTMLElement | null = null;
       let revealedRows = "";
+      let output: HTMLElement | null = null;
+      let outputHeight = 0;
       let following = true;
       let followedStep = location.search;
       const within = (event: Event, selector: string) => {
@@ -150,6 +152,17 @@ export function mountPlayers() {
           }
         }
         placeTooltip(this);
+        const log = this.querySelector<HTMLElement>(".execution-output-lines");
+        if (log) {
+          const atEnd = log !== output || log.scrollTop + log.clientHeight >= outputHeight - 4;
+          if (atEnd && this.ownerDocument.activeElement !== log) {
+            log.scrollTop = log.scrollHeight;
+          }
+          outputHeight = log.scrollHeight;
+        } else {
+          outputHeight = 0;
+        }
+        output = log;
         const notes = this.querySelector<HTMLElement>(".walkthrough-step");
         const latest =
           notes?.querySelector<HTMLElement>(".walkthrough-prose-paragraph.is-current") ?? null;

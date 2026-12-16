@@ -13,6 +13,7 @@ import { poolView } from "./pool-view";
 import { playgroundHref } from "./playground-link";
 import type { PoolMessages } from "./pool-view";
 import type { Transport } from "./controls-view";
+import type { ExecutionState } from "./execution-state";
 
 export interface PaneState {
   readonly step: number;
@@ -25,6 +26,7 @@ export interface PaneState {
   readonly tracePointed: string | null;
   readonly target: RunTarget | null;
   readonly playing: boolean;
+  readonly execution?: ExecutionState | null;
 }
 
 export interface PaneMessages<Msg> {
@@ -93,9 +95,12 @@ export function codePaneView<Msg>(
       (key) => frame.pool?.focus[key] ?? [],
     );
   }
+  if (state.execution?.started && state.execution.outcome === null && frame.execution) {
+    focus = [frame.execution.line];
+  }
   return h.div
     .class(
-      ["walkthrough-code-pane", (run || trace || state.pool) && "has-run"]
+      ["walkthrough-code-pane", (run || trace || state.pool || state.execution) && "has-run"]
         .filter(Boolean)
         .join(" "),
     )
@@ -132,6 +137,6 @@ export function codePaneView<Msg>(
             ]
           : []),
       ),
-      codeView(h, walkthrough, frame, messages.hover, focus, trace, run),
+      codeView(h, walkthrough, frame, messages.hover, focus, trace, run, state.execution),
     );
 }

@@ -1565,6 +1565,44 @@ code-walkthrough-player:defined {
   container-type: inline-size;
 }
 
+.walkthrough-code-scroll:has(.execution-output) {
+  container-type: inline-size;
+}
+
+.execution-output {
+  position: sticky;
+  left: 1rem;
+  display: grid;
+  grid-template-rows: 1lh minmax(0, 1fr);
+  width: min(38rem, 100cqi - 5rem);
+  height: 5lh;
+  margin-left: 3.8em;
+  color: var(--walkthrough-code-text);
+  white-space: normal;
+  background: color-mix(in oklab, var(--walkthrough-mark) 6%, transparent);
+}
+
+.execution-output-status {
+  padding-inline: 0.65rem;
+  color: var(--walkthrough-mark);
+  font-size: 0.75rem;
+}
+
+.execution-output-lines {
+  display: block;
+  overflow: auto;
+  padding-inline: 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overscroll-behavior: contain;
+}
+
+.execution-output-line {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .execution-row > span {
   font-size: 0.75rem;
 }

@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { RunExpectation } from "./run-state";
 import { PoolRun } from "./pool-state";
 import { TraceScenario } from "./trace-state";
+import { InlineExecution } from "./execution-state";
 
 export const Token = Schema.Struct({
   text: Schema.String,
@@ -88,6 +89,7 @@ export const Frame = Schema.Struct({
   focus: Schema.Array(Schema.String),
   snapshot: Schema.optional(Schema.String),
   run: Schema.optional(LiveRun),
+  execution: Schema.optional(InlineExecution),
   pool: Schema.optional(PoolRun),
   trace: Schema.optional(
     Schema.Struct({

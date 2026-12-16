@@ -26,6 +26,13 @@ import { clampStep, STEP_EVENT, withStep } from "./url-state";
 import { applyPoolEvent, idlePool, PoolEvent, PoolState } from "./pool-state";
 import { livePool, POOL_CANCEL, POOL_PAUSE } from "./pool-stream";
 import { poolSource } from "./pool-source";
+import {
+  applyExecutionEvent,
+  ExecutionEvent,
+  ExecutionState,
+  idleExecution,
+} from "./execution-state";
+import { liveExecution } from "./execution-stream";
 
 const Message = UiSchema.TaggedEnum({
   ClickedNext: {},
@@ -41,6 +48,8 @@ const Message = UiSchema.TaggedEnum({
   HidType: { key: Schema.String },
   RunProgressed: { key: Schema.String, event: RunEvent },
   TraceProgressed: { key: Schema.String, event: TraceEvent },
+  ExecutionProgressed: { key: Schema.String, event: ExecutionEvent },
+  ClickedResetExecution: {},
   PoolProgressed: { key: Schema.String, event: PoolEvent },
   SelectedPoolLimit: { value: Schema.Literals([1, 2, 3, 4]) },
   ClickedCancelPool: {},
@@ -72,6 +81,7 @@ const enterStep = (
   playing,
   run: frames[index]?.run ? idleRun(`${index}:${nonce}`) : null,
   trace: traceOf(frames[index], `${index}:${nonce}`),
+  execution: frames[index]?.execution ? idleExecution(`${index}:${nonce}`) : null,
   pool: frames[index]?.pool ? idlePool(`${index}:${nonce}`, frames[index].pool.concurrency) : null,
   tracePointed: null,
 });
@@ -150,6 +160,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     nonce: Schema.Int,
     run: Schema.NullOr(RunState),
     trace: Schema.NullOr(TraceState),
+    execution: Schema.NullOr(ExecutionState),
     pool: Schema.NullOr(PoolState),
     tracePointed: Schema.NullOr(Schema.String),
     playing: Schema.Boolean,
@@ -193,6 +204,14 @@ export const CodeWalkthroughNoDeps = Html.component({
       $.model.trace?.key === key
         ? $.evolve({ trace: applyTraceEvent($.model.trace, event) })
         : $.model,
+    ExecutionProgressed: ($, { key, event }) =>
+      $.model.execution?.key === key
+        ? $.evolve({ execution: applyExecutionEvent($.model.execution, event) })
+        : $.model,
+    ClickedResetExecution: ($) =>
+      $.model.execution
+        ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1))
+        : $.model,
     PoolProgressed: ($, { key, event }) =>
       $.model.pool?.key === key ? $.evolve({ pool: applyPoolEvent($.model.pool, event) }) : $.model,
     SelectedPoolLimit: ($, { value }) => {
@@ -232,7 +251,7 @@ export const CodeWalkthroughNoDeps = Html.component({
           playing: true,
         });
       }
-      return $.model.run || $.model.trace
+      return $.model.run || $.model.trace || $.model.execution
         ? $.evolve(enterStep($.props.frames, $.model.index, $.model.nonce + 1, true))
         : $.model;
     },
@@ -264,6 +283,7 @@ export const CodeWalkthroughNoDeps = Html.component({
     const run = frame.run ? model.run : null;
     const trace = frame.trace ? model.trace : null;
     const pool = frame.pool ? model.pool : null;
+    const execution = frame.execution ? model.execution : null;
     const target = activeTarget(run);
     let outcome: "pending" | "confirmed" | "unexpected" | null = null;
     if (frame.run) {
@@ -284,6 +304,7 @@ export const CodeWalkthroughNoDeps = Html.component({
       tracePointed: model.tracePointed,
       target,
       playing: model.playing,
+      execution,
     };
     const messages = paneMessages(h, {
       copy: Message.ClickedCopy(),
@@ -303,7 +324,7 @@ export const CodeWalkthroughNoDeps = Html.component({
         hide: (key) => Message.HidType({ key }),
       },
     });
-    const transport = transportFor(model.playing, run, trace, pool, frame.pool);
+    const transport = transportFor(model.playing, run, trace, pool, frame.pool, execution);
     const demos = demoViews(h, frame, paneState, messages, transport);
     const showMap = !hasCode && props.presentation === true;
     const select = (index: number) => Message.SelectedStep({ index });
@@ -335,13 +356,16 @@ export const CodeWalkthroughNoDeps = Html.component({
           if (key === "ArrowLeft" || key === "h") {
             return Message.ClickedPrevious();
           }
-          if (key === " " && (run || trace || pool) && !model.playing) {
+          if (key === " " && (run || trace || pool || execution) && !model.playing) {
             return Message.ClickedPlay();
           }
           if (key === " " && pool?.started && pool.outcome === null) {
             return Message.ClickedPausePool();
           }
-          if (key === "r" && (run?.started || trace?.started || pool?.started)) {
+          if (
+            key === "r" &&
+            (run?.started || trace?.started || pool?.started || execution?.started)
+          ) {
             return Message.ClickedRunAgain();
           }
           if (key === "Escape" && model.hover !== null) {
@@ -395,6 +419,18 @@ export const CodeWalkthroughNoDeps = Html.component({
       );
   },
   subscriptions: ({ props, model }) => [
+    ...(model.playing && model.execution && props.frames[model.index]?.execution
+      ? [
+          Subscription.make("live-execution", model.execution.key, (key) => {
+            const execution = props.frames[model.index]?.execution;
+            return execution
+              ? liveExecution(execution).pipe(
+                  Stream.map((event) => Message.ExecutionProgressed({ key, event })),
+                )
+              : Stream.empty;
+          }),
+        ]
+      : []),
     ...(model.playing && model.pool && props.frames[model.index]?.pool
       ? [
           Subscription.make("live-pool", model.pool.key, (key) => {
@@ -430,7 +466,22 @@ function transportFor(
   trace: TraceState | null,
   pool: PoolState | null,
   poolRun: Frame["pool"],
+  execution: ExecutionState | null,
 ): Transport<typeof Message.Type> {
+  if (execution) {
+    const reset = {
+      again: execution.started ? Message.ClickedResetExecution() : undefined,
+      stop: undefined,
+      resetLabel: "Reset demo",
+    };
+    if (!playing) {
+      return { ...reset, primary: { kind: "play", message: Message.ClickedPlay() } };
+    }
+    if (execution.outcome !== null) {
+      return { ...reset, primary: { kind: "replay", message: Message.ClickedRunAgain() } };
+    }
+    return { ...reset, primary: { kind: "idle" } };
+  }
   const started = run?.started || trace?.started || pool?.started;
   const restart = pool ? Message.ClickedResetPool() : Message.ClickedRunAgain();
   const again = started ? restart : undefined;

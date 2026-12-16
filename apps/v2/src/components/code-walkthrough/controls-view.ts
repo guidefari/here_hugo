@@ -17,6 +17,7 @@ export interface Transport<Msg> {
     | { readonly kind: "idle" };
   readonly again: Msg | undefined;
   readonly stop: Msg | undefined;
+  readonly resetLabel?: string;
 }
 
 const PRIMARY = {
@@ -37,13 +38,14 @@ const PRESSED = {
 
 export function transportView<Msg>(h: Html.H<Msg>, transport: Transport<Msg>, reset = false) {
   const primary = PRIMARY[transport.primary.kind];
+  const resetLabel = transport.resetLabel ?? (reset ? "Reset import" : "Run again");
   const message = transport.primary.kind === "idle" ? undefined : transport.primary.message;
   const again = h.button
     .class("walkthrough-transport-button")
     .attr("type", "button")
-    .attr("aria-label", reset ? "Reset import" : "Run again")
-    .attr("aria-keyshortcuts", reset ? undefined : "r")
-    .attr("title", reset ? "Reset import" : "Run again (r)")
+    .attr("aria-label", resetLabel)
+    .attr("aria-keyshortcuts", reset || transport.resetLabel ? undefined : "r")
+    .attr("title", reset || transport.resetLabel ? resetLabel : "Run again (r)")
     .attr("disabled", transport.again === undefined ? "" : undefined);
   const play = h.button
     .class(

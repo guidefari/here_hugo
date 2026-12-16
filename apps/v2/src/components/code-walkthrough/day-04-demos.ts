@@ -1,0 +1,73 @@
+import type { InlineExecution } from "./execution-state";
+
+export async function runDemo(
+  execution: InlineExecution,
+  emit: (line: string) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const mode = execution.mode ?? "success";
+  switch (execution.demo) {
+    case "typescript": {
+      const { demo } = await import("./snapshots/day-04/01-typescript/src/demo");
+      if (!signal.aborted) {
+        await demo(mode, emit, signal);
+      }
+      return;
+    }
+    case "effect": {
+      const { demo } = await import("./snapshots/day-04/02-effect/src/demo");
+      if (!signal.aborted) {
+        await demo(mode, emit, signal);
+      }
+      return;
+    }
+    case "search": {
+      const { demo } = await import("./snapshots/day-04/03-search/src/demo");
+      if (!signal.aborted) {
+        await demo(emit, signal);
+      }
+      return;
+    }
+    case "batching": {
+      const { demo } = await import("./snapshots/day-04/04-batching/src/demo");
+      if (!signal.aborted) {
+        await demo(emit, signal);
+      }
+      return;
+    }
+    case "pagination": {
+      const { demo } = await import("./snapshots/day-04/05-pagination/src/demo");
+      if (!signal.aborted) {
+        await demo(emit, signal);
+      }
+      return;
+    }
+    case "progress": {
+      const { demo } = await import("./snapshots/day-04/06-progress/src/demo");
+      if (!signal.aborted) {
+        await demo(emit, signal);
+      }
+      return;
+    }
+    case "export": {
+      const { demo } = await import("./snapshots/day-04/07-export/src/demo");
+      if (!signal.aborted) {
+        await demo(emit, signal);
+      }
+      return;
+    }
+    case "polling": {
+      const { demo } = await import("./snapshots/day-04/08-polling/src/demo");
+      if (!signal.aborted) {
+        await demo(emit, signal);
+      }
+      return;
+    }
+    case "subscription": {
+      const { demo } = await import("./snapshots/day-04/09-subscription/src/demo");
+      if (!signal.aborted) {
+        await demo(emit, signal);
+      }
+    }
+  }
+}
