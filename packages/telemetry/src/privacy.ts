@@ -1,6 +1,7 @@
 import type { BrowserOptions, ErrorEvent, StackFrame } from "@sentry/browser";
 import type { Integration, MetricEnvelope } from "@sentry/core";
 import { playgroundAttributes } from "./playground-contract";
+import { boardAttributes } from "./board-contract";
 
 export type Application = "blog" | "research" | "gpu";
 type BrowserSpan = Parameters<NonNullable<BrowserOptions["beforeSendSpan"]>>[0];
@@ -22,6 +23,7 @@ export function routeName(application: Application, path: string) {
   if (pathname === "/") return "/";
   if (application === "blog" && /^\/play\/?$/.test(pathname)) return "/play";
   if (application === "research" && pathname.startsWith("/reports/")) return "/reports/:report";
+  if (application === "research" && /^\/e46\/?$/.test(pathname)) return "/e46";
   if (application === "gpu" && pathname.startsWith("/scenes/")) return "/scenes/:scene";
   return "/:page";
 }
@@ -65,11 +67,15 @@ export function scrubSpan(span: BrowserSpan, application: Application, release?:
   const operation = span.attributes["sentry.op"];
   const playground = operation === "playground" ? playgroundAttributes(span.attributes) : {};
   const playgroundOperation = playground["playground.operation"];
+  const board = operation === "board" && application === "research" ? boardAttributes(span.attributes) : {};
+  const boardOperation = board["board.operation"];
   let safeOperation = "ui.render";
   if (typeof operation === "string" && operations.has(operation)) safeOperation = operation;
   if (playgroundOperation) safeOperation = "playground";
+  if (boardOperation) safeOperation = "board";
   let name = span.is_segment ? routeName(application, span.name) : safeOperation;
   if (playgroundOperation) name = `playground.${playgroundOperation}`;
+  if (boardOperation) name = `board.${boardOperation}`;
   return {
     trace_id: span.trace_id,
     ...(span.parent_span_id ? { parent_span_id: span.parent_span_id } : {}),
@@ -81,12 +87,13 @@ export function scrubSpan(span: BrowserSpan, application: Application, release?:
     is_segment: span.is_segment,
     attributes: {
       "sentry.op": safeOperation,
-      "sentry.origin": playgroundOperation ? "manual" : "auto",
+      "sentry.origin": playgroundOperation || boardOperation ? "manual" : "auto",
       "sentry.environment": "production",
       "sentry.segment.name.source": "route",
       ...(release ? { "sentry.release": `here-hugo@${release}` } : {}),
       application,
       ...playground,
+      ...board,
     },
   };
 }
@@ -97,14 +104,15 @@ export function scrubMetric(
   const names = new Set([
     "playground.operations", "playground.duration", "playground.search.matches",
     "playground.workspace.files", "playground.actions",
+    "board.operations", "board.duration", "board.images", "board.pixels", "board.frame_gap",
   ]);
   if (!names.has(metric.name) || !Number.isFinite(metric.value) || metric.value < 0) return null;
   return {
     name: metric.name,
     type: metric.type,
     value: metric.value,
-    ...(metric.name === "playground.duration" ? { unit: "millisecond" } : {}),
-    attributes: playgroundAttributes(metric.attributes ?? {}),
+    ...(metric.name.endsWith(".duration") || metric.name === "board.frame_gap" ? { unit: "millisecond" } : {}),
+    attributes: metric.name.startsWith("board.") ? boardAttributes(metric.attributes ?? {}) : playgroundAttributes(metric.attributes ?? {}),
   };
 }
 
@@ -117,7 +125,8 @@ export function metricPrivacyIntegration(application: Application = "blog", rele
         for (const [, container] of items) {
           for (const metric of container.items) {
             const attributes = metric.attributes ?? {};
-            const safe = playgroundAttributes(Object.fromEntries(
+            const sanitize = metric.name.startsWith("board.") ? boardAttributes : playgroundAttributes;
+            const safe = sanitize(Object.fromEntries(
               Object.entries(attributes).map(([key, attribute]) => [key, attribute.value]),
             ));
             metric.attributes = {
