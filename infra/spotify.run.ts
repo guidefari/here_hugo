@@ -2,7 +2,7 @@ import { KV, Worker, providers } from "@alchemy.run/cloudflare";
 import { Stack } from "alchemy";
 import { Build } from "alchemy/Command";
 import { map } from "alchemy/Output";
-import { Config, Effect } from "effect";
+import { Effect } from "effect";
 import { existingStateStore } from "./state-store.ts";
 
 export default Stack(
@@ -16,7 +16,14 @@ export default Stack(
       command: "bun run build",
       outdir: "dist",
       memo: {
-        include: ["src/**", "index.html", "package.json", "vite.config.ts", "../../bun.lock"],
+        include: [
+          "src/**",
+          "public/**",
+          "index.html",
+          "package.json",
+          "vite.config.ts",
+          "../../bun.lock",
+        ],
       },
     });
     const hash = map(build.hash, ({ output }) => {
@@ -38,7 +45,8 @@ export default Stack(
         runWorkerFirst: ["/api/*"],
         notFoundHandling: "single-page-application",
       },
-      env: { CURRENT: snapshot, PUBLISH_KEY: Config.Redacted("SPOTIFY_PUBLISH_KEY") },
+      crons: production ? ["* * * * *"] : [],
+      env: { CURRENT: snapshot },
     });
     return { url: site.url };
   }),
