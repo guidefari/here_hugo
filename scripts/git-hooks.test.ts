@@ -65,7 +65,8 @@ describe("progressive check selection", () => {
     const commands = pushChecks(["bun.lock"]).map(({ command }) => command.join(" "));
     expect(commands).toContain("bun run --cwd apps/og-image typecheck");
     expect(commands).toContain("bun run --cwd apps/discord-crosspost typecheck");
-    expect(commands).toContain("bun --bun x --no-install vitest run scripts --maxWorkers=2");
+    expect(commands).toContain("bun --bun x --no-install vitest run --dir scripts --maxWorkers=2");
+    expect(commands).not.toContain("bun run --cwd apps/v2 sync");
   });
 });
 

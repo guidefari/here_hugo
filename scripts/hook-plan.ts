@@ -15,15 +15,18 @@ export function pushChecks(paths: ReadonlyArray<string>): ReadonlyArray<HookChec
   const blog = shared || has("apps/v2/");
   const research = shared || has("apps/research/");
   const checks: Array<HookCheck> = [];
+  const lint = global || paths.some(isCode);
   const add = (label: string, ...command: Array<string>) => checks.push({ label, command });
   const workspace = (path: string, script: string, ...args: Array<string>) =>
     add(`${path}: ${script}`, "bun", "run", "--cwd", path, script, ...args);
 
-  if (global || paths.some(isCode)) {
+  if (lint) {
     add("Type-aware lint", "bun", "run", "lint");
   }
   if (blog) {
-    workspace("apps/v2", "sync");
+    if (!lint) {
+      workspace("apps/v2", "sync");
+    }
     workspace("apps/v2", "typecheck");
     workspace("apps/v2", "test", "--maxWorkers=2");
     workspace("apps/v2", "check:walkthrough-format", "--threads=2");
@@ -64,6 +67,7 @@ export function pushChecks(paths: ReadonlyArray<string>): ReadonlyArray<HookChec
       "--no-install",
       "vitest",
       "run",
+      "--dir",
       "scripts",
       "--maxWorkers=2",
     );
