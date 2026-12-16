@@ -53,9 +53,9 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "What should we limit?",
     filename: "",
     explanation:
-      "We’ve been counting products. But what if we’re reading them from a file faster than we can save them? Or a product with photos takes twice as much work?",
+      "We’ve been counting products. That works well when we have a list of IDs and each import takes about the same amount of work.",
     implication:
-      "In the next three examples, choose “Run this” to see which jobs start, which wait and why.",
+      "We’ll try rows from a file, requests for a page and imports that take different amounts of work. Choose “Run this” to follow each example in the playground.",
     lines: [],
     focus: [],
   },
@@ -66,7 +66,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "Import a file without loading it all into memory",
     filename: "src/exports/import-export.ts",
     explanation:
-      "We can start importing the first row of a supplier’s CSV while the rest of the file is still arriving. `Stream.fromAsyncIterable` turns our row reader into a stream.",
+      "We can import the first row of a CSV before we’ve read the rest of the file. `Stream.fromAsyncIterable` turns our row reader into a stream.",
     implication:
       "Watch row 4 in the playground. With `concurrency: 3`, `Stream.mapEffect` waits for an import to finish before asking for that row. The imports set the pace for the reader. That’s backpressure.",
     docs: [
@@ -133,9 +133,9 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "Why did product 8 start before product 4?",
     filename: "src/products/weighted-imports.ts",
     explanation:
-      "The supplier lets us use four units of capacity at once. A plain product needs one. A product with a photo gallery needs two. `Semaphore.make(4)` gives us one permit per unit.",
+      "Say a product with photos takes twice as much work to import. We use `Semaphore.make(4)` to give ourselves four permits. A product with photos needs two. The rest need one each.",
     implication:
-      "Product 4 has a gallery. While it waits for two permits, products 5, 6 and 8 each get by with one. Watch them start in the playground. `Semaphore.withPermits` returns their permits even if an import fails or we cancel it.",
+      "Watch what happens each time one permit comes free. `Semaphore.withPermits` lets products 5, 6 and 8 start in turn. Product 4 has photos, so it has to wait until two permits are free at once.",
     docs: [
       api("Semaphore", "withPermits", "Take several permits around an Effect"),
       api("Semaphore", "make", "Create a semaphore with a number of permits"),
@@ -145,7 +145,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
         text: "Semaphore.make(4)",
         line: lineOf(weighted, "Semaphore.make(4)"),
         symbol: "Semaphore",
-        note: "A semaphore with 4 permits: the supplier's 4 units.",
+        note: "We can import four plain products at once, two with photos, or one with photos and two without.",
       },
       {
         text: "Semaphore.withPermits",

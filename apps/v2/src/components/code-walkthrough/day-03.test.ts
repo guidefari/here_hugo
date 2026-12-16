@@ -33,11 +33,11 @@ it("compiles the Day 3 experience with real source code and valid execution targ
     title: "How many imports should run at once?",
     links: [
       {
-        text: "first wrote about it",
+        text: "bounded concurrency",
         href: "https://guidefari.com/bounded-concurrency-first/",
       },
       {
-        text: "bounded concurrency from BK",
+        text: "BK",
         href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
       },
     ],

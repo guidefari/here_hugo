@@ -75,7 +75,7 @@ try {
   await check(
     "connects the worker pool explanation to the relevant code",
     `const hovers = [...document.querySelectorAll(".walkthrough-prose-hover")].map(node => node.textContent);
-    for (const phrase of ["three workers", "concurrency limit", "wait for every worker to stop"]) {
+    for (const phrase of ["three workers", "concurrency limit", "takes the next ID"]) {
       if (!hovers.includes(phrase)) throw new Error("Missing code reference: " + phrase);
     }`,
   );
@@ -372,7 +372,7 @@ try {
   await check(
     "the conclusion explains code ownership rather than replaying the execution",
     `const text = document.body.innerText;
-    for (const phrase of ["no worker could save another one", "A TypeScript library could run the pool too", "finish the imports"]) {
+    for (const phrase of ["worker pool", "Effect.uninterruptible", "Effect.forEach"]) {
       if (!text.includes(phrase)) throw new Error("Missing conclusion: " + phrase);
     }
     if (document.querySelector(".pool-experience")) throw new Error("The conclusion should not replay a scenario");`,
