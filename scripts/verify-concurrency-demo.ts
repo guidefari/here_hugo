@@ -49,6 +49,13 @@ async function settled() {
     "--fn",
     'document.querySelector(".pool-experience") && document.querySelector(".pool-experience").dataset.outcome !== "running" && !document.querySelector(".pool-product.is-stopping")',
   );
+  await check(
+    "the timeline ends at the measured duration",
+    `const end = document.querySelector(".pool-axis span:last-child").textContent;
+    if (!document.querySelector(".pool-history-name").textContent.endsWith(end)) throw new Error("Wrong axis end: " + end);
+    const marker = document.querySelector(".pool-returned");
+    if (marker.style.left !== "100%") throw new Error("Return marker at " + marker.style.left);`,
+  );
 }
 
 async function checkResult(saved: string, failed: string, remaining: string) {
@@ -126,6 +133,10 @@ try {
       `if (window.poolPeak !== ${limit}) throw new Error("Wrong peak " + window.poolPeak);
       if (document.querySelectorAll(".pool-product.is-saved").length !== 8) throw new Error("Missing saves");
       if (document.querySelectorAll(".pool-segment.is-save.is-done").length !== 8) throw new Error("Wrong save history");
+      const fetches = [...document.querySelectorAll(".pool-segment.is-fetch")].map(node => node.getBoundingClientRect());
+      if (fetches[1].width >= fetches[0].width || fetches[0].width >= fetches[2].width) throw new Error("Fetch lengths should vary by product");
+      const firstSave = document.querySelector(".pool-segment.is-save").getBoundingClientRect();
+      if (fetches[3].left >= firstSave.right) throw new Error("Product 4 waited for product 1");
       window.poolObserver.disconnect();`,
     );
     await browser(

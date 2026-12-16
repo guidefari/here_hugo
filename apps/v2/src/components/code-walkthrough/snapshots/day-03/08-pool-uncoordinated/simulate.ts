@@ -2,7 +2,11 @@ import type { ImportProduct } from "./contracts.ts";
 
 export const productIds = [1, 2, 3, 4, 5, 6, 7, 8];
 
-export const timing = { fetchMs: 2000, saveMs: 1000 };
+export const timing = {
+  fetchMs: (id: number) =>
+    [2000, 1600, 2400, 1900, 2300, 1700, 2200, 1800][id - 1] ?? 2000,
+  saveMs: 1000,
+};
 
 const started = performance.now();
 
@@ -37,7 +41,7 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
   const inProgress = new Set<number>();
 
   const stage =
-    (name: "fetch" | "save", ms: number): ImportProduct =>
+    (name: "fetch" | "save", duration: (id: number) => number): ImportProduct =>
     async (id, { signal }) => {
       signal.throwIfAborted();
       if (name === "fetch") {
@@ -48,10 +52,10 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
       );
       try {
         if (name === "fetch" && id === options.failId) {
-          await sleep(ms / 2, signal);
+          await sleep(1000, signal);
           throw new ProductImportError(id);
         }
-        await sleep(ms, signal);
+        await sleep(duration(id), signal);
         if (name === "save") {
           inProgress.delete(id);
         }
@@ -70,6 +74,6 @@ export function fakeSupplier(options: { readonly failId?: number } = {}) {
 
   return {
     fetchProduct: stage("fetch", timing.fetchMs),
-    saveProduct: stage("save", timing.saveMs),
+    saveProduct: stage("save", () => timing.saveMs),
   };
 }

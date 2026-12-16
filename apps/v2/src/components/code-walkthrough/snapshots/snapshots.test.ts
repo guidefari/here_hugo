@@ -9,6 +9,8 @@ import typescriptSource from "../../concurrency-demo/typescript.ts?raw";
 import unwiredSource from "../../concurrency-demo/typescript-unwired.ts?raw";
 import uncoordinatedSource from "../../concurrency-demo/typescript-uncoordinated.ts?raw";
 import unboundedSource from "../../concurrency-demo/unbounded.ts?raw";
+import { timing as typescriptTiming } from "./day-03/02-one-at-a-time/simulate";
+import { timing as effectTiming } from "./day-03/10-effect-foreach/simulation/scenario";
 import { findSnapshot, snapshots } from "./index";
 
 const day03 = snapshots.filter(({ id }) => /^day-03\/(0|1)\d-/.test(id));
@@ -38,6 +40,18 @@ const conceptSources = new Map(
 );
 
 describe("snapshots", () => {
+  it("uses the same per-product timing in both standalone simulations", () => {
+    const expected = [2000, 1600, 2400, 1900, 2300, 1700, 2200, 1800];
+    for (const timing of [typescriptTiming, effectTiming]) {
+      expect(expected.map((_, index) => timing.fetchMs(index + 1))).toEqual(
+        expected,
+      );
+      expect(timing.fetchMs(0)).toBe(2000);
+      expect(timing.fetchMs(9)).toBe(2000);
+      expect(timing.saveMs).toBe(1000);
+    }
+  });
+
   it("lists every Day 3 snapshot with a title", () => {
     expect(day03.map((snapshot) => snapshot.id)).toEqual([
       "day-03/02-one-at-a-time",
@@ -103,6 +117,7 @@ describe("snapshots", () => {
       const effect = snapshot.id.includes("effect-");
       for (const name of [
         effect ? "simulation/scenario.ts" : "simulate.ts",
+        ...(effect ? ["simulation/supplier.ts"] : []),
         "tsconfig.json",
       ]) {
         expect(snapshot.files[name]).toBe(first?.files[name]);

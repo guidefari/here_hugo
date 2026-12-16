@@ -337,11 +337,15 @@
   padding-left: 0.3rem;
 }
 .pool-axis {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  font-variant-numeric: tabular-nums;
   margin-left: 2.5rem;
   font-size: 0.6rem;
   opacity: 0.6;
+}
+.pool-axis > :last-child {
+  justify-self: end;
 }
 .pool-note {
   font-size: 0.6rem;

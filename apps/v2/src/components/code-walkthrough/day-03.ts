@@ -120,8 +120,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     section: "Three at a time",
     ...text(
       "When can we start product 4?",
-      "Let’s try three at a time. In the demo, fetching a product takes two seconds and saving it takes one. We’ll use eight products so we can follow each one.",
-      "As soon as one worker finishes saving, it can start product 4. It doesn’t have to wait for the other two.",
+      "Let’s import eight products, three at a time. Each fetch takes between 1.6 and 2.4 seconds. Every save takes one second.",
+      "Watch product 2. It finishes first, so we can start fetching product 4 while we’re still saving products 1 and 3.",
     ),
   },
   {
@@ -214,7 +214,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "src/products/import-products.ts",
       effect,
       "We give `Effect.forEach` the IDs, the import function and a concurrency limit. Each import takes one place until the save finishes.",
-      "Try a limit of one, then four. The time to import all eight products drops from 24 seconds to six. What happens if we cancel halfway through?",
+      "Try a limit of one, then four. Compare the times at the bottom of the timelines. The fetches take just as long in both runs. What changes is how many overlap.",
       find(effect, "Effect.forEach", "concurrency:", "discard:"),
     ),
     references: [

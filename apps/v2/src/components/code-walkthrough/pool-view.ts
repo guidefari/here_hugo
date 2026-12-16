@@ -4,6 +4,7 @@ import { poolResult } from "./pool-state";
 import { runStatusLine } from "./run-view";
 import type { RunControls } from "./run-view";
 import { formatDuration } from "./run-state";
+import { longestImportMs } from "../concurrency-demo/timing";
 
 export interface PoolMessages<Msg> {
   readonly point: (stage: string) => Msg;
@@ -134,7 +135,15 @@ export function poolView<Msg>(
   if (state.paused) {
     summary = `Paused at ${formatDuration(state.now)}. ${summary}`;
   }
-  const scale = Math.ceil(8 / state.concurrency) * 3000;
+  const fullRun = Math.ceil(state.products.length / state.concurrency) * longestImportMs;
+  const horizon =
+    run.cancelAt === undefined
+      ? fullRun
+      : run.cancelAt + (run.implementation === "unwired" ? longestImportMs : 0);
+  const scale =
+    state.settledAt === null
+      ? Math.ceil(Math.max(horizon, state.now, 1) / 1000) * 1000
+      : Math.max(1, state.now);
   const percent = (ms: number) => `${Math.min(100, (ms / scale) * 100)}%`;
   const pointable = (button: Html.H<Msg>["button"], stage: string) =>
     button
@@ -274,7 +283,7 @@ export function poolView<Msg>(
         h.p
           .class("pool-history-title")
           .children(
-            h.span.class("pool-history-name").children("Timelines"),
+            h.span.class("pool-history-name").children("Timelines · ", formatDuration(state.now)),
             h.span.class("pool-key is-fetch").children("fetch"),
             h.span.class("pool-key is-save").children("save"),
             ...(state.cancelledAt === null
@@ -354,8 +363,8 @@ export function poolView<Msg>(
               .class("pool-axis")
               .children(
                 h.span.children("0s"),
-                h.span.children(`${scale / 2000}s`),
-                h.span.children(`${scale / 1000}s`),
+                h.span.children(formatDuration(scale / 2)),
+                h.span.children(formatDuration(scale)),
               ),
           ),
       ),

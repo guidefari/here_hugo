@@ -30,6 +30,11 @@ for (const implementation of ["typescript", "effect"] as const) {
         yield* Fiber.join(done);
         const state = events.reduce(applyPoolEvent, idlePool("test", 3));
         expect(state.outcome).toBe(outcome);
+        const fourth = state.segments.find(({ id }) => id === 4);
+        const saves = state.segments.filter(({ stage }) => stage === "save");
+        expect(saves.map(({ id }) => id)).toEqual([2, 1, 3]);
+        expect(fourth?.start).toBe(saves[0]?.end);
+        expect(fourth?.start).toBeLessThan(saves[1]?.end ?? 0);
         expect(state.products.map((product) => product.phase)).toEqual([
           "saved",
           "saved",

@@ -10,19 +10,10 @@ import { makeImportOne } from "./product";
 import { makeImportOne as makeEffectImportOne } from "./effect-product";
 import { productIds } from "../code-walkthrough/pool-state";
 import type { PoolEvent, PoolRun } from "../code-walkthrough/pool-state";
+import { poolTiming } from "./timing";
 
-export interface PoolTiming {
-  readonly leadMs: number;
-  readonly fetchMs: number;
-  readonly saveMs: number;
-  readonly tickMs: number;
-}
-export const poolTiming: PoolTiming = {
-  leadMs: 400,
-  fetchMs: 2000,
-  saveMs: 1000,
-  tickMs: 100,
-};
+export { poolTiming };
+export type PoolTiming = typeof poolTiming;
 
 export const runPool = (
   run: PoolRun,
@@ -106,7 +97,7 @@ export const runPool = (
       }
     };
     const importOne = makeImportOne(
-      (id, operation) => stage(id, operation, "fetch", timing.fetchMs),
+      (id, operation) => stage(id, operation, "fetch", timing.fetchMs(id)),
       (id, operation) => stage(id, operation, "save", timing.saveMs),
     );
     const effectSleep = (ms: number) =>
@@ -139,7 +130,7 @@ export const runPool = (
         ),
       );
     const effectImportOne = makeEffectImportOne(
-      (id) => effectStage(id, "fetch", timing.fetchMs),
+      (id) => effectStage(id, "fetch", timing.fetchMs(id)),
       (id) => effectStage(id, "save", timing.saveMs),
     );
     const plainProgram =

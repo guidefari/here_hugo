@@ -48,8 +48,18 @@ describe("running Day 3 snapshots under Node", () => {
       const start = elapsedMs(lines, "product 1 fetching");
       const fetched = elapsedMs(lines, "product 1 fetched");
       const saved = elapsedMs(lines, "product 1 saved");
-      expect(Math.abs(fetched - start - poolTiming.fetchMs)).toBeLessThan(300);
+      expect(Math.abs(fetched - start - poolTiming.fetchMs(1))).toBeLessThan(
+        300,
+      );
       expect(Math.abs(saved - fetched - poolTiming.saveMs)).toBeLessThan(300);
+      for (const id of [2, 3, 4, 5, 6, 7, 8]) {
+        if (!lines.some((line) => line.includes(`product ${id} fetched`)))
+          continue;
+        const duration =
+          elapsedMs(lines, `product ${id} fetched`) -
+          elapsedMs(lines, `product ${id} fetching`);
+        expect(Math.abs(duration - poolTiming.fetchMs(id))).toBeLessThan(300);
+      }
     },
     35_000,
   );
@@ -62,7 +72,7 @@ describe("running Day 3 snapshots under Node", () => {
       lines
         .filter((line) => / saved$/.test(line))
         .map((line) => Number(/product (\d+) saved$/.exec(line)?.[1]))
-        .sort(),
+        .sort((a, b) => a - b),
     ).toEqual([1, 2, 3]);
     for (const id of [4, 5, 6]) {
       const stopping = lines.findIndex((line) =>
@@ -102,6 +112,13 @@ describe("running Day 3 snapshots under Node", () => {
     const lines = await output("day-03/08-pool-uncoordinated");
     const failed = lines.findIndex((line) => line.includes("product 5 failed"));
     expect(failed).toBeGreaterThan(0);
+    expect(
+      Math.abs(
+        elapsedMs(lines, "product 5 failed") -
+          elapsedMs(lines, "product 5 fetching") -
+          1000,
+      ),
+    ).toBeLessThan(300);
     const after = lines.slice(failed);
     expect(after.filter((line) => / saved$/.test(line))).toHaveLength(4);
     expect(lines.some((line) => line.includes("stopping"))).toBe(false);
