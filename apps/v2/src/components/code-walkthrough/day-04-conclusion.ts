@@ -1,10 +1,11 @@
 import type { SourceFrame } from "./compile";
 
-const links = (frames: ReadonlyArray<SourceFrame>, labels: ReadonlyArray<string>) =>
-  frames.flatMap((frame, index) => {
-    const text = labels[index];
-    return text === undefined ? [] : [{ text, target: frame.title, technology: frame.technology }];
-  });
+function link(text: string, frame: SourceFrame | undefined) {
+  if (!frame) {
+    throw new Error(`Missing Day 4 example for ${text}`);
+  }
+  return { text, target: frame.title, technology: frame.technology };
+}
 
 export function conclusion(
   http: ReadonlyArray<SourceFrame>,
@@ -13,19 +14,23 @@ export function conclusion(
   const prose = [
     {
       id: "answer",
-      text: "We streamed an LLM answer as SSE bytes. The TypeScript reader and Effect reader decoded text and framed events with the shared parser, not network chunks.",
+      text: "Both readers used the same SSE parser. It tells us where each event ends. The chat app still needs a completion event to know when the answer is done.",
     },
     {
       id: "cleanup",
-      text: "On Stop, TypeScript wired abort and cleanup; Effect used scoped interruption. A TypeScript disconnect or Effect disconnect left a partial answer, not a complete one.",
+      text: "With `Stream`, we could change how we read the answer and still rely on interruption to clean up when someone pressed Stop.",
     },
     {
-      id: "breadth",
-      text: "Stream also handles search debounce and latest results, size/time batches, pagination with early stop, job progress with scan, bounded NDJSON processing, polling for changes and live subscriptions. These operators replace loops and lifecycle bookkeeping we would otherwise maintain.",
+      id: "timing",
+      text: "For search, we kept only the latest request. For writes, we sent a batch when it filled or the timer expired.",
+    },
+    {
+      id: "sources",
+      text: "We could stop fetching pages early, track progress, process a large export, poll for changes and unsubscribe when we left a screen. Each time, we chose what to consume and when to stop.",
     },
   ];
   return {
-    title: "TL;DR",
+    title: "What did Stream give us?",
     section: "What Stream buys us",
     filename: "",
     explanation: prose.map(({ text }) => text).join(" "),
@@ -34,25 +39,17 @@ export function conclusion(
     lines: [],
     focus: [],
     links: [
-      ...links(http, [
-        "an LLM answer",
-        "the shared parser",
-        "TypeScript reader",
-        "Effect reader",
-        "TypeScript wired abort and cleanup",
-        "Effect used scoped interruption",
-        "TypeScript disconnect",
-        "Effect disconnect",
-      ]),
-      ...links(examples, [
-        "search debounce and latest results",
-        "size/time batches",
-        "pagination with early stop",
-        "job progress with scan",
-        "bounded NDJSON processing",
-        "polling for changes",
-        "live subscriptions",
-      ]),
+      link("SSE parser", http[1]),
+      link("read the answer", http[3]),
+      link("pressed Stop", http[5]),
+      link("completion event", http[7]),
+      link("latest request", examples[0]),
+      link("sent a batch", examples[1]),
+      link("stop fetching pages", examples[2]),
+      link("track progress", examples[3]),
+      link("process a large export", examples[4]),
+      link("poll for changes", examples[5]),
+      link("unsubscribe", examples[6]),
     ],
     docs: [
       {
