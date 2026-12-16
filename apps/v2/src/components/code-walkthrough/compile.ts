@@ -107,6 +107,24 @@ interface CompiledReference {
   lines?: ReadonlyArray<string>;
 }
 
+type SourceFrameBuilder = { -readonly [Key in keyof SourceFrame]: SourceFrame[Key] };
+
+interface CompiledVariant {
+  primaryLabel: string;
+  label: string;
+  title?: string;
+  filename: string | undefined;
+  code: string | undefined;
+  lines: ReadonlyArray<{ id: string; tokens: ReadonlyArray<CompiledToken> }> | undefined;
+  focus: ReadonlyArray<string> | undefined;
+  snapshot: string | undefined;
+  pool: PoolRun | undefined;
+  explanation?: string;
+  implication?: string;
+  references?: ReadonlyArray<{ text: string } & CompiledReference>;
+  links?: ReadonlyArray<{ text: string; href: string }>;
+}
+
 class FrameFailure extends Schema.TaggedError<FrameFailure>()("FrameFailure", {
   message: Schema.String,
 }) {}
@@ -244,21 +262,30 @@ function variantFrame(frame: SourceFrame): ReadonlyArray<SourceFrame> {
   if (variant === undefined) {
     return [];
   }
-  return [
-    {
-      title: `${frame.title} · ${variant.label}`,
-      filename: variant.filename,
-      explanation: variant.explanation ?? frame.explanation,
-      implication: variant.implication ?? frame.implication,
-      lines: variant.lines,
-      focus: variant.focus,
-      ...(variant.references === undefined ? {} : { references: variant.references }),
-      ...(variant.links === undefined ? {} : { links: variant.links }),
-      ...(frame.technology === undefined ? {} : { technology: frame.technology }),
-      ...(variant.snapshot === undefined ? {} : { snapshot: variant.snapshot }),
-      ...(variant.pool === undefined ? {} : { pool: variant.pool }),
-    },
-  ];
+  const result: SourceFrameBuilder = {
+    title: `${frame.title} · ${variant.label}`,
+    filename: variant.filename,
+    explanation: variant.explanation ?? frame.explanation,
+    implication: variant.implication ?? frame.implication,
+    lines: variant.lines,
+    focus: variant.focus,
+  };
+  if (variant.references !== undefined) {
+    result.references = variant.references;
+  }
+  if (variant.links !== undefined) {
+    result.links = variant.links;
+  }
+  if (frame.technology !== undefined) {
+    result.technology = frame.technology;
+  }
+  if (variant.snapshot !== undefined) {
+    result.snapshot = variant.snapshot;
+  }
+  if (variant.pool !== undefined) {
+    result.pool = variant.pool;
+  }
+  return [result];
 }
 
 const compileFrames = Effect.fn("Walkthrough.compile")(function* (
@@ -427,23 +454,34 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
     }
     const alternative = compiled[extra];
     extra += 1;
+    const compiledVariant: CompiledVariant = {
+      primaryLabel: variant.primaryLabel,
+      label: variant.label,
+      filename: alternative?.filename,
+      code: alternative?.code,
+      lines: alternative?.lines,
+      focus: alternative?.focus,
+      snapshot: alternative?.snapshot,
+      pool: alternative?.pool,
+    };
+    if (variant.title !== undefined) {
+      compiledVariant.title = variant.title;
+    }
+    if (variant.explanation !== undefined && alternative !== undefined) {
+      compiledVariant.explanation = alternative.explanation;
+    }
+    if (variant.implication !== undefined && alternative !== undefined) {
+      compiledVariant.implication = alternative.implication;
+    }
+    if (variant.references !== undefined && alternative !== undefined) {
+      compiledVariant.references = alternative.references;
+    }
+    if (variant.links !== undefined && alternative !== undefined) {
+      compiledVariant.links = alternative.links;
+    }
     return {
       ...frame,
-      variant: {
-        primaryLabel: variant.primaryLabel,
-        label: variant.label,
-        ...(variant.title === undefined ? {} : { title: variant.title }),
-        filename: alternative?.filename,
-        code: alternative?.code,
-        lines: alternative?.lines,
-        focus: alternative?.focus,
-        snapshot: alternative?.snapshot,
-        pool: alternative?.pool,
-        ...(variant.explanation === undefined ? {} : { explanation: alternative?.explanation }),
-        ...(variant.implication === undefined ? {} : { implication: alternative?.implication }),
-        ...(variant.references === undefined ? {} : { references: alternative?.references }),
-        ...(variant.links === undefined ? {} : { links: alternative?.links }),
-      },
+      variant: compiledVariant,
     };
   });
   return yield* Schema.decodeUnknownEffect(Walkthrough)({ title, frames: folded });

@@ -1,5 +1,8 @@
-const albums = import.meta.glob<string[]>("./current/angles.json", { eager: true, import: "default" });
-const angles = import.meta.env.DEV ? albums["./current/angles.json"] ?? [] : [];
+const albums = import.meta.glob<Array<string>>("./current/angles.json", {
+  eager: true,
+  import: "default",
+});
+const angles = import.meta.env.DEV ? (albums["./current/angles.json"] ?? []) : [];
 
 export const current = angles.map((alt, index) => {
   const id = String(index + 1).padStart(2, "0");

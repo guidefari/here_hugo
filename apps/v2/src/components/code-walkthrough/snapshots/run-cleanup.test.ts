@@ -9,7 +9,9 @@ it.each(["day-03/13-effect-cleanup", "day-03/14-typescript-cleanup"])(
     const lines = await output(id);
     const eventTime = (event: string) => {
       const line = lines.find((entry) => entry.includes(event));
-      if (!line) throw new Error(`Missing event: ${event}`);
+      if (!line) {
+        throw new Error(`Missing event: ${event}`);
+      }
       return Number(line.slice(1, line.indexOf("s]")));
     };
     const cancelled = eventTime("caller requests cancellation");

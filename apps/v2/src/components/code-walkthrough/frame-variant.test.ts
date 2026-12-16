@@ -59,8 +59,17 @@ it("compiles and switches variant prose and real hover targets without changing 
 
 it("preserves legacy fallback and honors explicitly empty overrides", async () => {
   const variant = source.variant;
-  if (variant === undefined) throw new Error("Missing fixture variant");
-  const { title, explanation, implication, links, references, ...legacy } = variant;
+  if (variant === undefined) {
+    throw new Error("Missing fixture variant");
+  }
+  const {
+    title: _title,
+    explanation: _explanation,
+    implication: _implication,
+    links: _links,
+    references: _references,
+    ...legacy
+  } = variant;
   const walkthrough = await compile("Fallback", [
     { ...source, variant: legacy },
     {
@@ -71,7 +80,9 @@ it("preserves legacy fallback and honors explicitly empty overrides", async () =
   ]);
   const frame = walkthrough.frames[0];
   const empty = walkthrough.frames[1];
-  if (empty === undefined) throw new Error("Missing empty override frame");
+  if (empty === undefined) {
+    throw new Error("Missing empty override frame");
+  }
   expect(frame.variant).not.toHaveProperty("explanation");
   expect(frame.variant).not.toHaveProperty("links");
   expect(frame.variant).not.toHaveProperty("references");
@@ -93,7 +104,9 @@ it("preserves legacy fallback and honors explicitly empty overrides", async () =
 
 it("rejects unsafe local and external prose links", async () => {
   const variant = source.variant;
-  if (variant === undefined) throw new Error("Missing fixture variant");
+  if (variant === undefined) {
+    throw new Error("Missing fixture variant");
+  }
   for (const href of [
     "//example.com/play/?snapshot=x",
     "/other/?snapshot=x",
@@ -109,7 +122,9 @@ it("rejects unsafe local and external prose links", async () => {
 
 it("validates variant references against variant prose and code", async () => {
   const variant = source.variant;
-  if (variant === undefined) throw new Error("Missing fixture variant");
+  if (variant === undefined) {
+    throw new Error("Missing fixture variant");
+  }
   await expect(
     compile("Invalid reference", [
       {

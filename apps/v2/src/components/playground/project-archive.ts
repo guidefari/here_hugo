@@ -3,17 +3,19 @@ import type { Files } from "./edits";
 import { isSnapshotId } from "./snapshot";
 
 function isSafePath(path: string): boolean {
-  return path
-    .split("/")
-    .every(
-      (part) =>
-        part !== "" &&
-        part !== "." &&
-        part !== ".." &&
-        !/[\\:*?"<>|\x00-\x1f\x7f]/.test(part) &&
-        !/[. ]$/.test(part) &&
-        !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
-    );
+  return path.split("/").every(
+    (part) =>
+      part !== "" &&
+      part !== "." &&
+      part !== ".." &&
+      !/[\\:*?"<>|]/.test(part) &&
+      Array.from(part).every((character) => {
+        const code = character.charCodeAt(0);
+        return code > 31 && code !== 127;
+      }) &&
+      !/[. ]$/.test(part) &&
+      !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
+  );
 }
 
 export function projectArchive(id: string, files: Files): File {

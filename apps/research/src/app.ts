@@ -1,5 +1,6 @@
 import { Command, Component, Head, Renderer, Router, Subscription, UiSchema } from "effect/ui";
-import { Html, HtmlCommand, HtmlKeyboard, HtmlSubscription } from "effect/ui/html";
+import type { HtmlKeyboard } from "effect/ui/html";
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { Report } from "./report";
 import { view } from "./view";
@@ -58,37 +59,57 @@ export const ResearchAppMessage = UiSchema.TaggedEnum({
 export const Message = ResearchAppMessage;
 export type Message = typeof ResearchAppMessage.Type;
 export const {
-  ChangedLocation, ChangedQuery, ClickedContents,
-  ChangedFoundationsQuery, ClickedClearFoundationsQuery,
-  PressedCoverArrow, PressedWheelKey, ClickedWheelView, ClickedWheelPhoto, PressedWheelPhotoKey,
-  ToggledSources, OpenedIndex, ClosedIndex, ChangedIndexQuery, PressedIndexEnter, PressedRoomKey,
+  ChangedLocation,
+  ChangedQuery,
+  ClickedContents,
+  ChangedFoundationsQuery,
+  ClickedClearFoundationsQuery,
+  PressedCoverArrow,
+  PressedWheelKey,
+  ClickedWheelView,
+  ClickedWheelPhoto,
+  PressedWheelPhotoKey,
+  ToggledSources,
+  OpenedIndex,
+  ClosedIndex,
+  ChangedIndexQuery,
+  PressedIndexEnter,
+  PressedRoomKey,
 } = ResearchAppMessage;
 
 export class Navigate extends Command.Service<Navigate>()("Navigate", {
   args: { href: Schema.String },
 }) {
-  static readonly layer = this.toLayer(Effect.gen(function*() {
-    const router = yield* Router.Router;
-    return ({ href }) => router.navigate(href);
-  }));
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const router = yield* Router.Router;
+      return ({ href }) => router.navigate(href);
+    }),
+  );
 }
 
 export class Visit extends Command.Service<Visit>()("Visit", {
   args: { href: Schema.String },
 }) {
-  static readonly layer = this.toLayer(Effect.succeed(({ href }) => Effect.sync(() => window.location.assign(href))));
+  static readonly layer = this.toLayer(
+    Effect.succeed(({ href }) => Effect.sync(() => window.location.assign(href))),
+  );
 }
 
-const goTo = (href: string, reload: boolean) => reload ? Visit.make({ href }) : Navigate.make({ href });
+const goTo = (href: string, reload: boolean) =>
+  reload ? Visit.make({ href }) : Navigate.make({ href });
 
-const indexShortcuts = HtmlSubscription.keySequences([
-  { key: "/", message: OpenedIndex() },
-  { key: "k", mod: true, whileTyping: true, message: OpenedIndex() },
-  ...rooms.map((room): HtmlKeyboard.Sequence<Message> => ({
-    keys: ["g", room.key],
-    message: PressedRoomKey({ href: room.href, reload: room.reload }),
-  })),
-], { preventDefault: true });
+const indexShortcuts = HtmlSubscription.keySequences(
+  [
+    { key: "/", message: OpenedIndex() },
+    { key: "k", mod: true, whileTyping: true, message: OpenedIndex() },
+    ...rooms.map((room): HtmlKeyboard.Sequence<Message> => ({
+      keys: ["g", room.key],
+      message: PressedRoomKey({ href: room.href, reload: room.reload }),
+    })),
+  ],
+  { preventDefault: true },
+);
 
 const focusCommand = (url: URL) => {
   if (url.pathname.replace(/\/$/, "") === "/e46") {
@@ -103,12 +124,17 @@ const focusCommand = (url: URL) => {
       preventScroll: false,
     });
   }
-  if (isFoundationsPath(url.pathname) && url.hash === "" && selectionFromPath(url.pathname)._tag !== "Overview") {
+  if (
+    isFoundationsPath(url.pathname) &&
+    url.hash === "" &&
+    selectionFromPath(url.pathname)._tag !== "Overview"
+  ) {
     return HtmlCommand.focus(Renderer.ref<HTMLElement>(detailHeadingId), () => Component.noop);
   }
-  const id = url.pathname.replace(/\/$/, "") === "/moodboard"
-    ? selectedCover(url.hash.slice(1)).id
-    : decodeURIComponent(url.hash.slice(1)) || "main-content";
+  const id =
+    url.pathname.replace(/\/$/, "") === "/moodboard"
+      ? selectedCover(url.hash.slice(1)).id
+      : decodeURIComponent(url.hash.slice(1)) || "main-content";
   return HtmlCommand.focus(Renderer.ref<HTMLElement>(id), () => Component.noop);
 };
 
@@ -142,7 +168,8 @@ export const ResearchAppNoDeps = Html.component({
         query: "",
         anchor: url.hash.slice(1),
         contents: "Collapsed",
-        wheelView: isWheelPath($.model.path) && isWheelPath(url.pathname) ? $.model.wheelView : "Auto",
+        wheelView:
+          isWheelPath($.model.path) && isWheelPath(url.pathname) ? $.model.wheelView : "Auto",
         wheelPhoto: 0,
         sourcesOpen: false,
         indexOpen: url.hash === "#index",
@@ -151,12 +178,14 @@ export const ResearchAppNoDeps = Html.component({
     },
     ChangedQuery: ($, { value }) => $.evolve({ query: value }),
     ChangedFoundationsQuery: ($, { value }) => $.evolve({ foundationsQuery: value }),
-    ClickedClearFoundationsQuery: ($) => $.evolve({ foundationsQuery: "" }).run(
-      HtmlCommand.focus(Html.ref(foundationsQueryId, "input"), () => Component.noop),
-    ),
-    ClickedContents: ($) => $.evolve({
-      contents: $.model.contents === "Collapsed" ? "Expanded" : "Collapsed",
-    }),
+    ClickedClearFoundationsQuery: ($) =>
+      $.evolve({ foundationsQuery: "" }).run(
+        HtmlCommand.focus(Html.ref(foundationsQueryId, "input"), () => Component.noop),
+      ),
+    ClickedContents: ($) =>
+      $.evolve({
+        contents: $.model.contents === "Collapsed" ? "Expanded" : "Collapsed",
+      }),
     PressedCoverArrow: ($, { href }) => $.run(Navigate.make({ href })),
     PressedWheelKey: ($, { href }) => $.run(Navigate.make({ href })),
     ClickedWheelView: ($, { view }) => $.evolve({ wheelView: view, wheelPhoto: 0 }),
@@ -168,7 +197,9 @@ export const ResearchAppNoDeps = Html.component({
     ChangedIndexQuery: ($, { value }) => $.evolve({ indexQuery: value }),
     PressedIndexEnter: ($) => {
       const [first] = indexEntries($.model.reports, $.model.indexQuery);
-      return first ? $.evolve({ indexOpen: false }).run(goTo(first.href, first.reload)) : $.evolve({});
+      return first
+        ? $.evolve({ indexOpen: false }).run(goTo(first.href, first.reload))
+        : $.evolve({});
     },
     PressedRoomKey: ($, { href, reload }) => $.evolve({ indexOpen: false }).run(goTo(href, reload)),
   },
@@ -176,23 +207,33 @@ export const ResearchAppNoDeps = Html.component({
     indexShortcuts,
     Subscription.make(
       "location",
-      Stream.unwrap(Router.Router.use((router) => Effect.succeed(
-        router.changes.pipe(Stream.map((location) => ChangedLocation({ href: locationHref(location) }))),
-      ))),
+      Stream.unwrap(
+        Router.Router.use((router) =>
+          Effect.succeed(
+            router.changes.pipe(
+              Stream.map((location) => ChangedLocation({ href: locationHref(location) })),
+            ),
+          ),
+        ),
+      ),
     ),
   ],
   head: ({ model }) => [Head.title(pageTitle(model))],
   view: (h, model) => view(model, h).body,
 });
 
-export const ResearchApp = ResearchAppNoDeps.pipe(Component.provide(Layer.mergeAll(Navigate.layer, Visit.layer)));
+export const ResearchApp = ResearchAppNoDeps.pipe(
+  Component.provide(Layer.mergeAll(Navigate.layer, Visit.layer)),
+);
 
 function isWheelPath(path: string): boolean {
   return path === "/wheels" || path.startsWith("/wheels/");
 }
 
 function pageTitle(model: Model): string {
-  if (model.path.replace(/\/$/, "") === "/e46") return boardTitle;
+  if (model.path.replace(/\/$/, "") === "/e46") {
+    return boardTitle;
+  }
   if (isWheelPath(model.path)) {
     return Option.match(findWheel(model.path), {
       onNone: () => "The wheel atlas | Guide Fari Research",
@@ -205,6 +246,8 @@ function pageTitle(model: Model): string {
   if (isFoundationsPath(model.path)) {
     return foundationsTitle(model.path);
   }
-  const report = model.reports.find((entry) => `/reports/${entry.id}/` === `${model.path.replace(/\/$/, "")}/`);
+  const report = model.reports.find(
+    (entry) => `/reports/${entry.id}/` === `${model.path.replace(/\/$/, "")}/`,
+  );
   return `${report?.title ?? "Research library"} | Guide Fari Research`;
 }

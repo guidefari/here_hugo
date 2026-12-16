@@ -1,12 +1,14 @@
 import type { Frame } from "./schema";
 
+type FrameBuilder = { -readonly [Key in keyof Frame]: Frame[Key] };
+
 export function activeFrame(frame: Frame, useVariant: boolean): Frame {
   const variant = frame.variant;
   if (!useVariant || variant === undefined) {
     return frame;
   }
   const { snapshot: _snapshot, pool: _pool, prose, ...base } = frame;
-  return {
+  const result: FrameBuilder = {
     ...base,
     title: variant.title ?? frame.title,
     filename: variant.filename,
@@ -17,8 +19,15 @@ export function activeFrame(frame: Frame, useVariant: boolean): Frame {
     implication: variant.implication ?? frame.implication,
     references: variant.references ?? [],
     links: variant.links ?? frame.links,
-    ...(variant.explanation === undefined && prose !== undefined ? { prose } : {}),
-    ...(variant.snapshot === undefined ? {} : { snapshot: variant.snapshot }),
-    ...(variant.pool === undefined ? {} : { pool: variant.pool }),
   };
+  if (variant.explanation === undefined && prose !== undefined) {
+    result.prose = prose;
+  }
+  if (variant.snapshot !== undefined) {
+    result.snapshot = variant.snapshot;
+  }
+  if (variant.pool !== undefined) {
+    result.pool = variant.pool;
+  }
+  return result;
 }

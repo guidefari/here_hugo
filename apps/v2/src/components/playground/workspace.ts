@@ -24,7 +24,9 @@ export async function mountWorkspace(root: HTMLElement, snapshot: Snapshot): Pro
     observation.finish("success", { files: Object.keys(snapshot.files).length });
   } catch (error) {
     observation.finish("failed");
-    if (error instanceof Error) reportCrash(error);
+    if (error instanceof Error) {
+      reportCrash(error);
+    }
     throw error;
   }
 }
@@ -62,7 +64,9 @@ async function initializeWorkspace(root: HTMLElement, snapshot: Snapshot): Promi
     () => typeLoading.finish(),
     (error: unknown) => {
       typeLoading.finish("unavailable");
-      if (error instanceof Error) reportCrash(error);
+      if (error instanceof Error) {
+        reportCrash(error);
+      }
     },
   );
   const folderToggle = requireButton(root, "[data-play-toggle-files]");

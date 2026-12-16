@@ -90,7 +90,7 @@ describe("composition traces", () => {
   it("waits for native cleanup even when navigation ends the trace", async () => {
     vi.useFakeTimers();
     const lifetime = new AbortController();
-    const events: TraceEvent[] = [];
+    const events: Array<TraceEvent> = [];
     let settled = false;
     const done = runTrace(
       "cleanup-typescript",
@@ -128,7 +128,7 @@ describe("native import session lifecycle", () => {
     "closes the acquired session exactly once before settling on %s",
     async (outcome) => {
       vi.useFakeTimers();
-      const events: string[] = [];
+      const events: Array<string> = [];
       const simulation = createNativeImportSimulation((event) =>
         events.push(event.type),
       );
@@ -181,7 +181,7 @@ describe("import session lifecycle", () => {
     "closes the acquired session once on %s",
     async (outcome) => {
       vi.useFakeTimers();
-      const events: string[] = [];
+      const events: Array<string> = [];
       const simulation = createImportSimulation((event) => {
         events.push(
           event.type === "begin" || event.type === "end"

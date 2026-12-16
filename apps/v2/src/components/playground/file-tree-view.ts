@@ -25,7 +25,8 @@ export function byPathOrder(
   const rank = (entry: FileTreeSortEntry) => {
     const index = Match.value(entry).pipe(
       Match.when({ isDirectory: true }, ({ path }) =>
-        paths.findIndex((file) => file.startsWith(`${path.replace(/\/$/, "")}/`))),
+        paths.findIndex((file) => file.startsWith(`${path.replace(/\/$/, "")}/`)),
+      ),
       Match.orElse(({ path }) => paths.indexOf(path)),
     );
     return index === -1 ? paths.length : index;
@@ -54,7 +55,9 @@ export function renderFileTree(
     icons: { set: "standard", colored: true },
     labels: { searchPlaceholder: "Go to file", gitStatusTitles: { modified: "Edited" } },
     onSelectionChange(selected) {
-      if (synchronizing) return;
+      if (synchronizing) {
+        return;
+      }
       const path = selected.at(-1);
       if (path !== undefined && files.has(path)) {
         onSelect(path);
@@ -68,9 +71,11 @@ export function renderFileTree(
       `${tree.getItemHeight() * tree.getVisibleCount() + 8}px`,
     );
   const directories = Array.getSomes(
-    Array.dedupe(paths.flatMap(parentDirectories)).map((path) => Option.fromNullOr(tree.getItem(path)).pipe(
-      Option.filter((item): item is FileTreeDirectoryHandle => item.isDirectory()),
-    )),
+    Array.dedupe(paths.flatMap(parentDirectories)).map((path) =>
+      Option.fromNullOr(tree.getItem(path)).pipe(
+        Option.filter((item): item is FileTreeDirectoryHandle => item.isDirectory()),
+      ),
+    ),
   );
   const hasExpanded = () => directories.some((directory) => directory.isExpanded());
   const synchronize = () => {
@@ -79,31 +84,41 @@ export function renderFileTree(
   };
   const unsubscribe = tree.subscribe(synchronize);
   synchronize();
-  const setExpanded = (expanded: boolean) => Match.value(expanded).pipe(
-    Match.when(true, () => directories.forEach((directory) => directory.expand())),
-    Match.orElse(() => directories.forEach((directory) => directory.collapse())),
-  );
-
-  const select = (path: string) => Effect.sync(() => {
-    synchronizing = true;
-    Array.getSomes(
-      tree.getSelectedPaths().filter((selected) => selected !== path)
-        .map((selected) => Option.fromNullOr(tree.getItem(selected))),
-    ).forEach((item) => item.deselect());
-    Option.fromNullOr(tree.getItem(path)).pipe(
-      Option.filter(() => files.has(path)),
-      Option.match({
-        onNone: () => {},
-        onSome: (file) => {
-          const ancestors = new Set(parentDirectories(path));
-          directories
-            .filter((directory) => ancestors.has(directory.getPath().replace(/\/$/, "")))
-            .forEach((directory) => directory.expand());
-          file.select();
-        },
-      }),
+  const setExpanded = (expanded: boolean) =>
+    Match.value(expanded).pipe(
+      Match.when(true, () => directories.forEach((directory) => directory.expand())),
+      Match.orElse(() => directories.forEach((directory) => directory.collapse())),
     );
-  }).pipe(Effect.ensuring(Effect.sync(() => { synchronizing = false; })));
+
+  const select = (path: string) =>
+    Effect.sync(() => {
+      synchronizing = true;
+      Array.getSomes(
+        tree
+          .getSelectedPaths()
+          .filter((selected) => selected !== path)
+          .map((selected) => Option.fromNullOr(tree.getItem(selected))),
+      ).forEach((item) => item.deselect());
+      Option.fromNullOr(tree.getItem(path)).pipe(
+        Option.filter(() => files.has(path)),
+        Option.match({
+          onNone: () => {},
+          onSome: (file) => {
+            const ancestors = new Set(parentDirectories(path));
+            directories
+              .filter((directory) => ancestors.has(directory.getPath().replace(/\/$/, "")))
+              .forEach((directory) => directory.expand());
+            file.select();
+          },
+        }),
+      );
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          synchronizing = false;
+        }),
+      ),
+    );
 
   return {
     hasFolders: directories.length > 0,
@@ -123,7 +138,9 @@ export function renderFileTree(
       setExpanded(true);
     },
     toggleFolders() {
-      if (directories.length === 0) return;
+      if (directories.length === 0) {
+        return;
+      }
       const expand = !hasExpanded();
       setExpanded(expand);
       recordPlaygroundAction(expand ? "folders.expand" : "folders.collapse");

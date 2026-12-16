@@ -26,7 +26,7 @@ describe("projectArchive", () => {
     "../secret",
     "/absolute",
     "src/../../secret",
-    "src\\..\\secret",
+    String.raw`src\..\secret`,
     "src//file",
     "src/./file",
     "C:/file",
@@ -39,7 +39,7 @@ describe("projectArchive", () => {
     );
   });
 
-  it.each(["../escape", "/absolute", "day-03/../../escape", "day-03\\name"])(
+  it.each(["../escape", "/absolute", "day-03/../../escape", String.raw`day-03\name`])(
     "rejects unsafe project id %s",
     (id) => {
       expect(() => projectArchive(id, { "main.ts": "x" })).toThrow("Invalid project archive path");

@@ -97,7 +97,9 @@ export function createRuntime(
       try {
         const value = await task();
         let outcome: "success" | "failed" | "cancelled" = successful(value) ? "success" : "failed";
-        if (!isCurrent()) outcome = "cancelled";
+        if (!isCurrent()) {
+          outcome = "cancelled";
+        }
         phase.finish(outcome);
         return value;
       } catch (error) {
@@ -117,15 +119,21 @@ export function createRuntime(
     }
 
     onStatus(RunStatus.booting);
-    if (!mounted) output.write("Starting Node in this browser…\r\n");
+    if (!mounted) {
+      output.write("Starting Node in this browser…\r\n");
+    }
     try {
       await exclusive(() => execute(files, isCurrent, start, observe, observation));
     } catch (error) {
       observation.finish(isCurrent() ? "failed" : "cancelled");
-      if (isCurrent() && error instanceof Error) reportCrash(error);
+      if (isCurrent() && error instanceof Error) {
+        reportCrash(error);
+      }
       throw error;
     } finally {
-      if (isCurrent()) activeRun = undefined;
+      if (isCurrent()) {
+        activeRun = undefined;
+      }
     }
   }
 
@@ -204,7 +212,9 @@ export function createRuntime(
       }
       onStatus(RunStatus.failed);
       observation.finish("failed");
-      if (error instanceof Error) reportCrash(error);
+      if (error instanceof Error) {
+        reportCrash(error);
+      }
       output.write(
         `\r\n\u001b[31m${error instanceof Error ? error.message : String(error)}\u001b[0m\r\n`,
       );

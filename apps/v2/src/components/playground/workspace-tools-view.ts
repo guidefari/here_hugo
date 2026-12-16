@@ -36,8 +36,11 @@ export function groupMatches(
   const groups = new Map<string, Array<SearchMatch>>();
   for (const match of matches) {
     const group = groups.get(match.path);
-    if (group) group.push(match);
-    else groups.set(match.path, [match]);
+    if (group) {
+      group.push(match);
+    } else {
+      groups.set(match.path, [match]);
+    }
   }
   return [...groups].map(([path, matches]) => ({ path, matches }));
 }
@@ -106,44 +109,54 @@ function searchPanel<Msg>(h: Html.H<Msg>, state: ToolsViewState, messages: Tools
       .attr("role", "status")
       .children(summary ?? "Searches every file, including unsaved edits."),
     groups.length > 0 &&
-      h.ul.class("playground-search-results").attr("aria-label", "Search results").children(
-        groups.map((group) => {
-          const parts = group.path.split("/");
-          const name = parts.pop() ?? group.path;
-          return h.li.key(group.path).class("playground-result-group").children(
-            h.div.class("playground-result-file").attr("title", group.path).children(
-              h.span.class("playground-result-name").children(name),
-              parts.length > 0 && h.span.class("playground-result-dir").children(parts.join("/")),
-              h.span.class("playground-result-count").children(String(group.matches.length)),
-            ),
-            h.ul.children(
-              group.matches.map((match) => {
-                const location = { path: match.path, line: match.line, column: match.column };
-                const current =
-                  state.current !== null &&
-                  state.current.path === match.path &&
-                  state.current.line === match.line &&
-                  state.current.column === match.column;
-                return h.li.key(`${match.line}:${match.column}`).children(
-                  h.button
-                    .class("playground-result")
-                    .attrs({
-                      type: "button",
-                      "aria-label": `${match.path}:${match.line}:${match.column}`,
-                      "aria-description": match.text.trim(),
-                      "aria-current": current ? "true" : undefined,
-                    })
-                    .on("click", messages.match(location))
-                    .children(
-                      h.span.class("playground-result-line").children(String(match.line)),
-                      matchLine(h, match),
-                    ),
-                );
-              }),
-            ),
-          );
-        }),
-      ),
+      h.ul
+        .class("playground-search-results")
+        .attr("aria-label", "Search results")
+        .children(
+          groups.map((group) => {
+            const parts = group.path.split("/");
+            const name = parts.pop() ?? group.path;
+            return h.li
+              .key(group.path)
+              .class("playground-result-group")
+              .children(
+                h.div
+                  .class("playground-result-file")
+                  .attr("title", group.path)
+                  .children(
+                    h.span.class("playground-result-name").children(name),
+                    parts.length > 0 &&
+                      h.span.class("playground-result-dir").children(parts.join("/")),
+                    h.span.class("playground-result-count").children(String(group.matches.length)),
+                  ),
+                h.ul.children(
+                  group.matches.map((match) => {
+                    const location = { path: match.path, line: match.line, column: match.column };
+                    const current =
+                      state.current !== null &&
+                      state.current.path === match.path &&
+                      state.current.line === match.line &&
+                      state.current.column === match.column;
+                    return h.li.key(`${match.line}:${match.column}`).children(
+                      h.button
+                        .class("playground-result")
+                        .attrs({
+                          type: "button",
+                          "aria-label": `${match.path}:${match.line}:${match.column}`,
+                          "aria-description": match.text.trim(),
+                          "aria-current": current ? "true" : undefined,
+                        })
+                        .on("click", messages.match(location))
+                        .children(
+                          h.span.class("playground-result-line").children(String(match.line)),
+                          matchLine(h, match),
+                        ),
+                    );
+                  }),
+                ),
+              );
+          }),
+        ),
   );
 }
 
@@ -152,20 +165,32 @@ export function workspaceToolsView<Msg>(
   state: ToolsViewState,
   messages: ToolsMessages<Msg>,
 ) {
-  return h.div.class("playground-sidebar-tools").attr("data-panel", state.panel).children(
-    h.div.class("playground-sidebar-head").children(
-      ToggleGroup(h, {
-        props: { value: [state.panel], items: panels.map(({ value }) => ({ value })) },
-        onEmit: ({ value }) =>
-          messages.panel(value[0] === "search" ? "search" : value[0] === "files" ? "files" : state.panel),
-        view: (group) =>
-          group.root(h.div.class("playground-panel-switch").attr("aria-label", "Sidebar")).children(
-            panels.map(({ value, label }) =>
-              group.item({ element: h.button.class("playground-panel-tab").attr("type", "button"), value }).children(label),
+  return h.div
+    .class("playground-sidebar-tools")
+    .attr("data-panel", state.panel)
+    .children(
+      h.div.class("playground-sidebar-head").children(
+        ToggleGroup(h, {
+          props: { value: [state.panel], items: panels.map(({ value }) => ({ value })) },
+          onEmit: ({ value }) =>
+            messages.panel(
+              value[0] === "search" ? "search" : value[0] === "files" ? "files" : state.panel,
             ),
-          ),
-      }),
-    ),
-    state.panel === "search" && searchPanel(h, state, messages),
-  );
+          view: (group) =>
+            group
+              .root(h.div.class("playground-panel-switch").attr("aria-label", "Sidebar"))
+              .children(
+                panels.map(({ value, label }) =>
+                  group
+                    .item({
+                      element: h.button.class("playground-panel-tab").attr("type", "button"),
+                      value,
+                    })
+                    .children(label),
+                ),
+              ),
+        }),
+      ),
+      state.panel === "search" && searchPanel(h, state, messages),
+    );
 }

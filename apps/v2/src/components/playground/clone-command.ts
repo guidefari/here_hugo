@@ -3,7 +3,9 @@ import { isSnapshotId } from "./snapshot";
 export const snapshotDirectory = "apps/v2/src/components/code-walkthrough/snapshots";
 
 export function cloneCommand(id: string): string | undefined {
-  if (!isSnapshotId(id)) return undefined;
+  if (!isSnapshotId(id)) {
+    return undefined;
+  }
   const folder = id.replace("/", "-");
   const path = `${snapshotDirectory}/${id}`;
   return [

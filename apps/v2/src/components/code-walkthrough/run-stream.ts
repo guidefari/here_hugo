@@ -45,7 +45,9 @@ const traceEvents = (scenario: TraceScenarioId) =>
 
 export const liveTrace = (scenario: TraceScenarioId) => {
   const events = traceEvents(scenario);
-  if (!scenario.startsWith("cleanup")) return events;
+  if (!scenario.startsWith("cleanup")) {
+    return events;
+  }
   return Stream.suspend(() => {
     let previous = 0;
     return events.pipe(

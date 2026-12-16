@@ -35,15 +35,12 @@ type Print = {
   original?: string;
   video?: string;
 };
-const originals: readonly (Print & { topic: string; order: number })[] = [
+const originals: ReadonlyArray<Print & { topic: string; order: number }> = [
   {
     topic: "silhouette",
     order: 0,
     id: "factory-lines",
-    ...commons(
-      "1/17/1999-2000_BMW_323Ci_%28E46%29_coupe_01.jpg",
-      "OSX · Public domain",
-    ),
+    ...commons("1/17/1999-2000_BMW_323Ci_%28E46%29_coupe_01.jpg", "OSX · Public domain"),
     title: "Factory lines",
     alt: "Dark blue 323Ci seen from the rear quarter",
     note: "Keep the slim sills. From the back, that long window line does all the work.",
@@ -52,10 +49,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "bumpers",
     order: 0,
     id: "m-tech-ii",
-    ...commons(
-      "0/0c/2003_BMW_330Ci_Clubsport_Auto.jpg",
-      "Calreyn88 · CC BY-SA 4.0",
-    ),
+    ...commons("0/0c/2003_BMW_330Ci_Clubsport_Auto.jpg", "Calreyn88 · CC BY-SA 4.0"),
     title: "M Tech II",
     alt: "Blue 330Ci Clubsport with deep front apron",
     note: "Borrow the Clubsport’s deeper chin and side skirts. Keep the original early headlights.",
@@ -64,7 +58,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "bumpers",
     order: 1,
     id: "early-nose",
-    ...cabrio(975317),
+    ...cabrio(975_317),
     title: "Early front end",
     alt: "Black pre-facelift 330Ci cabriolet seen head on",
     note: "Use the cabriolet for the grille and lamp shapes. Keep those proportions whichever bumper goes on.",
@@ -73,10 +67,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "paint",
     order: 2,
     id: "silver-on-silver",
-    ...commons(
-      "7/72/2005_BMW_330Ci_ZHP_Silver.jpg",
-      "SpeedDemon · CC BY-SA 3.0",
-    ),
+    ...commons("7/72/2005_BMW_330Ci_ZHP_Silver.jpg", "SpeedDemon · CC BY-SA 3.0"),
     title: "Silver on silver",
     alt: "Silver facelift 330Ci ZHP on silver wheels",
     note: "Look at the light along the door crease. Even the wheels disappear into the paint.",
@@ -97,9 +88,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "wheels",
     order: 1,
     id: "style-68m",
-    src: wheelAsset(
-      "/wheels/photos/s68-bmw-wheel-style-68m-photo-crawl-e828ebdc97da.webp",
-    ),
+    src: wheelAsset("/wheels/photos/s68-bmw-wheel-style-68m-photo-crawl-e828ebdc97da.webp"),
     source: "https://bmwoemwheelstyles.com/bmw-oem-wheel-style-68/",
     credit: "BMW OEM Wheel Styles",
     title: "Style 68M",
@@ -110,7 +99,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "wheels",
     order: 2,
     id: "style-194m",
-    ...cabrio(491529),
+    ...cabrio(491_529),
     title: "Style 194M",
     alt: "Black 330Ci cabriolet on silver 194M wheels",
     note: "A later BMW wheel under an early E46 arch. Judge the gap above the tyre on this cabrio.",
@@ -130,7 +119,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "materials",
     order: 0,
     id: "brushed-metal",
-    ...cabrio(491494),
+    ...cabrio(491_494),
     title: "Brushed metal",
     alt: "Silver console trim against black leather",
     note: "Carry a thin band of silver from the dash down to the shifter.",
@@ -139,7 +128,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "seats",
     order: 1,
     id: "black-leather",
-    ...cabrio(532420),
+    ...cabrio(532_420),
     title: "Black leather",
     alt: "Close-up of a dark leather seat and side bolster",
     note: "Let the stitching and soft sheen of the bolsters break up an all-black cabin.",
@@ -148,7 +137,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "cockpit",
     order: 2,
     id: "analogue-first",
-    ...cabrio(491523),
+    ...cabrio(491_523),
     title: "Analogue first",
     alt: "Black instrument cluster with analogue dials",
     note: "Keep the gauges and steering wheel centre stage. Hide the audio upgrade.",
@@ -157,7 +146,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "audio",
     order: 0,
     id: "built-in-navigation",
-    ...cabrio(491491),
+    ...cabrio(491_491),
     title: "Built-in navigation",
     alt: "Factory-style navigation screen in the E46 centre stack",
     note: "Use this flush fit for CarPlay. Keep real buttons either side of the screen.",
@@ -166,7 +155,7 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
     topic: "cockpit",
     order: 3,
     id: "drivers-view",
-    ...cabrio(491496),
+    ...cabrio(491_496),
     title: "From the driver’s seat",
     alt: "BMW steering wheel framing the dials beside the factory screen",
     note: "Check how the wheel frames the gauges and how far the screen sits from the driver’s line of sight.",
@@ -194,32 +183,38 @@ const originals: readonly (Print & { topic: string; order: number })[] = [
 const technicalTopics = new Set(["suspension", "brakes", "shell", "fitment", "cooling", "audio"]);
 const references = saved.flatMap((post) =>
   post.media.map((item) => {
-    const position =
-      post.media.length > 1 ? ` · ${item.slide}/${post.media.length}` : "";
+    const position = post.media.length > 1 ? ` · ${item.slide}/${post.media.length}` : "";
     const source = new URL(post.source);
-    if (post.media.length > 1)
+    if (post.media.length > 1) {
       source.searchParams.set("img_index", String(item.slide));
-    return {
+    }
+    const photo: Print & { topic: string; order: number } = {
       topic: item.topic,
       order: item.order,
       id: item.preview,
-      ...(technicalTopics.has(item.topic) ? { title: item.title, note: item.note } : {}),
       alt: item.title,
       src: item.display,
       preview: item.preview,
       original: item.original,
       source: source.href,
       credit: `@${post.username} on Instagram${position}`,
-      ...("posterOnly" in item ? { note: "Watch the reel on Instagram." } : {}),
-      ...("video" in item && typeof item.video === "string"
-        ? { video: item.video }
-        : {}),
     };
+    if (technicalTopics.has(item.topic)) {
+      photo.title = item.title;
+      photo.note = item.note;
+    }
+    if ("posterOnly" in item) {
+      photo.note = "Watch the reel on Instagram.";
+    }
+    if ("video" in item && typeof item.video === "string") {
+      photo.video = item.video;
+    }
+    return photo;
   }),
 );
 
 const referencesByTopic = sections.map((section, index) => {
-  const photos: readonly Print[] = [...references, ...originals]
+  const photos: ReadonlyArray<Print> = [...references, ...originals]
     .filter((photo) => photo.topic === section.id)
     .sort((a, b) => a.order - b.order);
   return { ...section, photos, chapter: Math.floor(index / 6) + Number(current.length > 0) };
@@ -228,7 +223,15 @@ const referencesByTopic = sections.map((section, index) => {
 export const chapters = current.length ? ["My 320Ci", ...referenceChapters] : referenceChapters;
 export const topics = current.length
   ? [
-      { id: "current", name: "My 320Ci", chapter: 0, photos: Array.from<Print>(current), notes: [], brief: "", caption: "" },
+      {
+        id: "current",
+        name: "My 320Ci",
+        chapter: 0,
+        photos: Array.from<Print>(current),
+        notes: [],
+        brief: "",
+        caption: "",
+      },
       ...referencesByTopic,
     ]
   : referencesByTopic;

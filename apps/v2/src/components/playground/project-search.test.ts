@@ -12,7 +12,9 @@ describe("project search", () => {
   it("returns every occurrence across files with one-based locations", () => {
     const result = searchFiles(files, options);
     expect(result.status).toBe("ready");
-    if (result.status !== "ready") return;
+    if (result.status !== "ready") {
+      return;
+    }
     expect(result.matches).toHaveLength(5);
     expect(result.matches[0]).toMatchObject({
       path: "src/index.ts",
@@ -39,7 +41,9 @@ describe("project search", () => {
   it("supports case-sensitive and regular expression searches", () => {
     const sensitive = searchFiles(files, { ...options, caseSensitive: true });
     expect(sensitive.status === "ready" && sensitive.matches.length).toBe(4);
-    expect(searchFiles(files, { ...options, query: "\\(\\d\\)", regex: true })).toMatchObject({
+    expect(
+      searchFiles(files, { ...options, query: String.raw`\(\d\)`, regex: true }),
+    ).toMatchObject({
       status: "ready",
       matches: [
         { path: "src/index.ts", line: 1, column: 14 },

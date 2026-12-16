@@ -23,38 +23,53 @@ export interface PlaygroundObservation {
   finish(outcome?: PlaygroundOutcome, measures?: PlaygroundMeasures): void;
 }
 
+type OperationAttributes = {
+  "playground.operation": PlaygroundOperation;
+  "playground.outcome": PlaygroundOutcome;
+  "playground.search_mode"?: "literal" | "regex";
+};
+
 export function startPlaygroundOperation(
   operation: PlaygroundOperation,
   parent?: PlaygroundObservation,
 ): PlaygroundObservation {
   const start = performance.now();
-  const span = getClient()
-    ? startInactiveSpan({
-        name: `playground.${operation}`,
-        op: "playground",
-        attributes: { "playground.operation": operation },
-        ...(parent?.span ? { parentSpan: parent.span } : {}),
-      })
-    : undefined;
+  const options: Parameters<typeof startInactiveSpan>[0] = {
+    name: `playground.${operation}`,
+    op: "playground",
+    attributes: { "playground.operation": operation },
+  };
+  if (parent?.span) {
+    options.parentSpan = parent.span;
+  }
+  const span = getClient() ? startInactiveSpan(options) : undefined;
   let finished = false;
   return {
     span,
     finish(outcome = "success", measures = {}) {
-      if (finished) return;
+      if (finished) {
+        return;
+      }
       finished = true;
-      const attributes = {
+      const attributes: OperationAttributes = {
         "playground.operation": operation,
         "playground.outcome": outcome,
-        ...(measures.searchMode ? { "playground.search_mode": measures.searchMode } : {}),
       };
-      span?.setAttributes({
-        ...attributes,
-        ...(measures.matches !== undefined ? { "playground.matches": measures.matches } : {}),
-        ...(measures.files !== undefined ? { "playground.files": measures.files } : {}),
-      });
+      if (measures.searchMode) {
+        attributes["playground.search_mode"] = measures.searchMode;
+      }
+      span?.setAttributes(attributes);
+      if (measures.matches !== undefined) {
+        span?.setAttribute("playground.matches", measures.matches);
+      }
+      if (measures.files !== undefined) {
+        span?.setAttribute("playground.files", measures.files);
+      }
       span?.setStatus({ code: outcome === "failed" ? 2 : 1 });
       span?.end();
-      if (!getClient()) return;
+      if (!getClient()) {
+        return;
+      }
       metrics.count("playground.operations", 1, { attributes });
       metrics.distribution("playground.duration", performance.now() - start, {
         unit: "millisecond",
@@ -71,6 +86,7 @@ export function startPlaygroundOperation(
 }
 
 export function recordPlaygroundAction(action: PlaygroundAction): void {
-  if (getClient())
+  if (getClient()) {
     metrics.count("playground.actions", 1, { attributes: { "playground.action": action } });
+  }
 }

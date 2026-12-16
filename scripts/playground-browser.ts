@@ -6,6 +6,29 @@ const Reply = Schema.Struct({
   error: Schema.optional(Schema.Struct({ message: Schema.String })),
 });
 
+interface ProtocolParameters {
+  readonly targetId?: string;
+  readonly flatten?: boolean;
+  readonly type?: string;
+  readonly key?: string;
+  readonly code?: string;
+  readonly windowsVirtualKeyCode?: number;
+  readonly nativeVirtualKeyCode?: number;
+  readonly modifiers?: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly button?: string;
+  readonly clickCount?: number;
+  readonly text?: string;
+}
+
+interface ProtocolMessage {
+  id: number;
+  method: string;
+  params: ProtocolParameters;
+  sessionId?: string;
+}
+
 export function browserSession(session: string) {
   return async (...args: ReadonlyArray<string>) => {
     const child = Bun.spawn(["agent-browser", "--session", session, ...args], {
@@ -17,7 +40,9 @@ export function browserSession(session: string) {
       new Response(child.stderr).text(),
       child.exited,
     ]);
-    if (exit !== 0) throw new Error(`${args[0]} failed: ${output}\n${error}`);
+    if (exit !== 0) {
+      throw new Error(`${args[0]} failed: ${output}\n${error}`);
+    }
     return output.trim();
   };
 }
@@ -28,11 +53,16 @@ export async function nativeInput(endpoint: string, origin: string) {
   let nextId = 0;
   socket.addEventListener("message", (event) => {
     const reply = Schema.decodeUnknownSync(Schema.fromJsonString(Reply))(event.data);
-    if (reply.id === undefined) return;
+    if (reply.id === undefined) {
+      return;
+    }
     const request = pending.get(reply.id);
     pending.delete(reply.id);
-    if (reply.error) request?.reject(new Error(reply.error.message));
-    else request?.resolve(reply.result);
+    if (reply.error) {
+      request?.reject(new Error(reply.error.message));
+    } else {
+      request?.resolve(reply.result);
+    }
   });
   await new Promise<void>((resolve, reject) => {
     socket.addEventListener("open", () => resolve(), { once: true });
@@ -42,11 +72,15 @@ export async function nativeInput(endpoint: string, origin: string) {
       { once: true },
     );
   });
-  function send(method: string, params: object, sessionId?: string) {
+  function send(method: string, params: ProtocolParameters, sessionId?: string) {
     return new Promise<unknown>((resolve, reject) => {
       const id = ++nextId;
       pending.set(id, { resolve, reject });
-      socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+      const message: ProtocolMessage = { id, method, params };
+      if (sessionId) {
+        message.sessionId = sessionId;
+      }
+      socket.send(JSON.stringify(message));
     });
   }
   const Targets = Schema.Struct({
@@ -58,11 +92,14 @@ export async function nativeInput(endpoint: string, origin: string) {
   const page = targets.targetInfos.find(
     (target) => target.type === "page" && target.url.startsWith(`${origin}/play`),
   );
-  if (!page) throw new Error("Verification page not found");
+  if (!page) {
+    throw new Error("Verification page not found");
+  }
   const attached = Schema.decodeUnknownSync(Schema.Struct({ sessionId: Schema.String }))(
     await send("Target.attachToTarget", { targetId: page.targetId, flatten: true }),
   );
-  const input = (method: string, params: object) => send(method, params, attached.sessionId);
+  const input = (method: string, params: ProtocolParameters) =>
+    send(method, params, attached.sessionId);
   return {
     modifier(key: string, keyCode: number, pressed: boolean, modifiers: number) {
       return input("Input.dispatchKeyEvent", {
@@ -103,8 +140,9 @@ export async function nativeInput(endpoint: string, origin: string) {
     text: (text: string) => input("Input.insertText", { text }),
     close() {
       socket.close();
-      for (const request of pending.values())
+      for (const request of pending.values()) {
         request.reject(new Error("Verification connection closed"));
+      }
       pending.clear();
     },
   };

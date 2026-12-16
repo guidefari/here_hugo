@@ -18,7 +18,7 @@ export async function effectTypeAssets(): Promise<TypeAssets> {
   const definitions = await Promise.all(
     entries
       .filter((path) => path.endsWith(".d.ts"))
-      .map(async (path) => {
+      .map(async (path): Promise<[string, string]> => {
         const file = join(root, "dist", path);
         return [relative(root, file), await readFile(file, "utf8")];
       }),

@@ -11,7 +11,9 @@ async function browser(...args: ReadonlyArray<string>) {
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  if (exit !== 0) throw new Error(`${args[0]} failed: ${output}\n${error}`);
+  if (exit !== 0) {
+    throw new Error(`${args[0]} failed: ${output}\n${error}`);
+  }
   return output;
 }
 
@@ -33,7 +35,9 @@ async function treeRef(name: string) {
     .split("\n")
     .find((line) => line.trimStart().startsWith(`- treeitem ${JSON.stringify(name)} `));
   const ref = /\bref=(e\d+)\]/.exec(item ?? "")?.[1];
-  if (!ref) throw new Error(`Missing tree item: ${name}\n${snapshot}`);
+  if (!ref) {
+    throw new Error(`Missing tree item: ${name}\n${snapshot}`);
+  }
   return `@${ref}`;
 }
 
@@ -92,7 +96,10 @@ try {
     if (!document.querySelector("[data-play-toggle-files]").disabled) throw new Error("Folder control enabled without folders");
   `,
   );
-  await browser("open", `${origin}/play/?snapshot=day-03/10-effect-foreach&file=src/products/import-products.ts`);
+  await browser(
+    "open",
+    `${origin}/play/?snapshot=day-03/10-effect-foreach&file=src/products/import-products.ts`,
+  );
   await waitForRow("src/products/import-products.ts");
 
   await browser("set", "viewport", "390", "844");

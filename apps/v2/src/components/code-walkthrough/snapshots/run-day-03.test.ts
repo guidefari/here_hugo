@@ -7,7 +7,9 @@ const output = snapshotRunner();
 
 function elapsedMs(lines: ReadonlyArray<string>, event: string) {
   const line = lines.find((entry) => entry.includes(event));
-  if (!line) throw new Error(`Missing event: ${event}`);
+  if (!line) {
+    throw new Error(`Missing event: ${event}`);
+  }
   return Number(line.slice(1, line.indexOf("s]"))) * 1000;
 }
 
@@ -54,8 +56,9 @@ describe("running Day 3 snapshots under Node", () => {
       );
       expect(Math.abs(saved - fetched - poolTiming.saveMs)).toBeLessThan(300);
       for (const id of [2, 3, 4, 5, 6, 7, 8]) {
-        if (!lines.some((line) => line.includes(`product ${id} fetched`)))
+        if (!lines.some((line) => line.includes(`product ${id} fetched`))) {
           continue;
+        }
         const duration =
           elapsedMs(lines, `product ${id} fetched`) -
           elapsedMs(lines, `product ${id} fetching`);

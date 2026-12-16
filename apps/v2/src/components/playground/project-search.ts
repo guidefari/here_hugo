@@ -23,10 +23,12 @@ export type SearchResult =
     };
 
 export function searchFiles(files: Files, options: SearchOptions, limit = 500): SearchResult {
-  if (!options.query) return { status: "ready", matches: [], truncated: false };
+  if (!options.query) {
+    return { status: "ready", matches: [], truncated: false };
+  }
   const pattern = options.regex
     ? options.query
-    : options.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    : options.query.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
   let expression: RegExp;
   try {
     expression = new RegExp(pattern, options.caseSensitive ? "g" : "gi");
@@ -40,7 +42,9 @@ export function searchFiles(files: Files, options: SearchOptions, limit = 500): 
     const lines = source.split(/\r?\n/);
     for (const [index, text] of lines.entries()) {
       for (const match of text.matchAll(expression)) {
-        if (matches.length >= limit) return { status: "ready", matches, truncated: true };
+        if (matches.length >= limit) {
+          return { status: "ready", matches, truncated: true };
+        }
         matches.push({
           path,
           line: index + 1,

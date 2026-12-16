@@ -38,7 +38,7 @@ for (const implementation of ["typescript", "effect"] as const) {
       const saves = state.segments.filter(
         (segment) => segment.stage === "save" && segment.start > 4000,
       );
-      expect(saves.map((segment) => segment.id).sort()).toEqual([4, 5, 6]);
+      expect(saves.map((segment) => segment.id).sort((a, b) => a - b)).toEqual([4, 5, 6]);
       for (const save of saves) {
         expect(state.settledAt).toBeGreaterThanOrEqual(save.end ?? Infinity);
       }

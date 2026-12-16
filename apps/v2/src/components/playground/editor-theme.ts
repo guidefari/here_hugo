@@ -26,11 +26,13 @@ const channel = (value: number) => Math.round(value).toString(16).padStart(2, "0
 export function hexColor(color: string, alpha = 1): string {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1];
   if (hex) {
-    const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex;
+    const full = hex.length === 3 ? Array.from(hex, (digit) => digit + digit).join("") : hex;
     return `#${full.toLowerCase()}${alpha < 1 ? channel(alpha * 255) : ""}`;
   }
   const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:\s*[/,]\s*([\d.]+))?\s*\)$/.exec(color);
-  if (!rgb) throw new Error(`Unsupported editor color ${color}`);
+  if (!rgb) {
+    throw new Error(`Unsupported editor color ${color}`);
+  }
   const [, red, green, blue, opacity] = rgb;
   const combined = Number(opacity ?? 1) * alpha;
   return `#${[red, green, blue].map((value) => channel(Number(value))).join("")}${
@@ -38,7 +40,7 @@ export function hexColor(color: string, alpha = 1): string {
   }`;
 }
 
-export function editorColors(mode: EditorMode): Record<string, string> {
+export function editorColors(mode: EditorMode) {
   const { palette, surface } = surfaces[mode];
   const panel = palette.panel;
   const border = hexColor(palette["border-strong"]);
@@ -80,7 +82,7 @@ export function editorColors(mode: EditorMode): Record<string, string> {
     "input.background": surface,
     "input.foreground": palette.text,
     "input.border": border,
-    "focusBorder": accent,
+    focusBorder: accent,
     "widget.shadow": hexColor(palette.shadow),
     "scrollbar.shadow": "#00000000",
     "scrollbarSlider.background": hexColor(palette["border-strong"]),
@@ -107,7 +109,9 @@ function registration(mode: EditorMode): ThemeRegistration {
 let installed = false;
 
 export function installEditorThemes(api: typeof monaco): void {
-  if (installed) return;
+  if (installed) {
+    return;
+  }
   installed = true;
   const highlighter = createHighlighterCoreSync({
     themes: [registration("dark"), registration("light")],

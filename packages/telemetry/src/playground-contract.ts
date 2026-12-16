@@ -29,25 +29,41 @@ export const playgroundActions = [
 ] as const;
 export type PlaygroundAction = (typeof playgroundActions)[number];
 
-export function playgroundAttributes(
-  input: Record<string, unknown>,
-): Record<string, string | number> {
-  const result: Record<string, string | number> = {};
+interface PlaygroundAttributeInput {
+  readonly "playground.operation"?: unknown;
+  readonly "playground.outcome"?: unknown;
+  readonly "playground.action"?: unknown;
+  readonly "playground.search_mode"?: unknown;
+  readonly "playground.matches"?: unknown;
+  readonly "playground.files"?: unknown;
+}
+
+interface PlaygroundAttributes {
+  [key: string]: string | number;
+}
+
+export function playgroundAttributes(input: PlaygroundAttributeInput): PlaygroundAttributes {
+  const result: PlaygroundAttributes = {};
   const operation = input["playground.operation"];
   const outcome = input["playground.outcome"];
   const action = input["playground.action"];
   const mode = input["playground.search_mode"];
-  if (playgroundOperations.some((value) => value === operation))
+  if (playgroundOperations.some((value) => value === operation)) {
     result["playground.operation"] = String(operation);
-  if (playgroundOutcomes.some((value) => value === outcome))
+  }
+  if (playgroundOutcomes.some((value) => value === outcome)) {
     result["playground.outcome"] = String(outcome);
-  if (playgroundActions.some((value) => value === action))
+  }
+  if (playgroundActions.some((value) => value === action)) {
     result["playground.action"] = String(action);
-  if (mode === "literal" || mode === "regex") result["playground.search_mode"] = mode;
-  for (const key of ["playground.matches", "playground.files"]) {
+  }
+  if (mode === "literal" || mode === "regex") {
+    result["playground.search_mode"] = mode;
+  }
+  for (const key of ["playground.matches", "playground.files"] as const) {
     const value = input[key];
     if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
-      result[key] = Math.min(Math.floor(value), 10000);
+      result[key] = Math.min(Math.floor(value), 10_000);
     }
   }
   return result;

@@ -72,7 +72,9 @@ const measureSearch = (
     const observation = startPlaygroundOperation("search");
     const result = searchFiles(files, options);
     const searchMode = options.regex ? "regex" : "literal";
-    if (result.status === "invalid") return observation.finish("invalid", { searchMode });
+    if (result.status === "invalid") {
+      return observation.finish("invalid", { searchMode });
+    }
     observation.finish("success", {
       searchMode,
       matches: result.matches.length,
@@ -115,7 +117,9 @@ export const WorkspaceToolsNoDeps = Html.component({
     },
     ChangedFiles: ($, { files }) => $.evolve({ files }),
     OpenedEditor: ($, { location }) => {
-      if (samePosition(location, routePosition($.model.route, $.props.entry))) return $.model;
+      if (samePosition(location, routePosition($.model.route, $.props.entry))) {
+        return $.model;
+      }
       return $.run(
         Router.patchSearch(
           WorkspaceRoute,
@@ -131,7 +135,9 @@ export const WorkspaceToolsNoDeps = Html.component({
     },
     MovedCursor: ($, { location }) => {
       const current = routePosition($.model.route, $.props.entry);
-      if (location.path !== current.path || samePosition(location, current)) return $.model;
+      if (location.path !== current.path || samePosition(location, current)) {
+        return $.model;
+      }
       return $.run(
         Router.patchSearch(WorkspaceRoute, $.model.route, {
           file: location.path,
@@ -141,7 +147,9 @@ export const WorkspaceToolsNoDeps = Html.component({
       );
     },
     SelectedPanel: ($, { panel }) => {
-      if (panel === $.model.panel) return $.model;
+      if (panel === $.model.panel) {
+        return $.model;
+      }
       const update = $.evolve({ panel });
       return panel === "search" ? update.run(FocusSearch.make({})) : update;
     },
@@ -184,7 +192,9 @@ export const WorkspaceToolsNoDeps = Html.component({
     ClickedForward: ($) => $.run(Router.Forward.make({}).pipe(Command.asNoop)),
     FinishedOpen: ($, { location }) => {
       const update = $.evolve({ error: null });
-      if (samePosition(location, routePosition($.model.route, $.props.entry))) return update;
+      if (samePosition(location, routePosition($.model.route, $.props.entry))) {
+        return update;
+      }
       return update.run(
         Router.patchSearch(WorkspaceRoute, $.model.route, {
           file: location.path,
@@ -234,24 +244,31 @@ export const WorkspaceToolsNoDeps = Html.component({
         ),
       ),
       query.length > 0 &&
-        Subscription.make(
-          "search-telemetry",
-          [query, options.caseSensitive, options.regex],
-          () =>
-            Stream.fromEffect(
-              Effect.sleep(searchSettleMs).pipe(Effect.andThen(measureSearch(model.files, options))),
-            ).pipe(Stream.drain),
+        Subscription.make("search-telemetry", [query, options.caseSensitive, options.regex], () =>
+          Stream.fromEffect(
+            Effect.sleep(searchSettleMs).pipe(Effect.andThen(measureSearch(model.files, options))),
+          ).pipe(Stream.drain),
         ),
       HtmlSubscription.onDocument(
         "keydown",
         ({ key, ctrl, meta, shift, alt }) => {
           const mod = ctrl || meta;
           const lower = key.toLowerCase();
-          if (mod && shift && lower === "f") return WorkspaceMessage.RequestedSearch();
-          if (mod && shift && lower === "e") return WorkspaceMessage.RequestedFiles();
-          if (mod && !shift && !alt && lower === "p") return WorkspaceMessage.RequestedFiles();
-          if (alt && key === "ArrowLeft") return WorkspaceMessage.ClickedBack();
-          if (alt && key === "ArrowRight") return WorkspaceMessage.ClickedForward();
+          if (mod && shift && lower === "f") {
+            return WorkspaceMessage.RequestedSearch();
+          }
+          if (mod && shift && lower === "e") {
+            return WorkspaceMessage.RequestedFiles();
+          }
+          if (mod && !shift && !alt && lower === "p") {
+            return WorkspaceMessage.RequestedFiles();
+          }
+          if (alt && key === "ArrowLeft") {
+            return WorkspaceMessage.ClickedBack();
+          }
+          if (alt && key === "ArrowRight") {
+            return WorkspaceMessage.ClickedForward();
+          }
           return undefined;
         },
         { preventDefault: true, capture: true },

@@ -1,12 +1,14 @@
 import { cloneCommand } from "./clone-command";
 import { requireButton, requireElement } from "./dom";
 import type { Snapshot } from "./snapshot";
+import { Schema } from "effect";
 
 export function mountCloneMenu(
   root: HTMLElement,
   snapshot: Snapshot,
   contents: () => Readonly<Record<string, string>>,
 ): void {
+  const isNode = Schema.is(Schema.instanceOf(Node));
   const menu = requireElement(root, "[data-play-clone]");
   const toggle = requireButton(root, "[data-play-clone-toggle]");
   const panel = requireElement(root, "[data-play-clone-panel]");
@@ -14,8 +16,8 @@ export function mountCloneMenu(
   const download = requireButton(root, "[data-play-download]");
   const feedback = requireElement(root, "[data-play-clone-feedback]");
   const commandLabel = requireElement(root, "[data-play-command-label]");
-  const commandField = root.querySelector("[data-play-command]");
-  if (!(commandField instanceof HTMLTextAreaElement)) {
+  const commandField = root.querySelector<HTMLTextAreaElement>("textarea[data-play-command]");
+  if (!commandField) {
     throw new Error("Missing clone command field");
   }
 
@@ -31,15 +33,21 @@ export function mountCloneMenu(
   }
 
   toggle.addEventListener("click", () => {
-    if (!panel.hidden) return close();
+    if (!panel.hidden) {
+      return close();
+    }
     panel.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
   });
   document.addEventListener("click", (event) => {
-    if (!panel.hidden && event.target instanceof Node && !menu.contains(event.target)) close();
+    if (!panel.hidden && isNode(event.target) && !menu.contains(event.target)) {
+      close();
+    }
   });
   menu.addEventListener("focusout", (event) => {
-    if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget)) close();
+    if (isNode(event.relatedTarget) && !menu.contains(event.relatedTarget)) {
+      close();
+    }
   });
   menu.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !panel.hidden) {
@@ -49,8 +57,10 @@ export function mountCloneMenu(
     }
   });
 
-  copy.addEventListener("click", async () => {
-    if (command === undefined) return;
+  const copyCommand = async () => {
+    if (command === undefined) {
+      return;
+    }
     feedback.textContent = "Copying Git command…";
     try {
       await navigator.clipboard.writeText(command);
@@ -65,9 +75,12 @@ export function mountCloneMenu(
         commandField.select();
       }
     }
+  };
+  copy.addEventListener("click", () => {
+    void copyCommand();
   });
 
-  download.addEventListener("click", async () => {
+  const downloadArchive = async () => {
     download.disabled = true;
     feedback.textContent = "Preparing ZIP…";
     try {
@@ -80,5 +93,8 @@ export function mountCloneMenu(
     } finally {
       download.disabled = false;
     }
+  };
+  download.addEventListener("click", () => {
+    void downloadArchive();
   });
 }

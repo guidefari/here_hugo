@@ -55,7 +55,9 @@ export const EditorTabsNoDeps = Html.component({
       path === $.model.active ? $.run(FocusEditor.make({})) : $.run(OpenFile.make({ path })),
     ClosedTab: ($, { path }) => {
       const next = closeTab($.model, path);
-      if (next === $.model || next.paths.length === $.model.paths.length) return $.model;
+      if (next === $.model || next.paths.length === $.model.paths.length) {
+        return $.model;
+      }
       const update = $.evolve({ paths: next.paths, active: next.active }).run(
         RecordAction.make({ action: "tab.close" }),
       );
@@ -71,63 +73,70 @@ export const EditorTabsNoDeps = Html.component({
     const labels = tabLabels(model.paths);
     const closable = model.paths.length > 1;
     return h.div.class("playground-tabbar").children(
-      h.div.class("playground-history").attr("role", "group").attr("aria-label", "Code navigation").children(
-        h.button
-          .class("playground-icon-button")
-          .attrs({ type: "button", "aria-label": "Go back", title: "Go back (Alt+←)" })
-          .on("click", EditorTabsMessage.ClickedBack())
-          .children(icon(h, "M10 3.5 5.5 8l4.5 4.5")),
-        h.button
-          .class("playground-icon-button")
-          .attrs({ type: "button", "aria-label": "Go forward", title: "Go forward (Alt+→)" })
-          .on("click", EditorTabsMessage.ClickedForward())
-          .children(icon(h, "M6 3.5 10.5 8 6 12.5")),
-      ),
-      h.ul.class("playground-tabs").attr("aria-label", "Open files").children(
-        model.paths.map((path) => {
-          const label = labels.get(path) ?? { name: path, hint: null };
-          const active = path === model.active;
-          const edited = modified.has(path);
-          const readOnly = isDependency(path);
-          return h.li
-            .key(path)
-            .class("playground-tab")
-            .attrs({
-              "data-path": path,
-              "data-active": active ? "" : undefined,
-              "data-modified": edited ? "" : undefined,
-              "data-readonly": readOnly ? "" : undefined,
-            })
-            .on("mouseup", ({ button }) =>
-              button === 1 && closable ? EditorTabsMessage.ClosedTab({ path }) : undefined,
-            )
-            .children(
-              h.button
-                .class("playground-tab-open")
-                .attrs({
-                  type: "button",
-                  title: readOnly ? `${path} (read-only)` : path,
-                  "aria-current": active ? "true" : undefined,
-                  "aria-label": `${path}${edited ? ", edited" : ""}${readOnly ? ", read-only" : ""}`,
-                })
-                .on("click", EditorTabsMessage.ClickedTab({ path }))
-                .children(
-                  h.span.class("playground-tab-name").children(label.name),
-                  label.hint && h.span.class("playground-tab-hint").children(label.hint),
-                ),
-              closable
-                ? h.button
-                    .class("playground-tab-close")
-                    .attrs({ type: "button", "aria-label": `Close ${path}`, title: "Close" })
-                    .on("click", EditorTabsMessage.ClosedTab({ path }))
-                    .children(
-                      icon(h, "m4.5 4.5 7 7m0-7-7 7"),
-                      edited && h.span.class("playground-tab-dot").attr("aria-hidden", "true"),
-                    )
-                : edited && h.span.class("playground-tab-dot").attr("aria-hidden", "true"),
-            );
-        }),
-      ),
+      h.div
+        .class("playground-history")
+        .attr("role", "group")
+        .attr("aria-label", "Code navigation")
+        .children(
+          h.button
+            .class("playground-icon-button")
+            .attrs({ type: "button", "aria-label": "Go back", title: "Go back (Alt+←)" })
+            .on("click", EditorTabsMessage.ClickedBack())
+            .children(icon(h, "M10 3.5 5.5 8l4.5 4.5")),
+          h.button
+            .class("playground-icon-button")
+            .attrs({ type: "button", "aria-label": "Go forward", title: "Go forward (Alt+→)" })
+            .on("click", EditorTabsMessage.ClickedForward())
+            .children(icon(h, "M6 3.5 10.5 8 6 12.5")),
+        ),
+      h.ul
+        .class("playground-tabs")
+        .attr("aria-label", "Open files")
+        .children(
+          model.paths.map((path) => {
+            const label = labels.get(path) ?? { name: path, hint: null };
+            const active = path === model.active;
+            const edited = modified.has(path);
+            const readOnly = isDependency(path);
+            return h.li
+              .key(path)
+              .class("playground-tab")
+              .attrs({
+                "data-path": path,
+                "data-active": active ? "" : undefined,
+                "data-modified": edited ? "" : undefined,
+                "data-readonly": readOnly ? "" : undefined,
+              })
+              .on("mouseup", ({ button }) =>
+                button === 1 && closable ? EditorTabsMessage.ClosedTab({ path }) : undefined,
+              )
+              .children(
+                h.button
+                  .class("playground-tab-open")
+                  .attrs({
+                    type: "button",
+                    title: readOnly ? `${path} (read-only)` : path,
+                    "aria-current": active ? "true" : undefined,
+                    "aria-label": `${path}${edited ? ", edited" : ""}${readOnly ? ", read-only" : ""}`,
+                  })
+                  .on("click", EditorTabsMessage.ClickedTab({ path }))
+                  .children(
+                    h.span.class("playground-tab-name").children(label.name),
+                    label.hint && h.span.class("playground-tab-hint").children(label.hint),
+                  ),
+                closable
+                  ? h.button
+                      .class("playground-tab-close")
+                      .attrs({ type: "button", "aria-label": `Close ${path}`, title: "Close" })
+                      .on("click", EditorTabsMessage.ClosedTab({ path }))
+                      .children(
+                        icon(h, "m4.5 4.5 7 7m0-7-7 7"),
+                        edited && h.span.class("playground-tab-dot").attr("aria-hidden", "true"),
+                      )
+                  : edited && h.span.class("playground-tab-dot").attr("aria-hidden", "true"),
+              );
+          }),
+        ),
     );
   },
   subscriptions: ({ props }) => [

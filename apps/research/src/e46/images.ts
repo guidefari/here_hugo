@@ -1,9 +1,11 @@
 import { boardEvent, boardFootprint, observeBoard } from "@here/telemetry/board";
 import { topics } from "./board";
+import { Schema } from "effect";
 
-type Photo = typeof topics[number]["photos"][number];
+type Photo = (typeof topics)[number]["photos"][number];
 
 export function boardImages(root: HTMLElement, signal: AbortSignal) {
+  const isImage = Schema.is(Schema.instanceOf(HTMLImageElement));
   const visible = new Set<HTMLImageElement>();
   const sources = new Map<HTMLImageElement, Photo>();
   const upgrades = new Map<HTMLImageElement, HTMLImageElement>();
@@ -13,8 +15,12 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
   let zoom = 1;
   const sample = () => {
     let pixels = 0;
-    for (const image of active.keys()) pixels += image.naturalWidth * image.naturalHeight;
-    for (const image of upgrades.values()) pixels += image.naturalWidth * image.naturalHeight;
+    for (const image of active.keys()) {
+      pixels += image.naturalWidth * image.naturalHeight;
+    }
+    for (const image of upgrades.values()) {
+      pixels += image.naturalWidth * image.naturalHeight;
+    }
     boardFootprint(active.size, pixels);
     if (import.meta.env.DEV) {
       root.dataset.images = String(active.size);
@@ -27,7 +33,9 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
   };
   const release = (image: HTMLImageElement) => {
     const entry = active.get(image);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     entry.cancel();
     active.delete(image);
     image.removeAttribute("src");
@@ -37,9 +45,14 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
   };
   const show = (image: HTMLImageElement, photo: Photo, full: boolean) => {
     const previous = active.get(image);
-    if (previous?.photo === photo && previous.full === full) return;
-    if (previous?.photo !== photo) release(image);
-    else previous.cancel();
+    if (previous?.photo === photo && previous.full === full) {
+      return;
+    }
+    if (previous?.photo !== photo) {
+      release(image);
+    } else {
+      previous.cancel();
+    }
     const preview = photo.preview ?? `/e46/${photo.id}.webp`;
     let finish: ReturnType<typeof observeBoard> | undefined;
     const cancel = () => {
@@ -66,12 +79,16 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
       try {
         await layer.decode();
       } catch {
-        if (upgrades.get(image) !== layer) return;
+        if (upgrades.get(image) !== layer) {
+          return;
+        }
         upgrades.delete(image);
         finish("failed");
         return;
       }
-      if (upgrades.get(image) !== layer) return;
+      if (upgrades.get(image) !== layer) {
+        return;
+      }
       image.after(layer);
       image.dataset.quality = "full";
       finish("success");
@@ -83,11 +100,15 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
         image.dataset.quality = quality;
         finish?.("success");
         scheduleSample();
-        if (full && quality === "preview") void upgrade();
+        if (full && quality === "preview") {
+          void upgrade();
+        }
       };
       image.onerror = () => {
         finish?.("failed");
-        if (quality === "preview" && full) return load("full");
+        if (quality === "preview" && full) {
+          return load("full");
+        }
         if (quality === "full") {
           image.onload = scheduleSample;
           image.onerror = null;
@@ -97,50 +118,74 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
       };
       image.src = quality === "full" ? photo.src : preview;
     };
-    if (image.dataset.quality !== "preview") load("preview");
-    else if (full) void upgrade();
+    if (image.dataset.quality !== "preview") {
+      load("preview");
+    } else if (full) {
+      void upgrade();
+    }
   };
   const refresh = () => {
     let remaining = 4;
     for (const image of visible) {
       const photo = sources.get(image);
-      if (!photo) continue;
-      const full = zoom > .95 && remaining > 0;
-      if (full) remaining--;
+      if (!photo) {
+        continue;
+      }
+      const full = zoom > 0.95 && remaining > 0;
+      if (full) {
+        remaining--;
+      }
       show(image, photo, full);
     }
   };
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!(entry.target instanceof HTMLImageElement) || signal.aborted) continue;
-      if (entry.isIntersecting) visible.add(entry.target);
-      else {
-        visible.delete(entry.target);
-        release(entry.target);
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!isImage(entry.target) || signal.aborted) {
+          continue;
+        }
+        if (entry.isIntersecting) {
+          visible.add(entry.target);
+        } else {
+          visible.delete(entry.target);
+          release(entry.target);
+        }
       }
-    }
-    refresh();
-  }, { root, rootMargin: "-55px 0px -60px" });
-  root.querySelectorAll<HTMLImageElement>(".print img").forEach(image => {
+      refresh();
+    },
+    { root, rootMargin: "-55px 0px -60px" },
+  );
+  root.querySelectorAll<HTMLImageElement>(".print img").forEach((image) => {
     const topic = Number(image.closest<HTMLElement>(".cluster")?.dataset.topic);
     const photo = topics[topic]?.photos[Number(image.parentElement?.dataset.index)];
-    if (!photo) return;
+    if (!photo) {
+      return;
+    }
     sources.set(image, photo);
     observer.observe(image);
   });
-  signal.addEventListener("abort", () => {
-    observer.disconnect();
-    visible.clear();
-    sources.clear();
-    for (const image of active.keys()) release(image);
-    window.clearTimeout(sampleTimer);
-    window.clearTimeout(zoomTimer);
-    sample();
-  }, { once: true });
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer.disconnect();
+      visible.clear();
+      sources.clear();
+      for (const image of active.keys()) {
+        release(image);
+      }
+      window.clearTimeout(sampleTimer);
+      window.clearTimeout(zoomTimer);
+      sample();
+    },
+    { once: true },
+  );
   return {
-    show, release,
+    show,
+    release,
     setZoom(value: number) {
-      if (zoom === value) return;
+      if (zoom === value) {
+        return;
+      }
       zoom = value;
       window.clearTimeout(zoomTimer);
       zoomTimer = window.setTimeout(refresh, 150);

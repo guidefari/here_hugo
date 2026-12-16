@@ -100,8 +100,12 @@ export const traceScenarios = {
     note: "Cancels at 1.2s. The simulated session takes 1s to close.",
     program: (tracer: Tracer) => {
       const simulation = createImportSimulation((event) => {
-        if (event.type === "begin") tracer.begin(event.lane, "work");
-        if (event.type === "end") tracer.end(event.lane, event.interrupted);
+        if (event.type === "begin") {
+          tracer.begin(event.lane, "work");
+        }
+        if (event.type === "end") {
+          tracer.end(event.lane, event.interrupted);
+        }
       });
       return importWithSession.pipe(Effect.provideService(Session, simulation));
     },
@@ -115,8 +119,12 @@ export const traceScenarios = {
       Effect.callback<void, unknown>((resume) => {
         const controller = new AbortController();
         const simulation = createNativeImportSimulation((event) => {
-          if (event.type === "begin") tracer.begin(event.lane, "work");
-          if (event.type === "end") tracer.end(event.lane, event.interrupted);
+          if (event.type === "begin") {
+            tracer.begin(event.lane, "work");
+          }
+          if (event.type === "end") {
+            tracer.end(event.lane, event.interrupted);
+          }
         });
         const completion = importWithNativeSession(
           simulation,

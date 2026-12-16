@@ -1,5 +1,12 @@
+// oxlint-disable-next-line import/no-namespace -- Shiki requires the complete Monaco module contract.
 import * as monaco from "monaco-editor/editor/editor.api";
-import * as typescript from "monaco-editor/languages/features/typescript/register";
+import {
+  getTypeScriptWorker,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+  typescriptDefaults,
+} from "monaco-editor/languages/features/typescript/register";
 import editorWorkerUrl from "monaco-editor/editor/editor.worker?worker&url";
 import typeScriptWorkerUrl from "monaco-editor/languages/features/typescript/ts.worker?worker&url";
 import "monaco-editor/languages/definitions/typescript/register";
@@ -34,17 +41,17 @@ globalThis.MonacoEnvironment = {
   },
 };
 
-typescript.typescriptDefaults.setCompilerOptions({
-  target: typescript.ScriptTarget.ESNext,
-  module: typescript.ModuleKind.ESNext,
-  moduleResolution: typescript.ModuleResolutionKind.NodeJs,
+typescriptDefaults.setCompilerOptions({
+  target: ScriptTarget.ESNext,
+  module: ModuleKind.ESNext,
+  moduleResolution: ModuleResolutionKind.NodeJs,
   strict: true,
   noEmit: true,
   allowImportingTsExtensions: true,
   skipLibCheck: true,
   allowNonTsExtensions: true,
 });
-typescript.typescriptDefaults.setEagerModelSync(true);
+typescriptDefaults.setEagerModelSync(true);
 
 export const workspaceUri = (path: string) => monaco.Uri.file(`/workspace/${path}`);
 export const workspacePath = (uri: monaco.Uri) => uri.path.replace(/^\/workspace\//, "");
@@ -54,17 +61,21 @@ let typesReady: Promise<void> | undefined;
 export function loadEffectTypes(): Promise<void> {
   typesReady ??= (async () => {
     const response = await fetch(`/play/types/effect-${effectVersion}.json`);
-    if (!response.ok) throw new Error(`Type declarations returned HTTP ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`Type declarations returned HTTP ${response.status}`);
+    }
     const assets = Schema.decodeUnknownSync(TypeAssets)(await response.json());
-    if (assets.version !== effectVersion) throw new Error("Effect declaration version mismatch");
+    if (assets.version !== effectVersion) {
+      throw new Error("Effect declaration version mismatch");
+    }
     for (const [path, source] of Object.entries(assets.files)) {
       const uri = workspaceUri(`node_modules/effect/${path}`);
       declarations.set(uri.toString(), source);
     }
-    typescript.typescriptDefaults.setExtraLibs(
+    typescriptDefaults.setExtraLibs(
       [...declarations].map(([filePath, content]) => ({ filePath, content })),
     );
-    const worker = await typescript.getTypeScriptWorker();
+    const worker = await getTypeScriptWorker();
     await worker(
       ...monaco.editor
         .getModels()
@@ -77,7 +88,9 @@ export function loadEffectTypes(): Promise<void> {
 
 export function dependencyModel(uri: monaco.Uri): monaco.editor.ITextModel | undefined {
   const source = declarations.get(uri.toString());
-  if (source === undefined) return undefined;
+  if (source === undefined) {
+    return undefined;
+  }
   return monaco.editor.getModel(uri) ?? monaco.editor.createModel(source, "typescript", uri);
 }
 

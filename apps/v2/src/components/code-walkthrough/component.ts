@@ -233,7 +233,9 @@ export const CodeWalkthroughNoDeps = Html.component({
     ClickedCancelPool: ($) =>
       $.model.pool ? $.run(CancelPool.make({ key: $.model.pool.key })) : $.model,
     ClickedResetPool: ($) => {
-      if (!$.model.pool) return $.model;
+      if (!$.model.pool) {
+        return $.model;
+      }
       const nonce = $.model.nonce + 1;
       return $.evolve({
         nonce,

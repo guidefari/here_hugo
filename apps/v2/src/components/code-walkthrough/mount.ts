@@ -94,7 +94,7 @@ export function mountPlayers() {
         if (
           presentation &&
           event.relatedTarget === null &&
-          target instanceof HTMLElement &&
+          Schema.is(Schema.instanceOf(HTMLElement))(target) &&
           target.matches(":disabled")
         ) {
           this.querySelector<HTMLElement>(".code-walkthrough")?.focus({ preventScroll: true });

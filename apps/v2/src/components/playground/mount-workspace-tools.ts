@@ -24,7 +24,9 @@ function broadcast<A>() {
   const listeners = new Set<(event: A) => void>();
   return {
     emit: (event: A) => {
-      for (const listener of listeners) listener(event);
+      for (const listener of listeners) {
+        listener(event);
+      }
     },
     stream: (initial: () => ReadonlyArray<A>) =>
       Stream.callback<A>(
@@ -35,7 +37,9 @@ function broadcast<A>() {
           yield* Effect.acquireRelease(
             Effect.sync(() => {
               listeners.add(listener);
-              for (const event of initial()) listener(event);
+              for (const event of initial()) {
+                listener(event);
+              }
             }),
             () =>
               Effect.sync(() => {
@@ -48,15 +52,22 @@ function broadcast<A>() {
 }
 
 function revealActiveTab(host: HTMLElement) {
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const strip = host.querySelector<HTMLElement>(".playground-tabs");
-    const tab = strip?.querySelector<HTMLElement>("[data-active]");
-    if (!strip || !tab) return;
-    const start = tab.offsetLeft;
-    const end = start + tab.offsetWidth;
-    if (start < strip.scrollLeft) strip.scrollLeft = start;
-    else if (end > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = end - strip.clientWidth;
-  }));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const strip = host.querySelector<HTMLElement>(".playground-tabs");
+      const tab = strip?.querySelector<HTMLElement>("[data-active]");
+      if (!strip || !tab) {
+        return;
+      }
+      const start = tab.offsetLeft;
+      const end = start + tab.offsetWidth;
+      if (start < strip.scrollLeft) {
+        strip.scrollLeft = start;
+      } else if (end > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollLeft = end - strip.clientWidth;
+      }
+    }),
+  );
 }
 
 export function mountWorkspaceTools(
@@ -87,15 +98,23 @@ export function mountWorkspaceTools(
     open: (location) =>
       Effect.tryPromise({
         try: async (signal) => {
-          if (location.path.startsWith("node_modules/")) await editor.ready;
+          if (location.path.startsWith("node_modules/")) {
+            await editor.ready;
+          }
           signal.throwIfAborted();
           const current = editor.location();
-          if (current && samePosition(current, location)) return current;
+          if (current && samePosition(current, location)) {
+            return current;
+          }
           applyingRoute = true;
           try {
-            if (!editor.open(location.path, location)) throw new Error("Source file not found");
+            if (!editor.open(location.path, location)) {
+              throw new Error("Source file not found");
+            }
             const actual = editor.location();
-            if (!actual) throw new Error("Source position unavailable");
+            if (!actual) {
+              throw new Error("Source position unavailable");
+            }
             return actual;
           } finally {
             applyingRoute = false;
@@ -153,7 +172,9 @@ export function mountWorkspaceTools(
   const unsubscribe = editor.onNavigate((location) => {
     tabSignals.emit({ _tag: "Navigated", path: location.path });
     revealActiveTab(hosts.tabs);
-    if (!applyingRoute) signals.emit({ _tag: "OpenedEditor", location });
+    if (!applyingRoute) {
+      signals.emit({ _tag: "OpenedEditor", location });
+    }
   });
   return {
     changed: () => {

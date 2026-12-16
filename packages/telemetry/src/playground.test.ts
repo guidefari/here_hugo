@@ -47,7 +47,7 @@ describe("playground observability", () => {
   });
 
   test("exports real SDK spans and unsampled metrics without private scope or payload data", async () => {
-    const envelopes: Envelope[] = [];
+    const envelopes: Array<Envelope> = [];
     const client = new BrowserClient({
       ...browserOptions("blog", "test"),
       tracesSampleRate: 1,
@@ -106,7 +106,7 @@ describe("playground observability", () => {
   });
 
   test("counts operations even when traces are not sampled", async () => {
-    const envelopes: Envelope[] = [];
+    const envelopes: Array<Envelope> = [];
     const client = new BrowserClient({
       ...browserOptions("blog"),
       tracesSampleRate: 0,

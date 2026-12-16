@@ -5,4 +5,4 @@ export const TypeAssets = Schema.Struct({
   files: Schema.Record(Schema.String, Schema.String),
 });
 
-export interface TypeAssets extends Schema.Schema.Type<typeof TypeAssets> {}
+export type TypeAssets = typeof TypeAssets.Type;

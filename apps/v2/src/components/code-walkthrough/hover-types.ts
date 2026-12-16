@@ -129,7 +129,9 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
   ]);
   requests.forEach((request, index) => {
     for (const [path, code] of Object.entries(request.source?.files ?? {})) {
-      if (path.endsWith(".ts")) files.set(join(frameRoot(index), path), code);
+      if (path.endsWith(".ts")) {
+        files.set(join(frameRoot(index), path), code);
+      }
     }
     files.set(frameFile(index), request.code);
   });
@@ -145,7 +147,9 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
       const parent = dirname(path);
       const entries = directories.get(parent) ?? { files: [], directories: [] };
       const names = path === file ? entries.files : entries.directories;
-      if (!names.includes(basename(path))) names.push(basename(path));
+      if (!names.includes(basename(path))) {
+        names.push(basename(path));
+      }
       directories.set(parent, entries);
       path = parent;
     }
