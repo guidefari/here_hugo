@@ -16,6 +16,8 @@ describe("playground Effect declarations", () => {
       expect(assets.files[path]).toBe(await readFile(join(root, path), "utf8"));
     }
     expect(assets.files["index.d.ts"]).toBe('export * from "./dist/index";');
+    expect(assets.parser?.["stream.d.ts"]).toContain("EventSourceParserStream");
+    expect(assets.parser?.["types.d.ts"]).toContain("EventSourceMessage");
     expect(Object.keys(assets.files).every((path) => path.endsWith(".d.ts"))).toBe(true);
   });
 

@@ -72,6 +72,10 @@ export function loadEffectTypes(): Promise<void> {
       const uri = workspaceUri(`node_modules/effect/${path}`);
       declarations.set(uri.toString(), source);
     }
+    for (const [path, source] of Object.entries(assets.parser ?? {})) {
+      const uri = workspaceUri(`node_modules/eventsource-parser/${path}`);
+      declarations.set(uri.toString(), source);
+    }
     typescriptDefaults.setExtraLibs(
       [...declarations].map(([filePath, content]) => ({ filePath, content })),
     );

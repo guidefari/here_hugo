@@ -1,6 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import type { TypeAssets } from "../components/playground/type-assets";
 
@@ -13,20 +13,30 @@ const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest))(
 
 export const effectTypesVersion = manifest.version;
 
-export async function effectTypeAssets(): Promise<TypeAssets> {
-  const entries = await readdir(join(root, "dist"), { recursive: true });
+async function declarations(directory: string, prefix = "") {
+  const entries = await readdir(directory, { recursive: true });
   const definitions = await Promise.all(
     entries
       .filter((path) => path.endsWith(".d.ts"))
       .map(async (path): Promise<[string, string]> => {
-        const file = join(root, "dist", path);
-        return [relative(root, file), await readFile(file, "utf8")];
+        const file = join(directory, path);
+        return [prefix + path, await readFile(file, "utf8")];
       }),
   );
+  return Object.fromEntries(definitions);
+}
+
+export async function effectTypeAssets(): Promise<TypeAssets> {
+  const parserRoot = dirname(require.resolve("eventsource-parser/package.json"));
+  const [effect, parser] = await Promise.all([
+    declarations(join(root, "dist"), "dist/"),
+    declarations(join(parserRoot, "dist")),
+  ]);
   return {
     version: effectTypesVersion,
+    parser,
     files: {
-      ...Object.fromEntries(definitions),
+      ...effect,
       "index.d.ts": 'export * from "./dist/index";',
     },
   };
