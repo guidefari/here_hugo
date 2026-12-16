@@ -152,7 +152,7 @@ try {
     await settled();
     await checkResult("#1, #2, #3, #4, #5, #6", "None", "#7, #8");
     await check(
-      `${technology}: cancellation lets the three paid requests finish`,
+      `${technology}: cancellation lets the three running imports finish`,
       `for (const [selector, expected] of [
       [".pool-product.is-saved", 6],
       [".pool-product.is-interrupted", 0],
@@ -183,7 +183,7 @@ try {
     }
     if (!document.querySelector(".pool-experience").textContent.includes("after every import stopped")) throw new Error("Returned before cleanup finished");
     const notes = document.querySelector(".walkthrough-step").textContent;
-    if (!notes.includes("cancellation signal reaches every import") || notes.includes("can’t stop an import")) throw new Error("Stale cancellation explanation");
+    if (!notes.includes("interrupt a fetch or a save")) throw new Error("Stale cancellation explanation");
     const runLink = document.querySelector('a[href*="/play/?snapshot="]');
     if (!runLink || new URL(runLink.href).searchParams.get("snapshot") !== "day-03/06-pool-cancel") throw new Error("Wrong cancellation snapshot");
     if (!document.querySelector(".walkthrough-code-pane").textContent.includes("AbortSignal.any")) throw new Error("Code pane did not switch");`,

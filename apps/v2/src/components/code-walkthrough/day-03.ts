@@ -108,7 +108,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     section: "Three at a time",
     ...text(
       "How many imports should run at once?",
-      "Say we have 5,000 products to import. One at a time would take hours. Start all 5,000 at once and we might overwhelm the supplier.",
+      "Say we have 5,000 products to import. One at a time would take hours. Start all 5,000 at once and we might overload the server.",
       "I learnt about bounded concurrency from BK. When I first wrote about it, the question was how much work to start. Here’s another: if we cancel halfway through, how do we know what’s left to import?",
     ),
     links: [
@@ -245,8 +245,8 @@ const frames: ReadonlyArray<SourceFrame> = [
     section: "User cancels",
     ...text(
       "What does “Cancel” mean to the user?",
-      "Four seconds in, we’ve saved products 1, 2 and 3. We’re fetching 4, 5 and 6 when the user clicks Cancel. Should we save those three?",
-      "That’s a business rule. I’d want to know why the user cancelled, how the supplier bills us and what happens when we save a product. Does it sit in a draft catalogue or can someone buy it straight away?",
+      "When the user clicks Cancel, we’ve saved three products and we’re fetching three more.",
+      "Do we finish those three or stop them too? That’s a business rule. Let’s write it both ways.",
     ),
   },
   {
@@ -257,8 +257,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Let running imports finish",
       "import-products.ts",
       finish,
-      "Say we’re building a draft catalogue and the supplier charges per request. We’ve already paid for products 4, 5 and 6, so let’s keep them. Each worker checks the signal before taking another ID.",
-      "We leave the signal out of `importOne` so the worker can finish the fetch and save. Watch products 4, 5 and 6 cross the cancellation line. We never request 7 or 8.",
+      "If we’ll need these products later, why fetch them twice? Let’s finish the imports we’ve started.",
+      "Each worker checks the signal before taking another ID. We leave it out of `importOne`, so the worker can finish the fetch and save. Products 4, 5 and 6 get saved. We never start 7 or 8.",
       find(finish, "throwIfAborted", "await importOne", "allSettled"),
     ),
     references: [
@@ -294,7 +294,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "src/products/import-products.ts",
       finishEffect,
       "The caller can still interrupt `Effect.forEach`. We wrap each `importProduct` in `Effect.uninterruptible` so an import that’s already started can finish saving.",
-      "Where we put that wrapper matters. Wrap the whole batch and we’d keep spending money on products 7 and 8. Wrap one import at a time and we stop at six.",
+      "Why not wrap the whole batch? Then we’d import 7 and 8 too.",
       find(finishEffect, "Effect.forEach", "Effect.uninterruptible"),
     ),
     references: [
@@ -319,14 +319,14 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "import-products.ts",
       plain,
-      "Now suppose every product goes on sale as soon as we save it. The user spots the wrong prices and hits Cancel. This time the cancellation signal reaches every import, including the fetches already in progress.",
+      "What if we’re importing the wrong products? Now we want to stop the three fetches too. By passing the signal to `importOne`, we can interrupt a fetch or a save.",
       "The pool waits for all three workers before it reports the result. Products 1, 2 and 3 are still saved. Undoing those saves would take a separate operation.",
       find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
     ),
     references: [
       ref(
         plain,
-        "cancellation signal reaches every import",
+        "passing the signal",
         "await importOne",
         "signal",
         "Each import receives the shared signal, so cancellation reaches the running fetch or save.",
@@ -349,8 +349,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "src/products/import-products.ts",
       effect,
-      "Leave off `Effect.uninterruptible` and the caller interrupts the fiber running `Effect.forEach` along with all three running imports. The simulated supplier lets us interrupt both fetches and saves.",
-      "At the same four-second mark, we end up with three saved products instead of six. Both results are right. It depends on what we promised the user.",
+      "This time we leave out `Effect.uninterruptible`. When the caller interrupts the fiber running `Effect.forEach`, all three running imports stop.",
+      "Watch the fetches for 4, 5 and 6. They stop at four seconds, so we save three products instead of six.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -372,7 +372,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         href: "https://effect.website/docs/v4/api/effect/Effect/#forEach",
       },
       {
-        text: "simulated supplier",
+        text: "fetches",
         href: "/play/?snapshot=day-03/11-effect-cancel&file=simulation/supplier.ts&from=9",
       },
     ],
@@ -386,7 +386,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Close the session, even when cancelled",
       "src/import-with-session.ts",
       plainCleanup,
-      "Suppose the supplier gives us a session for each import. When we cancel, the import still has to close the session it opened. What happens if that takes a second?",
+      "Each import now opens a session. Even if we cancel, the import has to close the session it opened. What happens if that takes a second?",
       "The signal makes `importProduct` reject, so we enter `finally`. We pass the signal to the import but leave it out of `closeSession`. Awaiting the close means the caller hears about the cancellation a second later.",
       find(plainCleanup, "try", "finally", "await"),
     ),
@@ -571,7 +571,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "The part I’d rather not write twice",
       "Starting three imports was easy. The tricky part was making sure that once I’d told the user which products we saved, no worker could save another one.",
-      "A TypeScript library could run the pool too. I like that I can keep `Effect.forEach` and change just the part that matters to the business: do we finish the imports we’ve started or stop them now?",
+      "A TypeScript library could run the pool too. What I like about `Effect.forEach` is how little code I had to change when we decided to finish the imports we’d already started.",
     ),
     docs: [
       {
