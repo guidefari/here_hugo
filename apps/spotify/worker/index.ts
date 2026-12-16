@@ -1,6 +1,8 @@
 import { Option, Schema } from "effect";
+import { musicJob } from "@here/telemetry/music";
 import { NowPlaying } from "../src/data";
 import { poll } from "./poll";
+import { connect } from "./connect";
 import type { Store } from "./poll";
 
 interface Environment {
@@ -18,25 +20,43 @@ const snapshot = Schema.decodeUnknownOption(
 
 export default {
   async scheduled(_event: unknown, env: Environment) {
+    const job = musicJob("spotify.poll", "grant");
+    let ok = false;
     try {
-      await poll(env.CURRENT);
+      await poll(env.CURRENT, undefined, job);
+      ok = true;
     } catch {
       throw new Error("Spotify synchronization failed");
+    } finally {
+      await job.finish(ok);
     }
   },
-  async fetch(request: Request, env: Environment) {
+  async fetch(
+    request: Request,
+    env: Environment,
+    ctx?: { waitUntil(task: Promise<boolean>): void },
+  ) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
+    }
+    if (pathname === "/api/auth/spotify/callback") {
+      return connect(request, env.CURRENT);
     }
     if (pathname !== "/api/now-playing") {
       return new Response(null, { status: 403 });
     }
     if (request.method === "GET") {
-      const current = await env.CURRENT.get(key);
+      const job = musicJob("spotify.feed", "snapshot");
+      const current = await env.CURRENT.get(key).catch(() => undefined);
       const saved = current ? Option.getOrUndefined(snapshot(current)) : undefined;
+      const fresh = !!saved && saved.observed > Date.now() - 90_000;
+      ctx?.waitUntil(job.finish(current !== undefined && (!current || !!saved)));
+      if (current === undefined) {
+        return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+      }
       const state =
-        saved?.state === "playing" && saved.track && saved.observed > Date.now() - 90_000
+        saved?.state === "playing" && saved.track && fresh
           ? { service: saved.service, state: saved.state, track: saved.track }
           : idle;
       return Response.json(state, { headers: { "Cache-Control": "no-store" } });

@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import type { musicJob } from "@here/telemetry/music";
 import { nowPlaying } from "../../../packages/spotify-api/spotify";
 
 export interface Store {
@@ -25,11 +26,13 @@ const tokens = Schema.decodeUnknownSync(
   }),
 );
 
-async function access(store: Store, raw: string) {
+type Job = ReturnType<typeof musicJob>;
+async function access(store: Store, raw: string, job?: Job) {
   const current = grant(raw);
   if (current.expires > Date.now() + 120_000) {
     return current.access;
   }
+  job?.mark("refresh");
   const response = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
     redirect: "error",
@@ -41,6 +44,9 @@ async function access(store: Store, raw: string) {
     }),
   });
   if (!response.ok) {
+    if (response.status === 429) {
+      job?.mark("rate_limit");
+    }
     throw new Error("Spotify refresh failed");
   }
   const result = tokens(await response.json());
@@ -56,13 +62,18 @@ async function access(store: Store, raw: string) {
   return result.access_token;
 }
 
-export async function poll(store: Store, read = nowPlaying) {
+export async function poll(store: Store, read = nowPlaying, job?: Job) {
   const raw = await store.get("grant");
   if (!raw) {
-    return;
+    throw new Error("Spotify grant missing");
   }
   const observed = Date.now();
-  const current = await read(await access(store, raw)).catch(() => null);
+  const token = await access(store, raw, job);
+  job?.mark("playback");
+  const current = await read(token).catch(() => null);
+  if (current) {
+    job?.mark("snapshot");
+  }
   const visible =
     current?.state === "playing" && current.track
       ? { state: "playing", track: current.track, service: "Spotify" }

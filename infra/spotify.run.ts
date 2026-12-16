@@ -19,6 +19,7 @@ export default Stack(
         include: [
           "src/**",
           "public/**",
+          "../../packages/telemetry/**",
           "index.html",
           "package.json",
           "vite.config.ts",
@@ -46,6 +47,7 @@ export default Stack(
         notFoundHandling: "single-page-application",
       },
       crons: production ? ["* * * * *"] : [],
+      observability: { enabled: true, redactQueryString: true },
       env: { CURRENT: snapshot },
     });
     return { url: site.url };

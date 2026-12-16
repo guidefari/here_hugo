@@ -1,4 +1,4 @@
-import { makeSpotifyLayer, SpotifyRequest } from "@spotify-effect/core";
+import { makeSpotifyLayer, SpotifyAuth, SpotifyRequest } from "@spotify-effect/core";
 import { Effect, Schema } from "effect";
 
 const Track = Schema.Struct({
@@ -33,6 +33,22 @@ function describeTrack(track: typeof Track.Type) {
     url: track.external_urls.spotify ?? null,
     artwork: track.album.images[0]?.url ?? null,
   };
+}
+
+export function exchangePlaybackCode(
+  clientId: string,
+  redirectUri: string,
+  code: string,
+  codeVerifier: string,
+) {
+  return Effect.gen(function* () {
+    const auth = yield* SpotifyAuth;
+    return yield* auth.getRefreshableUserTokensWithPkce({ clientId, code, codeVerifier });
+  }).pipe(
+    Effect.provide(makeSpotifyLayer({ clientId, redirectUri, retry: { maxRetries: 0 } })),
+    Effect.timeout("8 seconds"),
+    Effect.runPromise,
+  );
 }
 
 export function nowPlaying(accessToken: string) {

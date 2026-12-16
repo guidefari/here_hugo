@@ -1,6 +1,56 @@
 import { expect, it } from "vitest";
 import worker from "./index";
 import { poll } from "./poll";
+import { musicJob } from "@here/telemetry/music";
+
+it("rejects unsolicited callbacks without replacing a grant or exporting callback parameters", async () => {
+  const env = {
+    ASSETS: { fetch: async () => new Response() },
+    CURRENT: {
+      get: async () => null,
+      put: async () => {
+        throw new Error("Unexpected write");
+      },
+    },
+  };
+  const url =
+    "https://spotify.guidefari.com/api/auth/spotify/callback?code=private&state=" + "b".repeat(64);
+  const response = await worker.fetch(new Request(url), env);
+  expect(response.status).toBe(403);
+  expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+  expect(await response.text()).not.toContain("private");
+});
+
+it("reports failed playback without sending credentials or provider errors", async () => {
+  const bodies: Array<string> = [];
+  const job = musicJob("spotify.poll", "grant", async (_, options) => {
+    bodies.push(String(options.body));
+    return new Response(null, { status: 429 });
+  });
+  const store = {
+    get: async () =>
+      JSON.stringify({
+        access: "sensitive-value",
+        refresh: "sensitive-refresh",
+        expires: Date.now() + 300_000,
+        clientId: "test",
+      }),
+    put: async () => {},
+  };
+  await expect(
+    poll(
+      store,
+      async () => {
+        throw new Error("sensitive-artist");
+      },
+      job,
+    ),
+  ).rejects.toThrow("Spotify playback unavailable");
+  expect(await job.finish(false)).toBe(false);
+  expect(bodies.join("")).not.toContain("sensitive");
+  expect(bodies.join("")).toContain("spotify.poll failed at playback");
+  expect(bodies.join("")).toContain("guidefari-spotify-playback");
+});
 
 it("keeps the archive private and publishes only short-lived track details", async () => {
   const key = crypto.randomUUID();
