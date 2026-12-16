@@ -1,7 +1,16 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { Archive, Filter, NowPlaying, Page, explore, readArchive, readNowPlaying } from "./data";
+import {
+  Archive,
+  Filter,
+  NowPlaying,
+  Page,
+  broadcast,
+  explore,
+  readArchive,
+  readNowPlaying,
+} from "./data";
 
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
@@ -40,8 +49,23 @@ export const LoadNow = Command.make("room/LoadNow", { args: {}, mode: "switch" }
     }),
   ),
 );
+const visibleTick = Effect.callback<void>((resume) => {
+  const tick = () => {
+    if (!document.hidden) {
+      cleanup();
+      resume(Effect.void);
+    }
+  };
+  const timer = window.setTimeout(tick, 30_000);
+  document.addEventListener("visibilitychange", tick);
+  function cleanup() {
+    window.clearTimeout(timer);
+    document.removeEventListener("visibilitychange", tick);
+  }
+  return Effect.sync(cleanup);
+});
 export const Clock = Command.make("room/Clock", { args: {}, mode: "switch" }, () =>
-  Effect.sleep("30 seconds").pipe(Effect.as(Message.Ticked())),
+  (broadcast ? visibleTick : Effect.sleep("30 seconds")).pipe(Effect.as(Message.Ticked())),
 );
 export const LoadArchive = Command.make("room/LoadArchive", { args: {}, mode: "switch" }, () =>
   Effect.tryPromise(readArchive).pipe(
