@@ -3,6 +3,7 @@ import unwiredSource from "./snapshots/day-03/07-pool-unwired/import-products.ts
 import uncoordinatedSource from "./snapshots/day-03/08-pool-uncoordinated/import-products.ts?raw";
 import effectSource from "./snapshots/day-03/10-effect-foreach/src/products/import-products.ts?raw";
 import cleanupSource from "./snapshots/day-03/13-effect-cleanup/src/import-with-session.ts?raw";
+import plainCleanupSource from "./snapshots/day-03/14-typescript-cleanup/src/import-with-session.ts?raw";
 import effectProductSource from "../concurrency-demo/effect-product.ts?raw";
 import contractsSource from "../concurrency-demo/contracts.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
@@ -22,6 +23,7 @@ const unwired = sourceLines("pool-ts-unwired", unwiredSource);
 const uncoordinated = sourceLines("pool-ts-uncoordinated", uncoordinatedSource);
 const effect = sourceLines("pool-effect", effectSource);
 const cleanup = sourceLines("cleanup", cleanupSource);
+const plainCleanup = sourceLines("cleanup-ts", plainCleanupSource);
 const line = (lines: ReadonlyArray<SourceLine>, text: string) =>
   lines.find((entry) => entry.text.includes(text))?.id ?? text;
 const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
@@ -309,7 +311,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/11-effect-cancel",
     technology: "effect",
     ...code(
-      "Cancel the whole import",
+      "Cancel running imports",
       "src/products/import-products.ts",
       effect,
       "Press ■ at the same point as before. It interrupts the fiber running this `Effect.forEach`, which stops the running imports and waits until they’ve stopped.",
@@ -343,10 +345,46 @@ const frames: ReadonlyArray<SourceFrame> = [
   },
   {
     section: "Cleanup",
+    snapshot: "day-03/14-typescript-cleanup",
+    technology: "typescript",
+    ...code(
+      "Close the session, even when cancelled",
+      "src/import-with-session.ts",
+      plainCleanup,
+      "Cancelling an import should stop fetching and saving, but it must still close the session it opened.",
+      "In TypeScript, `finally` runs after success, failure or cancellation. Awaiting the close keeps us from returning while the session is still open.",
+      find(plainCleanup, "try", "finally", "await"),
+    ),
+    references: [
+      ref(
+        plainCleanup,
+        "session it opened",
+        "await operations.openSession",
+        "openSession",
+        "Acquire the session before starting the work that uses it.",
+      ),
+      ref(
+        plainCleanup,
+        "Awaiting the close",
+        "await operations.closeSession",
+        "closeSession",
+        "An awaited finally block finishes before this function resolves or rejects.",
+      ),
+    ],
+    trace: {
+      scenario: "cleanup-typescript",
+      focus: {
+        importing: find(plainCleanup, "importProduct"),
+        "close session": find(plainCleanup, "closeSession"),
+      },
+    },
+  },
+  {
+    section: "Cleanup",
     snapshot: "day-03/13-effect-cleanup",
     technology: "effect",
     ...code(
-      "Finish cleanup before returning",
+      "Close the session, even when cancelled",
       "src/import-with-session.ts",
       cleanup,
       "Cancelling an import should stop fetching and saving, but it must still close the session it opened.",

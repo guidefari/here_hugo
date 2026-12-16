@@ -44,17 +44,16 @@ export const day03ShapeHoverSymbols = [
   "importProduct",
 ];
 
-const section = "More examples";
+const section = "Beyond a worker pool";
 
 export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     section,
-    title: "More examples",
+    title: "A worker count isn’t always enough",
     filename: "",
     explanation:
-      "Rows can arrive from a file instead of a list. A page can need several services at once, and some imports cost the supplier more than others.",
-    implication:
-      "Each example limits its work with a built-in Effect tool. They have no live demo, so use Run this to watch them.",
+      "So far, every product has been ready to import and counted as one piece of work. What changes when rows arrive gradually, requests return different types, or some products take more work than others?",
+    implication: "These examples run in the playground rather than the animation.",
     lines: [],
     focus: [],
   },
@@ -62,7 +61,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/20-stream-rows",
     section,
     technology: "effect",
-    title: "Import rows as the export arrives",
+    title: "Import a file without loading it all into memory",
     filename: "src/exports/import-export.ts",
     explanation:
       "A supplier sends a 5,000-row CSV file. Loading it all before importing wastes memory. `Stream.fromAsyncIterable` reads it one row at a time.",
@@ -94,7 +93,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     section,
     technology: "effect",
     group: "named-loads",
-    title: "Load a page's three parts, two at a time",
+    title: "Different requests, one concurrency limit",
     filename: "src/product-page/load-product-page.ts",
     explanation:
       "A product page needs the product, its stock level and its reviews. Each comes from a different service and has a different type. Run two requests at a time.",
@@ -123,7 +122,7 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/22-weighted-imports",
     section,
     technology: "effect",
-    title: "Charge gallery products two units",
+    title: "What if one import costs twice as much?",
     filename: "src/products/weighted-imports.ts",
     explanation:
       "The supplier allows 4 units of work at once. A plain product uses 1; a gallery uses 2 because its images take more work. Four gallery imports would use 8 units, so a count of products isn't enough.",

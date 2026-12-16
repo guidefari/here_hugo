@@ -14,7 +14,7 @@ for (const example of [
     links: [{ text: "Effect.forEach", anchor: "forEach" }],
   },
   {
-    title: "Cancel the whole import",
+    title: "Cancel running imports",
     technology: "Effect",
     icon: "effect.svg",
     links: [
@@ -22,10 +22,25 @@ for (const example of [
       { text: "interrupts the fiber", anchor: "interrupt" },
     ],
   },
+  {
+    title: "Close the session, even when cancelled",
+    technology: "TypeScript",
+    icon: "typescript.svg",
+    links: [],
+  },
+  {
+    title: "Close the session, even when cancelled",
+    technology: "Effect",
+    icon: "effect.svg",
+    links: [],
+  },
 ]) {
   it.effect(`${example.title}: renders its technology icon and inline API links`, () =>
     Effect.gen(function* () {
-      const frame = day03Frames.find(({ title }) => title === example.title);
+      const frame = day03Frames.find(
+        ({ title, technology }) =>
+          title === example.title && technology === example.technology.toLowerCase(),
+      );
       if (!frame) {
         return yield* Effect.die(new Error("Missing comparison frame"));
       }

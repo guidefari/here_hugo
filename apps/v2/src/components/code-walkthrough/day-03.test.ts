@@ -8,16 +8,16 @@ it("pairs TypeScript and Effect inside each scenario", () => {
   expect(stepSections(day03Frames)).toEqual([
     { label: "Three at a time", start: 0, end: 4 },
     { label: "User cancels", start: 4, end: 8 },
-    { label: "Cleanup", start: 8, end: 9 },
-    { label: "One product fails", start: 9, end: 12 },
-    { label: "More examples", start: 12, end: 16 },
-    { label: "What Effect buys us", start: 16, end: 17 },
+    { label: "Cleanup", start: 8, end: 10 },
+    { label: "One product fails", start: 10, end: 13 },
+    { label: "Beyond a worker pool", start: 13, end: 17 },
+    { label: "What Effect buys us", start: 17, end: 18 },
   ]);
 });
 
 it("shows the real runnable file paths and imports for the Effect examples", () => {
   const examples = day03Frames.filter((frame) => frame.filename.startsWith("src/"));
-  expect(examples).toHaveLength(7);
+  expect(examples).toHaveLength(8);
   for (const frame of examples) {
     const snapshot = findSnapshot(frame.snapshot ?? "");
     expect(frame.lines.map(({ text }) => text).join("\n")).toBe(
@@ -55,7 +55,7 @@ it("compiles the Day 3 experience with real source code and valid execution targ
 
 it("links every Day 3 code step to the snapshot that runs its concept", async () => {
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
-  expect(walkthrough.frames[10]?.variant?.snapshot).toBe("day-03/09-pool-failure");
+  expect(walkthrough.frames[11]?.variant?.snapshot).toBe("day-03/09-pool-failure");
   expect(walkthrough.frames[5]?.variant).toBeUndefined();
   expect(walkthrough.frames[6]?.snapshot).toBe("day-03/06-pool-cancel");
   expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
@@ -67,6 +67,7 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/07-pool-unwired",
     "day-03/06-pool-cancel",
     "day-03/11-effect-cancel",
+    "day-03/14-typescript-cleanup",
     "day-03/13-effect-cleanup",
     undefined,
     "day-03/08-pool-uncoordinated",
@@ -84,7 +85,7 @@ it("gives each implementation the same concurrency, cancellation and failure con
     { plainIndex: 2, effectIndex: 3 },
     { plainIndex: 5, effectIndex: 7 },
     { plainIndex: 6, effectIndex: 7 },
-    { plainIndex: 10, effectIndex: 11 },
+    { plainIndex: 11, effectIndex: 12 },
   ];
   for (const { plainIndex, effectIndex } of pairs) {
     expect(day03Frames[plainIndex]?.technology).toBe("typescript");
@@ -92,7 +93,7 @@ it("gives each implementation the same concurrency, cancellation and failure con
     const plain = day03Frames[plainIndex]?.pool;
     const effect = day03Frames[effectIndex]?.pool;
     expect(plain?.implementation).toBe(
-      { 2: "typescript", 5: "unwired", 6: "typescript", 10: "uncoordinated" }[plainIndex],
+      { 2: "typescript", 5: "unwired", 6: "typescript", 11: "uncoordinated" }[plainIndex],
     );
     expect(effect?.implementation).toBe("effect");
     expect(effect?.concurrency).toBe(plain?.concurrency);
@@ -104,7 +105,9 @@ it("gives each implementation the same concurrency, cancellation and failure con
 it("explains how cancellation reaches requests already running", () => {
   const plain = day03Frames.find(({ title }) => title === "Cancellation only stops new imports");
   const corrected = day03Frames.find(({ title }) => title === "Cancel running imports");
-  const effect = day03Frames.find(({ title }) => title === "Cancel the whole import");
+  const effect = day03Frames.find(
+    ({ title, technology }) => title === "Cancel running imports" && technology === "effect",
+  );
   expect(plain?.explanation).toContain(
     "haven’t passed the cancellation signal into the work itself",
   );

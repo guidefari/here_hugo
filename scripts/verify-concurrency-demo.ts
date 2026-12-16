@@ -23,11 +23,11 @@ async function check(name: string, script: string) {
   console.log(`✓ ${name}`);
 }
 
-async function step(title: string) {
+async function step(title: string, technology?: "typescript" | "effect") {
   const index = Number(
     await browser(
       "eval",
-      `JSON.parse(document.querySelector("code-walkthrough-player").dataset.walkthrough).frames.findIndex(frame => frame.title === ${JSON.stringify(title)}) + 1`,
+      `JSON.parse(document.querySelector("code-walkthrough-player").dataset.walkthrough).frames.findIndex(frame => frame.title === ${JSON.stringify(title)} && (${JSON.stringify(technology ?? null)} === null || frame.technology === ${JSON.stringify(technology ?? null)})) + 1`,
     ),
   );
   if (!Number.isInteger(index) || index < 1) {
@@ -156,7 +156,7 @@ try {
     "cancellation comparisons use separate slides, not hidden tabs",
     `if (document.querySelector(".walkthrough-variant-tab")) throw new Error("Cancellation tabs still present");`,
   );
-  await step("Cancel running imports");
+  await step("Cancel running imports", "typescript");
   await settled();
   await check(
     "Cancel running imports: the wired TypeScript pool cancels like Effect",
@@ -176,7 +176,7 @@ try {
   );
 
   for (const implementation of ["Effect"]) {
-    await step("Cancel the whole import");
+    await step("Cancel running imports", "effect");
     await settled();
     await check(
       `${implementation}: auto-cancel preserves 3 saves, interrupts 3, never starts 2`,
@@ -209,15 +209,16 @@ try {
     }
   }
 
-  await step("Finish cleanup before returning");
-  await browser(
-    "wait",
-    "--fn",
-    'document.querySelector(".walkthrough-run.is-trace.is-settled") !== null',
-  );
-  await check(
-    "cleanup is separate: import stops at cancellation and returns after closing the session",
-    `const trace = document.querySelector(".walkthrough-run.is-trace");
+  for (const technology of ["typescript", "effect"] as const) {
+    await step("Close the session, even when cancelled", technology);
+    await browser(
+      "wait",
+      "--fn",
+      'document.querySelector(".walkthrough-run.is-trace.is-settled") !== null',
+    );
+    await check(
+      `${technology}: import stops at cancellation and returns after closing the session`,
+      `const trace = document.querySelector(".walkthrough-run.is-trace");
     if (!trace.textContent.includes("Session closed before returning")) throw new Error("Cleanup did not finish");
     const markers = [...trace.querySelectorAll(".walkthrough-run-rule")];
     const cancellation = markers.find(node => node.textContent.includes("cancelled"));
@@ -225,7 +226,8 @@ try {
     if (!cancellation || !returned || parseFloat(returned.style.left) <= parseFloat(cancellation.style.left)) throw new Error("Return did not follow cleanup");
     if (!trace.querySelector(".walkthrough-run-segment.is-interrupted")) throw new Error("Import was not interrupted");
     if (document.querySelector(".pool-experience")) throw new Error("Cleanup should not be a pool delay");`,
-  );
+    );
+  }
 
   await step("Let each worker fail on its own");
   await settled();
