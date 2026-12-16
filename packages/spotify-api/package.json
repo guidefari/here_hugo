@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@here/telemetry": "workspace:*",
     "@spotify-effect/core": "0.6.7",
     "effect": "4.0.0-rc.111"
   }

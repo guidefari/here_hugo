@@ -3,7 +3,7 @@ import type { Integration, MetricEnvelope } from "@sentry/core";
 import { playgroundAttributes } from "./playground-contract";
 import { boardAttributes } from "./board-contract";
 
-export type Application = "blog" | "research" | "gpu";
+export type Application = "blog" | "research" | "gpu" | "spotify";
 type BrowserSpan = Parameters<NonNullable<BrowserOptions["beforeSendSpan"]>>[0];
 
 const errorTypes = new Set([

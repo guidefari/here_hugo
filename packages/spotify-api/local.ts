@@ -1,4 +1,5 @@
 import { file, serve } from "bun";
+import { musicJob } from "@here/telemetry/music";
 import { join } from "node:path";
 import { archiveSummary } from "./archive";
 import { findArtwork } from "./artwork";
@@ -101,12 +102,16 @@ serve({
 });
 
 async function collect() {
+  const job = musicJob("spotify.sync", "history");
+  let ok = false;
   try {
     const stats = await sync(catalog.remember);
+    ok = true;
     process.stdout.write(`Spotify: ${stats.added} new recent plays\n`);
   } catch {
     process.stderr.write("Spotify sync unavailable. Check spotuify authentication.\n");
   } finally {
+    await job.finish(ok);
     setTimeout(() => void collect(), 15 * 60 * 1000);
   }
 }

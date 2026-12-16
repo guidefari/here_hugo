@@ -1,19 +1,26 @@
 import {
-  browserApiErrorsIntegration, browserTracingIntegration, captureException,
-  dedupeIntegration, eventFiltersIntegration, functionToStringIntegration,
-  getClient, globalHandlersIntegration, init,
+  browserApiErrorsIntegration,
+  browserTracingIntegration,
+  captureException,
+  dedupeIntegration,
+  eventFiltersIntegration,
+  functionToStringIntegration,
+  getClient,
+  globalHandlersIntegration,
+  init,
 } from "@sentry/browser";
 import type { BrowserOptions } from "@sentry/browser";
 import { routeName, scrubError, scrubSpan, scrubMetric, metricPrivacyIntegration } from "./privacy";
 import type { Application } from "./privacy";
 
-export const sentryDsn = "https://e9cb49293fe5d0796c9d56714d4c6789@o452087.ingest.us.sentry.io/4512478131781632";
+import { sentryDsn } from "./dsn";
+export { sentryDsn };
 
 export function browserOptions(application: Application, release?: string): BrowserOptions {
   return {
     dsn: sentryDsn,
     environment: "production",
-    ...(release ? { release: `here-hugo@${release}` } : {}),
+    release: release ? `here-hugo@${release}` : undefined,
     dataCollection: {
       userInfo: false,
       cookies: false,
@@ -46,7 +53,10 @@ export function browserOptions(application: Application, release?: string): Brow
         beforeStartSpan: (options) => ({
           ...options,
           name: routeName(application, options.name ?? "/"),
-          attributes: { "sentry.op": options.op ?? "navigation", "sentry.segment.name.source": "route" },
+          attributes: {
+            "sentry.op": options.op ?? "navigation",
+            "sentry.segment.name.source": "route",
+          },
         }),
       }),
     ],
@@ -58,10 +68,15 @@ export function browserOptions(application: Application, release?: string): Brow
 }
 
 export function initializeTelemetry(application: Application) {
-  if (!import.meta.env.PROD || getClient()) return;
-  init(browserOptions(application, import.meta.env.VITE_APP_VERSION));
+  if (!import.meta.env.PROD || getClient()) {
+    return;
+  }
+  const version: unknown = import.meta.env.VITE_APP_VERSION;
+  init(browserOptions(application, typeof version === "string" ? version : undefined));
 }
 
 export function reportCrash(error: Error) {
-  if (getClient()) captureException(error);
+  if (getClient()) {
+    captureException(error);
+  }
 }

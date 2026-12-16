@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./music": "./src/music.ts",
     "./board": "./src/board.ts",
     "./playground": "./src/playground.ts"
   },
