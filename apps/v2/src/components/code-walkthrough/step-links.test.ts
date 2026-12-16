@@ -30,6 +30,15 @@ it.effect("renders prose links using the target's position in the compiled walkt
   }),
 );
 
+it("links to the requested implementation when paired slides share a title", async () => {
+  const result = await compile("Paired examples", [
+    { ...earlier, technology: "typescript" },
+    { ...earlier, technology: "effect" },
+    { ...conclusion, links: [{ text: "retry loop", target: earlier.title, technology: "effect" }] },
+  ]);
+  expect(result.frames.at(-1)?.links).toEqual([{ text: "retry loop", href: "?step=2" }]);
+});
+
 it("rejects absent or ambiguous targets and links missing from the prose", async () => {
   await expect(compile("Missing target", [conclusion])).rejects.toThrow("Invalid step link");
   await expect(compile("Ambiguous target", [earlier, earlier, conclusion])).rejects.toThrow(

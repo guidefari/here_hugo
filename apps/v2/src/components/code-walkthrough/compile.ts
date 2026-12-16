@@ -27,7 +27,11 @@ export interface SourceFrame {
   readonly group?: string;
   readonly section?: string;
   readonly links?: ReadonlyArray<
-    | { readonly text: string; readonly target: string }
+    | {
+        readonly text: string;
+        readonly target: string;
+        readonly technology?: "typescript" | "effect";
+      }
     | { readonly text: string; readonly href: string }
   >;
   readonly references?: ReadonlyArray<{
@@ -344,7 +348,10 @@ const compileFrames = Effect.fn("Walkthrough.compile")(function* (
             continue;
           }
           const targets = frames.flatMap((entry, index) =>
-            entry.title === link.target ? [index] : [],
+            entry.title === link.target &&
+            (link.technology === undefined || entry.technology === link.technology)
+              ? [index]
+              : [],
           );
           const [target] = targets;
           const prose = [
