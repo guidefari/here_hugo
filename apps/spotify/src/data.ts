@@ -1,8 +1,13 @@
 import { Schema } from "effect";
 
-export const broadcast =
+export const production =
   typeof location !== "undefined" &&
   ["music.guidefari.com", "spotify.guidefari.com"].includes(location.hostname);
+
+export const broadcast =
+  production ||
+  typeof location === "undefined" ||
+  !new URLSearchParams(location.search).has("archive");
 
 export const Track = Schema.Struct({
   title: Schema.String,
@@ -88,7 +93,11 @@ export const readNowPlaying = async () => {
   if (!response.ok) {
     throw new Error("Now playing unavailable");
   }
-  return Schema.decodeUnknownSync(NowPlaying)(await response.json());
+  const current = Schema.decodeUnknownSync(NowPlaying)(await response.json());
+  if (broadcast && current.state === "paused") {
+    return NowPlaying.make({ state: "idle", track: null });
+  }
+  return current;
 };
 
 export const readArchive = async () => {

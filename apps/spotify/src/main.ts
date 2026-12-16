@@ -1,7 +1,7 @@
 import { BrowserHost } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 import { App } from "./App";
-import { broadcast } from "./data";
+import { production } from "./data";
 import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource-variable/fraunces/index.css";
 import "./style.css";
@@ -20,7 +20,7 @@ if (root) {
     true,
   );
   Layer.launch(BrowserHost.mount(App, {}, root)).pipe(Effect.runFork);
-  if (broadcast) {
+  if (production) {
     Effect.tryPromise(async () => {
       const { initializeTelemetry } = await import("@here/telemetry");
       initializeTelemetry("spotify");
