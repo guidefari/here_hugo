@@ -246,7 +246,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "What does “Cancel” mean to the user?",
       "Four seconds in, we’ve saved products 1, 2 and 3. We’re fetching 4, 5 and 6 when the user clicks Cancel. Should we save those three?",
-      "If the user wants to cap the bill, we might as well finish the requests we’ve paid for. If they picked the wrong catalogue, they want us to stop now. We need to ask which rule applies, then write it into the code.",
+      "That’s a business rule. I’d want to know why the user cancelled, how the supplier bills us and what happens when we save a product. Does it sit in a draft catalogue or can someone buy it straight away?",
     ),
   },
   {
@@ -257,7 +257,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Let running imports finish",
       "import-products.ts",
       finish,
-      "Suppose the supplier charges us as soon as we request a product. Cancel means “don’t spend any more”. Each worker checks the signal before taking another ID.",
+      "Say we’re building a draft catalogue and the supplier charges per request. We’ve already paid for products 4, 5 and 6, so let’s keep them. Each worker checks the signal before taking another ID.",
       "We leave the signal out of `importOne` so the worker can finish the fetch and save. Watch products 4, 5 and 6 cross the cancellation line. We never request 7 or 8.",
       find(finish, "throwIfAborted", "await importOne", "allSettled"),
     ),
@@ -319,7 +319,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "import-products.ts",
       plain,
-      "Now suppose the user picked the wrong catalogue. We don’t want to save another product. This time the cancellation signal reaches every import, including the fetches already in progress.",
+      "Now suppose every product goes on sale as soon as we save it. The user spots the wrong prices and hits Cancel. This time the cancellation signal reaches every import, including the fetches already in progress.",
       "The pool waits for all three workers before it reports the result. Products 1, 2 and 3 are still saved. Undoing those saves would take a separate operation.",
       find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
     ),
