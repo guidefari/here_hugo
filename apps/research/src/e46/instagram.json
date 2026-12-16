@@ -8,56 +8,70 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/01-preview-92470e3d877cbfb4.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/01-display-30c0d98b7a00618c.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/01-original-8836ae8b33b4ea02.jpg",
-        "topic": "Bodywork",
-        "title": "Black coupé in daylight"
+        "topic": "silhouette",
+        "title": "Black coupé in daylight",
+        "order": 3,
+        "note": "On black, the glass and pillars almost merge. Look at how much the thin window surround matters."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/02-preview-28a437068d56ebbe.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/02-original-aff7cc58f550102e.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/02-display-42f6b27c29fcf2e9.webp",
-        "topic": "Bodywork",
-        "title": "Rear lip and tail lamps"
+        "topic": "trim",
+        "title": "Rear lip and tail lamps",
+        "order": 1,
+        "note": "See how the lip lines up with the top of the rear lights."
       },
       {
         "slide": 3,
         "preview": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/03-preview-da9b904cf87ce105.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/03-display-92e3dec41bc4fa4a.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/03-original-7401a9f0174060ff.jpg",
-        "topic": "Bodywork",
-        "title": "Black grille and front apron"
+        "topic": "bumpers",
+        "title": "Black grille and front apron",
+        "order": 3,
+        "note": "On a dark car, the grille and the lower openings blend together. The outline of the bumper matters more."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/04-preview-4dcc94e6bcad8df6.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/04-original-6837a31dd4f61f36.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/04-display-b6b69b7e40c90715.webp",
-        "topic": "Wheels & stance",
-        "title": "Silver mesh on black"
+        "topic": "wheels",
+        "title": "Silver mesh on black",
+        "order": 0,
+        "note": "The mesh catches light against black paint. Compare the apparent depth of the rim with a flatter factory wheel."
       },
       {
         "slide": 5,
         "preview": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/05-preview-d8f6ccf8c95eae0f.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/05-display-ab7d27261c8af402.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/05-original-a13038204ca9fe95.jpg",
-        "topic": "Paint",
-        "title": "Reflections along the shoulder"
+        "topic": "paint",
+        "title": "Reflections along the shoulder",
+        "order": 4,
+        "note": "The reflection along the side shows how straight the panels need to be under a dark finish."
       },
       {
         "slide": 6,
         "preview": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/06-preview-8f9d1d4895d2cc69.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/06-display-c66397b5973b6809.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/06-original-8002fc5a19ba6d10.jpg",
-        "topic": "Bodywork",
-        "title": "Side view in the listing"
+        "topic": "silhouette",
+        "title": "Side view in the listing",
+        "order": 4,
+        "note": "Use the straight side view to judge the length of the door against the rear quarter."
       },
       {
         "slide": 7,
         "preview": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/07-preview-47c8116ec727b6bc.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/07-original-489b94658a2ea512.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/piston_bailey/Dg953nPgP2D/07-display-b47135e6cda30b95.webp",
-        "topic": "Bodywork",
-        "title": "Long roofline by the palms"
+        "topic": "silhouette",
+        "title": "Long roofline by the palms",
+        "order": 2,
+        "note": "Step back from the details. The roof flows into a short boot, and the small rear lip barely interrupts it."
       }
     ]
   },
@@ -71,8 +85,10 @@
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DfXaISfg028/01-original-0451848e33d991f7.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DfXaISfg028/01-display-72bf0aeabf7411ea.webp",
         "video": "https://media.guidefari.com/research/e46/instagram/e46knight/DfXaISfg028/01-video-8e077391deb22c45.mp4",
-        "topic": "Cabin",
-        "title": "Tan seats against a black dash"
+        "topic": "seats",
+        "title": "Tan seats against a black dash",
+        "order": 6,
+        "note": "Watch how the tan seats and dark dashboard read as the view moves into the cabin."
       }
     ]
   },
@@ -85,48 +101,60 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/01-preview-b0b4970b31621f31.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/01-original-a2b7ab7e68ccb609.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/01-display-cdf61ec6daef950e.webp",
-        "topic": "Bodywork",
-        "title": "White M3 front quarter"
+        "topic": "silhouette",
+        "title": "White M3 front quarter",
+        "order": 9,
+        "note": "Look at the front wing and the way the bonnet sits between the arches. The M3 gets its width from more than the bumper."
       },
       {
         "slide": 2,
         "original": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/02-original-3f1f733df30cdb40.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/02-preview-d863909679e8b21e.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/02-display-d5d8c5e2d7182067.webp",
-        "topic": "Cabin",
-        "title": "Cinnamon leather and black trim"
+        "topic": "seats",
+        "title": "Cinnamon leather and black trim",
+        "order": 0,
+        "note": "The cinnamon stops at the seat and door inserts. Keeping the dashboard dark makes the colour easier to live with."
       },
       {
         "slide": 3,
         "display": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/03-display-c4b7cbadf61ddfa1.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/03-original-9a5c96a638bf60d5.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/03-preview-5bd6c565924efd1c.webp",
-        "topic": "Mechanical finish",
-        "title": "White bay with dark covers"
+        "topic": "cooling",
+        "title": "White bay with dark covers",
+        "order": 0,
+        "note": "White inner wings make the routing of the dark covers and hoses easy to follow."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/04-preview-db5c01ce97ebf4ed.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/04-display-c444b0906e70bf81.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/04-original-0509067cf47040bb.jpg",
-        "topic": "Wheels & stance",
-        "title": "White M3 in profile"
+        "topic": "fitment",
+        "title": "White M3 in profile",
+        "order": 3,
+        "note": "The M3 has wider arches. Use this profile for proportions rather than copying the offsets."
       },
       {
         "slide": 5,
         "original": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/05-original-528c8d4eefbbb209.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/05-preview-87c2d9d6ad9ac793.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/05-display-95e8fcc2ec48cc88.webp",
-        "topic": "Bodywork",
-        "title": "Rear arches on white"
+        "topic": "silhouette",
+        "title": "Rear arches on white",
+        "order": 1,
+        "note": "The white paint shows exactly where the M3 quarter starts to flare. How much of that width would suit the narrower 320Ci?"
       },
       {
         "slide": 6,
         "preview": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/06-preview-293f56ea6cdd9048.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/06-display-63530f0f8dfb31ed.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/jonsowa/Dgf7VRgmwha/06-original-4bf1b16647f58c72.jpg",
-        "topic": "Wheels & stance",
-        "title": "Silver spokes and red calipers"
+        "topic": "brakes",
+        "title": "Silver spokes and red calipers",
+        "order": 0,
+        "note": "Look at the space between the caliper face and the back of the spokes. Diameter alone cannot tell us if a wheel clears."
       }
     ]
   },
@@ -139,48 +167,60 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/01-preview-1f3a075cc14ab20c.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/01-original-5eed0af1ca4b17d6.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/01-display-dcae70c10ef49563.webp",
-        "topic": "Paint",
-        "title": "Grey in the shade"
+        "topic": "paint",
+        "title": "Grey in the shade",
+        "order": 5,
+        "note": "Grey in shade is a useful check on how much body detail survives without strong highlights."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/02-preview-21ab1f6954d2374b.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/02-original-e38597b84b658f93.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/02-display-378d764f8f3fcd1f.webp",
-        "topic": "Mechanical finish",
-        "title": "Grey car with the bonnet up"
+        "topic": "cooling",
+        "title": "Grey car with the bonnet up",
+        "order": 3,
+        "note": "The wider view shows how the bay looks with the front end assembled. Check which fasteners and clips stay visible."
       },
       {
         "slide": 3,
         "preview": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/03-preview-87b18379414edbcc.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/03-display-613d85c16c45a4aa.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/03-original-467fc4ee5aa78878.jpg",
-        "topic": "Mechanical finish",
-        "title": "Intake and engine covers"
+        "topic": "cooling",
+        "title": "Intake and engine covers",
+        "order": 2,
+        "note": "See how the intake sits alongside the covers. Keep access to the service points in mind."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/04-preview-744945a59524db25.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/04-display-2fc9d3588f8a4105.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/04-original-6d45dbb7e8a9204c.jpg",
-        "topic": "Mechanical finish",
-        "title": "Yellow engine bay"
+        "topic": "cooling",
+        "title": "Yellow engine bay",
+        "order": 4,
+        "note": "The body colour continues into the bay. A useful reference for how far a colour change would go."
       },
       {
         "slide": 5,
         "preview": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/05-preview-9bc1684dd97bbe8c.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/05-display-c8e581fc553809b4.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/05-original-4a94b78047842133.jpg",
-        "topic": "Bodywork",
-        "title": "Rear bumper and exhaust"
+        "topic": "bumpers",
+        "title": "Rear bumper and exhaust",
+        "order": 4,
+        "note": "Use the exhaust cut-out to judge how deep the rear valance needs to be."
       },
       {
         "slide": 6,
         "preview": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/06-preview-032326c6b23896f2.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/06-display-9c179c9855297b50.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/m3projekts/Df2lqdACCMU/06-original-228d47d67c9f8315.jpg",
-        "topic": "Paint",
-        "title": "Grey at dusk"
+        "topic": "paint",
+        "title": "Grey at dusk",
+        "order": 6,
+        "note": "Check the same grey in low light. The arches almost disappear before the shoulder line does."
       }
     ]
   },
@@ -193,48 +233,60 @@
         "original": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/01-original-2a3570981e00cd65.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/01-preview-2578c9bc8de11024.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/01-display-4faf0168caa35642.webp",
-        "topic": "Paint",
-        "title": "Turquoise in daylight"
+        "topic": "paint",
+        "title": "Turquoise in daylight",
+        "order": 0,
+        "note": "See how turquoise shifts between the bonnet and the vertical panels in direct sun."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/02-preview-4651e45b6784968b.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/02-display-14f5823e0882db20.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/02-original-4e3f7de6e6285c47.jpg",
-        "topic": "Wheels & stance",
-        "title": "Silver spokes and yellow brakes"
+        "topic": "brakes",
+        "title": "Silver spokes and yellow brakes",
+        "order": 1,
+        "note": "The yellow caliper is easy to see through these spokes. Judge the colour separately from the size and braking requirements."
       },
       {
         "slide": 3,
         "preview": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/03-preview-e3cb6c6db0b6d342.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/03-original-b4d8559dff0d414c.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/03-display-d278789e5154d72c.webp",
-        "topic": "Bodywork",
-        "title": "Boot lip on turquoise"
+        "topic": "trim",
+        "title": "Boot lip on turquoise",
+        "order": 2,
+        "note": "The body-coloured lip adds a shadow across the boot without a tall wing."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/04-preview-5fb045cdd0daf297.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/04-original-7aa937bc165eae92.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/04-display-850e0351f55b5320.webp",
-        "topic": "Wheels & stance",
-        "title": "Tyre to arch clearance"
+        "topic": "fitment",
+        "title": "Tyre to arch clearance",
+        "order": 1,
+        "note": "The close-up shows the relationship between the tyre shoulder and the arch lip. There still needs to be room for movement."
       },
       {
         "slide": 5,
         "preview": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/05-preview-89ec929fde02a075.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/05-original-a0b4ec2994eaa89b.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/05-display-71a8b841daf56dc7.webp",
-        "topic": "Paint",
-        "title": "Blue-green in shade"
+        "topic": "paint",
+        "title": "Blue-green in shade",
+        "order": 7,
+        "note": "Compare the blue-green panels away from direct sun. This is the colour the car would wear most of the day."
       },
       {
         "slide": 6,
         "original": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/06-original-3038cc468be0d488.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/06-display-6577b7e4fbd31f0e.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/butacu.m3s54/Df5H70FDRAt/06-preview-8838af4d3d7a81fd.webp",
-        "topic": "Bodywork",
-        "title": "Front lip on turquoise"
+        "topic": "bumpers",
+        "title": "Front lip on turquoise",
+        "order": 2,
+        "note": "The bottom edge picks up the body colour. Check how far it projects past the nose."
       }
     ]
   },
@@ -247,8 +299,10 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/spruce_e46/Df5Yox3ROfW/01-preview-f887439e3fb211b5.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/spruce_e46/Df5Yox3ROfW/01-original-efc29f686011b5b1.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/spruce_e46/Df5Yox3ROfW/01-display-95ab7f737aef180a.webp",
-        "topic": "Paint",
-        "title": "Deep green in the mountains"
+        "topic": "paint",
+        "title": "Deep green in the mountains",
+        "order": 8,
+        "note": "From a distance this green reads nearly black. The highlights tell you where the colour comes back."
       }
     ]
   },
@@ -261,16 +315,20 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/01-preview-53dc07cf719bb240.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/01-display-8dd186bf63bc9bda.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/01-original-cc81322270e8116e.jpg",
-        "topic": "Bodywork",
-        "title": "Before and after"
+        "topic": "baseline",
+        "title": "Before and after",
+        "order": 1,
+        "note": "The before shot is as useful as the finished car. Repeat the same camera angle at each stage."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/02-preview-d71d237541a5298f.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/02-original-6f9bf2148bac7e78.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/02-display-8d4004a5bc80776a.webp",
-        "topic": "Wheels & stance",
-        "title": "Coilovers and ride height"
+        "topic": "suspension",
+        "title": "Coilovers and ride height",
+        "order": 0,
+        "note": "The before and after frames show what lowering does to arch gap. The road build still needs usable travel."
       },
       {
         "slide": 3,
@@ -278,8 +336,10 @@
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/03-original-46612f67f254edf0.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/03-display-1618d42ad6054495.webp",
         "video": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/03-video-47e85707660396d5.mp4",
-        "topic": "Mechanical finish",
-        "title": "Anti-roll bars"
+        "topic": "suspension",
+        "title": "Anti-roll bars",
+        "order": 1,
+        "note": "This part of the build covers anti-roll bars. Separate the goal of reducing roll from the decision to lower the car."
       },
       {
         "slide": 4,
@@ -287,8 +347,10 @@
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/04-original-e374dabf26174d9b.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/04-display-45c82c4f95af4364.webp",
         "video": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/04-video-be07264e479229b9.mp4",
-        "topic": "Mechanical finish",
-        "title": "Front and rear strut braces"
+        "topic": "shell",
+        "title": "Front and rear strut braces",
+        "order": 0,
+        "note": "The braces show the tower locations. The inspection needs to cover the surrounding metal and seams as well."
       },
       {
         "slide": 5,
@@ -296,8 +358,10 @@
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/05-original-57e76abf65b5376a.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/05-display-7e3d86ac68d928c6.webp",
         "video": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/05-video-1db2989eaba9d44a.mp4",
-        "topic": "Mechanical finish",
-        "title": "Adjustable rear camber arms"
+        "topic": "suspension",
+        "title": "Adjustable rear camber arms",
+        "order": 2,
+        "note": "The adjustable rear arms are a reference for alignment after a height change. Check the measured geometry first."
       },
       {
         "slide": 6,
@@ -305,24 +369,30 @@
         "video": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/06-video-b46047d85eac786b.mp4",
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/06-original-32fec74d94de4c30.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/06-display-e2287123bbb76d76.webp",
-        "topic": "Wheels & stance",
-        "title": "Dark wheels on silver"
+        "topic": "wheels",
+        "title": "Dark wheels on silver",
+        "order": 4,
+        "note": "Look at the point where the dark rim blends into the tyre. It changes the apparent diameter."
       },
       {
         "slide": 7,
         "preview": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/07-preview-5f2f002e21f906f0.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/07-original-dee54e94c0b97bb6.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/07-display-b61ebac3aa7c6c21.webp",
-        "topic": "Wheels & stance",
-        "title": "Anthracite APEX EC-7 fitment"
+        "topic": "fitment",
+        "title": "Anthracite APEX EC-7 fitment",
+        "order": 4,
+        "note": "The owner lists 18×9 ET31 and 255/35 R18 all round. Compare the sidewall with the proposed 17-inch setup."
       },
       {
         "slide": 8,
         "preview": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/08-preview-fd82b6fc6977649b.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/08-display-064f92c0aa79ac5e.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/08-original-eabed392275f96e6.jpg",
-        "topic": "Mechanical finish",
-        "title": "Front control arms and bushes"
+        "topic": "suspension",
+        "title": "Front control arms and bushes",
+        "order": 3,
+        "note": "Look at the front arm and bush as a pair. The condition of both matters for steering feel."
       },
       {
         "slide": 9,
@@ -330,16 +400,20 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/09-preview-8a2c74ad5705e8fc.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/09-display-ee652123e594ab30.webp",
         "video": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/09-video-1783f6489100729f.mp4",
-        "topic": "Mechanical finish",
-        "title": "Suspension build series"
+        "topic": "suspension",
+        "title": "Suspension build series",
+        "order": 4,
+        "note": "This is the owner’s sequence of chassis changes. Use it to find the individual jobs and compare them with a stock refresh."
       },
       {
         "slide": 10,
         "preview": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/10-preview-f30dc87dd7203f00.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/10-original-51f7d522a17bd48e.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46knight/DgQJPRQJee1/10-display-0b1f650d6cff0288.webp",
-        "topic": "Bodywork",
-        "title": "Finished car at dusk"
+        "topic": "baseline",
+        "title": "Finished car at dusk",
+        "order": 2,
+        "note": "A final walk-around in ordinary light helps spot uneven panel gaps and mismatched finishes."
       }
     ]
   },
@@ -353,8 +427,10 @@
         "original": "https://media.guidefari.com/research/e46/instagram/silber_grau/CaCgbeUKWaV/01-original-2f6a356a8059fa5a.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/silber_grau/CaCgbeUKWaV/01-display-84b9757c8c5fd109.webp",
         "video": "https://media.guidefari.com/research/e46/instagram/silber_grau/CaCgbeUKWaV/01-video-ac5e4b6ebc3137ae.mp4",
-        "topic": "Wheels & stance",
-        "title": "CSL wheels on silver"
+        "topic": "fitment",
+        "title": "CSL wheels on silver",
+        "order": 2,
+        "note": "Watch the rear wheel from different angles as the camera moves. Look at both the sidewall and how far the face sits out."
       }
     ]
   },
@@ -367,32 +443,40 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/01-preview-7a77b5aed354e632.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/01-original-d0103fb0bd8ee7df.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/01-display-ff98bd462087c46d.webp",
-        "topic": "Paint",
-        "title": "Green by the water"
+        "topic": "paint",
+        "title": "Green by the water",
+        "order": 9,
+        "note": "The reflections on the upper panels show how the surroundings can change a dark green finish."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/02-preview-8a095b12efedf07b.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/02-display-b5ccaac22c377698.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/02-original-2ed25aec1bfa4044.jpg",
-        "topic": "Bodywork",
-        "title": "Early nose from the front"
+        "topic": "bumpers",
+        "title": "Early nose from the front",
+        "order": 5,
+        "note": "This angle shows the early lamp shape above the intake. Keep that relationship if the bumper changes."
       },
       {
         "slide": 3,
         "preview": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/03-preview-be7d3042bfef5d3f.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/03-original-d38b9d911943c5cb.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/03-display-1db8b93535db8039.webp",
-        "topic": "Wheels & stance",
-        "title": "Green coupé side profile"
+        "topic": "fitment",
+        "title": "Green coupé side profile",
+        "order": 5,
+        "note": "Look at the front and rear arch gaps together. The sill line is a useful guide to rake."
       },
       {
         "slide": 4,
         "original": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/04-original-8139334369dd033a.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/04-preview-4015e16e13b0fa40.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/e46hub/COwIuYrpwVk/04-display-04264cfb9896f050.webp",
-        "topic": "Paint",
-        "title": "Green against the mountains"
+        "topic": "paint",
+        "title": "Green against the mountains",
+        "order": 1,
+        "note": "The green is much darker below the shoulder crease. Look at how the silver wheels break up the colour."
       }
     ]
   },
@@ -405,32 +489,40 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/01-preview-f61cc83fe3524c4c.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/01-original-792e76eb23e478a4.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/01-display-567b7af07636ac7e.webp",
-        "topic": "Bodywork",
-        "title": "Two silver front ends"
+        "topic": "bumpers",
+        "title": "Two silver front ends",
+        "order": 6,
+        "note": "Similar paint takes colour out of the decision. Look at the corners of the two bumpers."
       },
       {
         "slide": 2,
         "display": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/02-display-a4b26db02827a50c.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/02-original-40a8b507476585fb.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/02-preview-9729aed6a07b68cc.webp",
-        "topic": "Wheels & stance",
-        "title": "Dark spokes and silver paint"
+        "topic": "wheels",
+        "title": "Dark spokes and silver paint",
+        "order": 5,
+        "note": "The dark spokes pull attention towards the body. Compare that with silver spokes on the same colour car."
       },
       {
         "slide": 3,
         "preview": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/03-preview-1ec7cd72ddcbcc8d.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/03-display-ab3d16c2d688c857.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/03-original-3667ff12070b34c8.jpg",
-        "topic": "Bodywork",
-        "title": "Comparing the grilles"
+        "topic": "trim",
+        "title": "Comparing the grilles",
+        "order": 3,
+        "note": "Look only at the grille surrounds. The finish changes the expression of two otherwise similar noses."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/04-preview-137933a3ee36e80a.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/04-original-80fed5c6158728aa.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/silber_grau/C9AzYqgK7Et/04-display-3cb2afc7e98543ab.webp",
-        "topic": "Paint",
-        "title": "Silver on an overcast day"
+        "topic": "paint",
+        "title": "Silver on an overcast day",
+        "order": 10,
+        "note": "Flat light is a good test of whether silver still gives the door crease enough definition."
       }
     ]
   },
@@ -443,32 +535,40 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/01-preview-88e75e040d55e197.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/01-original-c8995c93758b4e39.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/01-display-f8db19d80448dba6.webp",
-        "topic": "Wheels & stance",
-        "title": "Silver wheels and amber fogs"
+        "topic": "wheels",
+        "title": "Silver wheels and amber fogs",
+        "order": 6,
+        "note": "Notice how the bright wheels balance the small amber accents at the front."
       },
       {
         "slide": 2,
         "original": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/02-original-956198a97449ccb9.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/02-preview-6b0d8c83f21caeec.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/02-display-394c48f965cdb151.webp",
-        "topic": "Bodywork",
-        "title": "Rear trim in warm light"
+        "topic": "trim",
+        "title": "Rear trim in warm light",
+        "order": 4,
+        "note": "The warm light picks out the narrow strips of trim. Check whether the badge and lamp surrounds need the same finish."
       },
       {
         "slide": 3,
         "original": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/03-original-71b93c2658749630.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/03-preview-1520c4c6bd189c7d.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/03-display-0546dbe975242765.webp",
-        "topic": "Paint",
-        "title": "Metallic grey at sunset"
+        "topic": "paint",
+        "title": "Metallic grey at sunset",
+        "order": 11,
+        "note": "Look at the warmer reflections on the upper half and the cooler grey below."
       },
       {
         "slide": 4,
         "original": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/04-original-53c8b80b89de9a2a.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/04-preview-103bbfbaf6c308b1.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/standard_e46/C277D_TR9AH/04-display-515c446c476f9619.webp",
-        "topic": "Wheels & stance",
-        "title": "Sidewall and arch gap"
+        "topic": "fitment",
+        "title": "Sidewall and arch gap",
+        "order": 6,
+        "note": "This is a good angle for judging how much rubber is left between the wheel lip and the road."
       }
     ]
   },
@@ -481,8 +581,10 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/silber_grau/C_ya8ekKplx/01-preview-c9ae7890c319c888.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/silber_grau/C_ya8ekKplx/01-original-1e0dfa2779726e4d.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/silber_grau/C_ya8ekKplx/01-display-3c75c39ad1f7f7dd.webp",
-        "topic": "Bodywork",
-        "title": "Silver front and rear"
+        "topic": "trim",
+        "title": "Silver front and rear",
+        "order": 5,
+        "note": "Look at both ends together to see whether the indicator colours work as a set."
       }
     ]
   },
@@ -495,8 +597,10 @@
         "original": "https://media.guidefari.com/research/e46/instagram/silber_grau/Cyd9nUNqo7o/01-original-a6b40c734df3bb7a.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/silber_grau/Cyd9nUNqo7o/01-preview-59a4d60b4911528e.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/silber_grau/Cyd9nUNqo7o/01-display-2e6217c5e7d6136f.webp",
-        "topic": "Bodywork",
-        "title": "Two bumper treatments"
+        "topic": "bumpers",
+        "title": "Two bumper treatments",
+        "order": 7,
+        "note": "Follow the lower edge on each car. Which details actually make the nose look lower?"
       }
     ]
   },
@@ -509,56 +613,70 @@
         "original": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/01-original-0c107acbb54724f9.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/01-preview-45e51d5105cf52e2.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/01-display-8fcc96db7b983530.webp",
-        "topic": "Paint",
-        "title": "Blue with a pale cabin"
+        "topic": "paint",
+        "title": "Blue with a pale cabin",
+        "order": 12,
+        "note": "Check the relationship between blue paint and a light interior through the side glass."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/02-preview-2d8cc293c83f1d45.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/02-original-acc0996a60bfe9fd.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/02-display-bd712c09e915f1df.webp",
-        "topic": "Controls",
-        "title": "Manual shifter and console"
+        "topic": "cockpit",
+        "title": "Manual shifter and console",
+        "order": 0,
+        "note": "Look at the height of the knob, the gaiter and the trim around the lever as one assembly."
       },
       {
         "slide": 3,
         "preview": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/03-preview-b41195aec13c0b7c.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/03-display-87341510eddc003f.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/03-original-0c3a0645e02c78f9.jpg",
-        "topic": "Bodywork",
-        "title": "Blue front elevation"
+        "topic": "bumpers",
+        "title": "Blue front elevation",
+        "order": 8,
+        "note": "A straight-on view helps judge the width of the centre opening against the kidney grilles."
       },
       {
         "slide": 4,
         "original": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/04-original-1a9472699e413c62.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/04-display-38d78d21d564406c.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/04-preview-7b73973b81f20742.webp",
-        "topic": "Bodywork",
-        "title": "Grille surround and headlamp"
+        "topic": "trim",
+        "title": "Grille surround and headlamp",
+        "order": 0,
+        "note": "This close-up isolates the grille edge and headlamp lens. Try that amount of bright trim against the chosen colour."
       },
       {
         "slide": 5,
         "display": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/05-display-3164a05a5ececb9b.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/05-original-ec4e2c6ff58d8540.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/05-preview-41ede9b8a2349eb9.webp",
-        "topic": "Bodywork",
-        "title": "Boot badge and tail lamp"
+        "topic": "trim",
+        "title": "Boot badge and tail lamp",
+        "order": 6,
+        "note": "Use the spacing between the badge and light as a reference if the boot gets repainted."
       },
       {
         "slide": 6,
         "preview": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/06-preview-7a08584a2918dc37.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/06-original-04fb6b4a11fe0917.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/06-display-9571650e26ce478d.webp",
-        "topic": "Cabin",
-        "title": "Door sill and trim"
+        "topic": "materials",
+        "title": "Door sill and trim",
+        "order": 1,
+        "note": "The sill is the first piece of trim you see with the door open. Match the metal finish to the cabin."
       },
       {
         "slide": 7,
         "original": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/07-original-c213eb4aa91c4b64.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/07-preview-0f38edd51ac5ed0c.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/4star_classics/DG5aq8pCLSb/07-display-006f91843693a4b4.webp",
-        "topic": "Controls",
-        "title": "Right-hand-drive cockpit"
+        "topic": "cockpit",
+        "title": "Right-hand-drive cockpit",
+        "order": 1,
+        "note": "A right-hand-drive reference for the spacing between the wheel, shifter and centre controls."
       }
     ]
   },
@@ -572,8 +690,10 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/bmwclassiccarss/DIARicnNvjz/01-preview-260dea307979efb2.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/bmwclassiccarss/DIARicnNvjz/01-original-ea7e12b9bac152be.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/bmwclassiccarss/DIARicnNvjz/01-display-db15367897dab76b.webp",
-        "topic": "Paint",
-        "title": "Dark blue in motion"
+        "topic": "paint",
+        "title": "Dark blue in motion",
+        "order": 13,
+        "note": "The moving view is useful for catching changes in the blue as light travels over the panels."
       }
     ]
   },
@@ -587,8 +707,10 @@
         "original": "https://media.guidefari.com/research/e46/instagram/alemdagdetailing/C_P2gfFIADY/01-original-121528ebb7cdf1aa.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/alemdagdetailing/C_P2gfFIADY/01-preview-fa0a616874f10482.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/alemdagdetailing/C_P2gfFIADY/01-display-3b52bfe1dd63fd63.webp",
-        "topic": "Mechanical finish",
-        "title": "Detailing and wheel finish"
+        "topic": "baseline",
+        "title": "Detailing and wheel finish",
+        "order": 3,
+        "note": "Look at the finish around the wheels and inside the arches. Carry that level of cleaning into the less visible areas."
       }
     ]
   },
@@ -601,40 +723,50 @@
         "display": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/01-display-013d6635b3ac05a9.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/01-original-7914ad4d1fb49696.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/01-preview-ce27fb6989efd17d.webp",
-        "topic": "Wheels & stance",
-        "title": "Dark coupé side profile"
+        "topic": "fitment",
+        "title": "Dark coupé side profile",
+        "order": 7,
+        "note": "Use the straight profile to judge where the tyre sits under the wing rather than relying on a three-quarter view."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/02-preview-f651ded15d23abe0.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/02-original-c5135969be804dbc.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/02-display-bcc7e53fa24e8a2b.webp",
-        "topic": "Bodywork",
-        "title": "Front quarter by the glass wall"
+        "topic": "bumpers",
+        "title": "Front quarter by the glass wall",
+        "order": 9,
+        "note": "Look at the transition from bumper to front arch and the start of the sill."
       },
       {
         "slide": 3,
         "preview": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/03-preview-2c4556dc781e8011.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/03-display-a6e04006a795c9af.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/03-original-2680dabd337b082a.jpg",
-        "topic": "Wheels & stance",
-        "title": "Deep silver wheel face"
+        "topic": "wheels",
+        "title": "Deep silver wheel face",
+        "order": 7,
+        "note": "The oblique angle shows the depth from the lip to the centre better than a catalogue shot."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/04-preview-c45e34a1710fe7f9.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/04-original-86f8ef25a1e7da89.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/04-display-ddb812bf034c6a5e.webp",
-        "topic": "Controls",
-        "title": "Steering wheel and console"
+        "topic": "cockpit",
+        "title": "Steering wheel and console",
+        "order": 4,
+        "note": "This angle shows how far the driver’s hand has to move between wheel and console."
       },
       {
         "slide": 5,
         "preview": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/05-preview-b9cab4d9a50d276c.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/05-original-1e629924d1c173ae.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/rico.reu/DHjPt0NNEhu/05-display-70448a795c1df8ea.webp",
-        "topic": "Controls",
-        "title": "BMW wheel centre"
+        "topic": "cockpit",
+        "title": "BMW wheel centre",
+        "order": 5,
+        "note": "Check the grain and stitching around the wheel against the finish on the centre pad."
       }
     ]
   },
@@ -647,8 +779,10 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/euror2nd/DfROGSwPVma/01-preview-10b9b44c41daada3.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/euror2nd/DfROGSwPVma/01-original-3df6995567f1f814.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/euror2nd/DfROGSwPVma/01-display-091ec09edcf19f47.webp",
-        "topic": "Bodywork",
-        "title": "Blue front apron and splitter"
+        "topic": "bumpers",
+        "title": "Blue front apron and splitter",
+        "order": 10,
+        "note": "The splitter adds depth at the very front. Think about driveways before borrowing that detail."
       }
     ]
   },
@@ -661,8 +795,10 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/DfNqU9TSb_L/01-preview-702a688f98aca80f.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/DfNqU9TSb_L/01-display-a7c6c110e2215f5e.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/DfNqU9TSb_L/01-original-f25c348ae6d8b666.jpg",
-        "topic": "Paint",
-        "title": "Blue under workshop lighting"
+        "topic": "paint",
+        "title": "Blue under workshop lighting",
+        "order": 14,
+        "note": "Workshop lights show how the blue behaves under hard, narrow reflections."
       }
     ]
   },
@@ -675,24 +811,30 @@
         "original": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/01-original-d57d63cddf232b73.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/01-display-5b72efe0f163dc34.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/01-preview-936177d6b02e4dee.webp",
-        "topic": "Paint",
-        "title": "Blue against a painted wall"
+        "topic": "paint",
+        "title": "Blue against a painted wall",
+        "order": 15,
+        "note": "The colourful background makes the blue look different. Compare it with the street shot before choosing a swatch."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/02-preview-4a64dd17373e8280.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/02-original-30cbc21e35e17724.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/02-display-67811850681c5b50.webp",
-        "topic": "Wheels & stance",
-        "title": "Bright spokes on blue"
+        "topic": "wheels",
+        "title": "Bright spokes on blue",
+        "order": 8,
+        "note": "Check how much contrast the polished edges add to a saturated blue body."
       },
       {
         "slide": 3,
         "display": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/03-display-93ba6ea60cd7782b.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/03-original-a339c6399f52f818.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/horikoshi.y/Dem_0UQks4k/03-preview-331e3e9f151d090b.webp",
-        "topic": "Bodywork",
-        "title": "Side profile by the mural"
+        "topic": "silhouette",
+        "title": "Side profile by the mural",
+        "order": 5,
+        "note": "Trace the shoulder from the front arch to the tail lamp. A busy side skirt would compete with that line."
       }
     ]
   },
@@ -705,80 +847,100 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/01-preview-db1a44cd1c123e40.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/01-original-890ecbb1092877e7.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/01-display-18587af2d6a21fac.webp",
-        "topic": "Bodywork",
-        "title": "Silver coupé overview"
+        "topic": "silhouette",
+        "title": "Silver coupé overview",
+        "order": 6,
+        "note": "A useful whole-car reference before picking individual bits of trim."
       },
       {
         "slide": 2,
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/02-original-4c1e836a511ee5a9.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/02-preview-78a7b5a1abb6b6a2.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/02-display-aee7ba74f564e749.webp",
-        "topic": "Bodywork",
-        "title": "Factory front corner"
+        "topic": "bumpers",
+        "title": "Factory front corner",
+        "order": 11,
+        "note": "A quieter factory corner for judging how much extra trim the car needs."
       },
       {
         "slide": 3,
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/03-original-2da45805531e2f9e.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/03-preview-e98efe31b86d4d13.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/03-display-00f54677865a8d81.webp",
-        "topic": "Controls",
-        "title": "Radio and climate controls"
+        "topic": "audio",
+        "title": "Radio and climate controls",
+        "order": 1,
+        "note": "Look at the order of the radio, switches and heater controls before moving anything to fit a screen."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/04-preview-73e7301a8519acb1.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/04-display-b030b5e710878bc2.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/04-original-a4afc2472e44612d.jpg",
-        "topic": "Paint",
-        "title": "Silver under artificial light"
+        "topic": "paint",
+        "title": "Silver under artificial light",
+        "order": 16,
+        "note": "An indoor reference for how silver looks under overhead lighting."
       },
       {
         "slide": 5,
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/05-original-c9f9bd20dc2e6cb1.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/05-preview-e9638263ed2eb822.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/05-display-960bc8a12cc1364c.webp",
-        "topic": "Mechanical finish",
-        "title": "Service history"
+        "topic": "baseline",
+        "title": "Service history",
+        "order": 0,
+        "note": "Service paperwork gives a starting point for the maintenance timeline. Gather dates and receipts for our own car."
       },
       {
         "slide": 6,
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/06-original-ee2aac44334f1a68.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/06-display-579672ed54c90e85.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/06-preview-44b59bbc2f5c6835.webp",
-        "topic": "Mechanical finish",
-        "title": "Boot lining and storage"
+        "topic": "shell",
+        "title": "Boot lining and storage",
+        "order": 1,
+        "note": "This shows what sits above the rear floor. Photograph the area under the lining before deciding how far to strip it."
       },
       {
         "slide": 7,
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/07-preview-de21860510c862cb.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/07-original-6f23a2445bc26728.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/07-display-9dbac2622b9951de.webp",
-        "topic": "Bodywork",
-        "title": "Silver rear quarter"
+        "topic": "silhouette",
+        "title": "Silver rear quarter",
+        "order": 7,
+        "note": "Silver makes it easy to see where the rear arch meets the bumper. Look at the panel gaps as well as the shape."
       },
       {
         "slide": 8,
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/08-display-949e61d02d16dfd3.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/08-preview-8b99cfb2afff283d.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/08-original-717015a95f453999.jpg",
-        "topic": "Cabin",
-        "title": "Dark leather and dash"
+        "topic": "materials",
+        "title": "Dark leather and dash",
+        "order": 3,
+        "note": "The dash and seats are close in colour. Texture and the strip of trim provide the separation."
       },
       {
         "slide": 9,
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/09-original-4ac228af7aef2a34.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/09-preview-e138b110b37f8354.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/09-display-fd8b486b90bc5c63.webp",
-        "topic": "Cabin",
-        "title": "Front seat shape"
+        "topic": "seats",
+        "title": "Front seat shape",
+        "order": 2,
+        "note": "Check the height of the side bolsters and the width of the cushion for a long drive."
       },
       {
         "slide": 10,
         "display": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/10-display-b173997eb5c38eae.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/10-original-680ffe1ebb2d0c01.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/orjinalikoru/CtHhGKKIPqn/10-preview-7a586323b247b09f.webp",
-        "topic": "Wheels & stance",
-        "title": "Factory ride height in profile"
+        "topic": "fitment",
+        "title": "Factory ride height in profile",
+        "order": 0,
+        "note": "Use this as a visual baseline for arch gap before considering a drop. The actual spring specification is unconfirmed."
       }
     ]
   },
@@ -791,128 +953,160 @@
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/01-preview-d23a84d5a2fd4016.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/01-display-2d45924c509c7552.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/01-original-ad87e4b638f66fa7.jpg",
-        "topic": "Paint",
-        "title": "Bright blue in the street"
+        "topic": "paint",
+        "title": "Bright blue in the street",
+        "order": 17,
+        "note": "Bright blue makes the bumper edges easy to read even from across the street."
       },
       {
         "slide": 2,
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/02-preview-9ecdefaf184f609d.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/02-original-29036d57f39e4629.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/02-display-7c9ce2587c9fef72.webp",
-        "topic": "Bodywork",
-        "title": "Front bumper head on"
+        "topic": "bumpers",
+        "title": "Front bumper head on",
+        "order": 12,
+        "note": "Look at the amount of painted surface between the lamps and the lower intake."
       },
       {
         "slide": 3,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/03-original-27ad97cc305c7cc7.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/03-display-eaf3dc09943bea92.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/03-preview-ae4429b51a70d280.webp",
-        "topic": "Mechanical finish",
-        "title": "Blue engine bay"
+        "topic": "cooling",
+        "title": "Blue engine bay",
+        "order": 5,
+        "note": "Look at the painted edges around the bay and the finish on the surrounding plastics."
       },
       {
         "slide": 4,
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/04-preview-1bf4a53058c3e7a2.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/04-display-6f06fc5a258fd24c.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/04-original-3ca03be82a8d02a0.jpg",
-        "topic": "Wheels & stance",
-        "title": "Silver wheels on bright blue"
+        "topic": "wheels",
+        "title": "Silver wheels on bright blue",
+        "order": 9,
+        "note": "A wider view of silver against blue. Judge the wheel as part of the whole side profile."
       },
       {
         "slide": 5,
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/05-preview-c649b865b8197a0c.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/05-original-96cd0fd2ad6b90fa.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/05-display-ddb1677c3efcc40c.webp",
-        "topic": "Bodywork",
-        "title": "Rear corner and bumper"
+        "topic": "bumpers",
+        "title": "Rear corner and bumper",
+        "order": 13,
+        "note": "Follow the bumper around the corner. It should meet the side of the car without a sudden change in height."
       },
       {
         "slide": 6,
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/06-preview-40246e18a9ba0fc6.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/06-display-1346442c9f4ee9c7.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/06-original-bfb4de08f752a62b.jpg",
-        "topic": "Bodywork",
-        "title": "Tail lamps and boot lid"
+        "topic": "trim",
+        "title": "Tail lamps and boot lid",
+        "order": 7,
+        "note": "Follow the join between the outer lights and the sections in the boot lid. Alignment makes a difference here."
       },
       {
         "slide": 7,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/07-original-9bd00fdfe3331574.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/07-preview-afedc8e0a212114c.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/07-display-eb622db2b3f73500.webp",
-        "topic": "Bodywork",
-        "title": "Rear quarter in daylight"
+        "topic": "silhouette",
+        "title": "Rear quarter in daylight",
+        "order": 8,
+        "note": "Check how much of the rear tyre is visible from this angle. It changes how wide the whole car reads."
       },
       {
         "slide": 8,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/08-original-ecbaf5be83f69823.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/08-preview-4935f29ddda86abf.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/08-display-023244180d3277ff.webp",
-        "topic": "Cabin",
-        "title": "Warm leather in a blue car"
+        "topic": "seats",
+        "title": "Warm leather in a blue car",
+        "order": 3,
+        "note": "A warm seat colour against blue paint is worth seeing with the door open."
       },
       {
         "slide": 9,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/09-original-8115b1eafccd9ca0.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/09-preview-14205d7542bab321.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/09-display-c9ed787cca9b0d45.webp",
-        "topic": "Controls",
-        "title": "Right-hand-drive dash"
+        "topic": "cockpit",
+        "title": "Right-hand-drive dash",
+        "order": 6,
+        "note": "Use the right-hand layout to judge sightlines across the dash."
       },
       {
         "slide": 10,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/10-original-4d5c2a71724315f4.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/10-preview-d5896083d37ea8d5.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/10-display-ad79e83f0b4887b5.webp",
-        "topic": "Controls",
-        "title": "Gauge cluster"
+        "topic": "cockpit",
+        "title": "Gauge cluster",
+        "order": 7,
+        "note": "The contrast between markings, needles and dial faces is the detail to preserve."
       },
       {
         "slide": 11,
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/11-preview-55448a3985e74cba.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/11-original-0c026396e6fbb224.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/11-display-ccb2cf4c23e224d2.webp",
-        "topic": "Controls",
-        "title": "Centre stack and shifter"
+        "topic": "audio",
+        "title": "Centre stack and shifter",
+        "order": 2,
+        "note": "Check the space between the shifter and the bottom of the centre stack. Lower controls still need to be reachable."
       },
       {
         "slide": 12,
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/12-display-367365c0278f1e3a.webp",
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/12-original-69ec2e2ed0888b29.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/12-preview-aab892c4035eb86c.webp",
-        "topic": "Controls",
-        "title": "Cockpit from the door"
+        "topic": "cockpit",
+        "title": "Cockpit from the door",
+        "order": 8,
+        "note": "The open door shows the relationship between the seat base, steering column and console."
       },
       {
         "slide": 13,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/13-original-7b8d59663031597a.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/13-display-f3f05baa5178ba3a.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/13-preview-4c6ecf99430577cb.webp",
-        "topic": "Cabin",
-        "title": "Front seat bolsters"
+        "topic": "seats",
+        "title": "Front seat bolsters",
+        "order": 4,
+        "note": "Look at the outer bolster, where wear usually shows first. This is the shape to preserve in a retrim."
       },
       {
         "slide": 14,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/14-original-1ffaa6db3c47935d.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/14-preview-bf99976875dda6e3.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/14-display-f6c01ad567b4ec53.webp",
-        "topic": "Cabin",
-        "title": "Rear seat upholstery"
+        "topic": "seats",
+        "title": "Rear seat upholstery",
+        "order": 5,
+        "note": "Use the rear seams and panel shapes to tie the bench to the front seats."
       },
       {
         "slide": 15,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/15-original-1e7bf6111c7aaf08.jpg",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/15-display-79d1671dc5f27f42.webp",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/15-preview-d0c0aea59a48ee32.webp",
-        "topic": "Cabin",
-        "title": "Headliner and rear mirror"
+        "topic": "materials",
+        "title": "Headliner and rear mirror",
+        "order": 2,
+        "note": "Check the colour of the headliner against the pillars and mirror housing."
       },
       {
         "slide": 16,
         "original": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/16-original-4fb5c82bdd418d22.jpg",
         "preview": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/16-preview-33259596b7cc7bfc.webp",
         "display": "https://media.guidefari.com/research/e46/instagram/mobil.33.surabaya/DWYhn3xj3S6/16-display-f7ee93b5ade8a377.webp",
-        "topic": "Controls",
-        "title": "Driver’s view through the wheel"
+        "topic": "cockpit",
+        "title": "Driver’s view through the wheel",
+        "order": 9,
+        "note": "Look through the rim at the instruments. The top of the wheel should leave the dials visible."
       }
     ]
   }

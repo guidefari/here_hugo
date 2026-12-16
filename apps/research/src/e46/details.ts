@@ -3,28 +3,36 @@ import { topics } from "./board";
 import type { boardImages } from "./images";
 
 export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boardImages>, signal: AbortSignal) {
-  const articles = Array.from(dialog.querySelectorAll("article"));
+  const image = dialog.querySelector<HTMLImageElement>(".details img");
+  const video = dialog.querySelector("video");
+  const title = dialog.querySelector("article h3");
+  const note = dialog.querySelector("article p");
+  const source = dialog.querySelector<HTMLAnchorElement>(".source");
+  const original = dialog.querySelector<HTMLAnchorElement>(".original");
+  const heading = dialog.querySelector("h2");
+  const brief = dialog.querySelector(".brief");
+  const status = dialog.querySelector("[role=status]");
+  const swatches = dialog.querySelector<HTMLElement>(".swatches");
   const strip = Array.from(dialog.querySelectorAll<HTMLButtonElement>(".strip button"));
-  const pending = new Map<HTMLVideoElement, ReturnType<typeof observeBoard>>();
-  dialog.querySelectorAll("video").forEach(video => {
-    video.addEventListener("play", () => {
-      if (!pending.has(video)) pending.set(video, observeBoard("video"));
-    }, { signal });
-    video.addEventListener("playing", () => {
-      pending.get(video)?.();
-      pending.delete(video);
-    }, { signal });
-    video.addEventListener("error", () => {
-      const finish = pending.get(video);
-      if (finish) finish("failed");
-      else boardEvent("video", "failed");
-      pending.delete(video);
-    }, { signal });
-  });
-  const unload = (video: HTMLVideoElement) => {
-    if (!video.hasAttribute("src")) return;
-    pending.get(video)?.("cancelled");
-    pending.delete(video);
+  const notes = dialog.querySelectorAll<HTMLElement>(".build-notes section");
+  let topicIndex = 0;
+  let current = 0;
+  let pending: ReturnType<typeof observeBoard> | undefined;
+
+  video?.addEventListener("play", () => { pending ??= observeBoard("video"); }, { signal });
+  video?.addEventListener("playing", () => {
+    pending?.();
+    pending = undefined;
+  }, { signal });
+  video?.addEventListener("error", () => {
+    if (pending) pending("failed");
+    else boardEvent("video", "failed");
+    pending = undefined;
+  }, { signal });
+  const unload = () => {
+    if (!video?.hasAttribute("src")) return;
+    pending?.("cancelled");
+    pending = undefined;
     video.pause();
     video.removeAttribute("src");
     video.removeAttribute("poster");
@@ -32,111 +40,101 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
   };
   const clear = () => {
     dialog.querySelectorAll("img").forEach(images.release);
-    dialog.querySelectorAll("video").forEach(unload);
+    unload();
   };
   signal.addEventListener("abort", clear, { once: true });
-  let topicIndex = 0;
-  let first = 0;
-  let compare = false;
+  dialog.addEventListener("close", () => { if (!dialog.open) clear(); }, { signal });
+
   const render = () => {
     const topic = topics[topicIndex];
-    const heading = dialog.querySelector("h2");
-    const brief = dialog.querySelector(".brief");
-    const status = dialog.querySelector("[role=status]");
-    const toggle = dialog.querySelector<HTMLButtonElement>("[data-action=toggle]");
-    const swatches = dialog.querySelector<HTMLElement>(".swatches");
-    if (!topic || !heading || !brief || !status || !toggle) return;
+    if (!topic || !image || !video || !title || !note || !source || !original || !status) return;
     const { photos } = topic;
-    heading.textContent = topic.question;
-    brief.textContent = topic.brief;
-    if (swatches) swatches.hidden = topic.name !== "Cabin";
-    toggle.textContent = compare ? "Single view" : "Compare";
-    toggle.hidden = photos.length < 2;
-    dialog.classList.toggle("pair", compare);
-    const shown = compare ? `${first + 1} + ${(first + 1) % photos.length + 1}` : String(first + 1);
-    status.textContent = `${shown} / ${photos.length}`;
-    articles.forEach((article, slot) => {
-      const photo = photos[(first + slot) % photos.length];
-      const image = article.querySelector("img");
-      const title = article.querySelector("h3");
-      const note = article.querySelector("p");
-      const video = article.querySelector("video");
-      const link = article.querySelector<HTMLAnchorElement>(".source");
-      const original = article.querySelector<HTMLAnchorElement>(".original");
-      if (!image || !title || !note || !link || !video || !original) return;
-      article.hidden = slot > 0 && !compare;
-      if (article.hidden || video.src !== photo?.video) unload(video);
-      if (!photo || article.hidden) return images.release(image);
-      title.textContent = photo.title;
-      note.textContent = photo.note;
+    const photo = photos[current];
+    dialog.querySelectorAll(".reader, .context").forEach(panel => { panel.scrollTop = 0; });
+    unload();
+    boardEvent("detail");
+    if (!photo) return clear();
+    status.textContent = `${current + 1} / ${photos.length}`;
+    title.textContent = photo.title;
+    note.textContent = photo.note;
+    source.href = photo.source;
+    source.textContent = `${photo.credit} ↗`;
+    original.hidden = !photo.original;
+    if (photo.original) original.href = photo.original;
+    else original.removeAttribute("href");
+    image.hidden = Boolean(photo.video);
+    video.hidden = !photo.video;
+    if (photo.video) {
+      images.release(image);
+      video.setAttribute("aria-label", photo.title);
+      video.poster = photo.src;
+      video.src = photo.video;
+    } else {
       image.alt = photo.alt;
-      link.href = photo.source;
-      link.textContent = `${photo.credit} ↗`;
-      original.hidden = !photo.original;
-      if (photo.original) original.href = photo.original;
-      else original.removeAttribute("href");
-      image.hidden = Boolean(photo.video);
-      video.hidden = !photo.video;
-      if (photo.video) {
-        images.release(image);
-        video.setAttribute("aria-label", photo.title);
-        if (video.src !== photo.video) {
-          video.poster = photo.src;
-          video.src = photo.video;
-        }
-      } else images.show(image, photo, true);
-    });
-    const start = Math.max(0, Math.min(first - 3, photos.length - strip.length));
+      images.show(image, photo, true);
+    }
+    const start = Math.max(0, Math.min(current - 3, photos.length - strip.length));
     strip.forEach((button, i) => {
       const index = start + i;
-      const photo = photos[index];
-      const image = button.querySelector("img");
-      if (!image) return;
-      button.hidden = !photo;
-      if (!photo) return images.release(image);
+      const item = photos[index];
+      const thumb = button.querySelector("img");
+      if (!thumb) return;
+      button.hidden = !item;
+      if (!item) return images.release(thumb);
       button.dataset.index = String(index);
-      button.classList.toggle("clip", Boolean(photo.video));
-      button.setAttribute("aria-label", `${index + 1}. ${photo.title}`);
-      button.setAttribute("aria-current", String(index === first));
-      images.show(image, photo, false);
+      button.classList.toggle("clip", Boolean(item.video));
+      button.setAttribute("aria-label", `${index + 1}. ${item.title}`);
+      button.setAttribute("aria-current", String(index === current));
+      images.show(thumb, item, false);
     });
-    boardEvent(compare ? "compare" : "detail");
-    dialog.scrollTop = 0;
   };
   const step = (delta: number) => {
     const size = topics[topicIndex]?.photos.length;
-    if (!size) return;
-    first = (first + delta + size) % size;
+    if (!size || size < 2) return;
+    current = (current + delta + size) % size;
     render();
   };
-  dialog.addEventListener("keydown", e => {
-    if (e.target instanceof HTMLVideoElement) return;
-    if (e.key === "ArrowRight") step(1);
-    if (e.key === "ArrowLeft") step(-1);
-  }, { signal });
+  window.addEventListener("keydown", e => {
+    if (!dialog.open || dialog.classList.contains("static-topic") || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const key = e.key.toLowerCase();
+    const next = ["arrowright", "arrowdown", "j", "l"].includes(key);
+    const previous = ["arrowleft", "arrowup", "k", "h"].includes(key);
+    if (!next && !previous) return;
+    e.preventDefault();
+    e.stopPropagation();
+    step(next ? 1 : -1);
+  }, { capture: true, signal });
   dialog.addEventListener("click", e => {
     if (!(e.target instanceof Element)) return;
     const button = e.target.closest("button");
     const action = button?.dataset.action;
     if (action === "jump" && button) {
-      first = Number(button.dataset.index);
+      current = Number(button.dataset.index);
       render();
     }
     if (action === "close" || e.target === dialog) dialog.close();
     if (action === "next") step(1);
     if (action === "prev") step(-1);
-    if (action === "toggle") {
-      compare = !compare;
-      render();
-    }
   }, { signal });
-  dialog.addEventListener("close", () => {
-    if (!dialog.open) clear();
-  }, { signal });
-  return (topic: number, index?: number) => {
-    topicIndex = topic;
-    first = index ?? 0;
-    compare = index === undefined;
+  return (index: number, position = 0) => {
+    const topic = topics[index];
+    if (!topic || !heading || !brief) return;
+    topicIndex = index;
+    current = position;
+    heading.textContent = topic.name;
+    brief.textContent = topic.brief;
+    dialog.classList.toggle("notes-only", !topic.photos.length);
+    dialog.classList.toggle("static-topic", topic.photos.length < 2);
+    if (swatches) swatches.hidden = topic.id !== "seats";
+    notes.forEach((section, i) => {
+      const entry = topic.notes[i];
+      const label = section.querySelector("h3");
+      const text = section.querySelector("p");
+      section.hidden = !entry;
+      if (!entry || !label || !text) return;
+      label.textContent = entry[0];
+      text.textContent = entry[1];
+    });
     render();
     dialog.showModal();
   };

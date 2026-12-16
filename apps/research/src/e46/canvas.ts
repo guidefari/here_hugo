@@ -24,7 +24,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
   const mounted = observeBoard("mount");
   const images = boardImages(root, signal);
   const openDetail = details(dialog, images, signal);
-  const papers = Array.from(wall.querySelectorAll<HTMLElement>(".paper, .compare"));
+  const papers = Array.from(wall.querySelectorAll<HTMLElement>(".paper, .topic-heading"));
   const tabs = root.querySelectorAll<HTMLButtonElement>("[data-focus]");
   let x = 0;
   let y = 0;
@@ -47,22 +47,29 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     zoom = next;
     draw();
   };
-  let focus: string | undefined;
-  const frame = (topic?: string) => {
-    const boxes = papers.filter(p => topic === undefined || p.closest<HTMLElement>(".cluster")?.dataset.topic === topic)
+  type Focus = { chapter: string; section?: string };
+  const start = { chapter: "0", section: "0" };
+  let focus: Focus | undefined;
+  const frame = (target?: Focus) => {
+    const boxes = papers.filter(p => {
+      const cluster = p.closest<HTMLElement>(".cluster");
+      if (target?.section !== undefined) return cluster?.dataset.topic === target.section;
+      return !target || cluster?.dataset.chapter === target.chapter;
+    })
       .map(p => p.getBoundingClientRect());
     if (!boxes.length) return;
-    focus = topic;
-    tabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.focus === topic)));
+    focus = target;
+    tabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.focus === target?.chapter)));
     const left = (Math.min(...boxes.map(b => b.left)) - x) / zoom;
     const right = (Math.max(...boxes.map(b => b.right)) - x) / zoom;
     const top = (Math.min(...boxes.map(b => b.top)) - y) / zoom;
     const bottom = (Math.max(...boxes.map(b => b.bottom)) - y) / zoom;
     const w = root.clientWidth;
     const h = root.clientHeight;
-    zoom = Math.max(.05, Math.min((w - 40) / (right - left), (h - 195) / (bottom - top)));
+    const compact = w <= 600 && target !== undefined;
+    zoom = compact ? (w - 40) / (right - left) : Math.max(.025, Math.min((w - 40) / (right - left), (h - 195) / (bottom - top)));
     x = w / 2 - (left + right) / 2 * zoom;
-    y = w <= 600 && topic !== undefined ? 100 - top * zoom : h / 2 - (top + bottom) / 2 * zoom;
+    y = compact ? 128 - top * zoom : h / 2 - (top + bottom) / 2 * zoom;
     draw();
   };
   const reset = () => {
@@ -70,9 +77,16 @@ function attach(root: HTMLElement, signal: AbortSignal) {
       paper.style.translate = "";
       paper.style.zIndex = "";
     }
-    frame();
+    frame(start);
   };
-  frame(root.clientWidth < 700 ? "0" : undefined);
+  frame(start);
+  root.querySelector("select")?.addEventListener("change", e => {
+    if (!(e.target instanceof HTMLSelectElement) || !e.target.value) return;
+    const index = Number(e.target.value);
+    e.target.value = "";
+    frame({ chapter: String(Math.floor(index / 6)), section: String(index) });
+    openDetail(index);
+  }, { signal });
   mounted();
   window.addEventListener("resize", () => frame(focus), { signal });
 
@@ -91,7 +105,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     };
   };
   root.addEventListener("pointerdown", e => {
-    if (dialog.open || !(e.target instanceof Element) || e.target.closest("nav,header,.compare") || e.button > 1) return;
+    if (dialog.open || !(e.target instanceof Element) || e.target.closest("nav,header,.topic-heading") || e.button > 1) return;
     points.set(e.pointerId, e);
     if (points.size === 1) {
       moved = false;
@@ -151,7 +165,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
   }, { passive: false, signal });
   root.addEventListener("gestureend", () => { safariPinch = undefined; }, { signal });
   root.addEventListener("wheel", e => {
-    if (dialog.open) return;
+    if (dialog.open || (e.target instanceof Element && e.target.closest("header"))) return;
     e.preventDefault();
     if (safariPinch !== undefined) return;
     const mode = e.ctrlKey ? "zoom" : "pan";
@@ -170,13 +184,14 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     if (!button) return;
     if (button.dataset.focus !== undefined) {
       const finish = observeBoard("topic");
-      frame(button.dataset.focus);
+      frame({ chapter: button.dataset.focus });
       finish();
       return;
     }
     const topic = Number(button.closest<HTMLElement>(".cluster")?.dataset.topic);
     switch (button.dataset.action) {
-      case "compare": return openDetail(topic);
+      case "browse": return openDetail(topic);
+      case "notes": if (!moved || !e.detail) openDetail(topic); return;
       case "in": motion("zoom"); return scale(zoom * 1.3);
       case "out": motion("zoom"); return scale(zoom / 1.3);
       case "actual": motion("zoom"); return scale(1);
@@ -187,7 +202,7 @@ function attach(root: HTMLElement, signal: AbortSignal) {
     if (button.dataset.index !== undefined) openDetail(topic, Number(button.dataset.index));
   }, { signal });
   window.addEventListener("keydown", e => {
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (dialog.open || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
     switch (e.key) {
       case " ": space = true; return;
       case "+": case "=": motion("zoom"); scale(zoom * 1.3); break;

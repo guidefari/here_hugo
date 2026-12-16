@@ -88,7 +88,7 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
       }
     }
     refresh();
-  }, { root, rootMargin: "80px" });
+  }, { root, rootMargin: "-55px 0px -60px" });
   root.querySelectorAll<HTMLImageElement>(".print img").forEach(image => {
     const topic = Number(image.closest<HTMLElement>(".cluster")?.dataset.topic);
     const photo = topics[topic]?.photos[Number(image.parentElement?.dataset.index)];
