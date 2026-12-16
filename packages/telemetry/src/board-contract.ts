@@ -1,4 +1,4 @@
-const operations = ["mount", "topic", "detail", "compare", "preview", "full", "pan", "zoom", "move", "fit", "reset", "release", "unmount"] as const;
+const operations = ["mount", "topic", "detail", "compare", "preview", "full", "video", "pan", "zoom", "move", "fit", "reset", "release", "unmount"] as const;
 const outcomes = ["success", "failed", "cancelled"] as const;
 export type BoardOperation = typeof operations[number];
 export type BoardOutcome = typeof outcomes[number];

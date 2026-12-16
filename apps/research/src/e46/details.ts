@@ -1,9 +1,40 @@
-import { boardEvent } from "@here/telemetry/board";
+import { boardEvent, observeBoard } from "@here/telemetry/board";
 import { topics } from "./board";
 import type { boardImages } from "./images";
 
 export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boardImages>, signal: AbortSignal) {
   const articles = Array.from(dialog.querySelectorAll("article"));
+  const strip = Array.from(dialog.querySelectorAll<HTMLButtonElement>(".strip button"));
+  const pending = new Map<HTMLVideoElement, ReturnType<typeof observeBoard>>();
+  dialog.querySelectorAll("video").forEach(video => {
+    video.addEventListener("play", () => {
+      if (!pending.has(video)) pending.set(video, observeBoard("video"));
+    }, { signal });
+    video.addEventListener("playing", () => {
+      pending.get(video)?.();
+      pending.delete(video);
+    }, { signal });
+    video.addEventListener("error", () => {
+      const finish = pending.get(video);
+      if (finish) finish("failed");
+      else boardEvent("video", "failed");
+      pending.delete(video);
+    }, { signal });
+  });
+  const unload = (video: HTMLVideoElement) => {
+    if (!video.hasAttribute("src")) return;
+    pending.get(video)?.("cancelled");
+    pending.delete(video);
+    video.pause();
+    video.removeAttribute("src");
+    video.removeAttribute("poster");
+    video.load();
+  };
+  const clear = () => {
+    dialog.querySelectorAll("img").forEach(images.release);
+    dialog.querySelectorAll("video").forEach(unload);
+  };
+  signal.addEventListener("abort", clear, { once: true });
   let topicIndex = 0;
   let first = 0;
   let compare = false;
@@ -19,7 +50,7 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
     heading.textContent = topic.question;
     brief.textContent = topic.brief;
     if (swatches) swatches.hidden = topic.name !== "Cabin";
-    toggle.textContent = compare ? "Single photo" : "Compare";
+    toggle.textContent = compare ? "Single view" : "Compare";
     toggle.hidden = photos.length < 2;
     dialog.classList.toggle("pair", compare);
     const shown = compare ? `${first + 1} + ${(first + 1) % photos.length + 1}` : String(first + 1);
@@ -29,16 +60,45 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
       const image = article.querySelector("img");
       const title = article.querySelector("h3");
       const note = article.querySelector("p");
-      const link = article.querySelector("a");
-      if (!image || !title || !note || !link) return;
+      const video = article.querySelector("video");
+      const link = article.querySelector<HTMLAnchorElement>(".source");
+      const original = article.querySelector<HTMLAnchorElement>(".original");
+      if (!image || !title || !note || !link || !video || !original) return;
       article.hidden = slot > 0 && !compare;
+      if (article.hidden || video.src !== photo?.video) unload(video);
       if (!photo || article.hidden) return images.release(image);
       title.textContent = photo.title;
       note.textContent = photo.note;
       image.alt = photo.alt;
       link.href = photo.source;
       link.textContent = `${photo.credit} ↗`;
-      images.show(image, photo, true);
+      original.hidden = !photo.original;
+      if (photo.original) original.href = photo.original;
+      else original.removeAttribute("href");
+      image.hidden = Boolean(photo.video);
+      video.hidden = !photo.video;
+      if (photo.video) {
+        images.release(image);
+        video.setAttribute("aria-label", photo.title);
+        if (video.src !== photo.video) {
+          video.poster = photo.src;
+          video.src = photo.video;
+        }
+      } else images.show(image, photo, true);
+    });
+    const start = Math.max(0, Math.min(first - 3, photos.length - strip.length));
+    strip.forEach((button, i) => {
+      const index = start + i;
+      const photo = photos[index];
+      const image = button.querySelector("img");
+      if (!image) return;
+      button.hidden = !photo;
+      if (!photo) return images.release(image);
+      button.dataset.index = String(index);
+      button.classList.toggle("clip", Boolean(photo.video));
+      button.setAttribute("aria-label", `${index + 1}. ${photo.title}`);
+      button.setAttribute("aria-current", String(index === first));
+      images.show(image, photo, false);
     });
     boardEvent(compare ? "compare" : "detail");
     dialog.scrollTop = 0;
@@ -50,12 +110,18 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
     render();
   };
   dialog.addEventListener("keydown", e => {
+    if (e.target instanceof HTMLVideoElement) return;
     if (e.key === "ArrowRight") step(1);
     if (e.key === "ArrowLeft") step(-1);
   }, { signal });
   dialog.addEventListener("click", e => {
     if (!(e.target instanceof Element)) return;
-    const action = e.target.closest("button")?.dataset.action;
+    const button = e.target.closest("button");
+    const action = button?.dataset.action;
+    if (action === "jump" && button) {
+      first = Number(button.dataset.index);
+      render();
+    }
     if (action === "close" || e.target === dialog) dialog.close();
     if (action === "next") step(1);
     if (action === "prev") step(-1);
@@ -65,7 +131,7 @@ export function details(dialog: HTMLDialogElement, images: ReturnType<typeof boa
     }
   }, { signal });
   dialog.addEventListener("close", () => {
-    if (!dialog.open) dialog.querySelectorAll("img").forEach(images.release);
+    if (!dialog.open) clear();
   }, { signal });
   return (topic: number, index?: number) => {
     topicIndex = topic;

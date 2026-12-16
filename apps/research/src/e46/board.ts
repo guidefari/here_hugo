@@ -1,4 +1,5 @@
 import { wheelAsset } from "../wheels/assets";
+import saved from "./instagram.json";
 
 export const boardTitle = "E46 / BMW 320Ci · Moodboard";
 
@@ -20,7 +21,7 @@ function cabrio(id: number) {
 }
 
 type Reference = ReturnType<typeof commons> & { title: string; note: string; alt: string };
-type Print = Reference & { id: string };
+type Print = Reference & { id: string; preview?: string; original?: string; video?: string };
 type Topic = {
   name: string;
   question: string;
@@ -28,7 +29,7 @@ type Topic = {
   photos: readonly Print[];
 };
 
-export const topics: readonly Topic[] = [
+const collections: readonly Topic[] = [
   {
     name: "Bodywork",
     question: "Factory lines or M Tech II?",
@@ -74,7 +75,7 @@ export const topics: readonly Topic[] = [
   },
   {
     name: "Wheels & stance",
-    question: "Which silver 17s?",
+    question: "Which wheels and stance?",
     brief: "A little lower, with enough sidewall for a long drive. Compare spoke shape and the space under the arch. Fitment still needs checking.",
     photos: [
       {
@@ -157,3 +158,35 @@ export const topics: readonly Topic[] = [
     ],
   },
 ];
+
+const featured = new Set([
+  "Black coupé in daylight", "White M3 front quarter",
+  "Green against the mountains", "Turquoise in daylight",
+  "Silver mesh on black", "CSL wheels on silver",
+  "Cinnamon leather and black trim", "Dark leather and dash",
+  "Manual shifter and console", "Right-hand-drive cockpit",
+  "White bay with dark covers", "Intake and engine covers",
+]);
+
+export const topics: readonly Topic[] = collections.map(topic => {
+  const references = saved.flatMap(post => post.media.filter(item => item.topic === topic.name).map((item): Print => {
+    const position = post.media.length > 1 ? ` · ${item.slide}/${post.media.length}` : "";
+    const source = new URL(post.source);
+    if (post.media.length > 1) source.searchParams.set("img_index", String(item.slide));
+    return {
+      id: item.preview, title: item.title, alt: item.title, src: item.display,
+      preview: item.preview, original: item.original, source: source.href,
+      credit: `@${post.username} on Instagram${position}`,
+      note: "posterOnly" in item ? "Cover image. Watch the reel on Instagram." : "",
+      ...("video" in item && typeof item.video === "string" ? { video: item.video } : {}),
+    };
+  }));
+  return {
+    ...topic,
+    photos: [
+      ...references.filter(photo => featured.has(photo.title)),
+      ...topic.photos,
+      ...references.filter(photo => !featured.has(photo.title)),
+    ],
+  };
+});

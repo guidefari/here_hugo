@@ -38,7 +38,7 @@ export function boardImages(root: HTMLElement, signal: AbortSignal) {
     if (previous?.photo === photo && previous.full === full) return;
     if (previous?.photo !== photo) release(image);
     else previous.cancel();
-    const preview = `/e46/${photo.id}.webp`;
+    const preview = photo.preview ?? `/e46/${photo.id}.webp`;
     let finish: ReturnType<typeof observeBoard>;
     const cancel = () => {
       image.onload = null;

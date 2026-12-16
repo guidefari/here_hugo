@@ -17,10 +17,10 @@ export function e46View(h: HtmlBuilder<Message>) {
             h.button.class("compare").attr("type", "button").attr("data-action", "compare").children(
               h.small.children(`0${topic + 1}`), name, h.span.children(`Compare ${photos.length} ↗`),
             ),
-            photos.slice(0, 2).map(({ id, title, alt }, index) =>
+            photos.slice(0, 2).map(({ id, title, alt, video }, index) =>
               h.button.key(id).class("paper print").attr("type", "button").attr("data-index", String(index)).children(
                 h.img.attr("alt", alt).attr("draggable", "false").attr("decoding", "async"),
-                h.span.children(title),
+                h.span.children(video ? `▶ ${title}` : title),
               )),
             h.div.class("paper question").children(question),
           ))),
@@ -43,8 +43,14 @@ export function e46View(h: HtmlBuilder<Message>) {
           ),
           h.div.class("details").children([0, 1].map(i => h.article.key(String(i)).children(
             h.img.attr("alt", "").attr("decoding", "async"),
-            h.h3, h.p, h.a.attr("target", "_blank").attr("rel", "noopener"),
+            h.video.attr("hidden", "").attr("controls", "").attr("playsinline", "").attr("preload", "none"),
+            h.h3, h.p, h.a.class("source").attr("target", "_blank").attr("rel", "noopener"),
+            h.a.class("original").attr("target", "_blank").attr("rel", "noopener").children("Full image ↗"),
           ))),
+          h.div.class("strip").children(Array.from({ length: 7 }, (_, i) =>
+            h.button.key(String(i)).attr("type", "button").attr("data-action", "jump").children(
+              h.img.attr("alt", "").attr("decoding", "async"),
+            ))),
           h.footer.children(
             control("prev", "Previous reference", "←"),
             h.span.attr("role", "status"),
