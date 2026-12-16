@@ -5,6 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#171614" />
     <title>Listening room</title>
+    <style>
+      body {
+        margin: 0;
+        background: #171614;
+        color: #fff8ec;
+      }
+      #app:has(header) + #startup {
+        display: none;
+      }
+      #startup {
+        width: min(86%, 40rem);
+        margin: 12vh auto;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      #startup a {
+        color: #ffab67;
+        text-decoration: underline;
+        display: inline-block;
+        margin-top: 1rem;
+        animation: reveal 0s 6s backwards;
+      }
+      @keyframes reveal {
+        from {
+          visibility: hidden;
+        }
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #startup img,
+        .checking .mark,
+        .refreshing svg {
+          animation: spin 1.6s linear infinite;
+        }
+      }
+      #startup img {
+        border-radius: 50%;
+      }
+    </style>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -12,6 +56,13 @@
   </head>
   <body>
     <div id="app"></div>
+    <main id="startup">
+      <img src="/favicon.svg" width="64" height="64" alt="" />
+      <h1>Guidefari’s listening room</h1>
+      <p role="status">Checking playback…</p>
+      <noscript>Live playback requires JavaScript.</noscript>
+      <a href="/">Try again</a>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

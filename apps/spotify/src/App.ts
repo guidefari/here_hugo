@@ -70,42 +70,55 @@ const Playback = Room.fragment((h, m: typeof Model.Type) => {
   const track = m.now?.track;
   const link = safeLink(track?.url ?? null);
   const state = m.now?.state ?? "disconnected";
-  const label = {
-    idle: "Nothing playing",
-    playing: "Now playing",
-    paused: "Paused",
-    disconnected: "Playback unavailable",
-  }[state];
-  return h.div
-    .class("playback")
-    .children(
-      track ? Cover(h, track.artwork, track.title) : null,
-      h.div.children(
-        h.span
-          .class(`state ${state}`)
-          .children(
-            Icon(h, icons[state]),
-            track && m.now?.service ? `${label} on ${m.now.service}` : label,
-          ),
-        track ? h.strong.children(`${track.title} · ${track.artist}`) : null,
-      ),
-      link
-        ? h.a
-            .attr("href", link)
-            .attr("target", "_blank")
-            .attr("rel", "noreferrer")
-            .attr("aria-label", "Open current track")
-            .children(Icon(h, icons.open))
-        : null,
-      h.button
-        .attr("aria-label", "Refresh playback and archive")
-        .on("click", Message.ClickedRefresh())
-        .children(Icon(h, icons.refresh)),
-    );
+  const label =
+    m.checking && !m.now
+      ? "Checking playback…"
+      : {
+          idle: "Nothing playing",
+          playing: "Now playing",
+          paused: "Paused",
+          disconnected: "Playback unavailable",
+        }[state];
+  return h.div.class("playback").children(
+    track ? Cover(h, track.artwork, track.title) : null,
+    h.div.children(
+      h.span
+        .class(`state ${state}`)
+        .children(
+          Icon(h, icons[state]),
+          track && m.now?.service ? `${label} on ${m.now.service}` : label,
+        ),
+      track ? h.strong.children(`${track.title} · ${track.artist}`) : null,
+    ),
+    link
+      ? h.a
+          .attr("href", link)
+          .attr("target", "_blank")
+          .attr("rel", "noreferrer")
+          .attr("aria-label", "Open current track")
+          .children(Icon(h, icons.open))
+      : null,
+    h.button
+      .class(m.checking ? "refreshing" : "")
+      .attr("aria-label", m.archive ? "Refresh playback and archive" : "Refresh playback")
+      .disabled(m.checking)
+      .on("click", Message.ClickedRefresh())
+      .children(Icon(h, icons.refresh)),
+  );
 });
 const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   const track = m.now?.track;
-  const title = track?.title ?? "Off air";
+  const loading = m.checking && !m.now;
+  const failed = !loading && (!m.now || m.now.state === "disconnected");
+  let title = track?.title ?? "Off air";
+  let detail = track?.album ?? "Nothing playing right now.";
+  if (loading) {
+    title = "Tuning in…";
+    detail = "Checking what’s playing on Spotify.";
+  } else if (failed) {
+    title = "Can’t connect";
+    detail = "Playback is unavailable. Retrying in 30 seconds.";
+  }
   const link = safeLink(track?.url ?? null);
   return h.main.class("feature").children(
     track?.artwork ? h.img.class("wash").attr("src", track.artwork).attr("alt", "") : null,
@@ -122,7 +135,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
             .attr("title", title)
             .children(title),
           h.span.class("artist").children(track?.artist ?? "Guidefari’s listening room"),
-          h.p.class("album").children(track?.album ?? "Nothing playing right now."),
+          h.p.class("album").children(detail),
           h.p.class("metadata").children("Updates every minute"),
           h.div
             .class("actions")
@@ -133,6 +146,9 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
                     .attr("href", link)
                     .attr("rel", "noreferrer")
                     .children("Open in Spotify", Icon(h, icons.open))
+                : null,
+              failed
+                ? h.button.class("open").on("click", Message.ClickedRefresh()).children("Try again")
                 : null,
             ),
         ),
@@ -145,6 +161,7 @@ export const App = Room.make({
   init: ($) => {
     const start = $.set({
       now: null,
+      checking: true,
       archive: null,
       access: broadcast ? "private" : "loading",
       filter: initial,
@@ -159,10 +176,12 @@ export const App = Room.make({
     return broadcast ? start : start.run(LoadArchive.make({}));
   },
   update: {
-    LoadedPlayback: ($, { data }) => $.evolve({ now: data }),
+    LoadedPlayback: ($, { data }) => $.evolve({ now: data, checking: false }),
     Ticked: ($) => $.run(LoadNow.make({})).run(Clock.make({})),
-    ClickedRefresh: ($) =>
-      broadcast ? $.run(LoadNow.make({})) : $.run(LoadNow.make({})).run(LoadArchive.make({})),
+    ClickedRefresh: ($) => {
+      const step = $.evolve({ checking: true }).run(LoadNow.make({}));
+      return broadcast ? step : step.run(LoadArchive.make({}));
+    },
     ArchivePrivate: ($) => $.evolve({ archive: null, access: "private", page: empty }),
     ArchiveFailed: ($) => $.evolve({ archive: null, access: "failed", page: empty }),
     LoadedArchive: ($, { data }) =>
@@ -188,7 +207,7 @@ export const App = Room.make({
     h.div.children(
       h.header.children(
         h.a
-          .class("brand")
+          .class(m.checking ? "brand checking" : "brand")
           .attr("href", "/")
           .children(
             h.img.class("mark").attr("src", "/favicon.svg").attr("alt", ""),

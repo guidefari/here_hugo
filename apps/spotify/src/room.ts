@@ -6,6 +6,7 @@ import { Archive, Filter, NowPlaying, Page, explore, readArchive, readNowPlaying
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
   now: Schema.NullOr(NowPlaying),
+  checking: Schema.Boolean,
   archive: Schema.NullOr(Archive),
   access: Schema.Literals(["loading", "private", "ready", "failed"]),
   filter: Filter,

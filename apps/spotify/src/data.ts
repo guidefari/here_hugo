@@ -77,6 +77,7 @@ export const Archive = Schema.Struct({
 
 export const readNowPlaying = async () => {
   const response = await fetch("/api/now-playing", {
+    signal: AbortSignal.timeout(10_000),
     credentials: "same-origin",
     cache: "no-store",
   });
