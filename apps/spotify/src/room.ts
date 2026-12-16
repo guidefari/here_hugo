@@ -1,0 +1,80 @@
+import { Command, UiSchema } from "@effect/ui";
+import { Html } from "@effect/ui/html";
+import { Effect, Schema } from "effect";
+import { Archive, Filter, NowPlaying, Page, explore, readArchive, readNowPlaying } from "./data";
+
+export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
+export const Model = Schema.Struct({
+  now: Schema.NullOr(NowPlaying),
+  archive: Schema.NullOr(Archive),
+  access: Schema.Literals(["loading", "private", "ready", "failed"]),
+  filter: Filter,
+  page: Page,
+  index: Schema.Int,
+  status: Schema.Literals(["loading", "ready", "failed"]),
+  stats: Schema.Boolean,
+  list: Schema.Boolean,
+});
+export const Message = UiSchema.TaggedEnum({
+  LoadedPlayback: { data: Schema.NullOr(NowPlaying) },
+  LoadedArchive: { data: Archive },
+  ArchivePrivate: {},
+  ArchiveFailed: {},
+  Ticked: {},
+  ClickedRefresh: {},
+  ChangedFilter: { filter: Filter },
+  LoadedPage: { page: Page },
+  PageFailed: {},
+  SelectedRecord: { index: Schema.Int },
+  ToggledStats: {},
+  ToggledList: {},
+});
+export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadNow = Command.make("room/LoadNow", { args: {}, mode: "switch" }, () =>
+  Effect.tryPromise(readNowPlaying).pipe(
+    Effect.match({
+      onSuccess: (data) => Message.LoadedPlayback({ data }),
+      onFailure: () => Message.LoadedPlayback({ data: null }),
+    }),
+  ),
+);
+export const Clock = Command.make("room/Clock", { args: {}, mode: "switch" }, () =>
+  Effect.sleep("30 seconds").pipe(Effect.as(Message.Ticked())),
+);
+export const LoadArchive = Command.make("room/LoadArchive", { args: {}, mode: "switch" }, () =>
+  Effect.tryPromise(readArchive).pipe(
+    Effect.match({
+      onSuccess: (result) =>
+        result.status === "private"
+          ? Message.ArchivePrivate()
+          : Message.LoadedArchive({ data: result.data }),
+      onFailure: () => Message.ArchiveFailed(),
+    }),
+  ),
+);
+export const LoadPage = Command.make(
+  "room/LoadPage",
+  { args: { filter: Filter }, mode: "switch" },
+  ({ filter }) =>
+    Effect.tryPromise((signal) => explore(filter, signal)).pipe(
+      Effect.delay(filter.q ? "180 millis" : 0),
+      Effect.match({
+        onSuccess: (page) => Message.LoadedPage({ page }),
+        onFailure: () => Message.PageFailed(),
+      }),
+    ),
+);
+export const number = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+export const date = (s: string) =>
+  new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const Icon = Room.fragment((h, path: string) =>
+  h.svg.attr("viewBox", "0 0 24 24").attr("aria-hidden", "true").children(h.path.attr("d", path)),
+);
+export const Cover = Room.fragment((h, art: string | null, title: string) =>
+  h.span
+    .class("sleeve")
+    .children(
+      h.span.attr("aria-hidden", "true").children(title.slice(0, 1)),
+      art ? h.img.attr("src", art).attr("alt", "").attr("referrerpolicy", "no-referrer") : null,
+    ),
+);

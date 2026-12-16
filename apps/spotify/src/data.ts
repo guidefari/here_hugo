@@ -13,6 +13,28 @@ export const NowPlaying = Schema.Struct({
   track: Schema.NullOr(Track),
 });
 
+export const Recording = Schema.Struct({
+  ...Track.fields,
+  events: Schema.Int,
+  hours: Schema.Number,
+  endedAt: Schema.String,
+});
+export const Page = Schema.Struct({ items: Schema.Array(Recording), more: Schema.Boolean });
+export const Filter = Schema.Struct({
+  year: Schema.String,
+  sort: Schema.Literals(["top", "recent"]),
+  q: Schema.String,
+  offset: Schema.Int,
+});
+export async function explore(filter: typeof Filter.Type, signal: AbortSignal) {
+  const params = new URLSearchParams({ ...filter, offset: String(filter.offset) });
+  const response = await fetch(`/api/explore?${params}`, { signal, cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("Archive unavailable");
+  }
+  return Schema.decodeUnknownSync(Page)(await response.json());
+}
+
 export const Archive = Schema.Struct({
   events: Schema.Number,
   tracks: Schema.Number,
