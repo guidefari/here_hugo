@@ -1,66 +1,67 @@
 import type { Html } from "effect/ui/html";
-import {
-  importMs,
-  products,
-} from "./snapshots/day-03/22-weighted-imports/simulation/supplier-capacity";
-import type { TraceState, TraceSegment } from "./trace-state";
+import { alice, bob, requestMs } from "./snapshots/day-03/23-shared-limit/simulation/api";
+import type { TraceState } from "./trace-state";
 
-const capacity = 4;
 export const permitRows = 7;
 
-function occupiedPermits(trace: TraceState) {
-  const slots = new Array<TraceSegment | undefined>(capacity).fill(undefined);
-  for (const segment of trace.segments) {
-    const product = products.find(({ id }) => String(id) === segment.lane);
-    let needed = product?.gallery ? 2 : 1;
-    for (let i = 0; i < capacity && needed > 0; i++) {
-      const previous = slots[i];
-      if (!previous || (previous.end !== null && previous.end <= segment.start)) {
-        slots[i] = segment;
-        needed--;
-      }
-    }
-  }
-  return slots.map((slot) => (slot?.end === null ? slot : undefined));
-}
-
 export function permitView<Msg>(h: Html.H<Msg>, trace: TraceState) {
-  const started = trace.segments.map(({ lane }) => lane);
-  const waiting = trace.lanes.filter((lane) => !started.includes(lane));
-  const slots = occupiedPermits(trace);
-  const used = slots.filter(Boolean).length;
-  const sequence = (label: string, ids: ReadonlyArray<string>) =>
-    h.span
-      .class("permit-sequence")
-      .children(h.span.children(label), ...ids.map((id) => h.span.key(id).children(id)));
-
+  const shared = trace.scenario === "imports-shared";
+  const requests = trace.segments.filter((part) => part.kind === "work");
+  const active = requests.filter((part) => part.end === null).length;
+  const peak = Math.max(
+    0,
+    ...requests.map(
+      ({ start }) =>
+        requests.filter((part) => part.start <= start && (part.end ?? Infinity) > start).length,
+    ),
+  );
+  const user = (name: string, ids: ReadonlyArray<number>) =>
+    h.span.class("permit-slots").children(
+      h.span.children(name),
+      ...ids.map((id) => {
+        const part = trace.segments.findLast((entry) => entry.lane === String(id));
+        const running = part?.kind === "work" && part.end === null;
+        const progress =
+          part?.kind === "work"
+            ? Math.min(1, ((part.end ?? trace.now) - part.start) / requestMs)
+            : 0;
+        const status = !part
+          ? `#${id}`
+          : part.kind === "wait"
+            ? "Waiting"
+            : running
+              ? "Fetching"
+              : part.interrupted
+                ? "Cancelled"
+                : "Done";
+        return h.span
+          .key(String(id))
+          .class("permit-slot")
+          .attr("aria-label", `Product ${id}: ${status}`)
+          .attr("data-active", running ? "" : undefined)
+          .children(
+            status,
+            h.span.class("permit-progress").style({ transform: `scaleX(${progress})` }),
+          );
+      }),
+    );
   return h.span
     .class("execution-row permit-board")
     .attr("role", "group")
-    .attr("aria-label", "Import permits")
+    .attr("aria-label", "Product requests")
     .style({ height: `${permitRows}lh` })
     .children(
-      sequence("Waiting", waiting),
       h.span
         .class("permit-summary")
         .attr("role", "status")
         .children(
-          trace.settled ? `${started.length} imported` : `${used} of ${capacity} permits in use`,
+          trace.settled
+            ? `Peak: ${peak} simultaneous requests`
+            : shared
+              ? `${active} of 3 permits in use`
+              : `${active} requests in flight`,
         ),
-      h.span.class("permit-slots").children(
-        slots.map((slot, index) => {
-          const duration = slot && importMs.get(Number(slot.lane));
-          const progress = slot && duration ? Math.min(1, (trace.now - slot.start) / duration) : 0;
-          return h.span
-            .key(`${index}:${slot?.lane ?? "free"}`)
-            .class("permit-slot")
-            .attr("data-product", slot?.lane)
-            .children(
-              slot ? `#${slot.lane}` : "Free",
-              h.span.class("permit-progress").style({ transform: `scaleX(${progress})` }),
-            );
-        }),
-      ),
-      sequence("Start order", started),
+      user("Alice", alice),
+      user("Bob", bob),
     );
 }

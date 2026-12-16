@@ -1,6 +1,7 @@
 import streamSource from "./snapshots/day-03/20-stream-rows/src/exports/import-export.ts?raw";
 import pageSource from "./snapshots/day-03/21-named-loads/src/product-page/load-product-page.ts?raw";
-import weightedSource from "./snapshots/day-03/22-weighted-imports/src/products/weighted-imports.ts?raw";
+import localSource from "./snapshots/day-03/23-shared-limit/src/per-import.ts?raw";
+import sharedSource from "./snapshots/day-03/23-shared-limit/src/shared-limit.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 
 const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
@@ -11,7 +12,8 @@ const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> 
 
 const stream = sourceLines("shape-stream", streamSource);
 const page = sourceLines("shape-page", pageSource);
-const weighted = sourceLines("shape-weighted", weightedSource);
+const local = sourceLines("shape-local", localSource);
+const shared = sourceLines("shape-shared", sharedSource);
 
 const find = (lines: ReadonlyArray<SourceLine>, ...texts: ReadonlyArray<string>) =>
   lines.flatMap((line) => (texts.some((text) => line.text.includes(text)) ? [line.id] : []));
@@ -38,50 +40,30 @@ export const day03ShapeHoverSymbols = [
   "getStock",
   "getReviews",
   "Semaphore",
-  "withPermits",
-  "capacity",
-  "cost",
-  "importAll",
-  "importProduct",
+  "withPermit",
+  "makeImporter",
+  "limit",
+  "fetchProduct",
 ];
 
 const section = "Beyond a worker pool";
 
-const downloadProse = [
-  {
-    id: "permit-setup",
-    text: "We’re adding eight products to our online shop. Our supplier lets us download four files at a time. Each product has a file with its name and price. Some have a second file of photos that we download at the same time.",
-  },
-  {
-    id: "permit-count",
-    text: "What if we set `concurrency: 4` on `Effect.forEach`? Products 1 and 3 need one file each. Products 2 and 4 need two each. That’s four imports but six downloads.",
-  },
-  {
-    id: "permit-comparison",
-    text: "`Effect.validate` lets us keep going after an import fails and collect the errors. `Stream.mapEffect` lets us import rows as we read them. In both examples, the concurrency limit still counts imports.",
-  },
-  {
-    id: "permit-definition",
-    text: "A semaphore keeps count of how many slots are free. Each slot is called a permit. We’ll use one permit per download, so a single import can take two.",
-  },
-];
-
 const permitProse = [
   {
-    id: "permit-cost",
-    text: "`Semaphore.make(4)` creates four permits, one for each download we can run at once. `cost` tells us how many to ask for: one for the product details, plus one if there’s a photo gallery.",
+    id: "permit-setup",
+    text: "We want at most three requests to the product API across both imports. A semaphore keeps count. One permit lets us make one request.",
+  },
+  {
+    id: "permit-scope",
+    text: "We run `makeImporter` once when the server starts. `Semaphore.make(3)` creates three permits. Alice and Bob both call the function we get back, so they share those permits.",
   },
   {
     id: "permit-gate",
-    text: 'We still use `Effect.forEach` to go through the products. With `concurrency: "unbounded"`, all eight can ask for permits right away.',
+    text: "`Semaphore.withPermit` waits for a permit before it runs `fetchProduct`. It gives the permit back when the request finishes, fails or gets cancelled.",
   },
   {
     id: "permit-release",
-    text: "`Semaphore.withPermits` waits until all the permits a product needs are free, runs `importProduct`, then gives them back.",
-  },
-  {
-    id: "permit-order",
-    text: "Product 2 takes two slots because it has photos. When product 1 finishes, it frees one slot. Product 4 needs two, so it waits. Product 5 only needs one.",
+    text: "Alice uses all three permits, so Bob waits. When Alice cancels her import, her requests stop and Bob’s start.",
   },
 ];
 
@@ -243,64 +225,66 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     section,
-    title: "Four products can mean six downloads",
-    filename: "",
-    explanation: downloadProse.map(({ text }) => text).join(" "),
-    implication: "",
-    prose: downloadProse,
-    lines: [],
-    focus: [],
+    title: "What if two users import products at once?",
+    snapshot: "day-03/23-shared-limit",
+    technology: "effect",
+    filename: "src/per-import.ts",
+    explanation:
+      "Alice starts an import. Our server sends three requests to the product API. Before any of them finish, Bob starts his own import.",
+    implication:
+      "Now we have six requests running. `concurrency: 3` applies to each call to `Effect.forEach`. Alice and Bob each get three.",
+    lines: local,
+    focus: find(local, "concurrency: 3"),
+    trace: { scenario: "imports-local", focus: { permits: find(local, "concurrency: 3") } },
+    references: [
+      { text: "concurrency: 3", line: lineOf(local, "concurrency: 3"), symbol: "concurrency" },
+      { text: "Effect.forEach", line: lineOf(local, "Effect.forEach"), symbol: "forEach" },
+    ],
   },
   {
-    snapshot: "day-03/22-weighted-imports",
+    snapshot: "day-03/23-shared-limit",
     section,
     technology: "effect",
-    title: "Why does product 5 start before product 4?",
-    filename: "src/products/weighted-imports.ts",
+    title: "Three requests between them",
+    filename: "src/shared-limit.ts",
     explanation: permitProse.map(({ text }) => text).join(" "),
     implication: "",
     prose: permitProse,
     trace: {
-      scenario: "weighted",
-      focus: { permits: find(weighted, "Semaphore.withPermits") },
+      scenario: "imports-shared",
+      focus: { permits: find(shared, "Semaphore.withPermit") },
     },
+    links: [{ text: "semaphore", href: "https://effect.website/docs/v4/api/effect/Semaphore/" }],
     docs: [
-      api("Semaphore", "withPermits", "Take several permits around an Effect"),
-      api("Semaphore", "make", "Create a semaphore with a number of permits"),
+      api("Semaphore", "make", "Create the shared request limit"),
+      api("Semaphore", "withPermit", "Borrow a permit for one request"),
     ],
     references: [
-      { text: "Effect.forEach", line: lineOf(weighted, "Effect.forEach("), symbol: "forEach" },
       {
-        text: "importProduct",
-        line: lineOf(weighted, "importProduct(product)"),
-        symbol: "importProduct",
+        text: "makeImporter",
+        line: lineOf(shared, "const makeImporter"),
+        symbol: "makeImporter",
+        note: "Running this once per user would give each user a separate limit.",
       },
       {
-        text: "cost",
-        line: lineOf(weighted, "const cost"),
-        symbol: "cost",
-        note: "product.gallery is true for products 2, 4 and 7. Each has a separate file of photos.",
+        text: "fetchProduct",
+        line: lineOf(shared, "fetchProduct(id)"),
+        symbol: "fetchProduct",
+        note: "The same semaphore can guard this request inside Effect.validate or Stream.mapEffect.",
       },
       {
-        text: 'concurrency: "unbounded"',
-        line: lineOf(weighted, '"unbounded"'),
-        symbol: "concurrency",
-        note: "Effect.forEach starts all eight Effects. The semaphore limits the work inside them.",
-      },
-      {
-        text: "Semaphore.make(4)",
-        line: lineOf(weighted, "Semaphore.make(4)"),
+        text: "Semaphore.make(3)",
+        line: lineOf(shared, "Semaphore.make(3)"),
         symbol: "Semaphore",
-        note: "We can import four plain products at once, two with photos, or one with photos and two without.",
+        note: "The limit applies to this server process. Another process would have its own semaphore.",
       },
       {
-        text: "Semaphore.withPermits",
-        line: lineOf(weighted, "Semaphore.withPermits"),
-        symbol: "withPermits",
-        note: "The permits are released even if the import fails or is interrupted.",
+        text: "Semaphore.withPermit",
+        line: lineOf(shared, "Semaphore.withPermit"),
+        symbol: "withPermit",
       },
     ],
-    lines: weighted,
-    focus: find(weighted, "Semaphore.withPermits"),
+    lines: shared,
+    focus: find(shared, "Semaphore.withPermit"),
   },
 ];

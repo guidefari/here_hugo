@@ -6,10 +6,6 @@ import { Session } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/
 import { createImportSimulation } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/simulation/session";
 import { importWithSession as importWithNativeSession } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/src/import-with-session";
 import { createImportSimulation as createNativeImportSimulation } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/simulation/session";
-import {
-  importMs,
-  products,
-} from "../code-walkthrough/snapshots/day-03/22-weighted-imports/simulation/supplier-capacity";
 import { runTrace } from "./composition";
 import type { TraceEvent, TraceScenarioId } from "./composition";
 
@@ -49,65 +45,41 @@ const summarise = (state: Awaited<ReturnType<typeof play>>["state"]) =>
   );
 
 describe("composition traces", () => {
-  it("runs the actual weighted imports within four units and restarts cleanly", async () => {
-    const first = await play("weighted");
-    const second = await play("weighted");
-    for (const { state, timers } of [first, second]) {
-      expect(state.settled?.outcome).toBe("completed");
-      expect(state.leftAt).toBeNull();
-      expect(state.lanes).toEqual(
-        products.map((product) => String(product.id)),
-      );
-      expect(state.segments).toHaveLength(products.length);
-      expect(state.segments.map((segment) => segment.lane)).toEqual([
-        "1",
-        "2",
-        "3",
-        "5",
-        "6",
-        "8",
-        "4",
-        "7",
+  it.each(["imports-local", "imports-shared"] as const)(
+    "releases Alice’s requests without cancelling Bob in %s",
+    async (scenario) => {
+      const { state, timers } = await play(scenario);
+      const requests = state.segments.filter((part) => part.kind === "work");
+      const bobStart = scenario === "imports-local" ? 750 : 2250;
+      expect(requests.slice(0, 3).every(({ start }) => start < 750)).toBe(true);
+      expect(requests).toMatchObject([
+        ...["1", "2", "3"].map((lane) => ({
+          lane,
+          end: 2250,
+          interrupted: true,
+        })),
+        ...["4", "5", "6"].map((lane) => ({
+          lane,
+          start: bobStart,
+          end: bobStart + 3000,
+          interrupted: false,
+        })),
       ]);
-      for (const product of products) {
-        const segment = state.segments.find(
-          (item) => item.lane === String(product.id),
-        );
-        expect(segment).toBeDefined();
-        expect((segment?.end ?? 0) - (segment?.start ?? 0)).toBe(
-          importMs.get(product.id),
-        );
-        expect(segment?.interrupted).toBe(false);
-      }
-      for (const point of state.segments.map((segment) => segment.start)) {
-        const units = state.segments
-          .filter(
-            (segment) =>
-              segment.start <= point && (segment.end ?? Infinity) > point,
-          )
-          .reduce((sum, segment) => {
-            const product = products.find(
-              (item) => String(item.id) === segment.lane,
-            );
-            return sum + (product?.gallery ? 2 : 1);
-          }, 0);
-        expect(units).toBeLessThanOrEqual(4);
-      }
+      expect(state.settled?.outcome).toBe("completed");
       expect(timers).toBe(0);
-    }
-    expect(second.state.segments).toEqual(first.state.segments);
-  });
+    },
+  );
 
-  it("cancels a weighted run before restarting without leaking timers or events", async () => {
+  it("cancels both imports before restarting without leaking timers or events", async () => {
     vi.useFakeTimers();
     const lifetime = new AbortController();
     const events: Array<TraceEvent> = [];
     const done = runTrace(
-      "weighted",
+      "imports-shared",
       (event) => events.push(event),
       lifetime.signal,
     );
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(1500);
     lifetime.abort();
     const count = events.length;
     await done;
@@ -115,9 +87,11 @@ describe("composition traces", () => {
     expect(events).toHaveLength(count);
     expect(vi.getTimerCount()).toBe(0);
 
-    const restarted = await play("weighted");
+    const restarted = await play("imports-shared");
     expect(restarted.state.settled?.outcome).toBe("completed");
-    expect(restarted.state.segments).toHaveLength(products.length);
+    expect(
+      restarted.state.segments.filter((part) => part.kind === "work"),
+    ).toHaveLength(6);
     expect(restarted.timers).toBe(0);
   });
 

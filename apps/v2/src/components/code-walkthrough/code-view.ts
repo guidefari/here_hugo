@@ -111,7 +111,7 @@ export function codeView<Msg>(
   const hasFocus = focus.length > 0;
   const annotations = executionRows(h, frame, run, trace);
   const annotated = frame.lines.flatMap((line, index) => (annotations.has(line.id) ? [index] : []));
-  const annotationHeight = trace?.scenario === "weighted" ? permitRows : 2;
+  const annotationHeight = trace?.scenario.startsWith("imports-") ? permitRows : 2;
   const height = frame.lines.length + annotated.length * annotationHeight;
 
   return h.div

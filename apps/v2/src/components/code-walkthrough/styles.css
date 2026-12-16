@@ -1575,17 +1575,6 @@ code-walkthrough-player:defined {
   color: var(--walkthrough-code-text);
 }
 
-.permit-sequence {
-  display: grid;
-  grid-template-columns: 6rem repeat(8, minmax(0, 1fr));
-  text-align: center;
-  align-items: center;
-}
-
-.permit-sequence > :first-child {
-  text-align: left;
-}
-
 .permit-summary {
   margin-top: 0.25rem;
   font-weight: 600;
@@ -1593,7 +1582,8 @@ code-walkthrough-player:defined {
 
 .permit-slots {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 3rem repeat(3, minmax(0, 1fr));
+  align-items: center;
   gap: 0.25rem;
   margin-bottom: 0.25rem;
 }
@@ -1605,7 +1595,7 @@ code-walkthrough-player:defined {
   border: 1px dashed var(--theme-border-strong);
 }
 
-.permit-slot[data-product] {
+.permit-slot[data-active] {
   color: var(--walkthrough-mark);
   background: color-mix(in oklab, currentColor 9%, transparent);
   border: 1px solid currentColor;

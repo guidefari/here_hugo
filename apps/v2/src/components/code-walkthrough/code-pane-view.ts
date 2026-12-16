@@ -44,7 +44,7 @@ function traceActiveKeys(frame: Frame, state: PaneState): ReadonlyArray<string> 
   if (!trace) {
     return [];
   }
-  if (trace.scenario === "weighted") {
+  if (trace.scenario.startsWith("imports-")) {
     return ["permits"];
   }
   return state.tracePointed !== null

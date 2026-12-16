@@ -7,11 +7,14 @@ import { createImportSimulation as createNativeImportSimulation } from "../code-
 import { sleep } from "./network";
 import { loadProductPage } from "../code-walkthrough/snapshots/day-03/21-named-loads/src/product-page/load-product-page";
 import { RequestProgress } from "../code-walkthrough/snapshots/day-03/21-named-loads/simulation/page-services";
-import { importAll } from "../code-walkthrough/snapshots/day-03/22-weighted-imports/src/products/weighted-imports";
+import { importProducts } from "../code-walkthrough/snapshots/day-03/23-shared-limit/src/per-import";
+import { makeImporter } from "../code-walkthrough/snapshots/day-03/23-shared-limit/src/shared-limit";
+import { runImports } from "../code-walkthrough/snapshots/day-03/23-shared-limit/simulation/users";
 import {
-  ImportProgress,
-  products,
-} from "../code-walkthrough/snapshots/day-03/22-weighted-imports/simulation/supplier-capacity";
+  RequestProgress as ProductProgress,
+  alice,
+  bob,
+} from "../code-walkthrough/snapshots/day-03/23-shared-limit/simulation/api";
 
 export type TraceKind = "work" | "wait";
 
@@ -82,26 +85,31 @@ const productPage = (id: number) => ({
     ),
 });
 
+const simultaneousImports = (program: Effect.Effect<void>) => ({
+  lanes: [...alice, ...bob].map(String),
+  leaveAtMs: null,
+  scaleMs: 5250,
+  note: "",
+  program: (tracer: Tracer) =>
+    program.pipe(
+      Effect.provideService(ProductProgress, (id, status) => {
+        const lane = String(id);
+        if (status === "queued" || status === "fetching") {
+          tracer.begin(lane, status === "queued" ? "wait" : "work");
+        } else {
+          tracer.end(lane, status === "cancelled");
+        }
+      }),
+    ),
+});
+
 export const traceScenarios = {
   "page-success": productPage(42),
   "page-failure": productPage(7),
-  weighted: {
-    lanes: products.map((product) => String(product.id)),
-    leaveAtMs: null,
-    scaleMs: 7500,
-    note: "",
-    program: (tracer: Tracer) =>
-      importAll(products).pipe(
-        Effect.provideService(ImportProgress, (product, status) => {
-          const lane = String(product.id);
-          if (status === "importing") {
-            tracer.begin(lane, "work");
-          } else {
-            tracer.end(lane, status === "interrupted");
-          }
-        }),
-      ),
-  },
+  "imports-local": simultaneousImports(runImports(importProducts)),
+  "imports-shared": simultaneousImports(
+    Effect.flatMap(makeImporter, runImports),
+  ),
   import: {
     lanes: ["readExport", "validateTracks", "saveTracks"],
     leaveAtMs: 5000,

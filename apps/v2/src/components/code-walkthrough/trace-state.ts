@@ -10,7 +10,8 @@ const outcome = Schema.Literals(["completed", "cancelled", "failed"]);
 export const TraceScenario = Schema.Literals([
   "page-success",
   "page-failure",
-  "weighted",
+  "imports-local",
+  "imports-shared",
   "import",
   "batch",
   "refresh",

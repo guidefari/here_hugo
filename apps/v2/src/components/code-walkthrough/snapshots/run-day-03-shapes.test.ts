@@ -73,6 +73,20 @@ describe("running the other Day 3 shapes under Node", () => {
     expect(failure.at(-1)).toContain("page failed: Stock service is down");
   }, 15_000);
 
+  it.concurrent("only the shared limit makes Bob wait for Alice to cancel", async () => {
+    const lines = await output("day-03/23-shared-limit");
+    const split = indexOf(lines, "Three requests shared");
+    const local = lines.slice(0, split);
+    const shared = lines.slice(split);
+    expect(indexOf(local, "Bob: product 6 fetching")).toBeLessThan(
+      indexOf(local, "Alice: product 1 cancelled"),
+    );
+    expect(indexOf(shared, "Bob: product 4 fetching")).toBeGreaterThan(
+      indexOf(shared, "Alice: product 1 cancelled"),
+    );
+    expect(shared.filter((line) => line.endsWith("done"))).toHaveLength(3);
+  }, 15_000);
+
   it.concurrent("weighted imports never use more than 4 units and a gallery waits for 2 free", async () => {
     const lines = await output("day-03/22-weighted-imports");
     expect(Math.max(...numbers(lines, /\((\d+) of 4 units in use\)/))).toBe(4);

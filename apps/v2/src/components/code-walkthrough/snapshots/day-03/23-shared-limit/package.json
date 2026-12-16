@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-03-23-shared-limit",
+  "private": true,
+  "description": "Day 3: share a request limit across two product imports",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

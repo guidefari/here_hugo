@@ -148,7 +148,7 @@ export function executionRows<Msg>(
   if (!trace || !frame.trace || trace.scenario === "batch") {
     return rows;
   }
-  if (trace.scenario === "weighted") {
+  if (trace.scenario.startsWith("imports-")) {
     const line = frame.trace.focus.permits?.[0];
     if (line) {
       rows.set(line, permitView(h, trace));
