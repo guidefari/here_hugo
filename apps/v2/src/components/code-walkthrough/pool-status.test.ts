@@ -50,7 +50,7 @@ it.effect("distinguishes unwired and wired cancellation requests and preserves p
     const unwired = yield* HtmlScene.make(TestPool, { state, run: run("unwired") });
     unwired
       .expect(L.role("status"))
-      .toHaveText("Paused at 1.0s. Cancelled at 1.0s. The running imports never got the signal…");
+      .toHaveText("Paused at 1.0s. Cancelled at 1.0s. Running imports did not receive the signal…");
     const wired = yield* HtmlScene.make(TestPool, { state, run: run("typescript") });
     wired.expect(L.role("status")).toHaveText("Paused at 1.0s. Cancellation requested at 1.0s.");
     const stopping = applyPoolEvent(state, { type: "stopping", at: 1000, id: 1 });
@@ -58,9 +58,7 @@ it.effect("distinguishes unwired and wired cancellation requests and preserves p
       state: stopping,
       run: run("typescript"),
     });
-    pausedStop
-      .expect(L.role("status"))
-      .toHaveText("Paused at 1.0s. Stopping. Waiting for 1 import to finish stopping…");
+    pausedStop.expect(L.role("status")).toHaveText("Paused at 1.0s. Waiting for 1 import to stop…");
     wired.expect(Locator.text("cancellation requested")).toExist();
     wired.expect(Locator.text("cancel pressed")).toHaveCount(0);
     wired.expect(Locator.text("Cancels automatically after 4 seconds.")).toHaveCount(0);
@@ -90,7 +88,7 @@ it.effect("reports late saves and settled cleanup accurately", () =>
     late
       .expect(L.role("status"))
       .toHaveText(
-        "Cancelled at 1.0s. 3 running imports saved anyway. The import returned at 2.0s.",
+        "Cancelled at 1.0s. 3 products were saved after cancellation. The import returned at 2.0s.",
       );
     const stopped = stateAfter(
       { type: "started" },
@@ -104,8 +102,62 @@ it.effect("reports late saves and settled cleanup accurately", () =>
     settled
       .expect(L.role("status"))
       .toHaveText(
-        "Cancelled. 0 saved; completed saves are not undone. It returned at 2.0s, after every import stopped.",
+        "Cancelled. 0 of 8 saved. The batch ended at 2.0s, after every import stopped.",
       );
     expect(stopped.outcome).toBe("cancelled");
+  }),
+);
+
+it.effect("uses singular wording for a late save at concurrency one", () =>
+  Effect.gen(function* () {
+    const state = [
+      { type: "started" },
+      { type: "begin", at: 0, id: 1, stage: "save" },
+      { type: "cancel", at: 1000 },
+      { type: "end", at: 2000, id: 1, outcome: "done" },
+      { type: "settled", at: 2000, outcome: "cancelled" },
+    ] satisfies ReadonlyArray<PoolEvent>;
+    const scene = yield* HtmlScene.make(TestPool, {
+      state: state.reduce(applyPoolEvent, idlePool("single", 1)),
+      run: { ...run("unwired"), concurrency: 1 },
+    });
+    scene
+      .expect(L.role("status"))
+      .toHaveText(
+        "Cancelled at 1.0s. 1 product was saved after cancellation. The import returned at 2.0s.",
+      );
+  }),
+);
+
+it.effect("reports saves after a failure before the failure is returned", () =>
+  Effect.gen(function* () {
+    const state = stateAfter(
+      { type: "started" },
+      { type: "begin", at: 0, id: 1, stage: "fetch" },
+      { type: "begin", at: 0, id: 2, stage: "save" },
+      { type: "end", at: 1000, id: 1, outcome: "failed" },
+      { type: "tick", at: 1400 },
+    );
+    const running = yield* HtmlScene.make(TestPool, { state, run: run("uncoordinated") });
+    running
+      .expect(L.role("status"))
+      .toHaveText("Product 1 failed at 1.0s. Other workers are still running…");
+    const settled = stateAfter(
+      { type: "started" },
+      { type: "begin", at: 0, id: 1, stage: "fetch" },
+      { type: "begin", at: 0, id: 2, stage: "save" },
+      { type: "end", at: 1000, id: 1, outcome: "failed" },
+      { type: "end", at: 2000, id: 2, outcome: "done" },
+      { type: "settled", at: 2000, outcome: "failed" },
+    );
+    const result = yield* HtmlScene.make(TestPool, {
+      state: settled,
+      run: run("uncoordinated"),
+    });
+    result
+      .expect(L.role("status"))
+      .toHaveText(
+        "Product 1 failed at 1.0s. The pool reported it at 2.0s. Other workers saved 1 more in between.",
+      );
   }),
 );

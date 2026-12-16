@@ -126,7 +126,7 @@ export function traceSummary(state: TraceState) {
   }
   if (state.scenario.startsWith("cleanup") && state.leftAt !== null) {
     if (state.settled?.outcome === "cancelled") {
-      return "Import cancelled. Session closed before returning.";
+      return "Import cancelled. The session closed before the import returned.";
     }
     if (state.settled === null) {
       return "Import cancelled. Waiting for the session to close.";

@@ -24,7 +24,9 @@ it.each(scenarios)(
       interrupted: false,
     });
     state = applyTraceEvent(state, { type: "settled", at: 2200, outcome: "cancelled" });
-    expect(traceSummary(state)).toBe("Import cancelled. Session closed before returning.");
+    expect(traceSummary(state)).toBe(
+      "Import cancelled. The session closed before the import returned.",
+    );
   },
 );
 

@@ -73,7 +73,7 @@ export function poolView<Msg>(
     summary = `All 8 saved in ${formatDuration(state.now)}.`;
   }
   if (state.outcome === "cancelled") {
-    summary = `Cancelled. ${saved} saved; completed saves are not undone.`;
+    summary = `Cancelled. ${saved} of 8 saved.`;
   }
   if (state.outcome === "failed") {
     const failed = state.products.find((product) => product.phase === "failed");
@@ -91,11 +91,11 @@ export function poolView<Msg>(
             segment.end > cancelledAt,
         ).length;
   if (cancelledAt !== null && savedLate > 0 && state.outcome === "cancelled") {
-    summary = `Cancelled at ${formatDuration(cancelledAt)}. ${savedLate} running ${savedLate === 1 ? "import" : "imports"} saved anyway. The import returned at ${formatDuration(state.settledAt ?? state.now)}.`;
+    summary = `Cancelled at ${formatDuration(cancelledAt)}. ${savedLate} ${savedLate === 1 ? "product was" : "products were"} saved after cancellation. The import returned at ${formatDuration(state.settledAt ?? state.now)}.`;
   } else if (cancelledAt !== null && state.outcome === null && (running > 0 || savedLate > 0)) {
     summary =
       run.implementation === "unwired"
-        ? `Cancelled at ${formatDuration(cancelledAt)}. The running imports never got the signal…`
+        ? `Cancelled at ${formatDuration(cancelledAt)}. Running imports did not receive the signal…`
         : `Cancellation requested at ${formatDuration(cancelledAt)}.`;
   }
   const failure = state.segments.find((segment) => segment.outcome === "failed");
@@ -112,14 +112,14 @@ export function poolView<Msg>(
         ).length;
   if (failure !== undefined && failedAt !== null) {
     if (state.outcome === "failed" && savedAfterFailure > 0) {
-      summary = `Product ${failure.id} failed at ${formatDuration(failedAt)}. The other workers saved ${savedAfterFailure} more before the import reported it at ${formatDuration(state.settledAt ?? state.now)}.`;
+      summary = `Product ${failure.id} failed at ${formatDuration(failedAt)}. The pool reported it at ${formatDuration(state.settledAt ?? state.now)}. Other workers saved ${savedAfterFailure} more in between.`;
     } else if (state.outcome === null && running > 0 && state.now > failedAt + 300) {
-      summary = `Product ${failure.id} failed at ${formatDuration(failedAt)}. The other workers carry on…`;
+      summary = `Product ${failure.id} failed at ${formatDuration(failedAt)}. Other workers are still running…`;
     }
   }
   const stoppingNow = state.products.filter((product) => product.phase === "stopping").length;
   if (state.outcome === null && stoppingNow > 0) {
-    summary = `Stopping. Waiting for ${plural(stoppingNow)} to finish stopping…`;
+    summary = `Waiting for ${plural(stoppingNow)} to stop…`;
   }
   const stopped = state.segments.filter((segment) => segment.stopping !== null);
   if (state.settledAt !== null && stopped.length > 0) {
@@ -128,8 +128,8 @@ export function poolView<Msg>(
     ).length;
     summary +=
       late === 0
-        ? ` It returned at ${formatDuration(state.settledAt)}, after every import stopped.`
-        : ` It returned at ${formatDuration(state.settledAt)}, while ${plural(late)} ${late === 1 ? "was" : "were"} still stopping.`;
+        ? ` The batch ended at ${formatDuration(state.settledAt)}, after every import stopped.`
+        : ` The batch ended at ${formatDuration(state.settledAt)}, while ${plural(late)} ${late === 1 ? "was" : "were"} still stopping.`;
   }
   if (state.paused) {
     summary = `Paused at ${formatDuration(state.now)}. ${summary}`;
