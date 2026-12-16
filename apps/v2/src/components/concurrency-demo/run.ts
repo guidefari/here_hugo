@@ -1,7 +1,7 @@
 import { pausableClock } from "./clock";
 import type { PausableClock } from "./clock";
 import { importProducts as typescript } from "./typescript";
-import { importProducts as unwired } from "./typescript-unwired";
+import { importProducts as finishCurrent } from "./typescript-unwired";
 import { importProducts as uncoordinated } from "./typescript-uncoordinated";
 import { Effect } from "effect";
 import { runImport } from "./effect-cancellation";
@@ -102,7 +102,8 @@ export const runPool = (
     );
     const effectSleep = (ms: number) =>
       Effect.tryPromise({
-        try: (signal) => sleep(ms, { signal }),
+        try: (signal) =>
+          sleep(ms, { signal: AbortSignal.any([signal, options.lifetime]) }),
         catch: (cause) => new Error("Simulated wait failed", { cause }),
       });
     const effectStage = (id: number, name: "fetch" | "save", ms: number) =>
@@ -151,8 +152,12 @@ export const runPool = (
       if (caller.signal.aborted) {
         return Effect.interrupt;
       }
+      const importProduct =
+        run.cancelPolicy === "finish-current"
+          ? (id: number) => Effect.uninterruptible(effectImportOne(id))
+          : effectImportOne;
       return runImport(
-        Effect.forEach(productIds, effectImportOne, {
+        Effect.forEach(productIds, importProduct, {
           concurrency: run.concurrency,
           discard: true,
         }),
@@ -169,8 +174,8 @@ export const runPool = (
               concurrency: run.concurrency,
             };
             const completion =
-              run.implementation === "unwired"
-                ? unwired(
+              run.cancelPolicy === "finish-current"
+                ? finishCurrent(
                     productIds,
                     (id) => importOne(id, { signal: options.lifetime }),
                     importOptions,

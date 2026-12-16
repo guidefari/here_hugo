@@ -9,7 +9,7 @@ series_order: 3
 code_walkthrough: day-03-bounded-concurrency
 ---
 
-If I cancel an import and the number of saved products keeps going up, what did I just cancel?
+If I cancel an import and three more products get saved, is that a bug?
 
 <div data-code-walkthrough></div>
 

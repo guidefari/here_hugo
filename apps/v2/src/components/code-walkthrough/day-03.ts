@@ -1,5 +1,6 @@
 import typescriptSource from "./snapshots/day-03/04-worker-pool/import-products.ts?raw";
-import unwiredSource from "./snapshots/day-03/07-pool-unwired/import-products.ts?raw";
+import finishSource from "./snapshots/day-03/07-pool-unwired/import-products.ts?raw";
+import finishEffectSource from "./snapshots/day-03/15-effect-finish-current/src/products/import-products.ts?raw";
 import uncoordinatedSource from "./snapshots/day-03/08-pool-uncoordinated/import-products.ts?raw";
 import effectSource from "./snapshots/day-03/10-effect-foreach/src/products/import-products.ts?raw";
 import cleanupSource from "./snapshots/day-03/13-effect-cleanup/src/import-with-session.ts?raw";
@@ -19,7 +20,8 @@ const sourceLines = (prefix: string, source: string): ReadonlyArray<SourceLine> 
     .split("\n")
     .map((text, index) => ({ id: `${prefix}-${index}`, text }));
 const plain = sourceLines("pool-ts", typescriptSource);
-const unwired = sourceLines("pool-ts-unwired", unwiredSource);
+const finish = sourceLines("pool-ts-finish", finishSource);
+const finishEffect = sourceLines("pool-effect-finish", finishEffectSource);
 const uncoordinated = sourceLines("pool-ts-uncoordinated", uncoordinatedSource);
 const effect = sourceLines("pool-effect", effectSource);
 const cleanup = sourceLines("cleanup", cleanupSource);
@@ -41,23 +43,23 @@ const ref = (
 };
 
 function pool(
-  implementation: "typescript" | "unwired" | "uncoordinated" | "effect",
+  implementation: PoolRun["implementation"],
   lines: ReadonlyArray<SourceLine>,
-  options: { readonly cancel?: boolean; readonly fail?: boolean } = {},
+  options: { readonly cancel?: PoolRun["cancelPolicy"]; readonly fail?: boolean } = {},
 ): PoolRun {
   const call = "Effect.forEach";
   const finish = find(lines, "await Promise.all", "if (rejected)", call);
   const focus = {
     admit: find(lines, "remaining.next()", "concurrency:", "length: Math.min", call),
-    fetch: find(lines, "await importOne", "importOne,", call),
-    save: find(lines, "await importOne", "importOne,", call),
+    fetch: find(lines, "await importOne", "importOne,", "Effect.uninterruptible", call),
+    save: find(lines, "await importOne", "importOne,", "Effect.uninterruptible", call),
     completed: finish,
-    cancelled: find(lines, "failure.abort", "if (rejected)", "Effect.interrupt", call),
+    cancelled: find(lines, "throwIfAborted", "if (rejected)", "Effect.uninterruptible", call),
     failed: find(lines, "failure.abort", "if (rejected)", call),
   };
   const base: PoolRun = { implementation, concurrency: 3, focus };
   if (options.cancel) {
-    return { ...base, cancelAt: 4000 };
+    return { ...base, cancelAt: 4000, cancelPolicy: options.cancel };
   }
   return options.fail ? { ...base, fail: { id: 5, afterMs: 1000 } } : base;
 }
@@ -94,6 +96,7 @@ export const day03HoverSymbols = [
   "concurrency",
   "allSettled",
   "acquireUseRelease",
+  "uninterruptible",
   "openSession",
   "closeSession",
   "next",
@@ -241,9 +244,9 @@ const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "User cancels",
     ...text(
-      "What should happen when we cancel?",
-      "Four seconds in, we’ve saved products 1, 2 and 3. We’re fetching the next three when the user cancels.",
-      "We want to keep the three products we saved, stop the three fetches and leave products 7 and 8 alone. Is it enough to stop taking IDs from the queue?",
+      "What does “Cancel” mean to the user?",
+      "Four seconds in, we’ve saved products 1, 2 and 3. We’re fetching 4, 5 and 6 when the user clicks Cancel. Should we save those three?",
+      "If the user wants to cap the bill, we might as well finish the requests we’ve paid for. If they picked the wrong catalogue, they want us to stop now. We need to ask which rule applies, then write it into the code.",
     ),
   },
   {
@@ -251,36 +254,62 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/07-pool-unwired",
     technology: "typescript",
     ...code(
-      "Cancellation only stops new imports",
+      "Let running imports finish",
       "import-products.ts",
-      unwired,
-      "Cancelling the import stops the workers from taking another product, but the ones already running still get saved. We haven’t passed the cancellation signal into the work itself.",
-      "The next version passes the signal into each import so it can stop those too.",
-      find(unwired, "throwIfAborted", "await importOne"),
+      finish,
+      "Suppose the supplier charges us as soon as we request a product. Cancel means “don’t spend any more”. Each worker checks the signal before taking another ID.",
+      "We leave the signal out of `importOne` so the worker can finish the fetch and save. Watch products 4, 5 and 6 cross the cancellation line. We never request 7 or 8.",
+      find(finish, "throwIfAborted", "await importOne", "allSettled"),
     ),
     references: [
       ref(
-        unwired,
-        "stops the workers from taking another product",
+        finish,
+        "checks the signal",
         "throwIfAborted",
         "signal",
-        "This only stops new products from starting.",
+        "Once the user cancels, this check stops the worker before it takes another ID.",
       ),
       ref(
-        unwired,
-        "haven’t passed the cancellation signal",
+        finish,
+        "importOne",
         "await importOne",
         "importOne",
-        "No signal here, so a running fetch or save can't be stopped.",
+        "The worker checks for cancellation only after this promise settles.",
       ),
     ],
     links: [
       {
-        text: "work itself",
+        text: "fetch and save",
         href: "/play/?snapshot=day-03/07-pool-unwired&file=simulate.ts&from=6",
       },
     ],
-    pool: pool("unwired", unwired, { cancel: true }),
+    pool: pool("typescript", finish, { cancel: "finish-current" }),
+  },
+  {
+    section: "User cancels",
+    snapshot: "day-03/15-effect-finish-current",
+    technology: "effect",
+    ...code(
+      "Let running imports finish",
+      "src/products/import-products.ts",
+      finishEffect,
+      "The caller can still interrupt `Effect.forEach`. We wrap each `importProduct` in `Effect.uninterruptible` so an import that’s already started can finish saving.",
+      "Where we put that wrapper matters. Wrap the whole batch and we’d keep spending money on products 7 and 8. Wrap one import at a time and we stop at six.",
+      find(finishEffect, "Effect.forEach", "Effect.uninterruptible"),
+    ),
+    references: [
+      ref(
+        finishEffect,
+        "Effect.uninterruptible",
+        "Effect.uninterruptible",
+        "uninterruptible",
+        "This delays interruption until the fetch and save finish. The import can still fail.",
+      ),
+    ],
+    links: [
+      { text: "Effect.forEach", href: "https://effect.website/docs/v4/api/effect/Effect/#forEach" },
+    ],
+    pool: pool("effect", finishEffect, { cancel: "finish-current" }),
   },
   {
     section: "User cancels",
@@ -290,8 +319,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "import-products.ts",
       plain,
-      "Now the cancellation signal reaches every import. We can stop the running imports because each fetch and save checks that signal. The pool waits for all three workers before reporting the result.",
-      "Products already saved stay saved. The interrupted products join those we never started in `remaining`.",
+      "Now suppose the user picked the wrong catalogue. We don’t want to save another product. This time the cancellation signal reaches every import, including the fetches already in progress.",
+      "The pool waits for all three workers before it reports the result. Products 1, 2 and 3 are still saved. Undoing those saves would take a separate operation.",
       find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
     ),
     references: [
@@ -310,7 +339,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         "Every worker settles before the pool reports cancellation.",
       ),
     ],
-    pool: pool("typescript", plain, { cancel: true }),
+    pool: pool("typescript", plain, { cancel: "interrupt" }),
   },
   {
     section: "User cancels",
@@ -320,8 +349,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "src/products/import-products.ts",
       effect,
-      "The caller interrupts the fiber running `Effect.forEach`. That interruption reaches all three running imports. We didn’t have to pass an `AbortSignal` through the worker pool.",
-      "Nothing saves after cancellation in this demo. The simulated supplier uses `Effect.sleep` for each fetch and save, so both can be interrupted.",
+      "Leave off `Effect.uninterruptible` and the caller interrupts the fiber running `Effect.forEach` along with all three running imports. The simulated supplier lets us interrupt both fetches and saves.",
+      "At the same four-second mark, we end up with three saved products instead of six. Both results are right. It depends on what we promised the user.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -330,7 +359,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         "running imports",
         "Effect.forEach",
         "importProduct",
-        "Cancelling forEach stops each product import it started.",
+        "The fetches for 4, 5 and 6 stop here. The earlier saves still count.",
       ),
     ],
     links: [
@@ -344,10 +373,10 @@ const frames: ReadonlyArray<SourceFrame> = [
       },
       {
         text: "simulated supplier",
-        href: "/play/?snapshot=day-03/11-effect-cancel&file=simulation/supplier.ts&from=8",
+        href: "/play/?snapshot=day-03/11-effect-cancel&file=simulation/supplier.ts&from=9",
       },
     ],
-    pool: pool("effect", effect, { cancel: true }),
+    pool: pool("effect", effect, { cancel: "interrupt" }),
   },
   {
     section: "Cleanup",
@@ -542,7 +571,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     ...text(
       "The part I’d rather not write twice",
       "Starting three imports was easy. The tricky part was making sure that once I’d told the user which products we saved, no worker could save another one.",
-      "A TypeScript library could run the pool too. I like that the same `Effect.forEach` call handled both failure and cancellation. I still decide what counts as saved and which products to retry.",
+      "A TypeScript library could run the pool too. I like that I can keep `Effect.forEach` and change just the part that matters to the business: do we finish the imports we’ve started or stop them now?",
     ),
     docs: [
       {

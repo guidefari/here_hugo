@@ -147,11 +147,13 @@ try {
     );
   }
 
-  await step("Cancellation only stops new imports");
-  await settled();
-  await check(
-    "first try: auto-cancel stops new products but lets 3 running imports save",
-    `for (const [selector, expected] of [
+  for (const technology of ["typescript", "effect"] as const) {
+    await step("Let running imports finish", technology);
+    await settled();
+    await checkResult("#1, #2, #3, #4, #5, #6", "None", "#7, #8");
+    await check(
+      `${technology}: cancellation lets the three paid requests finish`,
+      `for (const [selector, expected] of [
       [".pool-product.is-saved", 6],
       [".pool-product.is-interrupted", 0],
       [".pool-never", 2],
@@ -160,8 +162,9 @@ try {
       if (document.querySelectorAll(selector).length !== expected) throw new Error(selector);
     }
     if (document.querySelector(".pool-experience").dataset.outcome !== "cancelled") throw new Error("Wrong outcome");
-    if (!document.querySelector(".pool-experience").textContent.includes("3 products were saved after cancellation")) throw new Error("Missing leak summary");`,
-  );
+    if (!document.querySelector(".pool-experience").textContent.includes("3 imports finished by")) throw new Error("Missing finish-current summary");`,
+    );
+  }
 
   await check(
     "cancellation comparisons use separate slides, not hidden tabs",
@@ -369,7 +372,7 @@ try {
   await check(
     "the conclusion explains code ownership rather than replaying the execution",
     `const text = document.body.innerText;
-    for (const phrase of ["no worker could save another one", "A TypeScript library could run the pool too", "which products to retry"]) {
+    for (const phrase of ["no worker could save another one", "A TypeScript library could run the pool too", "finish the imports"]) {
       if (!text.includes(phrase)) throw new Error("Missing conclusion: " + phrase);
     }
     if (document.querySelector(".pool-experience")) throw new Error("The conclusion should not replay a scenario");`,

@@ -90,11 +90,11 @@ export function poolView<Msg>(
             segment.end > cancelledAt,
         ).length;
   if (cancelledAt !== null && savedLate > 0 && state.outcome === "cancelled") {
-    summary = `Cancelled at ${formatDuration(cancelledAt)}. ${savedLate} ${savedLate === 1 ? "product was" : "products were"} saved after cancellation. The import returned at ${formatDuration(state.settledAt ?? state.now)}.`;
+    summary = `Stopped taking new products at ${formatDuration(cancelledAt)}. ${savedLate} ${savedLate === 1 ? "import finished" : "imports finished"} by ${formatDuration(state.settledAt ?? state.now)}.`;
   } else if (cancelledAt !== null && state.outcome === null && (running > 0 || savedLate > 0)) {
     summary =
-      run.implementation === "unwired"
-        ? `Cancelled at ${formatDuration(cancelledAt)}. Running imports did not receive the signal…`
+      run.cancelPolicy === "finish-current"
+        ? `No new imports after ${formatDuration(cancelledAt)}. Waiting for running imports to finish…`
         : `Cancellation requested at ${formatDuration(cancelledAt)}.`;
   }
   const failure = state.segments.find((segment) => segment.outcome === "failed");
@@ -137,7 +137,7 @@ export function poolView<Msg>(
   const horizon =
     run.cancelAt === undefined
       ? fullRun
-      : run.cancelAt + (run.implementation === "unwired" ? longestImportMs : 0);
+      : run.cancelAt + (run.cancelPolicy === "finish-current" ? longestImportMs : 0);
   const scale =
     state.settledAt === null
       ? Math.ceil(Math.max(horizon, state.now, 1) / 1000) * 1000

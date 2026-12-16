@@ -39,7 +39,9 @@ const run = (implementation: PoolRun["implementation"]): PoolRun => ({
 const stateAfter = (...events: ReadonlyArray<PoolEvent>) =>
   events.reduce(applyPoolEvent, idlePool("test", 3));
 
-it.effect("distinguishes unwired and wired cancellation requests and preserves pause", () =>
+const finishCurrent = { ...run("typescript"), cancelPolicy: "finish-current" } satisfies PoolRun;
+
+it.effect("distinguishes cancellation policies and preserves pause", () =>
   Effect.gen(function* () {
     const state = stateAfter(
       { type: "started" },
@@ -47,10 +49,12 @@ it.effect("distinguishes unwired and wired cancellation requests and preserves p
       { type: "pause", paused: true },
       { type: "cancel", at: 1000 },
     );
-    const unwired = yield* HtmlScene.make(TestPool, { state, run: run("unwired") });
-    unwired
+    const finishing = yield* HtmlScene.make(TestPool, { state, run: finishCurrent });
+    finishing
       .expect(L.role("status"))
-      .toHaveText("Paused at 1.0s. Cancelled at 1.0s. Running imports did not receive the signal…");
+      .toHaveText(
+        "Paused at 1.0s. No new imports after 1.0s. Waiting for running imports to finish…",
+      );
     const wired = yield* HtmlScene.make(TestPool, { state, run: run("typescript") });
     wired.expect(L.role("status")).toHaveText("Paused at 1.0s. Cancellation requested at 1.0s.");
     const stopping = applyPoolEvent(state, { type: "stopping", at: 1000, id: 1 });
@@ -83,13 +87,11 @@ it.effect("reports late saves and settled cleanup accurately", () =>
     events.push({ type: "settled", at: 2000, outcome: "cancelled" });
     const late = yield* HtmlScene.make(TestPool, {
       state: stateAfter(...events),
-      run: run("unwired"),
+      run: finishCurrent,
     });
     late
       .expect(L.role("status"))
-      .toHaveText(
-        "Cancelled at 1.0s. 3 products were saved after cancellation. The import returned at 2.0s.",
-      );
+      .toHaveText("Stopped taking new products at 1.0s. 3 imports finished by 2.0s.");
     const stopped = stateAfter(
       { type: "started" },
       { type: "begin", at: 0, id: 1, stage: "fetch" },
@@ -117,13 +119,11 @@ it.effect("uses singular wording for a late save at concurrency one", () =>
     ] satisfies ReadonlyArray<PoolEvent>;
     const scene = yield* HtmlScene.make(TestPool, {
       state: state.reduce(applyPoolEvent, idlePool("single", 1)),
-      run: { ...run("unwired"), concurrency: 1 },
+      run: { ...finishCurrent, concurrency: 1 },
     });
     scene
       .expect(L.role("status"))
-      .toHaveText(
-        "Cancelled at 1.0s. 1 product was saved after cancellation. The import returned at 2.0s.",
-      );
+      .toHaveText("Stopped taking new products at 1.0s. 1 import finished by 2.0s.");
   }),
 );
 

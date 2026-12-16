@@ -2,12 +2,49 @@ import { afterEach, vi } from "vitest";
 import { expect, it } from "@effect/vitest";
 import { Effect, Fiber } from "effect";
 import { runPool } from "../concurrency-demo/run";
-import { applyPoolEvent, idlePool } from "./pool-state";
+import { applyPoolEvent, idlePool, poolResult } from "./pool-state";
 import type { PoolEvent } from "./pool-state";
 
 afterEach(() => vi.useRealTimers());
 
 for (const implementation of ["typescript", "effect"] as const) {
+  it.effect(`${implementation}: finish current imports without starting another`, () =>
+    Effect.gen(function* () {
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"],
+      });
+      const events: Array<PoolEvent> = [];
+      const done = yield* runPool(
+        {
+          implementation,
+          concurrency: 3,
+          focus: {},
+          cancelAt: 4000,
+          cancelPolicy: "finish-current",
+        },
+        (event) => events.push(event),
+        { lifetime: new AbortController().signal, cancel: new AbortController().signal },
+      ).pipe(Effect.forkChild);
+      yield* Effect.promise(() => vi.runAllTimersAsync());
+      yield* Fiber.join(done);
+      const state = events.reduce(applyPoolEvent, idlePool("test", 3));
+      expect(state.outcome).toBe("cancelled");
+      expect(poolResult(state)).toEqual({
+        saved: [1, 2, 3, 4, 5, 6],
+        failed: [],
+        remaining: [7, 8],
+      });
+      expect(state.segments.some((segment) => segment.id > 6)).toBe(false);
+      const saves = state.segments.filter(
+        (segment) => segment.stage === "save" && segment.start > 4000,
+      );
+      expect(saves.map((segment) => segment.id).sort()).toEqual([4, 5, 6]);
+      for (const save of saves) {
+        expect(state.settledAt).toBeGreaterThanOrEqual(save.end ?? Infinity);
+      }
+      expect(vi.getTimerCount()).toBe(0);
+    }),
+  );
   it.effect.each(["cancelled", "failed"] as const)(
     `${implementation}: %s waits for active imports to stop`,
     (outcome) =>

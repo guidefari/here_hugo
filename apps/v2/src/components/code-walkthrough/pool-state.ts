@@ -3,7 +3,6 @@ import { Schema } from "effect";
 export const PoolImplementation = Schema.Literals([
   "unbounded",
   "typescript",
-  "unwired",
   "uncoordinated",
   "effect",
 ]);
@@ -12,6 +11,7 @@ export const PoolRun = Schema.Struct({
   implementation: PoolImplementation,
   concurrency: Schema.Literals([1, 2, 3, 4, 8]),
   cancelAt: Schema.optional(Schema.Number),
+  cancelPolicy: Schema.optional(Schema.Literals(["finish-current", "interrupt"])),
   fail: Schema.optional(Schema.Struct({ id: Schema.Int, afterMs: Schema.Number })),
   limits: Schema.optional(Schema.Boolean),
   focus: Schema.Record(Schema.String, Schema.Array(Schema.String)),
