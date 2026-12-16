@@ -7,10 +7,10 @@ import { findSnapshot } from "./snapshots";
 it("pairs TypeScript and Effect inside each scenario", () => {
   expect(stepSections(day03Frames)).toEqual([
     { label: "Three at a time", start: 0, end: 4 },
-    { label: "User cancels", start: 4, end: 7 },
-    { label: "One product fails", start: 7, end: 10 },
-    { label: "More examples", start: 10, end: 14 },
-    { label: "What Effect buys us", start: 14, end: 15 },
+    { label: "User cancels", start: 4, end: 8 },
+    { label: "One product fails", start: 8, end: 11 },
+    { label: "More examples", start: 11, end: 15 },
+    { label: "What Effect buys us", start: 15, end: 16 },
   ]);
 });
 
@@ -42,7 +42,7 @@ it("compiles the Day 3 experience with real source code and valid execution targ
       },
     ],
   });
-  expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(6);
+  expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(7);
   expect(walkthrough.frames.some((frame) => frame.title === "Write the worker pool")).toBe(true);
   expect(walkthrough.frames.at(-1)?.docs).toContainEqual({
     label: "Run the Day 3 examples",
@@ -54,8 +54,9 @@ it("compiles the Day 3 experience with real source code and valid execution targ
 
 it("links every Day 3 code step to the snapshot that runs its concept", async () => {
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
-  expect(walkthrough.frames[8]?.variant?.snapshot).toBe("day-03/09-pool-failure");
-  expect(walkthrough.frames[5]?.variant?.snapshot).toBe("day-03/06-pool-cancel");
+  expect(walkthrough.frames[9]?.variant?.snapshot).toBe("day-03/09-pool-failure");
+  expect(walkthrough.frames[5]?.variant).toBeUndefined();
+  expect(walkthrough.frames[6]?.snapshot).toBe("day-03/06-pool-cancel");
   expect(walkthrough.frames.map((frame) => frame.snapshot)).toEqual([
     undefined,
     undefined,
@@ -63,6 +64,7 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
     "day-03/10-effect-foreach",
     undefined,
     "day-03/07-pool-unwired",
+    "day-03/06-pool-cancel",
     "day-03/11-effect-cancel",
     undefined,
     "day-03/08-pool-uncoordinated",
@@ -78,8 +80,9 @@ it("links every Day 3 code step to the snapshot that runs its concept", async ()
 it("gives each implementation the same concurrency, cancellation and failure conditions", () => {
   const pairs = [
     { plainIndex: 2, effectIndex: 3 },
-    { plainIndex: 5, effectIndex: 6 },
-    { plainIndex: 8, effectIndex: 9 },
+    { plainIndex: 5, effectIndex: 7 },
+    { plainIndex: 6, effectIndex: 7 },
+    { plainIndex: 9, effectIndex: 10 },
   ];
   for (const { plainIndex, effectIndex } of pairs) {
     expect(day03Frames[plainIndex]?.technology).toBe("typescript");
@@ -87,7 +90,7 @@ it("gives each implementation the same concurrency, cancellation and failure con
     const plain = day03Frames[plainIndex]?.pool;
     const effect = day03Frames[effectIndex]?.pool;
     expect(plain?.implementation).toBe(
-      { 2: "typescript", 5: "unwired", 8: "uncoordinated" }[plainIndex],
+      { 2: "typescript", 5: "unwired", 6: "typescript", 9: "uncoordinated" }[plainIndex],
     );
     expect(effect?.implementation).toBe("effect");
     expect(effect?.concurrency).toBe(plain?.concurrency);
@@ -97,11 +100,17 @@ it("gives each implementation the same concurrency, cancellation and failure con
 });
 
 it("explains how cancellation reaches requests already running", () => {
-  const plain = day03Frames.find(({ title }) => title === "Check the signal only between products");
+  const plain = day03Frames.find(({ title }) => title === "Cancellation only stops new imports");
+  const corrected = day03Frames.find(({ title }) => title === "Cancel running imports");
   const effect = day03Frames.find(({ title }) => title === "Cancel the whole import");
-  expect(plain?.implication).toContain("from the worker all the way down to the request");
-  expect(plain?.variant?.snapshot).toBe("day-03/06-pool-cancel");
-  expect(plain?.variant?.implication).toContain("can stop the running imports");
+  expect(plain?.explanation).toContain(
+    "haven’t passed the cancellation signal into the work itself",
+  );
+  expect(plain?.variant).toBeUndefined();
+  expect(corrected?.snapshot).toBe("day-03/06-pool-cancel");
+  expect(`${corrected?.explanation} ${corrected?.implication}`).toContain(
+    "can stop the running imports",
+  );
   expect(effect?.implication).toContain("Nothing saves after cancellation");
   for (const frame of [plain, effect]) {
     expect(

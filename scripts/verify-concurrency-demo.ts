@@ -136,7 +136,7 @@ try {
     );
   }
 
-  await step("Check the signal only between products");
+  await step("Cancellation only stops new imports");
   await settled();
   await check(
     "first try: auto-cancel stops new products but lets 3 running imports save",
@@ -152,14 +152,14 @@ try {
     if (!document.querySelector(".pool-experience").textContent.includes("3 running imports saved anyway")) throw new Error("Missing leak summary");`,
   );
 
-  await browser("click", '.walkthrough-variant-tab[aria-pressed="false"]');
-  await browser(
-    "eval",
-    'document.querySelector(".walkthrough-transport-button.is-ready")?.click()',
+  await check(
+    "cancellation comparisons use separate slides, not hidden tabs",
+    `if (document.querySelector(".walkthrough-variant-tab")) throw new Error("Cancellation tabs still present");`,
   );
+  await step("Cancel running imports");
   await settled();
   await check(
-    "Stop running work: the wired TypeScript pool cancels like Effect",
+    "Cancel running imports: the wired TypeScript pool cancels like Effect",
     `for (const [selector, expected] of [
       [".pool-product.is-saved", 3],
       [".pool-product.is-interrupted", 3],
