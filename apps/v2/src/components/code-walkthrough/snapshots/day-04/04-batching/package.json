@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-04-04-batching",
+  "private": true,
+  "description": "Day 4: send analytics by size or elapsed time",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  }
+}

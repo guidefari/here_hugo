@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-04-07-export",
+  "private": true,
+  "description": "Day 4: incrementally decode and process an NDJSON export",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  }
+}

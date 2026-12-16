@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-04-03-search",
+  "private": true,
+  "description": "Day 4: debounce, deduplicate and interrupt stale searches",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-04-08-polling",
+  "private": true,
+  "description": "Day 4: poll changes until the job completes",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  }
+}

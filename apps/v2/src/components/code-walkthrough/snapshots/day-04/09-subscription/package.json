@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-04-09-subscription",
+  "private": true,
+  "description": "Day 4: bound a live feed and release its subscription",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  }
+}
