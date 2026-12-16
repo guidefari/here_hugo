@@ -3,6 +3,7 @@ import { Html, HtmlCommand, HtmlKeyboard, HtmlSubscription } from "effect/ui/htm
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { Report } from "./report";
 import { view } from "./view";
+import { boardTitle } from "./e46/board";
 import { selectedCover } from "./moodboard/covers";
 import { findWheel, tileId } from "./wheels/catalogue";
 import { detailHeadingId, isFoundationsPath, selectionFromPath } from "./foundations/map";
@@ -90,6 +91,9 @@ const indexShortcuts = HtmlSubscription.keySequences([
 ], { preventDefault: true });
 
 const focusCommand = (url: URL) => {
+  if (url.pathname.replace(/\/$/, "") === "/e46") {
+    return HtmlCommand.focus(Renderer.ref<HTMLElement>("main-content"), () => Component.noop);
+  }
   if (isWheelPath(url.pathname)) {
     const id = Option.match(findWheel(url.pathname), {
       onNone: () => "atlas-title",
@@ -188,6 +192,7 @@ function isWheelPath(path: string): boolean {
 }
 
 function pageTitle(model: Model): string {
+  if (model.path.replace(/\/$/, "") === "/e46") return boardTitle;
   if (isWheelPath(model.path)) {
     return Option.match(findWheel(model.path), {
       onNone: () => "The wheel atlas | Guide Fari Research",
