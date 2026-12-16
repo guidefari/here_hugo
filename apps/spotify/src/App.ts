@@ -18,6 +18,7 @@ const Message = UiSchema.TaggedEnum({
   ArchivePrivate: {},
   ArchiveFailed: {},
   Refresh: {},
+  Tick: {},
   SelectYear: { year: Schema.Number },
 });
 
@@ -28,6 +29,10 @@ const LoadNow = Command.make("listening/now", { args: {}, mode: "switch" }, () =
       onFailure: () => Message.NowFailed(),
     }),
   ),
+);
+
+const Tick = Command.make("listening/clock", { args: {}, mode: "switch" }, () =>
+  Effect.sleep("30 seconds").pipe(Effect.as(Message.Tick())),
 );
 
 const LoadArchive = Command.make("listening/archive", { args: {}, mode: "switch" }, () =>
@@ -257,6 +262,7 @@ export const App = Definition.make({
       selectedYear: null,
     })
       .run(LoadNow.make({}))
+      .run(Tick.make({}))
       .run(LoadArchive.make({})),
   update: {
     NowLoaded: ($, { data }) => $.evolve({ now: data, nowStatus: "ready" }),
@@ -266,6 +272,7 @@ export const App = Definition.make({
       $.evolve({ archive: null, archiveStatus: "private", selectedYear: null }),
     ArchiveFailed: ($) => $.evolve({ archive: null, archiveStatus: "error", selectedYear: null }),
     SelectYear: ($, { year }) => $.evolve({ selectedYear: year }),
+    Tick: ($) => $.run(LoadNow.make({})).run(Tick.make({})),
     Refresh: ($) =>
       $.evolve({ nowStatus: "loading", archiveStatus: "loading", archive: null, now: null })
         .run(LoadNow.make({}))
