@@ -128,7 +128,8 @@ async function playlistItems(): Promise<void> {
     }
     expected = page.total;
     listed += page.items.length;
-    for (const item of page.items) {
+    const entries: ReadonlyArray<unknown> = page.items;
+    for (const item of entries) {
       if (
         item &&
         typeof item === "object" &&
@@ -138,7 +139,12 @@ async function playlistItems(): Promise<void> {
       ) {
         const snapshot =
           "snapshot_id" in item && typeof item.snapshot_id === "string" ? item.snapshot_id : "";
+        if (playlists.has(item.id) && playlists.get(item.id) !== snapshot) {
+          throw new Error("Playlist version changed during fetch");
+        }
         playlists.set(item.id, snapshot);
+      } else {
+        throw new Error("Playlist listing contains an invalid ID");
       }
     }
   }
