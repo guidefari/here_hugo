@@ -1,5 +1,13 @@
-import { makeSpotifyLayer, SpotifyAuth, SpotifyRequest } from "@spotify-effect/core";
+import {
+  makeSpotifyLayer,
+  SpotifyAuth,
+  SpotifyRequest,
+  SpotifySession,
+} from "@planetaryescape/opensound";
+import type { SpotifyLayerOptions } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
+import { grantStore, playbackScope } from "./token-store";
+import type { Store } from "./token-store";
 
 const Track = Schema.Struct({
   uri: Schema.String,
@@ -36,6 +44,7 @@ function describeTrack(track: typeof Track.Type) {
 }
 
 export function exchangePlaybackCode(
+  store: Store,
   clientId: string,
   redirectUri: string,
   code: string,
@@ -43,31 +52,54 @@ export function exchangePlaybackCode(
 ) {
   return Effect.gen(function* () {
     const auth = yield* SpotifyAuth;
-    return yield* auth.getRefreshableUserTokensWithPkce({ clientId, code, codeVerifier });
+    const tokens = yield* auth.getRefreshableUserTokensWithPkce({ clientId, code, codeVerifier });
+    if (
+      tokens.scope !== playbackScope ||
+      !tokens.access_token ||
+      !tokens.refresh_token ||
+      tokens.expires_in <= 0
+    ) {
+      return yield* Effect.fail(new Error("Invalid playback grant"));
+    }
+    const session = yield* SpotifySession;
+    yield* session.setAccessToken(tokens.access_token);
+    yield* playback;
+    yield* session.setRefreshableUserTokens(tokens);
   }).pipe(
-    Effect.provide(makeSpotifyLayer({ clientId, redirectUri, retry: { maxRetries: 0 } })),
-    Effect.timeout("8 seconds"),
+    Effect.provide(
+      makeSpotifyLayer({
+        clientId,
+        redirectUri,
+        tokenStoreLayer: grantStore(store, clientId),
+        retry: { maxRetries: 0 },
+      }),
+    ),
+    Effect.timeout("16 seconds"),
     Effect.runPromise,
   );
 }
 
-export function nowPlaying(accessToken: string) {
-  return Effect.gen(function* () {
-    const client = yield* SpotifyRequest;
-    const state = yield* client.getJsonWithSchema("/me/player", Playback);
-    if (
-      !state ||
-      state.device.is_private_session ||
-      state.currently_playing_type !== "track" ||
-      !state.item
-    ) {
-      return { state: "idle", track: null };
-    }
-    const item = yield* Schema.decodeUnknownEffect(Track)(state.item);
-    return { state: state.is_playing ? "playing" : "paused", track: describeTrack(item) };
-  }).pipe(
-    Effect.provide(makeSpotifyLayer({ retry: { maxRetries: 0 } }, { accessToken })),
-    Effect.timeout("8 seconds"),
+const playback = Effect.gen(function* () {
+  const client = yield* SpotifyRequest;
+  const state = yield* client.getJsonWithSchema("/me/player", Playback);
+  if (
+    !state ||
+    state.device.is_private_session ||
+    state.currently_playing_type !== "track" ||
+    !state.item
+  ) {
+    return { state: "idle", track: null };
+  }
+  const item = yield* Schema.decodeUnknownEffect(Track)(state.item);
+  return { state: state.is_playing ? "playing" : "paused", track: describeTrack(item) };
+});
+
+export function nowPlaying(session: string | SpotifyLayerOptions) {
+  const options = typeof session === "string" ? {} : session;
+  const credentials = typeof session === "string" ? { accessToken: session } : {};
+  return playback.pipe(
+    Effect.provide(makeSpotifyLayer({ ...options, retry: { maxRetries: 0 } }, credentials)),
+    Effect.timeout(typeof session === "string" ? "8 seconds" : "16 seconds"),
     Effect.runPromise,
   );
 }

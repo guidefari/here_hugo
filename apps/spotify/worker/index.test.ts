@@ -1,7 +1,74 @@
 import { expect, it } from "vitest";
+import { Effect, Layer } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
+import { nowPlaying } from "../../../packages/spotify-api/spotify";
 import worker from "./index";
 import { poll } from "./poll";
 import { musicJob } from "@here/telemetry/music";
+
+it.each(["user-read-playback-state", "user-library-read"])(
+  "checks grant scope and restores OpenSound sessions across scheduled polls: %s",
+  async (scope) => {
+    const original = { clientId: "test", access: "stale", refresh: "first", expires: 0 };
+    const entries = new Map([["grant", JSON.stringify(original)]]);
+    const store = {
+      get: async (key: string) => entries.get(key) ?? null,
+      put: async (key: string, value: string) => {
+        entries.set(key, value);
+      },
+    };
+    const requests: Array<string> = [];
+    const httpClientLayer = Layer.succeed(
+      HttpClient.HttpClient,
+      HttpClient.make((request) => {
+        requests.push(request.url);
+        if (request.url === "https://accounts.spotify.com/api/token") {
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              Response.json({
+                access_token: "next",
+                refresh_token: "second",
+                token_type: "Bearer",
+                expires_in: 3600,
+                scope,
+              }),
+            ),
+          );
+        }
+        expect(request.headers.authorization).toBe("Bearer next");
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(request, new Response(null, { status: 204 })),
+        );
+      }),
+    );
+    const run = () =>
+      poll(store, (session) => {
+        if (typeof session === "string") {
+          throw new Error("Expected a stored session");
+        }
+        return nowPlaying({ ...session, httpClientLayer });
+      });
+    if (scope !== "user-read-playback-state") {
+      await expect(run()).rejects.toThrow("Spotify playback unavailable");
+      expect(entries.get("grant")).toBe(JSON.stringify(original));
+      expect(requests).toHaveLength(1);
+      return;
+    }
+    await run();
+    expect(JSON.parse(entries.get("grant") ?? "null")).toMatchObject({
+      clientId: "test",
+      access: "next",
+      refresh: "second",
+    });
+    await run();
+    expect(requests).toEqual([
+      "https://accounts.spotify.com/api/token",
+      "https://api.spotify.com/v1/me/player",
+      "https://api.spotify.com/v1/me/player",
+    ]);
+  },
+);
 
 it("rejects unsolicited callbacks without replacing a grant or exporting callback parameters", async () => {
   const env = {

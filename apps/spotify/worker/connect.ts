@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { musicJob } from "@here/telemetry/music";
 import type { Store } from "./poll";
-import { exchangePlaybackCode, nowPlaying } from "../../../packages/spotify-api/spotify";
+import { exchangePlaybackCode } from "../../../packages/spotify-api/spotify";
 
 const redirect = "https://spotify.guidefari.com/api/auth/spotify/callback";
 const pending = Schema.decodeUnknownSync(
@@ -12,14 +12,6 @@ const pending = Schema.decodeUnknownSync(
       expires: Schema.Number,
     }),
   ),
-);
-const credentials = Schema.decodeUnknownSync(
-  Schema.Struct({
-    access_token: Schema.NonEmptyString,
-    refresh_token: Schema.NonEmptyString,
-    expires_in: Schema.Number,
-    scope: Schema.Literal("user-read-playback-state"),
-  }),
 );
 const headers = {
   "Cache-Control": "no-store",
@@ -54,21 +46,7 @@ export async function connect(request: Request, store: Store) {
     if (session.expires <= Date.now()) {
       return new Response("Authorization expired", { status: 403, headers });
     }
-    const tokens = credentials(
-      await exchangePlaybackCode(session.clientId, redirect, code, session.verifier),
-    );
-    job.mark("playback");
-    await nowPlaying(tokens.access_token);
-    job.mark("grant");
-    await store.put(
-      "grant",
-      JSON.stringify({
-        clientId: session.clientId,
-        refresh: tokens.refresh_token,
-        access: tokens.access_token,
-        expires: Date.now() + tokens.expires_in * 1000,
-      }),
-    );
+    await exchangePlaybackCode(store, session.clientId, redirect, code, session.verifier);
     ok = true;
     return new Response(null, { status: 303, headers: { ...headers, Location: "/" } });
   } catch {
