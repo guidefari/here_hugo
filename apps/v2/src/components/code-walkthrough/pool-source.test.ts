@@ -6,7 +6,7 @@ import { PoolRun } from "./pool-state";
 import { Schema } from "effect";
 
 it("keeps the visible and copied native concurrency option aligned with the selected limit", async () => {
-  const source = day03Frames.find(({ title }) => title === "Use the concurrency option");
+  const source = day03Frames.find(({ snapshot }) => snapshot === "day-03/10-effect-foreach");
   if (!source) {
     throw new Error("Missing Effect frame");
   }

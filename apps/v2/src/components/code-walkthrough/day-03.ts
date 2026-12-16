@@ -104,14 +104,14 @@ const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "Three at a time",
     ...text(
-      "Today's subject: bounded concurrency",
-      "Taking it full circle to a concept I learnt from BK.",
-      "In plain TypeScript, we’ll write a worker pool. In Effect, we’ll use `forEach` with a concurrency limit. Then we’ll cancel both and make an import fail.",
+      "How many imports should run at once?",
+      "Say we have 5,000 products to import. One at a time would take hours. Start all 5,000 at once and we might overwhelm the supplier.",
+      "I learnt about bounded concurrency from BK. When I first wrote about it, the question was how much work to start. Here’s another: if we cancel halfway through, how do we know what’s left to import?",
     ),
     links: [
-      { text: "Taking it full circle", href: "https://guidefari.com/bounded-concurrency-first/" },
+      { text: "first wrote about it", href: "https://guidefari.com/bounded-concurrency-first/" },
       {
-        text: "a concept I learnt from BK",
+        text: "bounded concurrency from BK",
         href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
       },
     ],
@@ -119,9 +119,9 @@ const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "Three at a time",
     ...text(
-      "Scenario: import three products at a time",
-      "We need to import 5,000 products. Processing them one at a time is slow, but starting all 5,000 at once leaves us with 5,000 imports competing for resources.",
-      "We’ll process three at a time. Each import fetches a product, then saves it before the next begins. The demo uses eight products so we can follow them.",
+      "When can we start product 4?",
+      "Let’s try three at a time. In the demo, fetching a product takes two seconds and saving it takes one. We’ll use eight products so we can follow each one.",
+      "As soon as one worker finishes saving, it can start product 4. It doesn’t have to wait for the other two.",
     ),
   },
   {
@@ -129,11 +129,11 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/04-worker-pool",
     technology: "typescript",
     ...code(
-      "Write the worker pool",
+      "Build a worker pool",
       "import-products.ts",
       plain,
-      "We start three workers that share a list of product IDs. Each worker takes the next ID, fetches the product and saves it before taking another.",
-      "The number of workers sets the concurrency limit. If the user cancels or an import fails, we stop the batch and wait for every worker to stop. Only then do we know which products we saved.",
+      "Start with three workers and one list of product IDs. Each worker takes the next ID, fetches the product and saves it, then goes back for another ID. The number of workers sets the concurrency limit.",
+      "If the user cancels or an import fails, we stop the batch. Why wait for every worker to stop? Because a worker could still be saving a product.",
       find(plain, "remaining", "worker()", "await importOne", "length: Math.min"),
     ),
     references: [
@@ -157,7 +157,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         "takes the next ID",
         "remaining.next()",
         "next",
-        "Each call advances the shared iterator to the next ID.",
+        "Taking an ID moves the list forward for everyone. Two workers can’t take the same entry.",
       ),
       ref(
         plain,
@@ -171,7 +171,7 @@ const frames: ReadonlyArray<SourceFrame> = [
         "concurrency limit",
         "length: Math.min",
         "concurrency",
-        "The pool starts no more workers than this limit.",
+        "Try a limit of one. You’ll see each save finish before the next fetch starts.",
       ),
       ref(
         plain,
@@ -210,15 +210,21 @@ const frames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/10-effect-foreach",
     technology: "effect",
     ...code(
-      "Use the concurrency option",
+      "Let Effect manage the workers",
       "src/products/import-products.ts",
       effect,
-      "`Effect.forEach` imports the products with `concurrency: 3`. Each import holds its place until fetching and saving both finish.",
-      "Effect starts the next product when one finishes, so we only supply the import and the limit. Try the same limit as on the TypeScript step.",
+      "We give `Effect.forEach` the IDs, the import function and a concurrency limit. Each import takes one place until the save finishes.",
+      "Try a limit of one, then four. The time to import all eight products drops from 24 seconds to six. What happens if we cancel halfway through?",
       find(effect, "Effect.forEach", "concurrency:", "discard:"),
     ),
     references: [
-      ref(effect, "concurrency: 3", "concurrency:", "concurrency", "Effect enforces this limit."),
+      ref(
+        effect,
+        "concurrency limit",
+        "concurrency:",
+        "concurrency",
+        "This limits the number of products in progress, not the number of requests per second.",
+      ),
       ref(
         effect,
         "Each import",
@@ -284,7 +290,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Cancel running imports",
       "import-products.ts",
       plain,
-      "This version can stop the running imports too. The cancellation signal reaches every import, so a fetch or save can abort. The pool waits for all three workers before reporting the result.",
+      "Now the cancellation signal reaches every import. We can stop the running imports because each fetch and save checks that signal. The pool waits for all three workers before reporting the result.",
       "Products already saved stay saved. The interrupted products join those we never started in `remaining`.",
       find(plain, "AbortSignal.any", "throwIfAborted", "await importOne", "allSettled"),
     ),
@@ -315,7 +321,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       "src/products/import-products.ts",
       effect,
       "The caller interrupts the fiber running `Effect.forEach`. That interruption reaches all three running imports. We didn’t have to pass an `AbortSignal` through the worker pool.",
-      "Nothing saves after cancellation. In the playground, open the simulated supplier to see where each fetch stops.",
+      "Nothing saves after cancellation in this demo. The simulated supplier uses `Effect.sleep` for each fetch and save, so both can be interrupted.",
       find(effect, "Effect.forEach"),
     ),
     references: [
@@ -425,7 +431,7 @@ const frames: ReadonlyArray<SourceFrame> = [
     section: "One product fails",
     ...text(
       "Product 5 failed. What’s left to import?",
-      "If I’m importing 5,000 products, “Product 5 failed” tells me what went wrong. It doesn’t tell me which products I can safely skip on the next run.",
+      "“Product 5 failed” tells me which product to retry. It doesn’t tell me which of the other 4,999 I can skip.",
       "Let’s return three lists of product IDs: `saved`, `failed` and `remaining`. A product we interrupted still needs work, just like one we never started. Both go in `remaining`.",
     ),
   },
@@ -437,8 +443,8 @@ const frames: ReadonlyArray<SourceFrame> = [
       "Let each worker fail on its own",
       "import-products.ts",
       uncoordinated,
-      "The workers share the user's signal, but only the worker importing product 5 sees the error. The other two keep going. By the time the pool reports the error, we’ve saved seven products and none remain.",
-      "Switch to “Stop other workers” and press Play. Now the workers stop when product 5 fails. Compare the two results. The same product failed, but this time four products remain.",
+      "All three workers share the user's signal, but only the worker importing product 5 sees the error. The other two keep going. By the time the pool reports the error, we’ve saved all seven other products.",
+      "Switch to “Stop other workers” and press Play. The same product fails, but now four products end up in `remaining`. Which four?",
       find(uncoordinated, "await importOne", "allSettled", "throw rejected.reason"),
     ),
     references: [
@@ -472,7 +478,7 @@ const frames: ReadonlyArray<SourceFrame> = [
       explanation:
         "When product 5 fails, this pool stops the other workers by aborting their shared signal. It waits for every worker to finish before reporting the error.",
       implication:
-        "We saved products 1, 2 and 3. Product 5 failed. Products 4 and 6 were interrupted, while 7 and 8 never started. Those four go in `remaining`. Compare “Other workers continue” to see how much the result changes.",
+        "We’d already saved products 1, 2 and 3. We interrupted 4 and 6, and never started 7 and 8. Those last four go in `remaining`.",
       references: [
         ref(
           plain,
@@ -534,9 +540,9 @@ const frames: ReadonlyArray<SourceFrame> = [
   {
     section: "What Effect buys us",
     ...text(
-      "Choose a limit. Don't maintain a pool.",
-      "I still choose how many imports run at once. With Effect, I don't have to build and maintain the machinery that enforces that choice.",
-      "A TypeScript library can provide a pool too. What I like here is using the same Effect APIs for concurrency, cancellation and errors, instead of stitching those pieces together myself.",
+      "The part I’d rather not write twice",
+      "Starting three imports was easy. The tricky part was making sure that once I’d told the user which products we saved, no worker could save another one.",
+      "A TypeScript library could run the pool too. I like that the same `Effect.forEach` call handled both failure and cancellation. I still decide what counts as saved and which products to retry.",
     ),
     docs: [
       {

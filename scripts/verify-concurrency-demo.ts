@@ -64,7 +64,7 @@ try {
   await browser("set", "viewport", "1440", "900");
   await browser("open", url);
   await browser("wait", "--fn", 'document.querySelector(".code-walkthrough") !== null');
-  await step("Write the worker pool");
+  await step("Build a worker pool");
   await check(
     "connects the worker pool explanation to the relevant code",
     `const hovers = [...document.querySelectorAll(".walkthrough-prose-hover")].map(node => node.textContent);
@@ -73,15 +73,15 @@ try {
     }`,
   );
 
-  for (const title of ["Write the worker pool", "Use the concurrency option"]) {
+  for (const title of ["Build a worker pool", "Let Effect manage the workers"]) {
     await step(title);
     const limit = 3;
     await check(
       `${title}: identifies the implementation with its icon`,
       `const icon = document.querySelector(".walkthrough-heading-icon");
-      if (icon?.getAttribute("alt") !== ${JSON.stringify(title === "Write the worker pool" ? "TypeScript" : "Effect")}) throw new Error("Missing implementation icon");`,
+      if (icon?.getAttribute("alt") !== ${JSON.stringify(title === "Build a worker pool" ? "TypeScript" : "Effect")}) throw new Error("Missing implementation icon");`,
     );
-    if (title === "Use the concurrency option") {
+    if (title === "Let Effect manage the workers") {
       await check(
         "forEach links directly to its API documentation",
         `const link = document.querySelector('.walkthrough-explanation a[href="https://effect.website/docs/v4/api/effect/Effect/#forEach"]');
@@ -130,7 +130,7 @@ try {
     );
     await browser(
       "screenshot",
-      title === "Write the worker pool"
+      title === "Build a worker pool"
         ? "/tmp/day03-scenario-typescript.png"
         : "/tmp/day03-scenario-effect.png",
     );
@@ -169,7 +169,7 @@ try {
     }
     if (!document.querySelector(".pool-experience").textContent.includes("after every import stopped")) throw new Error("Returned before cleanup finished");
     const notes = document.querySelector(".walkthrough-step").textContent;
-    if (!notes.includes("This version can stop the running imports too") || notes.includes("can’t stop an import")) throw new Error("Stale cancellation explanation");
+    if (!notes.includes("cancellation signal reaches every import") || notes.includes("can’t stop an import")) throw new Error("Stale cancellation explanation");
     const runLink = document.querySelector('a[href*="/play/?snapshot="]');
     if (!runLink || new URL(runLink.href).searchParams.get("snapshot") !== "day-03/06-pool-cancel") throw new Error("Wrong cancellation snapshot");
     if (!document.querySelector(".walkthrough-code-pane").textContent.includes("AbortSignal.any")) throw new Error("Code pane did not switch");`,
@@ -271,7 +271,7 @@ try {
     );
   }
 
-  await step("Write the worker pool");
+  await step("Build a worker pool");
   await browser("click", '[aria-label="1 work slots"]');
   await browser(
     "wait",
@@ -311,7 +311,7 @@ try {
   await browser("click", ".walkthrough-transport-button.is-stop");
   await settled();
 
-  await step("Use the concurrency option");
+  await step("Let Effect manage the workers");
   await browser("click", '[aria-label="2 work slots"]');
   await browser(
     "wait",
@@ -328,7 +328,7 @@ try {
 
   await browser("set", "viewport", "390", "844");
   await browser("set", "media", "light", "reduced-motion");
-  await step("Use the concurrency option");
+  await step("Let Effect manage the workers");
   await browser(
     "wait",
     "--fn",
@@ -347,11 +347,11 @@ try {
   await browser("click", ".walkthrough-transport-button.is-stop");
   await settled();
   await browser("screenshot", "/tmp/day03-scenario-mobile.png");
-  await step("Choose a limit. Don't maintain a pool.");
+  await step("The part I’d rather not write twice");
   await check(
     "the conclusion explains code ownership rather than replaying the execution",
     `const text = document.body.innerText;
-    for (const phrase of ["I still choose how many imports run at once", "build and maintain the machinery", "A TypeScript library can provide a pool too"]) {
+    for (const phrase of ["no worker could save another one", "A TypeScript library could run the pool too", "which products to retry"]) {
       if (!text.includes(phrase)) throw new Error("Missing conclusion: " + phrase);
     }
     if (document.querySelector(".pool-experience")) throw new Error("The conclusion should not replay a scenario");`,

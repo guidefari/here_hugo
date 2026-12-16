@@ -6,9 +6,9 @@ import { compile } from "./compile";
 import { day03Frames, day03HoverSymbols, day03SharedFiles } from "./day-03";
 
 for (const example of [
-  { title: "Write the worker pool", technology: "TypeScript", icon: "typescript.svg", links: [] },
+  { title: "Build a worker pool", technology: "TypeScript", icon: "typescript.svg", links: [] },
   {
-    title: "Use the concurrency option",
+    title: "Let Effect manage the workers",
     technology: "Effect",
     icon: "effect.svg",
     links: [{ text: "Effect.forEach", anchor: "forEach" }],

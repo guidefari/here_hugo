@@ -101,9 +101,7 @@ it.effect("reports late saves and settled cleanup accurately", () =>
     const settled = yield* HtmlScene.make(TestPool, { state: stopped, run: run("typescript") });
     settled
       .expect(L.role("status"))
-      .toHaveText(
-        "Cancelled. 0 of 8 saved. The batch ended at 2.0s, after every import stopped.",
-      );
+      .toHaveText("Cancelled. 0 of 8 saved. The batch ended at 2.0s, after every import stopped.");
     expect(stopped.outcome).toBe("cancelled");
   }),
 );

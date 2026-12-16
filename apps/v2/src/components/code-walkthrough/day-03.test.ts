@@ -30,21 +30,20 @@ it("shows the real runnable file paths and imports for the Effect examples", () 
 it("compiles the Day 3 experience with real source code and valid execution targets", async () => {
   const walkthrough = await compile("Day 3", day03Frames, day03HoverSymbols, day03SharedFiles);
   expect(walkthrough.frames[0]).toMatchObject({
-    title: "Today's subject: bounded concurrency",
-    explanation: "Taking it full circle to a concept I learnt from BK.",
+    title: "How many imports should run at once?",
     links: [
       {
-        text: "Taking it full circle",
+        text: "first wrote about it",
         href: "https://guidefari.com/bounded-concurrency-first/",
       },
       {
-        text: "a concept I learnt from BK",
+        text: "bounded concurrency from BK",
         href: "https://digitalgarden.bhekani.com/bounded-concurrency-first/",
       },
     ],
   });
   expect(walkthrough.frames.filter((frame) => frame.pool)).toHaveLength(7);
-  expect(walkthrough.frames.some((frame) => frame.title === "Write the worker pool")).toBe(true);
+  expect(walkthrough.frames.some((frame) => frame.title === "Build a worker pool")).toBe(true);
   expect(walkthrough.frames.at(-1)?.docs).toContainEqual({
     label: "Run the Day 3 examples",
     href: "https://github.com/guidefari/effect-pilled/tree/main/packages/day-03-bounded-concurrency",
