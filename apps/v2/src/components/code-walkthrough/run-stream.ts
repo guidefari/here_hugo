@@ -45,7 +45,7 @@ const traceEvents = (scenario: TraceScenarioId) =>
 
 export const liveTrace = (scenario: TraceScenarioId) => {
   const events = traceEvents(scenario);
-  if (!scenario.startsWith("cleanup") && !scenario.startsWith("page-")) {
+  if (!scenario.startsWith("cleanup") && !scenario.startsWith("page-") && scenario !== "weighted") {
     return events;
   }
   const slowdown = scenario.startsWith("cleanup") ? 4 : 2;

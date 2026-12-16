@@ -47,6 +47,25 @@ export const day03ShapeHoverSymbols = [
 
 const section = "Beyond a worker pool";
 
+const permitProse = [
+  {
+    id: "permit-cost",
+    text: "A product with a photo gallery uses twice as much of the supplier’s capacity. So we count permits instead of products. The `cost` is two permits with a gallery and one without.",
+  },
+  {
+    id: "permit-gate",
+    text: "`Semaphore.make(4)` gives us four permits to share. `Semaphore.withPermits` borrows the permits an import needs and returns them when it finishes.",
+  },
+  {
+    id: "permit-order",
+    text: "Products 1, 2 and 3 use all four permits. Product 1 finishes first and frees one. Product 4 has a gallery, so it needs two. Product 5 can start with just one.",
+  },
+  {
+    id: "permit-limit",
+    text: 'Why `concurrency: "unbounded"`? All eight products can ask for permits at once. Only those with enough permits can start importing.',
+  },
+];
+
 const pageFocus = {
   product: find(page, "product: getProduct"),
   stock: find(page, "stock: getStock"),
@@ -207,17 +226,32 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/22-weighted-imports",
     section,
     technology: "effect",
-    title: "Why did product 8 start before product 4?",
+    title: "Why does product 5 start before product 4?",
     filename: "src/products/weighted-imports.ts",
-    explanation:
-      "Say a product with photos takes twice as much work to import. We use `Semaphore.make(4)` to give ourselves four permits. A product with photos needs two. The rest need one each.",
-    implication:
-      "Watch what happens each time one permit comes free. `Semaphore.withPermits` lets products 5, 6 and 8 start in turn. Product 4 has photos, so it has to wait until two permits are free at once.",
+    explanation: permitProse.map(({ text }) => text).join(" "),
+    implication: "",
+    prose: permitProse,
+    trace: {
+      scenario: "weighted",
+      focus: { permits: find(weighted, "Semaphore.withPermits") },
+    },
     docs: [
       api("Semaphore", "withPermits", "Take several permits around an Effect"),
       api("Semaphore", "make", "Create a semaphore with a number of permits"),
     ],
     references: [
+      {
+        text: "cost",
+        line: lineOf(weighted, "const cost"),
+        symbol: "cost",
+        note: "Products 2, 4 and 7 have galleries. Each needs two permits at the same time.",
+      },
+      {
+        text: 'concurrency: "unbounded"',
+        line: lineOf(weighted, '"unbounded"'),
+        symbol: "concurrency",
+        note: "Effect.forEach starts all eight Effects. The semaphore limits the work inside them.",
+      },
       {
         text: "Semaphore.make(4)",
         line: lineOf(weighted, "Semaphore.make(4)"),
@@ -228,16 +262,10 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
         text: "Semaphore.withPermits",
         line: lineOf(weighted, "Semaphore.withPermits"),
         symbol: "withPermits",
-        note: "Waits for this many free permits, runs the import, then releases them.",
+        note: "The permits are released even if the import fails or is interrupted.",
       },
     ],
     lines: weighted,
-    focus: find(
-      weighted,
-      "const cost",
-      "Semaphore.make(4)",
-      "Semaphore.withPermits",
-      '"unbounded"',
-    ),
+    focus: find(weighted, "Semaphore.withPermits"),
   },
 ];

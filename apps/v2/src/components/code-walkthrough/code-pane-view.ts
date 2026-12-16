@@ -44,6 +44,9 @@ function traceActiveKeys(frame: Frame, state: PaneState): ReadonlyArray<string> 
   if (!trace) {
     return [];
   }
+  if (trace.scenario === "weighted") {
+    return ["permits"];
+  }
   return state.tracePointed !== null
     ? [state.tracePointed]
     : [...new Set(openSegments(trace).map(focusKey))];

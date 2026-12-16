@@ -5,6 +5,7 @@ import { formatDuration } from "./run-state";
 import type { RunState, Segment } from "./run-state";
 import { focusKey, traceSummary } from "./trace-state";
 import type { TraceState, TraceSegment } from "./trace-state";
+import { permitView } from "./permit-view";
 
 interface Span {
   readonly start: number;
@@ -145,6 +146,13 @@ export function executionRows<Msg>(
     }
   }
   if (!trace || !frame.trace || trace.scenario === "batch") {
+    return rows;
+  }
+  if (trace.scenario === "weighted") {
+    const line = frame.trace.focus.permits?.[0];
+    if (line) {
+      rows.set(line, permitView(h, trace));
+    }
     return rows;
   }
   if (cleanup) {

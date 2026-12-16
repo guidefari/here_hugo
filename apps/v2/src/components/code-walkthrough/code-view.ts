@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html";
 import { executionRows } from "./execution-view";
+import { permitRows } from "./permit-view";
 import type { RunState } from "./run-state";
 import type { TraceState } from "./trace-state";
 import type { Frame, Walkthrough } from "./schema";
@@ -110,7 +111,8 @@ export function codeView<Msg>(
   const hasFocus = focus.length > 0;
   const annotations = executionRows(h, frame, run, trace);
   const annotated = frame.lines.flatMap((line, index) => (annotations.has(line.id) ? [index] : []));
-  const height = frame.lines.length + annotated.length * 2;
+  const annotationHeight = trace?.scenario === "weighted" ? permitRows : 2;
+  const height = frame.lines.length + annotated.length * annotationHeight;
 
   return h.div
     .class("walkthrough-code-scroll")
@@ -129,7 +131,8 @@ export function codeView<Msg>(
               const highlighted = visible && hasFocus && focus.includes(line.id);
               const dimmed = visible && hasFocus && !highlighted;
               const row = position ?? resting.get(line.id) ?? 0;
-              const visualRow = row + annotated.filter((index) => index < row).length * 2;
+              const visualRow =
+                row + annotated.filter((index) => index < row).length * annotationHeight;
               const annotation = annotations.get(line.id);
               return h.span
                 .key(line.id)
@@ -145,6 +148,7 @@ export function codeView<Msg>(
                 )
                 .attr("aria-hidden", `${!visible}`)
                 .attr("data-visual-row", String(visualRow + 1))
+                .attr("data-extra-rows", annotation ? String(annotationHeight) : undefined)
                 .style({ transform: `translateY(${visualRow * LINE_HEIGHT}em)` })
                 .children(
                   h.span

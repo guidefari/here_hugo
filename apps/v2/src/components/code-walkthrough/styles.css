@@ -1569,6 +1569,63 @@ code-walkthrough-player:defined {
   font-size: 0.75rem;
 }
 
+.execution-row.permit-board {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  color: var(--walkthrough-code-text);
+}
+
+.permit-sequence {
+  display: grid;
+  grid-template-columns: 6rem repeat(8, minmax(0, 1fr));
+  text-align: center;
+  align-items: center;
+}
+
+.permit-sequence > :first-child {
+  text-align: left;
+}
+
+.permit-summary {
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.permit-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.permit-slot {
+  position: relative;
+  text-align: center;
+  line-height: 2rem;
+  border: 1px dashed var(--theme-border-strong);
+}
+
+.permit-slot[data-product] {
+  color: var(--walkthrough-mark);
+  background: color-mix(in oklab, currentColor 9%, transparent);
+  border: 1px solid currentColor;
+  font-weight: 700;
+}
+
+.permit-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: currentColor;
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .permit-progress {
+    transition: transform 200ms linear;
+  }
+}
+
 .execution-track {
   position: relative;
   grid-column: 1 / -1;

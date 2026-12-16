@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Context, Effect, Exit } from "effect";
 
 export interface Product {
   readonly id: number;
@@ -16,7 +16,7 @@ export const products: ReadonlyArray<Product> = [
   { id: 8, gallery: false },
 ];
 
-const importMs = new Map([
+export const importMs = new Map([
   [1, 1500],
   [2, 4500],
   [3, 3000],
@@ -34,17 +34,38 @@ export function log(message: string): void {
   console.log(`[${seconds}s] ${message}`);
 }
 
-let unitsInUse = 0;
-
 const describe = (product: Product) =>
   `product ${product.id}${product.gallery ? " (gallery, 2 units)" : " (1 unit)"}`;
 
+export const ImportProgress = Context.Reference<
+  (product: Product, status: "importing" | "imported" | "interrupted") => void
+>("ImportProgress", {
+  defaultValue: () => {
+    let unitsInUse = 0;
+    return (product, status) => {
+      const units = product.gallery ? 2 : 1;
+      if (status === "importing") {
+        unitsInUse += units;
+        log(`${describe(product)} importing (${unitsInUse} of 4 units in use)`);
+      } else {
+        unitsInUse -= units;
+        log(
+          `product ${product.id} ${status} (${unitsInUse} of 4 units in use)`,
+        );
+      }
+    };
+  },
+});
+
 export const importProduct = (product: Product) =>
   Effect.gen(function* () {
-    const units = product.gallery ? 2 : 1;
-    unitsInUse += units;
-    log(`${describe(product)} importing (${unitsInUse} of 4 units in use)`);
-    yield* Effect.sleep(importMs.get(product.id) ?? 1500);
-    unitsInUse -= units;
-    log(`product ${product.id} imported (${unitsInUse} of 4 units in use)`);
+    const report = yield* ImportProgress;
+    report(product, "importing");
+    yield* Effect.sleep(importMs.get(product.id) ?? 1500).pipe(
+      Effect.onExit((exit) =>
+        Effect.sync(() =>
+          report(product, Exit.isSuccess(exit) ? "imported" : "interrupted"),
+        ),
+      ),
+    );
   });

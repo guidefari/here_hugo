@@ -9,7 +9,7 @@ import { readStep, STEP_EVENT, withStep } from "./url-state";
 const highlightedRows = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLElement>(".walkthrough-line.is-highlighted")].flatMap((line) => {
     const row = Number(line.dataset.visualRow);
-    return line.querySelector(".execution-row") ? [row, row + 2] : [row];
+    return line.dataset.extraRows ? [row, row + Number(line.dataset.extraRows)] : [row];
   });
 
 function revealHighlight(root: HTMLElement, rows: ReadonlyArray<number>) {

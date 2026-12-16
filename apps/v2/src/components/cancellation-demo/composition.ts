@@ -7,6 +7,11 @@ import { createImportSimulation as createNativeImportSimulation } from "../code-
 import { sleep } from "./network";
 import { loadProductPage } from "../code-walkthrough/snapshots/day-03/21-named-loads/src/product-page/load-product-page";
 import { RequestProgress } from "../code-walkthrough/snapshots/day-03/21-named-loads/simulation/page-services";
+import { importAll } from "../code-walkthrough/snapshots/day-03/22-weighted-imports/src/products/weighted-imports";
+import {
+  ImportProgress,
+  products,
+} from "../code-walkthrough/snapshots/day-03/22-weighted-imports/simulation/supplier-capacity";
 
 export type TraceKind = "work" | "wait";
 
@@ -80,6 +85,23 @@ const productPage = (id: number) => ({
 export const traceScenarios = {
   "page-success": productPage(42),
   "page-failure": productPage(7),
+  weighted: {
+    lanes: products.map((product) => String(product.id)),
+    leaveAtMs: null,
+    scaleMs: 7500,
+    note: "",
+    program: (tracer: Tracer) =>
+      importAll(products).pipe(
+        Effect.provideService(ImportProgress, (product, status) => {
+          const lane = String(product.id);
+          if (status === "importing") {
+            tracer.begin(lane, "work");
+          } else {
+            tracer.end(lane, status === "interrupted");
+          }
+        }),
+      ),
+  },
   import: {
     lanes: ["readExport", "validateTracks", "saveTracks"],
     leaveAtMs: 5000,
