@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { archiveDirectory, spotuifyAccess } from "./local-session";
 import { recentPlays } from "./spotify";
 
-export async function sync() {
+export async function sync(remember?: (uri: string, image: string | null) => void) {
   const rows = await recentPlays(spotuifyAccess());
   const db = new Database(join(archiveDirectory, "listening.sqlite"), {
     create: false,
@@ -20,6 +20,7 @@ export async function sync() {
         ON CONFLICT (played_at,uri) DO NOTHING`);
       let added = 0;
       for (const row of rows) {
+        remember?.(row.uri, row.artwork);
         added += insert.run(row.playedAt, row.uri, row.title, row.artist, row.album).changes;
       }
       return {

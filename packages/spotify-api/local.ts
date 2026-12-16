@@ -1,12 +1,14 @@
 import { file, serve } from "bun";
 import { join } from "node:path";
 import { archiveSummary } from "./archive";
+import { explorer } from "./explore";
 import { archiveDirectory, spotuifyAccess } from "./local-session";
 import { nowPlaying } from "./spotify";
 import { sync } from "./sync";
 
 const assets = process.argv[2] ?? "apps/spotify/dist";
 const database = join(archiveDirectory, "listening.sqlite");
+const catalog = explorer(database, join(archiveDirectory, "supplement/supplement.sqlite"));
 const port = 43_127;
 const origin = `http://127.0.0.1:${port}`;
 const headers = {
@@ -29,6 +31,10 @@ serve({
           request.headers.get("sec-fetch-site") === "cross-site"))
     ) {
       return new Response(null, { status: 403 });
+    }
+    if (url.pathname === "/api/explore") {
+      const results = catalog.search(url.searchParams);
+      return Response.json(results, { headers, status: results ? 200 : 400 });
     }
     if (url.pathname === "/api/archive") {
       return Response.json(archiveSummary(database), { headers });
@@ -55,7 +61,7 @@ serve({
 
 async function collect() {
   try {
-    const stats = await sync();
+    const stats = await sync(catalog.remember);
     process.stdout.write(`Spotify: ${stats.added} new recent plays\n`);
   } catch {
     process.stderr.write("Spotify sync unavailable. Check spotuify authentication.\n");
