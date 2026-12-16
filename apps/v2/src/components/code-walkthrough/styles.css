@@ -1573,12 +1573,6 @@ code-walkthrough-player:defined {
   background: var(--walkthrough-after);
 }
 
-.cleanup-heading {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 600;
-}
-
 .code-walkthrough .cleanup-step {
   display: grid;
   grid-template-columns: 3.2rem 1fr;

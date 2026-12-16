@@ -62,9 +62,6 @@ function cleanupView<Msg>(
     .attr("aria-label", "Session cleanup")
     .children(
       h.div
-        .class("cleanup-heading")
-        .children(h.span.children("Playback at ¼ speed"), h.span.children(timestamp(trace.now))),
-      h.div
         .class("cleanup-steps")
         .attr("aria-live", "polite")
         .children(
