@@ -18,6 +18,14 @@ export const Archive = Schema.Struct({
   tracks: Schema.Number,
   hours: Schema.Number,
   scrobbles: Schema.NullOr(Schema.Number),
+  library: Schema.NullOr(
+    Schema.Struct({
+      saved: Schema.Int,
+      playlists: Schema.Int,
+      entries: Schema.Int,
+      matched: Schema.Int,
+    }),
+  ),
   years: Schema.Array(
     Schema.Struct({
       year: Schema.Number,

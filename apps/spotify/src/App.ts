@@ -162,7 +162,7 @@ const ArchiveView = Definition.fragment((h, model: typeof Model.Type) => {
         .children(
           h.div.children(
             h.h2.attr("id", "archive-heading").children("Listening archive"),
-            h.p.children("A look at the music, over time."),
+            h.p.children("Spotify music history, including skips. Last.fm is counted separately."),
           ),
           h.span.class("private-label").children("PRIVATE OVERVIEW"),
         ),
@@ -181,6 +181,13 @@ const ArchiveView = Definition.fragment((h, model: typeof Model.Type) => {
             .children(h.span.children(label ?? ""), h.strong.children(value ?? "")),
         ),
       ),
+      archive.library
+        ? h.p
+            .class("empty-copy")
+            .children(
+              `${number.format(archive.library.matched)} of ${number.format(archive.library.saved)} saved tracks appear in your history. Your ${number.format(archive.library.playlists)} playlists contain ${number.format(archive.library.entries)} entries.`,
+            )
+        : h.span(),
       h.div.class("archive-grid").children(
         h.section
           .class("years")

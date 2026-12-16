@@ -14,8 +14,10 @@ export function archiveSummary(path: string) {
   const db = new Database(path, { readonly: true });
   try {
     const count = (sql: string) => Schema.decodeUnknownSync(Count)(db.query(sql).get()).total;
-    const hasScrobbles = count(
-      "SELECT count(*) AS total FROM sqlite_master WHERE type='table' AND name='lastfm_scrobbles'",
+    const tables = new Set(
+      Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ name: Schema.String })))(
+        db.query("SELECT name FROM sqlite_master WHERE type='table'").all(),
+      ).map((row) => row.name),
     );
     const summary = Schema.decodeUnknownSync(Summary)(
       db
@@ -32,9 +34,7 @@ export function archiveSummary(path: string) {
       FROM spotify_listening_events WHERE kind='track' GROUP BY year ORDER BY year`)
         .all(),
     );
-    const live = count(
-      "SELECT count(*) AS total FROM sqlite_master WHERE type='table' AND name='spotify_recent_plays'",
-    );
+    const live = tables.has("spotify_recent_plays");
     const recent = Schema.decodeUnknownSync(Schema.Array(Recent))(
       db
         .query(`SELECT title, artist, ended_at AS endedAt FROM spotify_listening_events
@@ -47,7 +47,19 @@ export function archiveSummary(path: string) {
       ...summary,
       years,
       recent,
-      scrobbles: hasScrobbles ? count("SELECT count(*) AS total FROM lastfm_scrobbles") : null,
+      scrobbles: tables.has("lastfm_scrobbles")
+        ? count("SELECT count(*) AS total FROM lastfm_scrobbles")
+        : null,
+      library: tables.has("spotify_saved_tracks")
+        ? {
+            saved: count("SELECT count(*) AS total FROM spotify_saved_tracks"),
+            playlists: count("SELECT count(*) AS total FROM spotify_playlists"),
+            entries: count("SELECT count(*) AS total FROM spotify_playlist_items"),
+            matched: count(
+              "SELECT count(*) AS total FROM spotify_saved_tracks WHERE uri IN (SELECT uri FROM spotify_listening_events WHERE kind='track')",
+            ),
+          }
+        : null,
     };
   } finally {
     db.close();
