@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const taxonomyVersion = 1;
+export const taxonomyVersion = 2;
 export const Facet = Schema.Literals(["sound", "scene", "mood", "activity", "purpose"]);
 type Facet = typeof Facet.Type;
 interface Term {
@@ -91,6 +91,31 @@ export const terms = [
   term("sound", "mbira", "Mbira music"),
   term("sound", "afrobeat", "Afrobeat"),
   term("sound", "afrobeats", "Afrobeats"),
+  term("sound", "electronic", "Electronic"),
+  term("sound", "electronica", "Electronica", ["electronic"]),
+  term("sound", "experimental", "Experimental"),
+  term("sound", "acid-techno", "Acid techno", ["techno"]),
+  term("sound", "drill-and-bass", "Drill and bass", ["experimental-electronic"]),
+  term("sound", "alternative-hip-hop", "Alternative hip-hop", ["hip-hop"]),
+  term("sound", "hardcore-hip-hop", "Hardcore hip-hop", ["hip-hop"]),
+  term("sound", "gangsta-rap", "Gangsta rap", ["hip-hop"]),
+  term("sound", "pop-rap", "Pop rap", ["hip-hop"]),
+  term("sound", "underground-hip-hop", "Underground hip-hop", ["hip-hop"]),
+  term("sound", "psychedelic-rap", "Psychedelic rap", ["hip-hop"]),
+  term("sound", "cloud-rap", "Cloud rap", ["hip-hop"]),
+  term("sound", "contemporary-rnb", "Contemporary R&B", ["rnb"]),
+  term("sound", "rock", "Rock"),
+  term("sound", "indie-rock", "Indie rock", ["rock"]),
+  term("sound", "psychedelic-rock", "Psychedelic rock", ["rock"]),
+  term("sound", "pop-rock", "Pop rock", ["rock"]),
+  term("sound", "synth-pop", "Synth-pop", ["pop"]),
+  term("sound", "folktronica", "Folktronica", ["electronic"]),
+  term("sound", "progressive-house", "Progressive house", ["house"]),
+  term("sound", "jazz-house", "Jazz house", ["house"]),
+  term("sound", "dancehall", "Dancehall"),
+  term("sound", "blues", "Blues"),
+  term("sound", "gospel", "Gospel"),
+  term("sound", "bebop", "Bebop", ["jazz"]),
   term("scene", "bristol-bass", "Bristol bass and techno"),
   term("scene", "saint-petersburg-microfunk", "Saint Petersburg microfunk"),
   term("scene", "london-contemporary-jazz", "London contemporary jazz"),

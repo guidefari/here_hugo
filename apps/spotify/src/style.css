@@ -514,6 +514,17 @@ h2 {
   min-height: 20px;
   margin-top: 3px;
 }
+.sound-evidence {
+  display: block;
+  min-height: 20px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.sound-evidence[href] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .more-playlists {
   display: block;
   min-height: 46px;

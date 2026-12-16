@@ -2,6 +2,33 @@ import { Cover, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { publicInitial, tagName } from "./playlists";
 import { PlaylistFilters } from "./PlaylistFilters";
+import type { Sound } from "../../../packages/spotify-api/playlist-enrichment";
+import type { Playlist } from "./playlists";
+
+function soundLabels(p: typeof Playlist.Type) {
+  return p.sounds?.length
+    ? p.sounds.slice(0, 3).map((s) => s.label)
+    : [tagName("genre", p.genre ?? "")];
+}
+const SoundEvidence = Room.fragment((h, sounds: ReadonlyArray<typeof Sound.Type>) => {
+  const release = sounds.find((s) => s.basis === "release-group");
+  const artist = sounds.find((s) => s.basis === "artist-associated");
+  let label = "Curator-declared sounds";
+  if (release) {
+    label = "Release-associated sounds";
+  } else if (artist) {
+    label = "Artist-associated sounds";
+  }
+  const url = (release ?? artist)?.sources[0];
+  return url
+    ? h.a
+        .class("sound-evidence")
+        .attr("href", url)
+        .attr("target", "_blank")
+        .attr("rel", "noreferrer")
+        .children(label)
+    : h.span.class("sound-evidence").children(label);
+});
 
 export { featured } from "./playlists";
 export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
@@ -73,12 +100,14 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
                         h.span
                           .class("playlist-tags")
                           .children(
-                            [tagName("genre", p.genre ?? ""), tagName("mood", p.mood ?? "")]
+                            [...soundLabels(p), tagName("mood", p.mood ?? "")]
                               .filter(Boolean)
-                              .join(" · ") || "Not yet tagged",
+                              .join(" · ") ||
+                              (p.tagStatus === "empty" ? "Empty playlist" : "Needs genre evidence"),
                           ),
                       ),
                   ),
+                p.sounds?.length ? SoundEvidence(h, p.sounds.slice(0, 3)) : null,
                 local
                   ? h.button
                       .class("playlist-visibility")
@@ -124,11 +153,24 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
             )
         : null,
       c
-        ? h.p
-            .class("picks-footnote")
-            .children(
-              `Snapshot ${new Date(c.capturedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Tags are Jev suggestions. Some playlists are intentionally mixed or still untagged.`,
-            )
+        ? h.p.class("picks-footnote").children(
+            `Snapshot ${new Date(c.capturedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Sounds combine curator declarations and release/artist associations, not audio analysis. Earlier broad mood tags remain suggestions.`,
+            c.license
+              ? h.span.children(
+                  ` ${c.attribution ?? "MusicBrainz and Wikidata contributors"}`,
+                  " · ",
+                  h.a
+                    .attr("href", c.license)
+                    .attr("target", "_blank")
+                    .attr("rel", "noreferrer")
+                    .children(
+                      c.license.includes("/zero/")
+                        ? "Genre data: CC0"
+                        : "Genre data: CC BY-NC-SA 3.0",
+                    ),
+                )
+              : null,
+          )
         : null,
     );
 });

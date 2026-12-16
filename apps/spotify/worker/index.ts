@@ -6,6 +6,8 @@ import { connect } from "./connect";
 import type { Store } from "./poll";
 import { Catalogue } from "../src/playlists";
 import { cataloguePage } from "../../../packages/spotify-api/catalogue-page";
+import { Enrichment } from "../../../packages/spotify-api/playlist-enrichment";
+import { applyEnrichment } from "../../../packages/spotify-api/apply-enrichment";
 
 interface Environment {
   readonly CURRENT: Store;
@@ -51,7 +53,14 @@ export default {
       if (Option.isNone(value)) {
         return new Response(null, { status: 503, headers });
       }
-      const page = cataloguePage(value.value, url.searchParams);
+      const extra = await env.CURRENT.get("catalogue:enrichment").catch(() => null);
+      const enrichment = extra
+        ? Schema.decodeUnknownOption(Schema.fromJsonString(Enrichment))(extra)
+        : Option.none();
+      const catalogue = Option.isSome(enrichment)
+        ? applyEnrichment(value.value, enrichment.value)
+        : value.value;
+      const page = cataloguePage(catalogue, url.searchParams);
       return Response.json(page.data, { status: page.status, headers });
     }
     if (pathname !== "/api/now-playing") {

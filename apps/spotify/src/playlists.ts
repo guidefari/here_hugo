@@ -1,4 +1,6 @@
 import { Schema } from "effect";
+import { Sound } from "../../../packages/spotify-api/playlist-enrichment";
+import { terms } from "./music-taxonomy";
 
 export const genreNames = {
   ambient: "Ambient",
@@ -41,6 +43,8 @@ export const Playlist = Schema.Struct({
   url: Schema.String,
   genre: Schema.optionalKey(genre),
   mood: Schema.optionalKey(mood),
+  sounds: Schema.optionalKey(Schema.Array(Sound)),
+  tagStatus: Schema.optionalKey(Schema.String),
 });
 export const Catalogue = Schema.Struct({
   capturedAt: Schema.String,
@@ -48,6 +52,11 @@ export const Catalogue = Schema.Struct({
   playlists: Schema.Array(Playlist),
   revision: Schema.optionalKey(Schema.Int),
   hidden: Schema.optionalKey(Schema.Array(Schema.String)),
+  enrichmentVersion: Schema.optionalKey(Schema.String),
+  attribution: Schema.optionalKey(Schema.String),
+  license: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^https:\/\/creativecommons\.org\//)),
+  ),
 });
 export const CataloguePage = Schema.Struct({
   ...Catalogue.fields,
@@ -58,6 +67,7 @@ export const CataloguePage = Schema.Struct({
   token: Schema.optionalKey(Schema.String),
   dirty: Schema.Boolean,
   genres: Schema.Record(Schema.String, Schema.Number),
+  genreLabels: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   moods: Schema.Record(Schema.String, Schema.Number),
   featured: Schema.NullOr(Playlist),
 });
@@ -93,11 +103,49 @@ export function selectPlaylists(
   const query = filter.q.trim().toLocaleLowerCase();
   return items.filter(
     (p) =>
-      (!query || `${p.title} ${p.description} ${p.owner}`.toLocaleLowerCase().includes(query)) &&
-      (!filter.genre || (filter.genre === "untagged" ? !p.genre : p.genre === filter.genre)) &&
+      (!query ||
+        `${p.title} ${p.description} ${p.owner} ${p.sounds?.map((s) => s.label).join(" ") ?? ""}`
+          .toLocaleLowerCase()
+          .includes(query)) &&
+      (!filter.genre ||
+        (filter.genre === "untagged" ? genreIds(p).size === 0 : genreIds(p).has(filter.genre))) &&
       (!filter.mood || (filter.mood === "untagged" ? !p.mood : p.mood === filter.mood)) &&
       (filter.owner === "all" ||
         (filter.owner === "mine" && p.own) ||
         (filter.owner === "followed" && !p.own)),
   );
+}
+const termMap = new Map(terms.map((term) => [term.id, term]));
+const legacyRoots = new Map<string, string>([
+  ["hip-hop", "hiphop"],
+  ["experimental-electronic", "electronic"],
+  ["drum-and-bass", "bass"],
+  ["reggae", "dub"],
+  ["rnb", "soul"],
+]);
+export function genreIds(p: typeof Playlist.Type): ReadonlySet<string> {
+  const ids = new Set<string>();
+  if (p.genre) {
+    ids.add(p.genre);
+    if (p.genre === "hiphop") {
+      ids.add("hip-hop");
+    }
+  }
+  const add = (id: string) => {
+    if (ids.has(id)) {
+      return;
+    }
+    ids.add(id);
+    const legacy = legacyRoots.get(id);
+    if (legacy) {
+      ids.add(legacy);
+    }
+    for (const parent of termMap.get(id)?.parents ?? []) {
+      add(parent);
+    }
+  };
+  for (const sound of p.sounds ?? []) {
+    add(sound.id);
+  }
+  return ids;
 }

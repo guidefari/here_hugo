@@ -4,6 +4,9 @@ import { join } from "node:path";
 import { Catalogue } from "../../apps/spotify/src/playlists";
 import source from "../../apps/spotify/src/playlist-catalog.json";
 import { cataloguePage } from "./catalogue-page";
+import enrichment from "../../apps/spotify/src/playlist-enrichment.json";
+import { Enrichment } from "./playlist-enrichment";
+import { applyEnrichment } from "./apply-enrichment";
 
 const State = Schema.Struct({
   revision: Schema.Int,
@@ -19,6 +22,9 @@ export function publicProjection(
   return {
     capturedAt: catalogue.capturedAt,
     model: catalogue.model,
+    enrichmentVersion: catalogue.enrichmentVersion,
+    attribution: catalogue.attribution,
+    license: catalogue.license,
     revision,
     playlists: catalogue.playlists.filter((p) => !hidden.includes(p.id)),
   };
@@ -27,7 +33,10 @@ export function catalogueAdmin(
   directory: string,
   publish: (value: ReturnType<typeof publicProjection>) => Promise<void>,
 ) {
-  const catalogue = Schema.decodeUnknownSync(Catalogue)(source);
+  const catalogue = applyEnrichment(
+    Schema.decodeUnknownSync(Catalogue)(source),
+    Schema.decodeUnknownSync(Enrichment)(enrichment),
+  );
   const path = join(directory, "playlist-visibility.json");
   const token = crypto.randomUUID();
   let queue: Promise<unknown> = Promise.resolve();

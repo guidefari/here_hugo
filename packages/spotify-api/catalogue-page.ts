@@ -1,5 +1,11 @@
 import { Option, Schema } from "effect";
-import { selectPlaylists, PublicFilter } from "../../apps/spotify/src/playlists";
+import {
+  selectPlaylists,
+  PublicFilter,
+  genreNames,
+  genreIds,
+} from "../../apps/spotify/src/playlists";
+import { terms } from "../../apps/spotify/src/music-taxonomy";
 import type { Catalogue } from "../../apps/spotify/src/playlists";
 
 const cursorSchema = Schema.Struct({
@@ -32,7 +38,7 @@ export function cataloguePage(
     limit,
   });
   const query = JSON.stringify([filter.q, filter.genre, filter.mood, owner, limit]);
-  const revision = `${catalogue.capturedAt}:${catalogue.revision ?? 0}`;
+  const revision = `${catalogue.capturedAt}:${catalogue.revision ?? 0}:${catalogue.enrichmentVersion ?? ""}`;
   let offset = 0;
   const cursor = params.get("cursor");
   if (cursor) {
@@ -76,11 +82,39 @@ export function cataloguePage(
   const count = (axis: "genre" | "mood") => {
     const counts: Record<string, number> = {};
     for (const p of all) {
-      const key = p[axis] ?? "untagged";
-      counts[key] = (counts[key] ?? 0) + 1;
+      const keys = new Set<string>();
+      if (axis === "genre") {
+        for (const id of genreIds(p)) {
+          keys.add(id);
+        }
+      } else if (p.mood) {
+        keys.add(p.mood);
+      }
+      if (keys.size === 0) {
+        keys.add("untagged");
+      }
+      for (const key of keys) {
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
     }
     return counts;
   };
+  const genreLabels: Record<string, string> = {};
+  for (const [id, label] of Object.entries(genreNames)) {
+    if (id !== "hiphop") {
+      genreLabels[id] = label;
+    }
+  }
+  for (const term of terms) {
+    if (term.facet === "sound") {
+      genreLabels[term.id] = term.label;
+    }
+  }
+  for (const playlist of all) {
+    for (const sound of playlist.sounds ?? []) {
+      genreLabels[sound.id] = sound.label;
+    }
+  }
   return {
     status: 200,
     data: {
@@ -92,6 +126,10 @@ export function cataloguePage(
       matched: items.length,
       nextCursor,
       genres: count("genre"),
+      genreLabels,
+      attribution: catalogue.attribution,
+      license: catalogue.license,
+      enrichmentVersion: catalogue.enrichmentVersion,
       moods: count("mood"),
       editable: false,
       dirty: false,

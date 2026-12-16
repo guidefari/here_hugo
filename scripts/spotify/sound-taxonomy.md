@@ -25,7 +25,55 @@ always ambient; dub techno is distinct from dub reggae; microfunk is not liquid
 DnB; Afrobeat and Afrobeats remain separate. Research purpose does not imply focus
 activity, and scene membership does not infer a nationality-based sound.
 
-## Current execution boundary
+## Enrichment preview
+
+`scripts/spotify/enrich-playlists.ts` builds per-playlist evidence and a local
+sound snapshot. It does not publish KV data or deploy the Worker.
+
+```sh
+bun scripts/spotify/enrich-playlists.ts --cached-evidence --wikidata-first --providers-cached --write-local
+```
+
+This offline command reuses successful provider responses, writes a preview to
+`.cache/music-enrichment/preview.json`, and updates the server-only
+`apps/spotify/src/playlist-enrichment.json`. Omit `--write-local` for an ignored
+preview only. Omit `--providers-cached` to resolve missing identifiers through
+Wikidata. Omit `--wikidata-first` to also fetch MusicBrainz genres by resolved ID.
+Without `--cached-evidence`, missing playlist evidence is collected from public
+Spotify playlist items through OpenSound, using the existing production grant.
+Cloudflare credentials are needed only for that live collection.
+
+Provider requests are serial, separated by at least 1.25 seconds, with four
+bounded attempts and a capped retry delay. Only successful responses are cached.
+Transient failure does not become an empty genre result. Cached identifier facts
+can be reused across changed batch boundaries.
+
+All 525 source IDs receive an entry, including hidden entries. Enrichment does not
+change visibility. `provider-retry`, `needs-evidence` and `empty` remain distinct,
+with a concrete next action. Raw samples and provider responses stay ignored.
+Live spread samples and opening-only cached samples have different provenance.
+Neither establishes whole-playlist prevalence.
+
+Wikidata identity links and genre claims use CC0 attribution. MusicBrainz core
+identities and supplementary genre associations have separate licensing; exports
+using its genres retain CC BY-NC-SA attribution. Exact Spotify identifier links
+are preferred. Name-only resolution must yield one candidate entity; ambiguous
+matches abstain. Provider genres are mapped into the versioned sound vocabulary,
+not arbitrary non-musical tags.
+
+Artist and release associations have `contains` scope, while explicit genre
+words in curator titles have `playlist` scope. Associations are not audio
+analysis or owner corrections. Curator declarations sort first. Release-specific
+label credits and persisted owner tag editing remain unfinished.
+
+Local owner APIs apply the checked snapshot, preserving existing scalar genres
+and mood fields. The Worker can read an optional `catalogue:enrichment` KV overlay.
+An overlay applies only to its matching catalogue capture. Cursors bind to the
+enrichment revision; hidden entries are removed before filtering or counts.
+Publishing the shelf preserves attribution. Do not deploy or publish a changed
+classification snapshot without approval.
+
+## AI execution boundary
 
 As checked on 2026-12-16, Spotify Developer Terms dated December 8 explicitly
 include metadata and playlists in Spotify Content and restrict AI ingestion in
@@ -35,17 +83,16 @@ https://developer.spotify.com/terms
 The separately served Developer Policy is future-effective January 7, 2027:
 https://developer.spotify.com/policy
 
-No new Spotify-derived classifier run, bulk enrichment or raw catalogue upload
-to an AI service is enabled by these modules. Tests use synthetic records only.
+No new Spotify-derived classifier run or raw catalogue upload to an AI service
+is enabled by these modules. Independent metadata enrichment does not use Jev.
 The newly approved $2 Jev budget is unspent. Budget approval alone does not decide
 provider permissions. Existing archives, visibility files and public tags are
 not deleted or changed as a purported compliance remedy.
 
 ## Next integration
 
-Resolve source-use permissions before real-data enrichment or reclassification.
-Then retain structured recording/release identities and source provenance,
-recover missing cache positions, and keep a per-playlist review ledger.
+Continue resolving pending provider lookups, recover missing cache positions,
+retain recording/release identities, and review the resulting associations.
 Labels need release-edition matches, not artist-wide assumptions. Independently
 licensed facts and proprietary supplementary tags need separate provenance.
 

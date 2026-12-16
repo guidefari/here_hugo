@@ -15,7 +15,13 @@ export const PlaylistFilters = Room.fragment((h, m: typeof Model.Type) => {
         .attr("role", "group")
         .attr("aria-label", axis === "genre" ? "Filter by genre" : "Filter by mood")
         .children(
-          ...[["", all], ...Object.entries(labels), ["untagged", "Not tagged"]].map(([id, label]) =>
+          ...[
+            ["", all],
+            ...Object.entries(labels).filter(
+              ([id]) => (m.catalogue?.[axis === "genre" ? "genres" : "moods"][id] ?? 0) > 0,
+            ),
+            ["untagged", "Needs review"],
+          ].map(([id, label]) =>
             h.button
               .key(id)
               .class("filter-chip")
@@ -63,7 +69,7 @@ export const PlaylistFilters = Room.fragment((h, m: typeof Model.Type) => {
           ),
         ),
     ),
-    chips("genre", genreNames, "All sounds"),
+    chips("genre", m.catalogue?.genreLabels ?? genreNames, "All sounds"),
     chips("mood", moodNames, "Any mood"),
   );
 });
