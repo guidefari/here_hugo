@@ -26,6 +26,7 @@ export const Message = UiSchema.TaggedEnum({
   LoadedPage: { page: Page },
   PageFailed: {},
   SelectedRecord: { index: Schema.Int },
+  SteppedRecord: { index: Schema.Int },
   ToggledStats: {},
   ToggledList: {},
 });
@@ -70,11 +71,24 @@ export const date = (s: string) =>
 export const Icon = Room.fragment((h, path: string) =>
   h.svg.attr("viewBox", "0 0 24 24").attr("aria-hidden", "true").children(h.path.attr("d", path)),
 );
-export const Cover = Room.fragment((h, art: string | null, title: string) =>
-  h.span
-    .class("sleeve")
-    .children(
-      h.span.attr("aria-hidden", "true").children(title.slice(0, 1)),
-      art ? h.img.attr("src", art).attr("alt", "").attr("referrerpolicy", "no-referrer") : null,
-    ),
+export const Cover = Room.fragment((h, art: string | null, title: string, featured = false) =>
+  h.span.class("sleeve").children(
+    h.span.attr("aria-hidden", "true").children(title.slice(0, 1)),
+    art
+      ? h.img
+          .key(art)
+          .attr("src", art)
+          .attr("alt", "")
+          .attr("referrerpolicy", "no-referrer")
+          .attr("decoding", "async")
+          .attr("loading", featured ? "eager" : "lazy")
+          .attr(
+            "srcset",
+            art.startsWith("https://i.scdn.co/image/ab67616d00001e02")
+              ? `${art} 300w, ${art.replace("ab67616d00001e02", "ab67616d0000b273")} 640w`
+              : undefined,
+          )
+          .attr("sizes", featured ? "(max-width:780px) 59vw, 390px" : "auto, 200px")
+      : null,
+  ),
 );

@@ -7,20 +7,33 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
   const items = m.page.items;
   const song = items[m.index];
   if (!song) {
-    return h.div
-      .class("empty")
-      .children(
-        m.status === "loading" ? "Finding records…" : "No matches in this selection.",
-        m.status === "loading"
-          ? null
-          : h.button
-              .on("click", Message.ChangedFilter({ filter: initial }))
-              .children("Reset filters"),
-      );
+    const failed = m.status === "failed";
+    const labels = {
+      loading: "Finding records…",
+      ready: "No matches in this selection.",
+      failed: "Couldn’t load records.",
+    };
+    return h.section.class("feature").children(
+      h.div
+        .class("feature-inner")
+        .attr("aria-hidden", "true")
+        .children(h.div.class("pressing"), h.div.class("notes")),
+      h.div
+        .class("empty")
+        .attr("role", "status")
+        .children(
+          labels[m.status],
+          m.status === "loading"
+            ? null
+            : h.button
+                .on("click", Message.ChangedFilter({ filter: failed ? m.filter : initial }))
+                .children(failed ? "Retry" : "Reset filters"),
+        ),
+    );
   }
   const link = safeLink(song.url);
   const move = (delta: number) =>
-    Message.SelectedRecord({ index: (m.index + delta + items.length) % items.length });
+    Message.SteppedRecord({ index: (m.index + delta + items.length) % items.length });
   return h.section
     .class("feature")
     .attr("aria-label", "Selected track")
@@ -33,21 +46,25 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
             h.div
               .class("disc")
               .children(song.artwork ? h.img.attr("src", song.artwork).attr("alt", "") : null),
-            Cover(h, song.artwork, song.title),
+            Cover(h, song.artwork, song.title, true),
           ),
         h.div
           .class("notes")
           .attr("aria-live", "polite")
           .children(
-            h.h1.class(song.title.length > 24 ? "long" : "").children(song.title),
+            h.h1
+              .class(song.title.length > 24 ? "long" : "")
+              .attr("title", song.title)
+              .children(song.title),
             h.button
               .class("artist")
+              .attr("title", song.artist)
               .on(
                 "click",
                 Message.ChangedFilter({ filter: { ...m.filter, q: song.artist, offset: 0 } }),
               )
               .children(song.artist),
-            h.p.class("album").children(song.album),
+            h.p.class("album").attr("title", song.album).children(song.album),
             h.p
               .class("metadata")
               .children(
@@ -55,30 +72,26 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
                 song.hours > 0 ? ` · ${duration(song.hours)}` : "",
                 ` · Last heard ${date(song.endedAt)}`,
               ),
-            h.div
-              .class("actions")
-              .children(
-                link
-                  ? h.a
-                      .class("open")
-                      .attr("href", link)
-                      .attr("target", "_blank")
-                      .attr("rel", "noreferrer")
-                      .children("Open in Spotify", Icon(h, "M6 18 18 6 M6 6h12v12"))
-                  : null,
-                items.length > 1
-                  ? h.button
-                      .attr("aria-label", "Previous track")
-                      .on("click", move(-1))
-                      .children(Icon(h, "M20 12H4m7-7-7 7 7 7"))
-                  : null,
-                items.length > 1
-                  ? h.button
-                      .attr("aria-label", "Next track")
-                      .on("click", move(1))
-                      .children(Icon(h, "M4 12h16m-7-7 7 7-7 7"))
-                  : null,
-              ),
+            h.div.class("actions").children(
+              link
+                ? h.a
+                    .class("open")
+                    .attr("href", link)
+                    .attr("target", "_blank")
+                    .attr("rel", "noreferrer")
+                    .children("Open in Spotify", Icon(h, "M6 18 18 6 M6 6h12v12"))
+                : h.span.class("open").attr("aria-disabled", "true").children("Unavailable"),
+              h.button
+                .disabled(items.length < 2)
+                .attr("aria-label", "Previous track")
+                .on("click", move(-1))
+                .children(Icon(h, "M20 12H4m7-7-7 7 7 7")),
+              h.button
+                .disabled(items.length < 2)
+                .attr("aria-label", "Next track")
+                .on("click", move(1))
+                .children(Icon(h, "M4 12h16m-7-7 7 7-7 7")),
+            ),
           ),
       ),
     );
@@ -96,17 +109,22 @@ export const Shelf = Room.fragment((h, m: typeof Model.Type) => {
     Message.ChangedFilter({ filter: { ...f, offset: 0, ...patch } });
   const year = m.archive?.years.find((y) => String(y.year) === f.year);
   const period = year ?? m.archive;
+  const descriptions = {
+    top: "Ranked by listens in this period.",
+    recent: "Most recent listen per track.",
+    repeat:
+      f.year && Number(f.year) < new Date().getFullYear()
+        ? `Played twice or more in the last 30 days of ${f.year}.`
+        : "Played twice or more in the past 30 days.",
+    rediscover: "At least three listens in this period, none in the past year.",
+  };
   const yearButton = (value: string) =>
     h.button
       .attr("aria-pressed", f.year === value ? "true" : "false")
       .on("click", change({ year: value }))
       .children(value || "All time");
   return h.main.children(
-    m.status === "failed"
-      ? h.div
-          .class("empty")
-          .children("Couldn’t load records.", h.button.on("click", change({})).children("Retry"))
-      : Feature(h, m),
+    Feature(h, m),
     h.section
       .class("shelf")
       .attr("aria-label", "Listening history")
@@ -121,10 +139,19 @@ export const Shelf = Room.fragment((h, m: typeof Model.Type) => {
               .attr("aria-pressed", f.sort === "recent" ? "true" : "false")
               .on("click", change({ sort: "recent" }))
               .children("Recently played"),
+            h.button
+              .attr("aria-pressed", f.sort === "repeat" ? "true" : "false")
+              .on("click", change({ sort: "repeat" }))
+              .children("On repeat"),
+            h.button
+              .attr("aria-pressed", f.sort === "rediscover" ? "true" : "false")
+              .on("click", change({ sort: "rediscover" }))
+              .children("Rediscover"),
           ),
           h.label.class("search").children(
             Icon(h, "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"),
             h.input
+              .disabled(m.access === "loading")
               .attr("type", "search")
               .attr("maxlength", "120")
               .attr("aria-label", "Search tracks, artists or albums")
@@ -145,6 +172,7 @@ export const Shelf = Room.fragment((h, m: typeof Model.Type) => {
               ),
             ),
         ),
+        h.p.class("explanation").children(descriptions[f.sort]),
         h.div
           .class("years")
           .children(
@@ -175,16 +203,18 @@ export const Shelf = Room.fragment((h, m: typeof Model.Type) => {
                 ),
             ),
           ),
-        h.div
-          .class("pager")
-          .children(
-            f.offset > 0
-              ? h.button.on("click", change({ offset: f.offset - 24 })).children("Previous 24")
-              : null,
-            m.page.more
-              ? h.button.on("click", change({ offset: f.offset + 24 })).children("Next 24")
-              : null,
-          ),
+        m.page.items.length
+          ? h.div.class("pager").children(
+              h.button
+                .disabled(!f.offset || m.status === "loading")
+                .on("click", change({ offset: f.offset - 24 }))
+                .children("Previous 24"),
+              h.button
+                .disabled(!m.page.more || m.status === "loading")
+                .on("click", change({ offset: f.offset + 24 }))
+                .children("Next 24"),
+            )
+          : null,
       ),
   );
 });

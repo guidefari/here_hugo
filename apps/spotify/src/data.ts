@@ -9,6 +9,7 @@ export const Track = Schema.Struct({
 });
 
 export const NowPlaying = Schema.Struct({
+  service: Schema.optionalKey(Schema.Literals(["Spotify", "Apple Music"])),
   state: Schema.Literals(["playing", "paused", "idle", "disconnected"]),
   track: Schema.NullOr(Track),
 });
@@ -22,7 +23,7 @@ export const Recording = Schema.Struct({
 export const Page = Schema.Struct({ items: Schema.Array(Recording), more: Schema.Boolean });
 export const Filter = Schema.Struct({
   year: Schema.String,
-  sort: Schema.Literals(["top", "recent"]),
+  sort: Schema.Literals(["top", "recent", "repeat", "rediscover"]),
   q: Schema.String,
   offset: Schema.Int,
 });

@@ -15,6 +15,7 @@ import {
 } from "./room";
 import type { Model } from "./room";
 import { Shelf } from "./Shelf";
+import { icons } from "./icons";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
   Effect.sync(() => {
@@ -31,7 +32,7 @@ const Stats = Room.fragment((h, m: typeof Model.Type) => {
     return h.div();
   }
   return h.section.class("stats").children(
-    h.h2.children("Listening history"),
+    h.h2.children(Icon(h, icons.stats), "Listening history"),
     h.p.children(
       `${number(a.events)} Spotify events, including skips, across ${number(a.tracks)} tracks. ${number(a.hours)} hours listened.`,
     ),
@@ -80,7 +81,12 @@ const Playback = Room.fragment((h, m: typeof Model.Type) => {
     .children(
       track ? Cover(h, track.artwork, track.title) : null,
       h.div.children(
-        h.span.children(label),
+        h.span
+          .class(`state ${state}`)
+          .children(
+            Icon(h, icons[state]),
+            track && m.now?.service ? `${label} on ${m.now.service}` : label,
+          ),
         track ? h.strong.children(`${track.title} · ${track.artist}`) : null,
       ),
       link
@@ -89,12 +95,12 @@ const Playback = Room.fragment((h, m: typeof Model.Type) => {
             .attr("target", "_blank")
             .attr("rel", "noreferrer")
             .attr("aria-label", "Open current track")
-            .children(Icon(h, "M6 18 18 6 M6 6h12v12"))
+            .children(Icon(h, icons.open))
         : null,
       h.button
         .attr("aria-label", "Refresh playback and archive")
         .on("click", Message.ClickedRefresh())
-        .children(Icon(h, "M20 11a8 8 0 1 0-2 6M20 5v6h-6")),
+        .children(Icon(h, icons.refresh)),
     );
 });
 const empty = { items: [], more: false };
@@ -135,6 +141,7 @@ export const App = Room.make({
     PageFailed: ($) => $.evolve({ page: empty, status: "failed" }),
     SelectedRecord: ($, { index }) =>
       $.evolve({ index }).run(ShowRecord.make({}).pipe(Command.asNoop)),
+    SteppedRecord: ($, { index }) => $.evolve({ index }),
     ToggledStats: ($) => $.evolve({ stats: (v) => !v }),
     ToggledList: ($) => $.evolve({ list: (v) => !v }),
   },
@@ -144,18 +151,22 @@ export const App = Room.make({
         h.a
           .class("brand")
           .attr("href", "/")
-          .children(Icon(h, "M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 10v4"), "Listening room"),
-        m.archive
-          ? h.button
-              .class("history")
-              .on("click", Message.ToggledStats())
-              .children(m.stats ? "Back to records" : "Listening stats")
-          : null,
+          .children(
+            h.img.class("mark").attr("src", "/favicon.svg").attr("alt", ""),
+            "Listening room",
+          ),
+        h.button
+          .class("history")
+          .disabled(!m.archive)
+          .on("click", Message.ToggledStats())
+          .children(
+            Icon(h, m.stats ? icons.records : icons.stats),
+            m.stats ? "Back to records" : "Listening stats",
+          ),
         Playback(h, m),
       ),
-      m.access === "ready" && !m.stats ? Shelf(h, m) : null,
+      (m.access === "ready" || m.access === "loading") && !m.stats ? Shelf(h, m) : null,
       m.archive && m.stats ? Stats(h, m) : null,
-      m.access === "loading" ? h.p.class("empty").children("Opening the archive…") : null,
       m.access === "failed"
         ? h.button
             .class("empty")
