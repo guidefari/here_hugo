@@ -50,7 +50,7 @@ export function traceView<Msg>(
   const scale = traceScenarios[trace.scenario].scaleMs;
   const percent = (ms: number) => `${Math.min(100, Math.max(0, (ms / scale) * 100))}%`;
   const end = trace.settled?.at ?? trace.now;
-  const cleanup = trace.scenario === "cleanup";
+  const cleanup = trace.scenario.startsWith("cleanup");
   const callerEnd = cleanup ? end : (trace.leftAt ?? end);
   const rows = trace.lanes.length + 1;
   const ticks = Array.from({ length: Math.floor(scale / 2000) + 1 }, (_, index) => index * 2000);

@@ -4,6 +4,8 @@ import { applyTraceEvent, idleTrace } from "../code-walkthrough/trace-state";
 import { importWithSession } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/import-with-session";
 import { Session } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/session";
 import { createImportSimulation } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/simulation/session";
+import { importWithSession as importWithNativeSession } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/src/import-with-session";
+import { createImportSimulation as createNativeImportSimulation } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/simulation/session";
 import { runTrace } from "./composition";
 import type { TraceEvent, TraceScenarioId } from "./composition";
 
@@ -70,16 +72,44 @@ describe("composition traces", () => {
     expect(timers).toBe(0);
   });
 
-  it("interrupts importing immediately and waits for session close", async () => {
-    const { state, timers } = await play("cleanup");
-    expect(state.settled?.outcome).toBe("cancelled");
-    expect(summarise(state)).toEqual([["work:interrupted"], ["work:done"]]);
-    const [importing, closing] = state.segments;
-    expect(importing?.end).toBe(state.leftAt);
-    expect(closing?.start).toBe(state.leftAt);
-    expect(closing?.end).toBe((state.leftAt ?? 0) + 1000);
-    expect(state.settled?.at).toBe(closing?.end);
-    expect(timers).toBe(0);
+  it.each(["cleanup", "cleanup-typescript"] as const)(
+    "%s waits for session close after interruption",
+    async (scenario) => {
+      const { state, timers } = await play(scenario);
+      expect(state.settled?.outcome).toBe("cancelled");
+      expect(summarise(state)).toEqual([["work:interrupted"], ["work:done"]]);
+      const [importing, closing] = state.segments;
+      expect(importing?.end).toBe(state.leftAt);
+      expect(closing?.start).toBe(state.leftAt);
+      expect(closing?.end).toBe((state.leftAt ?? 0) + 1000);
+      expect(state.settled?.at).toBe(closing?.end);
+      expect(timers).toBe(0);
+    },
+  );
+
+  it("waits for native cleanup even when navigation ends the trace", async () => {
+    vi.useFakeTimers();
+    const lifetime = new AbortController();
+    const events: TraceEvent[] = [];
+    let settled = false;
+    const done = runTrace(
+      "cleanup-typescript",
+      (event) => events.push(event),
+      lifetime.signal,
+      { leadMs: 0, tickMs: 100 },
+    ).then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    lifetime.abort();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(settled).toBe(false);
+    const count = events.length;
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(settled).toBe(true);
+    expect(events).toHaveLength(count);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("stops each run within a tick of the user leaving", async () => {
@@ -91,6 +121,59 @@ describe("composition traces", () => {
       ).toBeLessThanOrEqual(5);
     }
   });
+});
+
+describe("native import session lifecycle", () => {
+  it.each(["success", "failure", "cancel"] as const)(
+    "closes the acquired session exactly once before settling on %s",
+    async (outcome) => {
+      vi.useFakeTimers();
+      const events: string[] = [];
+      const simulation = createNativeImportSimulation((event) =>
+        events.push(event.type),
+      );
+      const operations =
+        outcome === "failure"
+          ? {
+              ...simulation,
+              importProduct: async () => {
+                throw new Error("import failed");
+              },
+            }
+          : simulation;
+      const controller = new AbortController();
+      let settled = false;
+      const result = importWithNativeSession(
+        operations,
+        controller.signal,
+      ).then(
+        () => {
+          settled = true;
+          return "success";
+        },
+        () => {
+          settled = true;
+          return "failure";
+        },
+      );
+      const beforeClose = { cancel: 1200, success: 4000, failure: 0 };
+      await vi.advanceTimersByTimeAsync(beforeClose[outcome]);
+      if (outcome === "cancel") {
+        controller.abort();
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(simulation.session.state).toBe("open");
+      expect(simulation.session.closeCount).toBe(1);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await result).toBe(outcome === "success" ? "success" : "failure");
+      expect(simulation.session.state).toBe("closed");
+      expect(simulation.session.closeCount).toBe(1);
+      expect(events.filter((event) => event === "closed")).toHaveLength(1);
+    },
+  );
 });
 
 describe("import session lifecycle", () => {

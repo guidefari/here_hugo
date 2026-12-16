@@ -108,7 +108,7 @@ export const Frame = Schema.Struct({
   variant: Schema.optional(FrameVariant),
   trace: Schema.optional(
     Schema.Struct({
-      scenario: Schema.Literals(["import", "batch", "refresh", "cleanup"]),
+      scenario: Schema.Literals(["import", "batch", "refresh", "cleanup", "cleanup-typescript"]),
       focus: Schema.Record(Schema.String, Schema.Array(Schema.String)),
     }),
   ),

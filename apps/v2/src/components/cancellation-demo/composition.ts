@@ -2,6 +2,8 @@ import { Effect, Exit, Schedule } from "effect";
 import { importWithSession } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/import-with-session";
 import { Session } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/src/session";
 import { createImportSimulation } from "../code-walkthrough/snapshots/day-03/13-effect-cleanup/simulation/session";
+import { importWithSession as importWithNativeSession } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/src/import-with-session";
+import { createImportSimulation as createNativeImportSimulation } from "../code-walkthrough/snapshots/day-03/14-typescript-cleanup/simulation/session";
 import { sleep } from "./network";
 
 export type TraceKind = "work" | "wait";
@@ -95,7 +97,7 @@ export const traceScenarios = {
     lanes: ["importing", "close session"],
     leaveAtMs: 1200,
     scaleMs: 3000,
-    note: "The import is interrupted at 1.2s. Closing the simulated session takes a 1s acknowledgement, not Effect overhead.",
+    note: "Cancels at 1.2s. The simulated session takes 1s to close.",
     program: (tracer: Tracer) => {
       const simulation = createImportSimulation((event) => {
         if (event.type === "begin") tracer.begin(event.lane, "work");
@@ -103,6 +105,32 @@ export const traceScenarios = {
       });
       return importWithSession.pipe(Effect.provideService(Session, simulation));
     },
+  },
+  "cleanup-typescript": {
+    lanes: ["importing", "close session"],
+    leaveAtMs: 1200,
+    scaleMs: 3000,
+    note: "Cancels at 1.2s. The simulated session takes 1s to close.",
+    program: (tracer: Tracer) =>
+      Effect.callback<void, unknown>((resume) => {
+        const controller = new AbortController();
+        const simulation = createNativeImportSimulation((event) => {
+          if (event.type === "begin") tracer.begin(event.lane, "work");
+          if (event.type === "end") tracer.end(event.lane, event.interrupted);
+        });
+        const completion = importWithNativeSession(
+          simulation,
+          controller.signal,
+        );
+        completion.then(
+          () => resume(Effect.void),
+          (error: unknown) => resume(Effect.fail(error)),
+        );
+        return Effect.promise(async () => {
+          controller.abort();
+          await completion.catch(() => {});
+        });
+      }),
   },
 } as const;
 

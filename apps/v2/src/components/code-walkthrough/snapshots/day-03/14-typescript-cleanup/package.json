@@ -1,0 +1,12 @@
+{
+  "name": "effect-pilled-day-03-14-typescript-cleanup",
+  "private": true,
+  "description": "Day 3: native TypeScript resource cleanup after cancellation",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

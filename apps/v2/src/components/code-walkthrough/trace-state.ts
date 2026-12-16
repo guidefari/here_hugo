@@ -7,7 +7,13 @@ const at = Schema.Number;
 const kind = Schema.Literals(["work", "wait"]);
 const outcome = Schema.Literals(["completed", "cancelled", "failed"]);
 
-export const TraceScenario = Schema.Literals(["import", "batch", "refresh", "cleanup"]);
+export const TraceScenario = Schema.Literals([
+  "import",
+  "batch",
+  "refresh",
+  "cleanup",
+  "cleanup-typescript",
+]);
 
 export const TraceEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("started") }),
@@ -118,7 +124,7 @@ export function traceSummary(state: TraceState) {
   if (!state.started) {
     return "Starting the program…";
   }
-  if (state.scenario === "cleanup" && state.leftAt !== null) {
+  if (state.scenario.startsWith("cleanup") && state.leftAt !== null) {
     if (state.settled?.outcome === "cancelled") {
       return "Import cancelled. Session closed before returning.";
     }

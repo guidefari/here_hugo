@@ -13,7 +13,8 @@ import { findSnapshot, snapshots } from "./index";
 
 const day03 = snapshots.filter(({ id }) => /^day-03\/(0|1)\d-/.test(id));
 const poolSnapshots = day03.filter(
-  ({ id }) => id !== "day-03/13-effect-cleanup",
+  ({ id }) =>
+    id !== "day-03/13-effect-cleanup" && id !== "day-03/14-typescript-cleanup",
 );
 
 const demoSource = (source: string) =>
@@ -50,6 +51,7 @@ describe("snapshots", () => {
       "day-03/11-effect-cancel",
       "day-03/12-effect-failure",
       "day-03/13-effect-cleanup",
+      "day-03/14-typescript-cleanup",
     ]);
     for (const snapshot of snapshots) {
       expect(snapshot.title).not.toBe(snapshot.id);
