@@ -40,6 +40,9 @@ export function explorer(database: string, supplement: string) {
         GROUP BY uri HAVING count(DISTINCT image)=1;`);
   }
   const cover = db.prepare("INSERT OR REPLACE INTO covers VALUES (?,?)");
+  const known = db.prepare(
+    "SELECT image FROM plays LEFT JOIN covers USING(uri) WHERE uri=? LIMIT 1",
+  );
   const recent = db
     .query("SELECT name FROM main.sqlite_master WHERE name='spotify_recent_plays'")
     .get()
@@ -65,6 +68,13 @@ export function explorer(database: string, supplement: string) {
     ORDER BY CASE WHEN ?<>'recent' THEN count(*) END DESC, endedAt DESC,uri LIMIT 25 OFFSET ?
   ) SELECT ranked.*,covers.image artwork FROM ranked LEFT JOIN covers USING(uri)`);
   return {
+    coverFor(uri: string) {
+      const row = known.get(uri);
+      return row
+        ? Schema.decodeUnknownSync(Schema.Struct({ image: Schema.NullOr(Schema.String) }))(row)
+            .image
+        : undefined;
+    },
     albumArt(artist: string, album: string) {
       if (!album || !artist) {
         return null;
@@ -114,13 +124,14 @@ export function explorer(database: string, supplement: string) {
         more: results.length > 24,
         items: results.slice(0, 24).map(({ uri, artwork, ...item }) => {
           const id = /^spotify:track:([a-zA-Z0-9]{22})$/.exec(uri)?.[1];
+          const fallback = id ? `/api/artwork/${id}` : null;
           return {
             ...item,
             url: id ? `https://open.spotify.com/track/${id}` : null,
             artwork:
               artwork && /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]+$/i.test(artwork)
                 ? artwork
-                : null,
+                : fallback,
           };
         }),
       };

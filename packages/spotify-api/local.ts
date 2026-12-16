@@ -1,6 +1,7 @@
 import { file, serve } from "bun";
 import { join } from "node:path";
 import { archiveSummary } from "./archive";
+import { findArtwork } from "./artwork";
 import { explorer } from "./explore";
 import { archiveDirectory } from "./local-session";
 import { playback } from "./playback";
@@ -35,6 +36,25 @@ serve({
     if (url.pathname === "/api/explore") {
       const results = catalog.search(url.searchParams);
       return Response.json(results, { headers, status: results ? 200 : 400 });
+    }
+    const id = /^\/api\/artwork\/([a-zA-Z0-9]{22})$/.exec(url.pathname)?.[1];
+    if (id) {
+      const uri = `spotify:track:${id}`;
+      const known = catalog.coverFor(uri);
+      if (known === undefined) {
+        return new Response(null, { status: 404, headers });
+      }
+      const image = known ?? (await findArtwork(id));
+      if (!image || !/^https:\/\/i\.scdn\.co\/image\/[a-f0-9]+$/i.test(image)) {
+        return new Response(null, { status: 404, headers });
+      }
+      if (!known) {
+        catalog.remember(uri, image);
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { ...headers, Location: image, "Cache-Control": "private, max-age=86400" },
+      });
     }
     if (url.pathname === "/api/archive") {
       return Response.json(archiveSummary(database), { headers });
