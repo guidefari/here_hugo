@@ -33,6 +33,7 @@ export const day03ShapeHoverSymbols = [
   "importRow",
   "importExport",
   "loadProductPage",
+  "all",
   "getProduct",
   "getStock",
   "getReviews",
@@ -49,11 +50,12 @@ const section = "Beyond a worker pool";
 export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
   {
     section,
-    title: "A worker count isn’t always enough",
+    title: "What should we limit?",
     filename: "",
     explanation:
-      "So far, every product has been ready to import and counted as one piece of work. What changes when rows arrive gradually, requests return different types, or some products take more work than others?",
-    implication: "These examples run in the playground rather than the animation.",
+      "We’ve been counting products. But what if we’re reading them from a file faster than we can save them? Or a product with photos takes twice as much work?",
+    implication:
+      "In the next three examples, choose “Run this” to see which jobs start, which wait and why.",
     lines: [],
     focus: [],
   },
@@ -64,9 +66,9 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     title: "Import a file without loading it all into memory",
     filename: "src/exports/import-export.ts",
     explanation:
-      "A supplier sends a 5,000-row CSV file. Loading it all before importing wastes memory. `Stream.fromAsyncIterable` reads it one row at a time.",
+      "We can start importing the first row of a supplier’s CSV while the rest of the file is still arriving. `Stream.fromAsyncIterable` turns our row reader into a stream.",
     implication:
-      "When three imports are busy, reading waits until one finishes. That pause is backpressure, and `Stream.mapEffect` gives it to us through `concurrency: 3`. Cancelling the import also stops the reader. Run this uses 12 rows.",
+      "Watch row 4 in the playground. With `concurrency: 3`, `Stream.mapEffect` waits for an import to finish before asking for that row. The imports set the pace for the reader. That’s backpressure.",
     docs: [
       api("Stream", "mapEffect", "Concurrency for a stream of work"),
       api("Stream", "fromAsyncIterable", "Read an async iterator as a stream"),
@@ -93,19 +95,25 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     section,
     technology: "effect",
     group: "named-loads",
-    title: "Different requests, one concurrency limit",
+    title: "Three requests, but only two can run at once",
     filename: "src/product-page/load-product-page.ts",
     explanation:
-      "A product page needs the product, its stock level and its reviews. Each comes from a different service and has a different type. Run two requests at a time.",
+      "Our product page needs details, stock and reviews. With `concurrency: 2`, we start with details and stock. On page 42, stock comes back first, so we can fetch reviews while we’re still waiting for details.",
     implication:
-      "`Effect.all` returns `{ product, stock, reviews }` with each type preserved. `concurrency: 2` sets the limit. `Promise.all` has no limit option, so we'd need a limiter as well. If the stock request for page 7 fails, `Effect.all` stops the product load, never starts reviews, and reports the stock error. Run this shows it.",
+      "Now watch page 7. This time the stock request fails. `Effect.all` interrupts the request for product details and reports the stock error. We never ask for reviews.",
     docs: [api("Effect", "all", "Run a struct or tuple of Effects with a limit")],
     references: [
+      {
+        text: "Effect.all",
+        line: lineOf(page, "Effect.all("),
+        symbol: "all",
+        note: "On success we get { product, stock, reviews }. Each field keeps its own type, regardless of which request finishes first.",
+      },
       {
         text: "concurrency: 2",
         line: lineOf(page, "concurrency: 2"),
         symbol: "concurrency",
-        note: "At most two loads run at once. The third starts when one finishes.",
+        note: "If either request succeeds, reviews can start. If one fails first, reviews never start.",
       },
     ],
     lines: page,
@@ -122,12 +130,12 @@ export const day03ShapeFrames: ReadonlyArray<SourceFrame> = [
     snapshot: "day-03/22-weighted-imports",
     section,
     technology: "effect",
-    title: "What if one import costs twice as much?",
+    title: "Why did product 8 start before product 4?",
     filename: "src/products/weighted-imports.ts",
     explanation:
-      "The supplier allows 4 units of work at once. A plain product uses 1; a gallery uses 2 because its images take more work. Four gallery imports would use 8 units, so a count of products isn't enough.",
+      "The supplier lets us use four units of capacity at once. A plain product needs one. A product with a photo gallery needs two. `Semaphore.make(4)` gives us one permit per unit.",
     implication:
-      "`Semaphore.make(4)` tracks the limit. `Semaphore.withPermits` takes the units an import needs and returns them after success, failure or cancellation. Small imports can keep taking one free unit while a gallery waits for two. The `forEach` call has no limit of its own; the semaphore sets it.",
+      "Product 4 has a gallery. While it waits for two permits, products 5, 6 and 8 each get by with one. Watch them start in the playground. `Semaphore.withPermits` returns their permits even if an import fails or we cancel it.",
     docs: [
       api("Semaphore", "withPermits", "Take several permits around an Effect"),
       api("Semaphore", "make", "Create a semaphore with a number of permits"),
