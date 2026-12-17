@@ -1,0 +1,280 @@
+[
+  {
+    "playlistId": "3VnNeBshOaJhUhqaQUNeQN",
+    "sound": "Xigaza",
+    "subject": { "_tag": "PlaylistTitle", "phrase": "Xigaza" },
+    "sourceUrl": "https://xitsonga.org/the-history-of-xigaza-music-part-4/",
+    "reason": "The curator explicitly names Xigaza. The cultural history describes electronic Xitsonga music and documents sampled artists Veekat Akuolovi and Salani The Producer."
+  },
+  {
+    "playlistId": "42HVMKdEiFduQnxH9lmnhY",
+    "sound": "Xigaza",
+    "subject": { "_tag": "PlaylistTitle", "phrase": "Xigaza" },
+    "sourceUrl": "https://xitsonga.org/the-history-of-xigaza-music-part-4/",
+    "reason": "The curator explicitly names Xigaza and the sampled artist Salani The Producer is documented as a leading producer in the genre."
+  },
+  {
+    "playlistId": "6eQHCeW5AQ5udPA4I1l8IY",
+    "sound": "Electronica",
+    "subject": { "_tag": "Artist", "name": "Bearcubs" },
+    "sourceUrl": "https://www.musicradar.com/news/bearcubs-interview",
+    "reason": "The MusicRadar artist interview describes Bearcubs as recording electronica. Bearcubs is present in the playlist's structured track evidence."
+  },
+  {
+    "playlistId": "5SJVySQaxM0CeFlFEiqJbG",
+    "sound": "Hip-hop",
+    "subject": { "_tag": "Artist", "name": "A-Reece" },
+    "sourceUrl": "https://www.allmusic.com/artist/a-reece-mn0003734931",
+    "reason": "The credited AllMusic biography identifies A-Reece as a rapper in the hip-hop scene. A-Reece is a credited artist in this playlist's track evidence."
+  },
+  {
+    "sound": "House",
+    "subject": { "_tag": "Artist", "name": "Stimming", "spotifyId": "2yPveJtn9DpeN0CgNJHvAQ" },
+    "sourceUrl": "https://ra.co/dj/stimming/biography",
+    "reason": "The artist biography explicitly situates Stimming's productions in house music. Applies only to matching credited Spotify artist identity."
+  },
+  {
+    "sound": "Dub techno",
+    "subject": { "_tag": "Artist", "name": "Heavenchord", "spotifyId": "0N1G1lizxkv4jmvMkg0n5X" },
+    "sourceUrl": "https://www.coldtear.com/heavenchord.html",
+    "reason": "Heavenchord's label biography explicitly describes the artist's classic dub techno sound."
+  },
+  {
+    "sound": "Techno",
+    "subject": { "_tag": "Artist", "name": "Olaf Stuut", "spotifyId": "6yk6Kw36FxYkKJpbdA84th" },
+    "sourceUrl": "https://www.amsterdam-dance-event.nl/en/artists-speakers/olaf-stuut/24257",
+    "reason": "The Amsterdam Dance Event artist biography explicitly lists techno among the artist's styles."
+  },
+  {
+    "sound": "Private school amapiano",
+    "subject": { "_tag": "Artist", "name": "Kelvin Momo", "spotifyId": "4VlxI0WKDh7HFgHjXcfj6v" },
+    "sourceUrl": "https://samusicmag.co.za/2022/01/kelvin-momo-on-the-challenges-of-creating-your-own-lane/",
+    "reason": "The artist discusses private school amapiano and his signature sound in the published Apple Music interview account."
+  },
+  {
+    "sound": "Amapiano",
+    "subject": { "_tag": "Artist", "name": "Mr JazziQ", "spotifyId": "1nVEvn7RMNxj27rn0WE13E" },
+    "sourceUrl": "https://bigtalk.co.za/disk-jockeys/mr-jazziq",
+    "reason": "The artist's booking biography explicitly identifies him as an amapiano producer."
+  },
+  {
+    "sound": "Deep house",
+    "subject": { "_tag": "Artist", "name": "Dwson", "spotifyId": "60ZIrIA1iT9NStXmdAuhjR" },
+    "sourceUrl": "https://music.apple.com/ca/artist/dwson/1157632089",
+    "reason": "The editorial artist biography explicitly describes Dwson's deep house productions."
+  },
+  {
+    "sound": "Acid house",
+    "subject": { "_tag": "Artist", "name": "Off The Meds", "spotifyId": "6XHiqDJIKWxSMQLsjFsiFM" },
+    "sourceUrl": "https://www.thefader.com/2020/09/09/off-the-meds-interview-karlaplan-video-studio-barnhus",
+    "reason": "The artist interview explicitly describes the project's fusion of acid house and Zulu-Tsotsitaal-English vocals."
+  },
+  {
+    "sound": "Electro",
+    "subject": { "_tag": "Artist", "name": "Splitradix", "spotifyId": "2hFqIGZlmrCMvM22ACaNT3" },
+    "sourceUrl": "https://centralprocessingunit.bandcamp.com/album/synthesizing-your-future",
+    "reason": "The label's Splitradix release is explicitly tagged electro. This is an artist-associated sound, not a verdict about every recording."
+  },
+  {
+    "sound": "Chimurenga",
+    "subject": {
+      "_tag": "Artist",
+      "name": "Thomas Mapfumo And The Blacks Unlimited",
+      "spotifyId": "6ftJ9PyIHx87fVVh4toFIv"
+    },
+    "sourceUrl": "https://www.britannica.com/biography/Thomas-Mapfumo",
+    "reason": "The reference biography identifies Mapfumo and the Blacks Unlimited with the development and performance of chimurenga."
+  },
+  {
+    "sound": "Amapiano",
+    "subject": { "_tag": "Artist", "name": "Busta 929", "spotifyId": "2TcrjcSngRPpgZxmIlPdym" },
+    "sourceUrl": "https://music.apple.com/eg/artist/busta-929/1493384389",
+    "reason": "The editorial artist profile explicitly identifies Busta 929 as an amapiano producer."
+  },
+  {
+    "sound": "R&B",
+    "subject": { "_tag": "Artist", "name": "emawk", "spotifyId": "2zAshenjqDlcL4pudfySBY" },
+    "sourceUrl": "https://music.apple.com/gh/artist/emawk/1269758519",
+    "reason": "The editorial biography describes emawk's layered R&B productions."
+  },
+  {
+    "sound": "Electronica",
+    "subject": {
+      "_tag": "Artist",
+      "name": "Satoshi & Makoto",
+      "spotifyId": "4DoCz7g09pGItevU36MmPr"
+    },
+    "sourceUrl": "https://standartmag.com/pages/interview-satoshi-makoto",
+    "reason": "The artist interview describes their Casio synthesizer compositions as electronica. This avoids reducing all their varied work to ambient."
+  },
+  {
+    "sound": "Drum and bass",
+    "subject": { "_tag": "Artist", "name": "dBridge", "spotifyId": "37YFPFsONt896YfVcrQunp" },
+    "sourceUrl": "https://www.bitwig.com/artists/dbridge-3",
+    "reason": "The published artist interview explicitly identifies dBridge's drum-and-bass practice."
+  },
+  {
+    "sound": "Drum and bass",
+    "subject": {
+      "_tag": "Artist",
+      "name": "Need For Mirrors",
+      "spotifyId": "0bR5osQX9Kn0wmtUPQQhze"
+    },
+    "sourceUrl": "https://www.beatport.com/nl/artist/need-for-mirrors/126901",
+    "reason": "The artist biography explicitly describes Need For Mirrors as producing and playing drum and bass."
+  },
+  {
+    "sound": "Dub techno",
+    "subject": { "_tag": "Artist", "name": "Cv313", "spotifyId": "4uFSKwuGRG3kzMqXy1lZ03" },
+    "sourceUrl": "https://echospace313.com/cv313",
+    "reason": "The project's own label page documents its association with dub techno while also noting the artist's preference for the broader electronic label."
+  },
+  {
+    "sound": "Techno",
+    "subject": { "_tag": "Artist", "name": "Peverelist", "spotifyId": "0UrA452V5vJpCW5ezx0YMP" },
+    "sourceUrl": "https://ra.co/dj/peverelist/biography",
+    "reason": "The artist biography explicitly identifies techno in Peverelist's hybrid production style, rather than inferring a genre from label membership."
+  },
+  {
+    "sound": "Deep house",
+    "subject": { "_tag": "Artist", "name": "Miles Sagnia", "spotifyId": "00KjCS8mnwsTJnN20f5LXA" },
+    "sourceUrl": "https://milesatmospheric.bandcamp.com/album/sounds-of-the-abyss",
+    "reason": "The artist's own release page explicitly tags the Miles Sagnia record as deep house."
+  },
+  {
+    "sound": "Lo-fi house",
+    "subject": { "_tag": "Artist", "name": "Tlim Shug", "spotifyId": "6ZBY7xp0TKiZx6TlQk19yh" },
+    "sourceUrl": "https://shotgun.live/en/artists/tlimshug",
+    "reason": "The artist event biography explicitly describes Tlim Shug's lo-fi house productions."
+  },
+  {
+    "sound": "Bass house",
+    "subject": { "_tag": "Artist", "name": "Kyle Watson", "spotifyId": "7LJSAfWhO7jhjnewy6pKyZ" },
+    "sourceUrl": "https://grayarea.co/artists/kyle-watson",
+    "reason": "The artist profile explicitly identifies bass house among Kyle Watson's production styles."
+  },
+  {
+    "sound": "Boom bap",
+    "subject": { "_tag": "Artist", "name": "Illinformed", "spotifyId": "2Wp7JTqgB7q6lIky7VLiwl" },
+    "sourceUrl": "https://www.undergroundhh.com/producers/illinformed",
+    "reason": "The producer profile explicitly describes Illinformed's gritty boom-bap production."
+  },
+  {
+    "sound": "Soulful house",
+    "subject": { "_tag": "Artist", "name": "Sio", "spotifyId": "4jLhrV95ZIrW5KFIM5SCsv" },
+    "sourceUrl": "https://magneticmag.com/2026/07/sio-interview",
+    "reason": "The artist interview explicitly discusses Sio's soulful-house practice, alongside her work in other styles."
+  },
+  {
+    "sound": "Pop",
+    "subject": { "_tag": "Artist", "name": "Brad stank", "spotifyId": "6BkeI9oZkqskZ4XMwy5OFl" },
+    "sourceUrl": "https://diymag.com/feature/get-to-know-brad-stank",
+    "reason": "The artist interview describes Brad stank as a woozy-pop artist. This is an artist association, not a restriction on his other styles."
+  },
+  {
+    "sound": "Soul",
+    "subject": { "_tag": "Artist", "name": "Obongjayar", "spotifyId": "6l7R1jntPahGxwJt7Tky8h" },
+    "sourceUrl": "https://www.gigantic.com/obongjayar-tickets",
+    "reason": "The artist biography explicitly identifies soul within Obongjayar's multi-style sound; this is not inferred from nationality."
+  },
+  {
+    "sound": "Experimental electronic",
+    "subject": { "_tag": "Artist", "name": "Photay", "spotifyId": "1MSxOmIt7uYgvPydd1tU8F" },
+    "sourceUrl": "https://atwoodmagazine.com/photay-live/",
+    "reason": "The live review describes Photay's experimental approach to electronic production and quotes his account of exploring electronic subgenres."
+  },
+  {
+    "sound": "Ambient",
+    "subject": {
+      "_tag": "Artist",
+      "name": "The Chi Factory",
+      "spotifyId": "4MkAp5H3Ow0xQ0dOrKzdeW"
+    },
+    "sourceUrl": "https://www.minimalcollective.digital/editorial/pioneering-ambient-from-europe",
+    "reason": "The artist interview explicitly describes The Chi Factory's ambient catalogue, rather than assuming a genre from the Astral Industries label."
+  },
+  {
+    "sound": "Ambient",
+    "subject": { "_tag": "Artist", "name": "Purl", "spotifyId": "3YdYnP4A4qJtw2sm4YmY1f" },
+    "sourceUrl": "https://joachimspieth.de/2021/05/14/focus-on-ludvig-cimbrelius/",
+    "reason": "Cimbrelius directly discusses his ambient work as Purl. Styles associated with his other aliases are not automatically transferred."
+  },
+  {
+    "sound": "Ambient",
+    "subject": { "_tag": "Artist", "name": "Synkro", "spotifyId": "4B5oxjbZ2CClTNt8iEiC4n" },
+    "sourceUrl": "https://xlr8r.com/features/interview-synkro/",
+    "reason": "The artist interview describes Synkro's ambient compositions on Changes; this remains an artist association rather than a claim about every track."
+  },
+  {
+    "sound": "House",
+    "subject": { "_tag": "Artist", "name": "Vicmari", "spotifyId": "5NGIdxub1H8s0W5baoVofn" },
+    "sourceUrl": "https://soundcloud.com/housesaladmusic/hsmd072-vicmari-cooling-the-plasma-house-salad-music",
+    "reason": "The releasing label's artist description explicitly identifies classic house grooves within Vicmari's sound."
+  },
+  {
+    "sound": "TrapSu",
+    "subject": { "_tag": "Artist", "name": "Tanto Wavie", "spotifyId": "6td2uKUtrW9829zIBQFVXw" },
+    "sourceUrl": "https://www.greedysouth.co.zw/2021/08/a-conversation-with-tanto-wavie-trapsu.html",
+    "reason": "In this interview Tanto Wavie describes creating TrapSu from trap and sungura. This remains an artist association, not a verdict about every recording."
+  },
+  {
+    "sound": "Hip-hop",
+    "subject": { "_tag": "Artist", "name": "E L U C I D", "spotifyId": "6F5n3bvrBgoyicdFT6L8IB" },
+    "sourceUrl": "https://fatpossum.com/collections/e-l-u-c-i-d",
+    "reason": "The releasing label's biography explicitly discusses ELUCID's rap and hip-hop practice."
+  },
+  {
+    "sound": "Techno",
+    "subject": { "_tag": "Artist", "name": "Personable", "spotifyId": "3YSOaT3xUHFAfwrtL23WSP" },
+    "sourceUrl": "https://awkmo.co/personable-spontaneous-generation-lp",
+    "reason": "The review identifies Personable's Spontaneous Generation as techno. This is an artist association supported by the sampled album, not a label-wide classification."
+  },
+  {
+    "sound": "Afro house",
+    "subject": { "_tag": "Artist", "name": "Eran Hersh", "spotifyId": "5cqctR1IEdc11lN3KEmoGW" },
+    "sourceUrl": "https://shotgun.live/en/events/eran-hersh-afro-house-at-madarae",
+    "reason": "The event's artist biography explicitly describes Eran Hersh's Afro-house productions."
+  },
+  {
+    "sound": "Techno",
+    "subject": { "_tag": "Artist", "name": "Marco Shuttle", "spotifyId": "2DqPerh6whhlts8Pb0BUJi" },
+    "sourceUrl": "https://xlr8r.com/features/studio-essentials-marco-shuttle",
+    "reason": "The studio interview explicitly describes Marco Shuttle's cinematic techno productions."
+  },
+  {
+    "sound": "Deep house",
+    "subject": { "_tag": "Artist", "name": "Matt Prehn", "spotifyId": "1dnBpJf49MUgf9lQCBsPqO" },
+    "sourceUrl": "https://www.traxsource.com/artist/5346/matt-prehn",
+    "reason": "The artist profile identifies Matt Prehn as a deep-house artist."
+  },
+  {
+    "sound": "Downtempo",
+    "subject": { "_tag": "Artist", "name": "Riyoon", "spotifyId": "6dhBwbhYbdJX6tNI8IvwtU" },
+    "sourceUrl": "https://riyoon.bandcamp.com/album/no-minds-land",
+    "reason": "The artist's own release page explicitly tags No Mind's Land as downtempo."
+  },
+  {
+    "sound": "Broken beat",
+    "subject": { "_tag": "Artist", "name": "D’Monk", "spotifyId": "4gqI9KXsfW16DBhQYxmeid" },
+    "sourceUrl": "https://djmag.com/features/eight-emerging-artists-you-need-hear-november-2024",
+    "reason": "The artist feature explicitly describes D'Monk's productions as mapping a course through UK broken beat and Detroit-style electro."
+  },
+  {
+    "sound": "R&B",
+    "subject": { "_tag": "Artist", "name": "lordkez", "spotifyId": "3wWNX2BDUj4tPpLF6D1W88" },
+    "sourceUrl": "https://lordkez.com/about",
+    "reason": "The artist's official biography explicitly identifies her R&B and soul practice."
+  },
+  {
+    "sound": "UK garage",
+    "subject": { "_tag": "Artist", "name": "Hamdi", "spotifyId": "7vvicoei9BbKpZix8qSeLg" },
+    "sourceUrl": "https://www.beatportal.com/articles/108907-introducing-hamdi",
+    "reason": "The artist interview documents Hamdi's UK-garage roots and multi-genre catalogue. This is an artist association, not a classification of Shake."
+  },
+  {
+    "sound": "Electro",
+    "subject": { "_tag": "Artist", "name": "Arctor", "spotifyId": "73YzpscGUNw70CUjwnh1zA" },
+    "sourceUrl": "https://www.wirelab-records.com/artist/arctor",
+    "reason": "The label's artist biography explicitly describes Arctor producing high-tempo electro and techno."
+  }
+]

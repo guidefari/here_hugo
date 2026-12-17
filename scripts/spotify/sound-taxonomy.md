@@ -31,13 +31,25 @@ activity, and scene membership does not infer a nationality-based sound.
 sound snapshot. It does not publish KV data or deploy the Worker.
 
 ```sh
-bun scripts/spotify/enrich-playlists.ts --cached-evidence --wikidata-first --providers-cached --write-local
+bun scripts/spotify/enrich-playlists.ts --pending-only --cached-evidence --wikidata-first --providers-cached
+bun scripts/spotify/enrich-recordings.ts
+bun scripts/spotify/merge-enrichment.ts
+bun scripts/spotify/merge-enrichment.ts --write-local
 ```
 
-This offline command reuses successful provider responses, writes a preview to
-`.cache/music-enrichment/preview.json`, and updates the server-only
-`apps/spotify/src/playlist-enrichment.json`. Omit `--write-local` for an ignored
-preview only. Omit `--providers-cached` to resolve missing identifiers through
+The first command is offline and writes an ignored preview using cached provider
+responses. The recording recovery command uses direct MusicBrainz ISRC lookups,
+then artist, recording and matching release-group metadata. It saves progress
+after each playlist and resumes successful recoveries. Indexed search is not
+required. Both provider clients retain bounded retries.
+
+The merger preserves previously supported entries, fills gaps from successful
+provider candidates, and applies reviewed public sources only to matching
+subjects. Its default output is `.cache/music-enrichment/combined.json`.
+`--write-local` promotes the combined server-only snapshot only when every
+nonempty source playlist has a sound. It never publishes KV data.
+
+Omit `--providers-cached` from the first command to resolve identifiers through
 Wikidata. Omit `--wikidata-first` to also fetch MusicBrainz genres by resolved ID.
 Without `--cached-evidence`, missing playlist evidence is collected from public
 Spotify playlist items through OpenSound, using the existing production grant.
@@ -53,6 +65,19 @@ change visibility. `provider-retry`, `needs-evidence` and `empty` remain distinc
 with a concrete next action. Raw samples and provider responses stay ignored.
 Live spread samples and opening-only cached samples have different provenance.
 Neither establishes whole-playlist prevalence.
+
+The completed capture contains 522 tagged nonempty source playlists and three
+explicitly empty playlists. The published shelf contains 517 nonempty playlists
+and those same three empty playlists; five hidden entries stay hidden. Coverage
+means at least one supported sound association, not comprehensive track analysis
+or guaranteed fine-subgenre coverage. Taxonomy version 3 adds supported regional
+and production styles, including Xigaza, TrapSu, Afro house and broken beat.
+
+Reviewed facts live in `apps/spotify/src/playlist-sound-reviews.json`. Reviews
+shared across playlists require a matching stable Spotify artist ID and name.
+Recording reviews require the exact title and credited artist. Curator reviews
+require the declared phrase in the selected playlist title. Every external fact
+retains its public HTTPS source and review rationale.
 
 Wikidata identity links and genre claims use CC0 attribution. MusicBrainz core
 identities and supplementary genre associations have separate licensing; exports
@@ -112,8 +137,8 @@ not deleted or changed as a purported compliance remedy.
 
 ## Next integration
 
-Continue resolving pending provider lookups, recover missing cache positions,
-retain recording/release identities, and review the resulting associations.
+Refresh evidence when playlist contents change and review associations, especially
+where a broad artist association could be refined to a recording-specific style.
 Labels need release-edition matches, not artist-wide assumptions. Independently
 licensed facts and proprietary supplementary tags need separate provenance.
 

@@ -7,6 +7,8 @@ export const ArtistRef = Schema.Struct({
   name: Schema.String,
 });
 export const TrackEvidence = Schema.Struct({
+  trackId: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  isrc: Schema.optionalKey(Schema.NullOr(Schema.String)),
   position: Schema.Int,
   title: Schema.String,
   artists: Schema.Array(ArtistRef),
@@ -20,15 +22,21 @@ export const PlaylistEvidence = Schema.Struct({
   samples: Schema.Array(TrackEvidence),
   sampleSource: Schema.optionalKey(Schema.Literals(["live-sampled", "cached-opening"])),
 });
+export const SoundSourceUrl = Schema.String.check(
+  Schema.isPattern(/^https:\/\/[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/|$)/i),
+);
 export const Sound = Schema.Struct({
   id: Schema.String,
   label: Schema.String,
   support: Schema.Number,
-  basis: Schema.Literals(["release-group", "artist-associated", "curator-declared"]),
+  basis: Schema.Literals([
+    "release-group",
+    "artist-associated",
+    "curator-declared",
+    "recording-associated",
+  ]),
   scope: Schema.Literals(["playlist", "contains"]),
-  sources: Schema.Array(
-    Schema.String.check(Schema.isPattern(/^https:\/\/(musicbrainz\.org|www\.wikidata\.org)\//)),
-  ),
+  sources: Schema.Array(SoundSourceUrl),
 });
 export const EnrichedPlaylist = Schema.Struct({
   sounds: Schema.Array(Sound),
@@ -87,6 +95,15 @@ export function canonicalSound(name: string) {
 export function curatorSounds(title: string) {
   const text = ` ${normalizeMusicName(title)} `;
   const explicit: ReadonlyArray<readonly [string, string]> = [
+    ["electronic music", "Electronic"],
+    ["electronica", "Electronica"],
+    ["hiphop", "Hip-hop"],
+    ["psy trance", "Psytrance"],
+    ["psytrance", "Psytrance"],
+    ["trance", "Trance"],
+    ["kuduro", "Kuduro"],
+    ["batida", "Batida"],
+    ["tarraxinha", "Tarraxinha"],
     ["house", "House"],
     ["r b", "R&B"],
     ["soul", "Soul"],

@@ -11,15 +11,18 @@ function soundLabels(p: typeof Playlist.Type) {
     : [tagName("genre", p.genre ?? "")];
 }
 const SoundEvidence = Room.fragment((h, sounds: ReadonlyArray<typeof Sound.Type>) => {
+  const recording = sounds.find((s) => s.basis === "recording-associated");
   const release = sounds.find((s) => s.basis === "release-group");
   const artist = sounds.find((s) => s.basis === "artist-associated");
   let label = "Curator-declared sounds";
-  if (release) {
+  if (recording) {
+    label = "Recording-associated sounds";
+  } else if (release) {
     label = "Release-associated sounds";
   } else if (artist) {
     label = "Artist-associated sounds";
   }
-  const url = (release ?? artist)?.sources[0];
+  const url = (recording ?? release ?? artist)?.sources[0];
   return url
     ? h.a
         .class("sound-evidence")

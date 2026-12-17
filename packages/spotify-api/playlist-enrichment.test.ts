@@ -12,7 +12,7 @@ import {
 import { applyEnrichment } from "./apply-enrichment";
 import { cataloguePage } from "./catalogue-page";
 import snapshot from "../../apps/spotify/src/playlist-enrichment.json";
-import { terms } from "../../apps/spotify/src/music-taxonomy";
+import { terms, taxonomyVersion } from "../../apps/spotify/src/music-taxonomy";
 
 const catalogue = Schema.decodeUnknownSync(Catalogue)(source);
 const sound = Schema.decodeUnknownSync(Sound)({
@@ -103,6 +103,12 @@ it("accounts for every catalogue ID with bounded evidence and a concrete recover
   const data = Schema.decodeUnknownSync(Enrichment)(snapshot);
   expect(Object.keys(data.playlists).sort()).toEqual(catalogue.playlists.map((p) => p.id).sort());
   expect(data.sourceCapturedAt).toBe(catalogue.capturedAt);
+  expect(data.taxonomyVersion).toBe(taxonomyVersion);
+  for (const playlist of catalogue.playlists) {
+    const entry = data.playlists[playlist.id];
+    expect(entry?.status).toBe(playlist.tracks === 0 ? "empty" : "tagged");
+    expect(Boolean(entry?.sounds.length)).toBe(playlist.tracks > 0);
+  }
   const ids = new Set(terms.filter((t) => t.facet === "sound").map((t) => t.id));
   for (const entry of Object.values(data.playlists)) {
     expect(entry.matchedSamples).toBeLessThanOrEqual(entry.observedTracks);
@@ -112,6 +118,8 @@ it("accounts for every catalogue ID with bounded evidence and a concrete recover
       expect(sound.support).toBeLessThanOrEqual(entry.observedTracks);
       if (sound.basis !== "curator-declared") {
         expect(sound.scope).toBe("contains");
+        expect(sound.sources.length).toBeGreaterThan(0);
+        expect(sound.support).toBeGreaterThan(0);
       }
     }
     if (entry.status === "provider-retry") {

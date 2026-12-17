@@ -6,6 +6,61 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const id = "f22942a1-6f70-4f48-866e-238cb2308fbd";
+it("looks up recording codes directly without using the unavailable search endpoint", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "musicbrainz-"));
+  try {
+    const urls: Array<string> = [];
+    const client = musicBrainzClient(directory, {
+      now: () => 0,
+      wait: async () => {},
+      request: async (url) => {
+        urls.push(url.href);
+        return Response.json({
+          isrc: "DEG932601061",
+          recordings: [
+            {
+              id,
+              title: "Guardians of Memory",
+              "artist-credit": [{ artist: { id, name: "Laurence Pike" } }],
+            },
+          ],
+        });
+      },
+    });
+    const result = await Effect.runPromise(client.isrc("DEG932601061"));
+    expect(result?.recordings[0]?.["artist-credit"]?.[0]?.artist.name).toBe("Laurence Pike");
+    expect(urls[0]).toContain("/isrc/DEG932601061");
+    expect(urls[0]).not.toContain("query=");
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});
+it("retains sourced Wikidata genres when a MusicBrainz cross-reference is absent", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "musicbrainz-"));
+  try {
+    const client = musicBrainzClient(directory, {
+      now: () => 0,
+      wait: async () => {},
+      request: async () =>
+        Response.json({
+          results: {
+            bindings: [
+              {
+                key: { value: "example" },
+                entity: { value: "http://www.wikidata.org/entity/Q1" },
+                genreName: { value: "ambient" },
+              },
+            ],
+          },
+        }),
+    });
+    const result = await Effect.runPromise(client.ids(["example"], "artist"));
+    expect(result[0]?.genreName?.value).toBe("ambient");
+    expect(result[0]?.mbid).toBeUndefined();
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});
 it("caches successful decoded artist lookups and identifies itself", async () => {
   const directory = await mkdtemp(join(tmpdir(), "musicbrainz-"));
   try {

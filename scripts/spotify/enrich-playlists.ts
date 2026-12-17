@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { makeSpotifyLayer, SpotifyRequest } from "@planetaryescape/opensound";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import {
@@ -66,9 +66,15 @@ const getToken = async () => {
 const catalogue = Schema.decodeUnknownSync(Catalogue)(
   await Bun.file("apps/spotify/src/playlist-catalog.json").json(),
 );
+const previous = Schema.decodeUnknownSync(Enrichment)(
+  await Bun.file("apps/spotify/src/playlist-enrichment.json").json(),
+);
+const pendingOnly = process.argv.includes("--pending-only");
 let token = "";
 let tokenRead = 0;
 const Track = Schema.Struct({
+  id: Schema.optionalKey(Schema.String),
+  external_ids: Schema.optionalKey(Schema.Struct({ isrc: Schema.optionalKey(Schema.String) })),
   name: Schema.String,
   artists: Schema.Array(
     Schema.Struct({ id: Schema.optionalKey(Schema.String), name: Schema.String }),
@@ -77,7 +83,7 @@ const Track = Schema.Struct({
 });
 const Page = Schema.Struct({
   total: Schema.Number,
-  items: Schema.Array(Schema.Struct({ item: Schema.NullOr(Track) })),
+  items: Schema.Array(Schema.Struct({ item: Schema.Unknown })),
 });
 const row = Schema.decodeUnknownSync(TrackEvidence);
 const evidencePath = (id: string) => `${directory}/playlist-${id}.json`;
@@ -91,7 +97,10 @@ for (const [index, p] of catalogue.playlists.entries()) {
     if (
       cached.id === p.id &&
       cached.tracks === p.tracks &&
-      (process.argv.includes("--cached-evidence") || cached.sampleSource === "live-sampled")
+      (process.argv.includes("--cached-evidence") ||
+        (cached.sampleSource === "live-sampled" &&
+          cached.samples.every((sample) => sample.trackId !== undefined)) ||
+        (pendingOnly && !!previous.playlists[p.id]?.sounds.length))
     ) {
       evidence.push({ ...cached, title: p.title, description: p.description });
       continue;
@@ -137,13 +146,16 @@ for (const [index, p] of catalogue.playlists.entries()) {
       break;
     }
     for (const [i, item] of result.items.entries()) {
-      if (item.item && requested.includes(position(offset + i))) {
+      const parsed = Schema.decodeUnknownOption(Track)(item.item);
+      if (Option.isSome(parsed) && requested.includes(position(offset + i))) {
         samples.push(
           row({
             position: offset + i,
-            title: item.item.name,
-            artists: item.item.artists,
-            album: item.item.album ?? null,
+            title: parsed.value.name,
+            artists: parsed.value.artists,
+            album: parsed.value.album ?? null,
+            trackId: parsed.value.id ?? null,
+            isrc: parsed.value.external_ids?.isrc ?? null,
           }),
         );
       }
@@ -188,18 +200,35 @@ for (const [index, p] of catalogue.playlists.entries()) {
   }
 }
 console.log(`Evidence ready: ${evidence.length} playlists`);
+if (process.argv.includes("--evidence-only")) {
+  console.log(
+    JSON.stringify({
+      playlists: evidence.length,
+      samples: evidence.reduce((count, p) => count + p.samples.length, 0),
+    }),
+  );
+  process.exit(0);
+}
 await mkdir(`${directory}/providers`, { recursive: true, mode: 0o700 });
 const cachedProviders = process.argv.includes("--providers-cached");
 const client = musicBrainzClient(`${directory}/providers`, { cachedOnly: cachedProviders });
 const artists = new Map<string, { name: string; spotify: string | undefined }>();
 const albums = new Map<string, { name: string }>();
+const priorityArtists = new Set<string>();
+const priorityAlbums = new Set<string>();
 for (const p of evidence) {
   for (const t of p.samples) {
     for (const a of t.artists) {
       artists.set(a.id ?? a.name, { name: a.name, spotify: a.id });
+      if (!previous.playlists[p.id]?.sounds.length) {
+        priorityArtists.add(a.id ?? a.name);
+      }
     }
     if (t.album) {
       albums.set(t.album.id, { name: t.album.name });
+      if (!previous.playlists[p.id]?.sounds.length) {
+        priorityAlbums.add(t.album.id);
+      }
     }
   }
 }
@@ -207,6 +236,65 @@ const artistIds = new Map<string, Set<string>>();
 const albumIds = new Map<string, Set<string>>();
 const pendingIdentities = new Set<string>();
 const wikiFacts = new Map<string, Map<string, Set<string>>>();
+const pendingEvidence = evidence.filter(
+  (p) => !previous.playlists[p.id]?.sounds.length && p.tracks > 0,
+);
+const sourceById = new Map(pendingEvidence.map((p) => [p.id, p]));
+const owners = new Map<string, Set<string>>();
+const priorities = new Map<string, number>();
+for (let position = 0; position < 24; position++) {
+  for (const playlist of pendingEvidence) {
+    const track = playlist.samples[position];
+    if (!track) {
+      continue;
+    }
+    const keys = track.artists.map((a) => `artist:${a.id ?? a.name}`);
+    if (track.album) {
+      keys.push(`album:${track.album.id}`);
+    }
+    for (const key of keys) {
+      const ids = owners.get(key) ?? new Set<string>();
+      ids.add(playlist.id);
+      owners.set(key, ids);
+      if (!priorities.has(key)) {
+        priorities.set(key, priorities.size);
+      }
+    }
+  }
+}
+const otherProgress = Schema.decodeUnknownOption(Enrichment)(
+  await Bun.file(`${directory}/recording-result.json`)
+    .json()
+    .catch(() => null),
+);
+const alreadyRecovered = new Set<string>();
+if (Option.isSome(otherProgress) && otherProgress.value.sourceCapturedAt === catalogue.capturedAt) {
+  for (const [id, entry] of Object.entries(otherProgress.value.playlists)) {
+    if (entry.sounds.length) {
+      alreadyRecovered.add(id);
+    }
+  }
+}
+function needsLookup(key: string, kind: "artist" | "album" | "name") {
+  if (!pendingOnly) {
+    return true;
+  }
+  const prefix = kind === "album" ? "album" : "artist";
+  return [...(owners.get(`${prefix}:${key}`) ?? [])].some((id) => {
+    if (alreadyRecovered.has(id)) {
+      return false;
+    }
+    const playlist = sourceById.get(id);
+    if (!playlist) {
+      return false;
+    }
+    return !playlist.samples.some(
+      (track) =>
+        track.artists.some((a) => wikiSounds(a.id ?? a.name, "artist-associated").length > 0) ||
+        (track.album && wikiSounds(track.album.id, "release-group").length > 0),
+    );
+  });
+}
 function ingest(
   item: IdentifierBinding,
   kind: "artist" | "album" | "name",
@@ -214,7 +302,9 @@ function ingest(
 ) {
   const key = item.key.value;
   const ids = target.get(key) ?? new Set<string>();
-  ids.add(item.mbid.value);
+  if (item.mbid) {
+    ids.add(item.mbid.value);
+  }
   target.set(key, ids);
   const factKey = `${kind === "album" ? "album" : "artist"}:${key}`;
   const entities = wikiFacts.get(factKey) ?? new Map<string, Set<string>>();
@@ -239,9 +329,22 @@ async function resolve(
   kind: "artist" | "album" | "name",
   target: Map<string, Set<string>>,
 ) {
-  const unresolved = keys.filter((key) => !target.has(key));
-  for (let i = 0; i < unresolved.length; i += 35) {
-    const batch = unresolved.slice(i, i + 35);
+  const priority = kind === "album" ? priorityAlbums : priorityArtists;
+  const unresolved = keys.filter((key) => !target.has(key) && (!pendingOnly || priority.has(key)));
+  const prefix = kind === "album" ? "album" : "artist";
+  if (pendingOnly) {
+    unresolved.sort(
+      (a, b) =>
+        (priorities.get(`${prefix}:${a}`) ?? Infinity) -
+        (priorities.get(`${prefix}:${b}`) ?? Infinity),
+    );
+  }
+  let consecutiveFailures = 0;
+  for (let i = 0; i < unresolved.length; i += 8) {
+    const batch = unresolved.slice(i, i + 8).filter((key) => needsLookup(key, kind));
+    if (!batch.length) {
+      continue;
+    }
     const result = await Effect.runPromise(
       client.ids(batch, kind).pipe(
         Effect.match({
@@ -251,19 +354,25 @@ async function resolve(
       ),
     );
     if (result.failed) {
-      if (!cachedProviders) {
-        throw new Error(
-          `Identifier provider unavailable during ${kind} resolution; cached progress retained`,
-        );
-      }
       for (const key of batch) {
         pendingIdentities.add(key);
       }
+      if (!cachedProviders && ++consecutiveFailures >= 3) {
+        for (const key of unresolved.slice(i + 8)) {
+          pendingIdentities.add(key);
+        }
+        console.log(
+          `Identifier provider unavailable during ${kind}; remaining lookups retained for retry`,
+        );
+        break;
+      }
+    } else {
+      consecutiveFailures = 0;
     }
     for (const item of result.bindings) {
       ingest(item, kind, target);
     }
-    console.log(`Identifiers ${kind}: ${Math.min(i + 35, unresolved.length)}/${unresolved.length}`);
+    console.log(`Identifiers ${kind}: ${Math.min(i + 8, unresolved.length)}/${unresolved.length}`);
   }
 }
 await resolve(
@@ -406,6 +515,11 @@ for (const [key, a] of albums) {
 const output: typeof Enrichment.Type = emptyEnrichment();
 const playlists: Record<string, (typeof Enrichment.Type.playlists)[string]> = {};
 for (const p of evidence) {
+  const existing = previous.playlists[p.id];
+  if (pendingOnly && existing?.sounds.length) {
+    playlists[p.id] = existing;
+    continue;
+  }
   const sounds: Array<typeof Sound.Type> = curatorSounds(p.title);
   let matchedSamples = 0;
   for (const t of p.samples) {

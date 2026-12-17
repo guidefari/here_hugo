@@ -16,9 +16,31 @@ export const ReleaseGroup = Schema.Struct({
   genres: Schema.optionalKey(Schema.Array(Tag)),
   tags: Schema.optionalKey(Schema.Array(Tag)),
 });
+const Credit = Schema.Struct({
+  name: Schema.optionalKey(Schema.String),
+  artist: Schema.Struct({ id: Schema.String, name: Schema.String }),
+});
+export const Recording = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  genres: Schema.optionalKey(Schema.Array(Tag)),
+  tags: Schema.optionalKey(Schema.Array(Tag)),
+  "artist-credit": Schema.optionalKey(Schema.Array(Credit)),
+  releases: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        title: Schema.String,
+        "release-group": Schema.optionalKey(
+          Schema.Struct({ id: Schema.String, title: Schema.String }),
+        ),
+      }),
+    ),
+  ),
+});
+const Isrc = Schema.Struct({ isrc: Schema.String, recordings: Schema.Array(Recording) });
 const Binding = Schema.Struct({
   key: Schema.Struct({ value: Schema.String }),
-  mbid: Schema.Struct({ value: Schema.String }),
+  mbid: Schema.optionalKey(Schema.Struct({ value: Schema.String })),
   entity: Schema.Struct({ value: Schema.String }),
   genreName: Schema.optionalKey(Schema.Struct({ value: Schema.String })),
 });
@@ -27,7 +49,7 @@ export type IdentifierBinding = typeof Binding.Type;
 const Result = Schema.Struct({ status: Schema.Number, body: Schema.Unknown });
 const agent = "GuidefariListeningRoom/0.2.0 (https://music.guidefari.com)";
 export class MetadataFailure extends Schema.TaggedError<MetadataFailure>()("MetadataFailure", {
-  operation: Schema.Literals(["ids", "artist", "release-group"]),
+  operation: Schema.Literals(["ids", "artist", "release-group", "isrc", "recording"]),
 }) {}
 interface ClientOptions {
   readonly cachedOnly?: boolean;
@@ -93,6 +115,35 @@ export function musicBrainzClient(directory: string, options: ClientOptions = {}
     throw new Error("MusicBrainz retry limit reached");
   }
   return {
+    isrc: (code: string) =>
+      Effect.tryPromise({
+        try: async () => {
+          if (!/^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/.test(code)) {
+            throw new Error("Invalid recording code");
+          }
+          const url = new URL(`https://musicbrainz.org/ws/2/isrc/${code}`);
+          url.search = new URLSearchParams({ inc: "artist-credits", fmt: "json" }).toString();
+          const result = await get(url, `isrc-${code}`);
+          return result.status === 404 ? null : Schema.decodeUnknownSync(Isrc)(result.body);
+        },
+        catch: () => new MetadataFailure({ operation: "isrc" }),
+      }),
+    recording: (id: string) =>
+      Effect.tryPromise({
+        try: async () => {
+          if (!/^[a-f0-9-]{36}$/.test(id)) {
+            throw new Error("Invalid MusicBrainz identifier");
+          }
+          const url = new URL(`https://musicbrainz.org/ws/2/recording/${id}`);
+          url.search = new URLSearchParams({
+            inc: "genres tags artist-credits releases release-groups",
+            fmt: "json",
+          }).toString();
+          const result = await get(url, `recording-${id}`);
+          return result.status === 404 ? null : Schema.decodeUnknownSync(Recording)(result.body);
+        },
+        catch: () => new MetadataFailure({ operation: "recording" }),
+      }),
     cachedIds: () =>
       Effect.tryPromise({
         try: async () => {
@@ -116,11 +167,11 @@ export function musicBrainzClient(directory: string, options: ClientOptions = {}
           const values = keys.map((key) => JSON.stringify(key)).join(" ");
           let pattern: string;
           if (kind === "name") {
-            pattern = `VALUES ?key { ${keys.map((k) => `${JSON.stringify(k)}@en`).join(" ")} } ?entity (rdfs:label|skos:altLabel) ?key; wdt:P434 ?mbid.`;
+            pattern = `VALUES ?key { ${keys.map((k) => `${JSON.stringify(k)}@en`).join(" ")} } ?entity (rdfs:label|skos:altLabel) ?key. OPTIONAL { ?entity wdt:P434 ?mbid. }`;
           } else {
             const property = kind === "artist" ? "P1902" : "P2205";
             const target = kind === "artist" ? "P434" : "P436";
-            pattern = `VALUES ?key { ${values} } ?entity wdt:${property} ?key; wdt:${target} ?mbid.`;
+            pattern = `VALUES ?key { ${values} } ?entity wdt:${property} ?key. OPTIONAL { ?entity wdt:${target} ?mbid. }`;
           }
           const url = new URL("https://query.wikidata.org/sparql");
           url.search = new URLSearchParams({

@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const taxonomyVersion = 2;
+export const taxonomyVersion = 3;
 export const Facet = Schema.Literals(["sound", "scene", "mood", "activity", "purpose"]);
 type Facet = typeof Facet.Type;
 interface Term {
@@ -19,6 +19,10 @@ const term = (
 export const terms = [
   term("sound", "house", "House"),
   term("sound", "deep-house", "Deep house", ["house"]),
+  term("sound", "afro-house", "Afro house", ["house"]),
+  term("sound", "broken-beat", "Broken beat"),
+  term("sound", "bass-house", "Bass house", ["house"]),
+  term("sound", "acid-house", "Acid house", ["house"]),
   term("sound", "south-african-deep-house", "South African deep house", ["deep-house"]),
   term("sound", "lo-fi-house", "Lo-fi house", ["house"]),
   term("sound", "minimal-house", "Minimal house", ["house"]),
@@ -59,6 +63,12 @@ export const terms = [
   term("sound", "amapiano", "Amapiano"),
   term("sound", "private-school-amapiano", "Private school amapiano", ["amapiano"]),
   term("sound", "gqom", "Gqom"),
+  term("sound", "trance", "Trance", ["electronic"]),
+  term("sound", "psytrance", "Psytrance", ["trance"]),
+  term("sound", "kuduro", "Kuduro"),
+  term("sound", "batida", "Batida"),
+  term("sound", "tarraxinha", "Tarraxinha"),
+  term("sound", "xigaza", "Xigaza", ["electronic"]),
   term("sound", "kwaito", "Kwaito"),
   term("sound", "hip-hop", "Hip-hop"),
   term("sound", "abstract-rap", "Abstract rap", ["hip-hop"]),
@@ -67,6 +77,8 @@ export const terms = [
   term("sound", "jazz-rap", "Jazz rap", ["hip-hop"]),
   term("sound", "boom-bap", "Boom bap", ["hip-hop"]),
   term("sound", "trap", "Trap", ["hip-hop"]),
+  term("sound", "sungura", "Sungura"),
+  term("sound", "trapsu", "TrapSu", ["trap", "sungura"]),
   term("sound", "grime", "Grime"),
   term("sound", "drill", "Drill", ["hip-hop"]),
   term("sound", "jazz", "Jazz"),
