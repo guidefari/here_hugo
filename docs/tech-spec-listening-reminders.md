@@ -631,6 +631,7 @@ From `here_hugo`:
 
 ```sh
 bun x tsc --project apps/spotify/tsconfig.json --noEmit
+bun x tsc --project apps/spotify/worker/tsconfig.json --noEmit
 bun x tsc --project packages/spotify-api/tsconfig.json --noEmit
 bun --bun x vitest run packages/spotify-api apps/spotify/worker apps/spotify/shared apps/spotify/src --maxWorkers=2
 bun run --cwd apps/spotify build
