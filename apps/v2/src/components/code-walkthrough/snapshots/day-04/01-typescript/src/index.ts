@@ -1,18 +1,23 @@
 import { consume } from "./consume.ts";
+import { result, scenarios } from "./demo.ts";
 import { serve } from "./server.ts";
 import type { Mode } from "./script.ts";
 
 const modes: readonly Mode[] = ["success", "stop", "disconnect"];
+console.log("Streaming chat: when should the app show an error?");
 for (const mode of modes) {
+  if (mode !== modes[0]) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  console.log(`\n${scenarios[mode]}`);
   const started = performance.now();
   const log = (line: string) =>
     console.log(
-      `[${((performance.now() - started) / 1000).toFixed(2)}s] ${mode}: ${line}`,
+      `[${((performance.now() - started) / 1000).toFixed(2)}s] ${line}`,
     );
   const server = await serve(mode, log);
   const controller = new AbortController();
   try {
-    log("request opened");
     const outcome = await consume(
       (signal) => fetch(server.url, { signal }),
       (answer) => {
@@ -24,9 +29,8 @@ for (const mode of modes) {
       },
       controller.signal,
     );
-    log(`outcome: ${JSON.stringify(outcome)}`);
+    log(result(outcome));
   } finally {
     await server.close();
-    log("server closed");
   }
 }

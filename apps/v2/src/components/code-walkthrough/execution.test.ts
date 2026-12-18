@@ -33,12 +33,12 @@ const demos: ReadonlyArray<{
   readonly mode?: InlineExecution["mode"];
   readonly output: string;
 }> = [
-  { demo: "typescript", output: '"status":"completed"' },
-  { demo: "typescript", mode: "stop", output: '"status":"stopped"' },
-  { demo: "typescript", mode: "disconnect", output: '"status":"failed"' },
-  { demo: "effect", output: '"status":"completed"' },
-  { demo: "effect", mode: "stop", output: '"status":"stopped"' },
-  { demo: "effect", mode: "disconnect", output: '"status":"failed"' },
+  { demo: "typescript", output: "Completed:" },
+  { demo: "typescript", mode: "stop", output: "Stopped:" },
+  { demo: "typescript", mode: "disconnect", output: "Failed:" },
+  { demo: "effect", output: "Completed:" },
+  { demo: "effect", mode: "stop", output: "Stopped:" },
+  { demo: "effect", mode: "disconnect", output: "Failed:" },
   { demo: "typescript", mode: "fallback", output: "Interrupted. Keep the partial answer." },
   { demo: "effect", mode: "fallback", output: "Interrupted. Keep the partial answer." },
   { demo: "search", output: "show " },

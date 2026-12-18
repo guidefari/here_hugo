@@ -161,9 +161,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     execution: { demo: "effect", mode: "success", line: find(effect, "emit(answer)")[0] ?? "" },
     title: "Let Stream read the next event",
     explanation:
-      "`Stream.fromReadableStream` turns the browser’s stream into an Effect stream. Read the `.pipe` from top to bottom. `Stream.mapEffect` decodes each message. `Stream.takeUntil` lets the completion event through, then stops.",
+      "The provider can finish an answer and leave the HTTP connection open. Waiting for the connection to close would leave the chat showing a spinner. `Stream.takeUntil` passes the completion event through and stops reading immediately.",
     implication:
-      "`Stream.runForEach` runs the pipeline and updates the answer as each delta arrives. Effect handles the read loop and releases the reader.",
+      "`Stream.fromReadableStream` adapts the response stream for Effect. `Stream.mapEffect` decodes each message. `Stream.runForEach` updates the reply as text arrives. Effect handles the read loop and releases the reader.",
     focus: find(
       effect,
       "Stream.fromReadableStream",

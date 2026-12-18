@@ -25,27 +25,24 @@ describe.each(implementations)(
       const { stdout } = await run(
         "node",
         ["--experimental-strip-types", entry],
-        { timeout: 15_000 },
+        { timeout: 22_000 },
       );
       const lines = stdout.trim().split("\n");
-      expect(lines.every((line) => /^\[\d+\.\d{2}s\]/.test(line))).toBe(true);
-      expect(stdout).toContain(
-        'success: outcome: {"status":"completed","answer":"On weekdays, the café closes at 6 pm."}',
+      const [, success, stop, disconnect] = stdout.split("\n\n");
+      expect(success).toContain(
+        'answer: "On weekdays, the café closes at 6 pm."',
       );
-      expect(stdout).toContain(
-        'stop: outcome: {"status":"stopped","answer":"On weekdays,"}',
+      expect(success).toContain("Completed:");
+      expect(stop).toContain('Stopped: keep "On weekdays," without an error.');
+      expect(stop).not.toContain("the café");
+      expect(disconnect).toContain(
+        'Failed: keep "On weekdays, the café closes"',
       );
-      expect(stdout).toContain(
-        'disconnect: outcome: {"status":"failed","answer":"On weekdays, the café closes","message":"Unexpected EOF before completed"}',
-      );
-      expect(stdout).not.toContain('stop: answer: "On weekdays, the café');
+      expect(disconnect).toContain("Unexpected EOF before completed");
       expect(
-        lines.filter((line) => line.includes("producer timer cleared")),
+        lines.filter((line) => line.endsWith("Server stopped sending data.")),
       ).toHaveLength(3);
-      expect(
-        lines.filter((line) => line.endsWith("server closed")),
-      ).toHaveLength(3);
-    }, 20_000);
+    }, 25_000);
 
     it.each(["success", "stop", "disconnect"] as const)(
       "runs the browser-safe %s consumer",
@@ -60,13 +57,12 @@ describe.each(implementations)(
           lines.some((line) => line.includes("response body closed")),
         ).toBe(true);
         const expected = {
-          success:
-            '{"status":"completed","answer":"On weekdays, the café closes at 6 pm."}',
-          stop: '{"status":"stopped","answer":"On weekdays,"}',
+          success: "Completed: the full reply is ready.",
+          stop: 'Stopped: keep "On weekdays," without an error.',
           disconnect:
-            '{"status":"failed","answer":"On weekdays, the café closes","message":"Unexpected EOF before completed"}',
+            'Failed: keep "On weekdays, the café closes" and show an error: Unexpected EOF before completed',
         };
-        expect(lines.at(-1)).toContain(`outcome: ${expected[mode]}`);
+        expect(lines.at(-1)).toContain(expected[mode]);
       },
     );
 
@@ -141,7 +137,7 @@ describe.each(implementations)(
         clearTimeout(timer);
       }
       expect(lines.at(-1)).toContain(
-        '{"status":"stopped","answer":"On weekdays,"}',
+        'Stopped: keep "On weekdays," without an error.',
       );
       expect(lines.some((line) => line.includes("response body closed"))).toBe(
         true,

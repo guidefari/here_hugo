@@ -22,7 +22,7 @@ export async function serve(mode: Mode, emit: (line: string) => void) {
       new Promise<void>((resolve) => {
         response.once("close", () => {
           clearInterval(timer);
-          emit("server: response closed; producer timer cleared");
+          emit("Server stopped sending data.");
           resolve();
         });
       }),

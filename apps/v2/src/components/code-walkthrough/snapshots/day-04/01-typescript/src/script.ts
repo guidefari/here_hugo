@@ -25,7 +25,7 @@ export function chunks(mode: Mode): readonly Uint8Array[] {
   return parts;
 }
 
-export const intervalMs = 350;
+export const intervalMs = 900;
 
 export function scriptedResponse(
   mode: Mode,
