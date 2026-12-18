@@ -1,5 +1,5 @@
-import { Effect, Exit, Schema, Stream } from "effect";
-import { decode, events } from "./protocol.ts";
+import { Effect, Exit, Match, Schema, Stream } from "effect";
+import { decode, events, type ReplyEvent } from "./protocol.ts";
 
 export type OpenReply = (signal: AbortSignal) => Promise<Response>;
 export type Outcome =
@@ -30,19 +30,32 @@ export async function consume(
 ): Promise<Outcome> {
   let answer = "";
   if (signal.aborted) return { status: "stopped", answer };
+  const handleEvent = Match.type<ReplyEvent>().pipe(
+    Match.discriminatorsExhaustive("type")({
+      delta: ({ text }) =>
+        Effect.sync(() => {
+          answer += text;
+          emit(answer);
+        }),
+      completed: () => Effect.void,
+      failed: ({ message }) => Effect.fail(new ReplyFailed({ message })),
+    }),
+  );
+  const incomplete = Stream.fail(
+    new ReplyFailed({ message: "Unexpected EOF before completed" }),
+  );
   const program = Effect.acquireUseRelease(
     Effect.sync(() => new AbortController()),
-    (lifetime) =>
+    (request) =>
       Effect.gen(function* () {
         const response = yield* Effect.tryPromise({
-          try: () => open(lifetime.signal),
+          try: () => open(request.signal),
           catch: failure,
         });
         const source = yield* Effect.try({
           try: () => events(response),
           catch: failure,
         });
-        let sawCompletion = false;
         yield* Stream.fromReadableStream({
           evaluate: () => source,
           onError: failure,
@@ -50,38 +63,28 @@ export async function consume(
           Stream.mapEffect((message) =>
             Effect.try({ try: () => decode(message), catch: failure }),
           ),
+          Stream.concat(incomplete),
           Stream.takeUntil((event) => event.type === "completed"),
-          Stream.runForEach((event) =>
-            Effect.gen(function* () {
-              if (event.type === "failed") {
-                return yield* new ReplyFailed({ message: event.message });
-              }
-              if (event.type === "completed") sawCompletion = true;
-              else {
-                answer += event.text;
-                emit(answer);
-              }
-            }),
-          ),
+          Stream.runForEach(handleEvent),
         );
-        if (!sawCompletion)
-          return yield* new ReplyFailed({
-            message: "Unexpected EOF before completed",
-          });
       }),
-    (lifetime) => Effect.sync(() => lifetime.abort()),
+    (request) => Effect.sync(() => request.abort()),
   ).pipe(
-    Effect.map((): Outcome => ({ status: "completed", answer })),
-    Effect.catch((error) =>
-      Effect.succeed<Outcome>({
+    Effect.match({
+      onSuccess: (): Outcome => ({ status: "completed", answer }),
+      onFailure: (error): Outcome => ({
         status: "failed",
         answer,
         message: error.message,
       }),
-    ),
+    }),
   );
   const exit = await Effect.runPromiseExit(program, { signal });
-  if (Exit.isSuccess(exit)) return exit.value;
-  if (signal.aborted) return { status: "stopped", answer };
-  throw new Error("Unexpected consumer defect", { cause: exit.cause });
+  return Exit.match(exit, {
+    onSuccess: (outcome) => outcome,
+    onFailure: (cause): Outcome => {
+      if (signal.aborted) return { status: "stopped", answer };
+      throw new Error("Unexpected consumer defect", { cause });
+    },
+  });
 }

@@ -1,3 +1,4 @@
+import { Match } from "effect";
 import { consume } from "./consume.ts";
 import type { Outcome } from "./consume.ts";
 import { scriptedResponse } from "./script.ts";
@@ -9,16 +10,14 @@ export const scenarios = {
   disconnect: "3. The connection closes before completion",
 };
 
-export function result(outcome: Outcome) {
-  switch (outcome.status) {
-    case "completed":
-      return "Completed: the full reply is ready.";
-    case "stopped":
-      return `Stopped: keep "${outcome.answer}" without an error.`;
-    case "failed":
-      return `Failed: keep "${outcome.answer}" and show an error: ${outcome.message}`;
-  }
-}
+export const result = Match.type<Outcome>().pipe(
+  Match.discriminatorsExhaustive("status")({
+    completed: () => "Completed: the full reply is ready.",
+    stopped: ({ answer }) => `Stopped: keep "${answer}" without an error.`,
+    failed: ({ answer, message }) =>
+      `Failed: keep "${answer}" and show an error: ${message}`,
+  }),
+);
 
 export function pressStop(
   controller: AbortController,

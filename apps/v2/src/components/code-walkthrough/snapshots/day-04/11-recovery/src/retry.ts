@@ -1,4 +1,4 @@
-import { Effect, Stream } from "effect";
+import { Effect, Match, Stream } from "effect";
 
 export const attempt = Effect.fnUntraced(function* (
   id: number,
@@ -26,10 +26,16 @@ export const answer = Effect.fnUntraced(function* (
   log: (line: string) => void,
 ) {
   const first = yield* attempt(1, generate(), log);
-  if (first.status === "complete") return [first];
-
-  log(`${first.error}. Reply 1 is incomplete.`);
-  yield* waitForRetry;
-  const second = yield* attempt(2, generate(), log);
-  return [first, second];
+  return yield* Match.value(first).pipe(
+    Match.discriminatorsExhaustive("status")({
+      complete: (reply) => Effect.succeed([reply]),
+      failed: (reply) =>
+        Effect.gen(function* () {
+          log(`${reply.error}. Reply 1 is incomplete.`);
+          yield* waitForRetry;
+          const second = yield* attempt(2, generate(), log);
+          return [reply, second];
+        }),
+    }),
+  );
 });
