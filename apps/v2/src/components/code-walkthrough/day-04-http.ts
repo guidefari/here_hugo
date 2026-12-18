@@ -133,7 +133,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     execution: { demo: "typescript", mode: "success", line: find(plain, "emit(answer)")[0] ?? "" },
     title: "Show the answer as it arrives",
     explanation:
-      "`reader.read` waits for the next event. Each delta contains only the new text. The loop appends it to `answer`, then calls `emit` with the full reply so far. After two deltas, the chat shows “On weekdays, the café closes”. The third adds “at 6 pm.”",
+      "`reader.read` waits for the next event. Each delta contains only the new text. The loop appends it to `answer` so the chat can replace the message each time `emit` runs.",
     implication:
       "When `completed` arrives, the function returns the answer. The `finally` block cancels the reader and releases its lock even if the server keeps the connection open.",
     focus: find(
