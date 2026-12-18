@@ -41,22 +41,22 @@ describe("Day 4 closing examples under Node", () => {
     expect(lines).not.toContain("response effect");
   }, 15_000);
 
-  it.concurrent("flushes by size and by time before the source ends", async () => {
+  it.concurrent("saves cumulative answers on size, timeout and completion", async () => {
     const lines = messages(await output("day-04/04-batching"));
-    expect(lines.filter((line) => line.startsWith("sending "))).toEqual([
-      "sending [1, 2, 3]",
-      "sending [4, 5]",
-      "sending [6]",
+    expect(lines.filter((line) => line.startsWith("saved:"))).toEqual([
+      "saved: On weekdays,",
+      "saved: On weekdays, the café closes",
+      "saved: On weekdays, the café closes at 6 pm.",
     ]);
-    expect(position(lines, "sending [1, 2, 3]")).toBeLessThan(
-      position(lines, "event 4"),
+    expect(position(lines, "saved: On weekdays,")).toBeLessThan(
+      position(lines, "delta: the café"),
     );
-    expect(position(lines, "sending [4, 5]")).toBeLessThan(
-      position(lines, "event 6"),
+    expect(position(lines, "saved: On weekdays, the café closes")).toBeLessThan(
+      position(lines, "delta: at 6 pm."),
     );
-    expect(position(lines, "sending [6]")).toBeLessThan(
-      position(lines, "source closed"),
-    );
+    expect(
+      position(lines, "saved: On weekdays, the café closes at 6 pm."),
+    ).toBeGreaterThan(position(lines, "source closed"));
   }, 15_000);
 
   it.concurrent("never fetches page three", async () => {

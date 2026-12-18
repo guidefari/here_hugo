@@ -17,7 +17,8 @@ export const exampleHoverSymbols = [
   "typedQueries",
   "groupedWithin",
   "runForEach",
-  "analyticsEvents",
+  "deltas",
+  "drop",
   "paginate",
   "take",
   "fetchPage",
@@ -45,6 +46,7 @@ interface Example {
   readonly explanation: string;
   readonly implication: string;
   readonly symbols: ReadonlyArray<string>;
+  readonly links?: SourceFrame["links"];
 }
 
 const examples: ReadonlyArray<Example> = [
@@ -65,12 +67,22 @@ const examples: ReadonlyArray<Example> = [
     slug: "04-batching",
     file: "batch.ts",
     source: batching,
-    title: "Send three events or flush after one second",
+    title: "Save the answer without writing every word",
     explanation:
-      "Sending a request for every click is expensive. Waiting for three clicks could leave a quiet page with two unsent events.",
+      "In blah.chat, Bhekani saves the answer so far to Convex. As chunks arrive, his loop checks whether 50 ms have passed since the last write. What if the model pauses with a few words still waiting to be saved?",
     implication:
-      "`Stream.groupedWithin` groups the first three events together. Event 4 starts a new batch. A second later, only event 5 has joined it, so `Stream.runForEach` sends the pair without waiting for event 6. Closing the page can still lose unsent events.",
-    symbols: ["groupedWithin", "runForEach"],
+      "Our demo logs each write. `Stream.groupedWithin` sends three pieces together or flushes after a second, even during a pause. `Stream.scan` builds the full answer. `Stream.drop` skips the empty starting value. When the stream ends, the last few words go through immediately.",
+    links: [
+      {
+        text: "saves the answer so far",
+        href: "https://github.com/planetaryescape/blah.chat/blob/685ca175544ec4b3ea7968591c2fb52dc84e4dd4/packages/backend/convex/generation.ts#L1017-L1035",
+      },
+      {
+        text: "50 ms",
+        href: "https://github.com/planetaryescape/blah.chat/blob/685ca175544ec4b3ea7968591c2fb52dc84e4dd4/packages/backend/convex/generation.ts#L838-L849",
+      },
+    ],
+    symbols: ["groupedWithin", "scan", "drop", "runForEach"],
   },
   {
     demo: "pagination",
@@ -150,6 +162,7 @@ export const exampleFrames: ReadonlyArray<SourceFrame> = examples.map((example) 
     group: `day04-${example.slug}`,
     filename: `src/${example.file}`,
     title: example.title,
+    links: example.links ?? [],
     explanation: `${example.explanation} ${example.implication}`,
     implication: "",
     prose: [

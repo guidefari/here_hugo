@@ -24,7 +24,7 @@ export function conclusion(
     },
     {
       id: "timing",
-      text: "For search, we kept only the latest request. For writes, we sent a batch when it filled or the timer expired.",
+      text: "For search, we kept only the latest request. We saved the answer so far when a batch filled, the timer expired or the stream ended.",
     },
     {
       id: "sources",
@@ -47,7 +47,7 @@ export function conclusion(
       link("completion event", http[7]),
       link("switch providers", http[9]),
       link("latest request", examples[0]),
-      link("sent a batch", examples[1]),
+      link("saved the answer", examples[1]),
       link("stop fetching pages", examples[2]),
       link("track progress", examples[3]),
       link("process a large export", examples[4]),

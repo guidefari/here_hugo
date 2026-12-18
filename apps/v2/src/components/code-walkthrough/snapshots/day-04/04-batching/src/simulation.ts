@@ -1,26 +1,22 @@
 import { Effect, Stream } from "effect";
 
-export const analyticsEvents = (emit: (line: string) => void) =>
+export const deltas = (emit: (line: string) => void) =>
   Stream.fromIterable([
-    { id: 1, after: 150 },
-    { id: 2, after: 150 },
-    { id: 3, after: 150 },
-    { id: 4, after: 300 },
-    { id: 5, after: 150 },
-    { id: 6, after: 1500 },
+    { text: "On", after: 150 },
+    { text: " weekdays", after: 150 },
+    { text: ",", after: 150 },
+    { text: " the café", after: 300 },
+    { text: " closes", after: 150 },
+    { text: " at 6 pm.", after: 1500 },
   ]).pipe(
     Stream.mapEffect(
       Effect.fnUntraced(function* (event) {
         yield* Effect.sleep(event.after);
-        emit(`event ${event.id}`);
-        return event.id;
+        emit(`delta: ${event.text.trim()}`);
+        return event.text;
       }),
     ),
     Stream.concat(
-      Stream.fromEffectDrain(
-        Effect.sleep("1300 millis").pipe(
-          Effect.andThen(Effect.sync(() => emit("source closed"))),
-        ),
-      ),
+      Stream.fromEffectDrain(Effect.sync(() => emit("source closed"))),
     ),
   );

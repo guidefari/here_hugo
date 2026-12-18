@@ -1,14 +1,13 @@
 import { Effect, Stream } from "effect";
-import { analyticsEvents } from "./simulation.ts";
+import { deltas } from "./simulation.ts";
 
 export const sendBatches = (emit: (line: string) => void) =>
-  analyticsEvents(emit).pipe(
+  deltas(emit).pipe(
     Stream.groupedWithin(3, "1 second"),
-    Stream.runForEach(
-      Effect.fnUntraced(function* (batch) {
-        emit(`sending [${batch.join(", ")}]`);
-        yield* Effect.sleep("200 millis");
-        emit(`saved ${batch.length} events`);
-      }),
+    Stream.scan(
+      () => "",
+      (answer, batch) => answer + batch.join(""),
     ),
+    Stream.drop(1),
+    Stream.runForEach((answer) => Effect.sync(() => emit(`saved: ${answer}`))),
   );
