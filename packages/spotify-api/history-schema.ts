@@ -1,4 +1,35 @@
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const savedTracks = sqliteTable(
+  "saved_tracks",
+  {
+    accountId: text("account_id").notNull(),
+    trackId: text("track_id").notNull(),
+    title: text("title").notNull(),
+    artist: text("artist").notNull(),
+    album: text("album").notNull(),
+    savedAt: integer("saved_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.trackId] }),
+    index("saved_tracks_page").on(table.accountId, table.savedAt, table.trackId),
+  ],
+);
+
+export const libraryEntries = sqliteTable(
+  "library_entries",
+  {
+    accountId: text("account_id").notNull(),
+    service: text("service").notNull(),
+    kind: text("kind").notNull(),
+    entryId: text("entry_id").notNull(),
+    title: text("title").notNull(),
+    artist: text("artist").notNull(),
+    album: text("album").notNull(),
+    url: text("url"),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.service, table.kind, table.entryId] })],
+);
 
 export const listeningPlays = sqliteTable(
   "listening_plays",
