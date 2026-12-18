@@ -7,6 +7,7 @@ it("parses deep links and falls back to recent plays in the current month", () =
   expect(parseRoute("", now)).toEqual({ view: "recent", month: "2026-12" });
   expect(parseRoute("#/albums?month=2026-10", now)).toEqual({ view: "albums", month: "2026-10" });
   expect(parseRoute("#/playlists", now)).toEqual({ view: "playlists", month: "2026-12" });
+  expect(parseRoute("#/upcoming", now).view).toBe("upcoming");
   expect(parseRoute("#/nonsense?month=2026-13", now)).toEqual({ view: "recent", month: "2026-12" });
 });
 

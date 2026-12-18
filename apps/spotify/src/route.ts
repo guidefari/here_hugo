@@ -1,6 +1,13 @@
 import { Schema } from "effect";
 
-export const View = Schema.Literals(["recent", "artists", "albums", "tracks", "playlists"]);
+export const View = Schema.Literals([
+  "recent",
+  "artists",
+  "albums",
+  "tracks",
+  "playlists",
+  "upcoming",
+]);
 export const entityViews = ["artists", "albums", "tracks"] as const;
 const monthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
 

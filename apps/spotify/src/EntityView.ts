@@ -51,7 +51,11 @@ export const EntityView = Room.fragment((h, m: typeof Model.Type) => {
           .children(
             kind === "albums"
               ? AlbumGrid(h, { items: items.items, artwork: items.artwork })
-              : RankList(h, { items: items.items, artwork: items.artwork }),
+              : RankList(h, {
+                  items: items.items,
+                  artwork: items.artwork,
+                  kind: kind === "tracks" ? "track" : "artist",
+                }),
             items.nextCursor
               ? h.button
                   .class("more-listening")

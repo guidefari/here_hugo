@@ -2,6 +2,7 @@ import { Room, Message } from "./room";
 import type { Model } from "./room";
 import { routeHref } from "./route";
 import type { View } from "./route";
+import { remindersAvailable, remindersEnabled } from "./data";
 
 const links: ReadonlyArray<{ view: typeof View.Type; label: string }> = [
   { view: "recent", label: "Recent" },
@@ -22,6 +23,15 @@ export const Navigation = Room.fragment((h, m: typeof Model.Type) =>
           .attr("aria-current", m.view === link.view ? "page" : undefined)
           .children(link.label),
       ),
+      remindersAvailable
+        ? h.a
+            .attr(
+              "href",
+              remindersEnabled ? "#/upcoming" : "https://music.guidefari.com/#/upcoming",
+            )
+            .attr("aria-current", m.view === "upcoming" ? "page" : undefined)
+            .children("Upcoming")
+        : null,
       m.archive
         ? h.button
             .on("click", Message.ToggledStats())

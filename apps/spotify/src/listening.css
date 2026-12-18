@@ -296,7 +296,29 @@ button.empty {
     transform: scale(1.05);
   }
 }
-@media (max-width: 900px) {
+.remind-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.remind-action:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+}
+.recent-list li:has(.remind-action),
+.rank-list li:has(.remind-action) {
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+}
+.room-navigation {
+  flex-shrink: 0;
+}
+@media (max-width: 1220px) {
   header {
     height: auto;
     flex-wrap: wrap;
@@ -311,7 +333,7 @@ button.empty {
     max-width: none;
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 850px) {
   .brand {
     font-size: 18px;
     gap: 8px;
@@ -340,6 +362,16 @@ button.empty {
     grid-template-columns: 48px minmax(0, 1fr) auto;
     gap: 12px;
   }
+  :is(.recent-list, .rank-list) .remind-action span {
+    display: none;
+  }
+  .rank-list li:has(.remind-action) {
+    gap: 8px;
+    padding-inline: 0;
+    grid-template-columns: 20px 40px minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 650px) {
   .album-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

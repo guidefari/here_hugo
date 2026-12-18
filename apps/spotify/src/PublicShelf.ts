@@ -4,6 +4,8 @@ import { publicInitial, tagName } from "./playlists";
 import { PlaylistFilters } from "./PlaylistFilters";
 import type { Sound } from "../../../packages/spotify-api/playlist-enrichment";
 import type { Playlist } from "./playlists";
+import { ReminderAction } from "./ReminderAction";
+import { remindersEnabled } from "./data";
 
 function soundLabels(p: typeof Playlist.Type) {
   return p.sounds?.length
@@ -111,6 +113,9 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
                       ),
                   ),
                 p.sounds?.length ? SoundEvidence(h, p.sounds.slice(0, 3)) : null,
+                remindersEnabled
+                  ? ReminderAction(h, { kind: "playlist", title: p.title, url: p.url })
+                  : null,
                 local
                   ? h.button
                       .class("playlist-visibility")

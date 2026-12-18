@@ -1,6 +1,6 @@
 import { Command } from "@effect/ui";
 import { Effect } from "effect";
-import { broadcast, safeLink } from "./data";
+import { broadcast, remindersEnabled, safeLink } from "./data";
 import {
   Room,
   Message,
@@ -133,11 +133,13 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   );
 });
 const empty = { items: [], more: false };
+const visibleView = (view: typeof Model.Type.view) =>
+  view === "upcoming" && !remindersEnabled ? "recent" : view;
 export const App = Room.make({
   init: ($) => {
     const route = parseRoute(location.hash, new Date());
     const start = $.set({
-      view: route.view,
+      view: visibleView(route.view),
       month: route.month,
       entities: null,
       entitiesLoading: isEntityView(route.view),
@@ -177,7 +179,7 @@ export const App = Room.make({
   },
   update: {
     Navigated: ($, { view, month }) => {
-      const step = $.evolve({ view, month }).run(WatchRoute.make({}));
+      const step = $.evolve({ view: visibleView(view), month }).run(WatchRoute.make({}));
       const loaded = $.model.entities;
       if (!isEntityView(view) || (loaded?.kind === view && loaded.month === month)) {
         return step;
@@ -416,5 +418,6 @@ export const App = Room.make({
       m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
       m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
       m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,
+      m.view === "upcoming" ? h.div.key("upcoming").attr("id", "upcoming") : null,
     ),
 });

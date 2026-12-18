@@ -9,6 +9,11 @@ export const broadcast =
   typeof location === "undefined" ||
   !new URLSearchParams(location.search).has("archive");
 
+export const remindersAvailable =
+  typeof window !== "undefined" && broadcast && import.meta.env.VITE_LISTENING_REMINDERS === "true";
+export const remindersEnabled =
+  remindersAvailable && (!production || location.hostname === "music.guidefari.com");
+
 export const Track = Schema.Struct({
   title: Schema.String,
   artist: Schema.String,

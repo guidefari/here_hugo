@@ -2,6 +2,8 @@ import { Room, Cover, number } from "./room";
 import { listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningPage, ListeningRank } from "../../../packages/spotify-api/listening";
 import { artFor, dayLabel } from "./listening-art";
+import { ReminderAction } from "./ReminderAction";
+import { remindersEnabled } from "./data";
 
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -34,13 +36,14 @@ export const AlbumGrid = Room.fragment(
                     ),
                   Plays(h, entry.plays),
                 ),
+              remindersEnabled ? ReminderAction(h, { kind: "album", title: entry.title }) : null,
             ),
         ),
       ),
 );
 
 export const RankList = Room.fragment(
-  (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork }) =>
+  (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork; kind: "artist" | "track" }) =>
     h.ol.class("rank-list").children(
       ...input.items.map((entry, index) => {
         const link = listeningLink(entry.uri);
@@ -61,6 +64,13 @@ export const RankList = Room.fragment(
                 .children(label)
             : label,
           Plays(h, entry.plays),
+          remindersEnabled
+            ? ReminderAction(h, {
+                kind: input.kind,
+                title: entry.title,
+                url: input.kind === "track" ? link : null,
+              })
+            : null,
           h.span
             .class("rank-bar")
             .attr("aria-hidden", "true")
@@ -102,6 +112,9 @@ export const RecentList = Room.fragment((h, page: typeof ListeningPage.Type) => 
             h.time
               .attr("datetime", new Date(play.playedAt).toISOString())
               .children(clock.format(play.playedAt)),
+            remindersEnabled
+              ? ReminderAction(h, { kind: "track", title: play.title, url: link })
+              : null,
           ),
       ];
     }),
