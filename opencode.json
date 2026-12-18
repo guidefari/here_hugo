@@ -1,0 +1,16 @@
+{
+  "mcp": {
+    "servers": {
+      "traits": {
+        "type": "local",
+        "command": [
+          "bun",
+          "x",
+          "--no-install",
+          "traits",
+          "mcp"
+        ]
+      }
+    }
+  }
+}
