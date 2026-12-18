@@ -5,7 +5,7 @@ import type { Mode } from "./script.ts";
 
 export const scenarios = {
   success: "1. The provider sends a completion event",
-  stop: "2. The user presses Stop mid-reply",
+  stop: "2. The provider goes silent with the connection open",
   disconnect: "3. The connection closes before completion",
 };
 
@@ -20,6 +20,17 @@ export function result(outcome: Outcome) {
   }
 }
 
+export function pressStop(
+  controller: AbortController,
+  log: (line: string) => void,
+) {
+  log("Waiting for the next chunk…");
+  return setTimeout(() => {
+    log("user presses Stop");
+    controller.abort();
+  }, 1500);
+}
+
 export async function demo(
   mode: Mode,
   emit: (line: string) => void,
@@ -31,17 +42,17 @@ export async function demo(
   const stop = new AbortController();
   const lifetime = AbortSignal.any([signal, stop.signal]);
   log(scenarios[mode]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const outcome = await consume(
     async (requestSignal) =>
       scriptedResponse(mode, requestSignal, () => log("response body closed")),
     (answer) => {
       log(`answer: ${JSON.stringify(answer)}`);
       if (mode === "stop") {
-        log("user presses Stop");
-        stop.abort();
+        timer = pressStop(stop, log);
       }
     },
     lifetime,
-  );
+  ).finally(() => clearTimeout(timer));
   log(result(outcome));
 }

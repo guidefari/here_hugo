@@ -33,6 +33,7 @@ describe.each(implementations)(
         'answer: "On weekdays, the café closes at 6 pm."',
       );
       expect(success).toContain("Completed:");
+      expect(stop).toMatch(/Waiting for the next chunk.*\n.*user presses Stop/);
       expect(stop).toContain('Stopped: keep "On weekdays," without an error.');
       expect(stop).not.toContain("the café");
       expect(disconnect).toContain(
@@ -63,6 +64,11 @@ describe.each(implementations)(
             'Failed: keep "On weekdays, the café closes" and show an error: Unexpected EOF before completed',
         };
         expect(lines.at(-1)).toContain(expected[mode]);
+        if (mode === "stop") {
+          expect(lines.join("\n")).toMatch(
+            /Waiting for the next chunk.*\n.*user presses Stop\n.*response body closed/,
+          );
+        }
       },
     );
 

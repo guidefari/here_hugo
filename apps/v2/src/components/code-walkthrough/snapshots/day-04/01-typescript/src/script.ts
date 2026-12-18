@@ -14,7 +14,8 @@ export function chunks(mode: Mode): readonly Uint8Array[] {
     prefix.slice(13, split),
     prefix.slice(split),
   ];
-  if (mode !== "disconnect") {
+  if (mode === "stop") return parts.slice(0, 2);
+  if (mode === "success") {
     parts.push(
       encoder.encode(
         frame({ type: "delta", text: " at 6 pm." }) +
@@ -59,6 +60,7 @@ export function scriptedResponse(
     pull(controller) {
       return new Promise<void>((resolve) => {
         settlePull = resolve;
+        if (index === parts.length && mode !== "disconnect") return;
         timer = setTimeout(() => {
           if (!finished) {
             const part = parts[index++];

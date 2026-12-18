@@ -15,7 +15,7 @@ export async function serve(mode: Mode, emit: (line: string) => void) {
       if (part) response.write(part);
       else {
         clearInterval(timer);
-        response.end();
+        if (mode === "disconnect") response.end();
       }
     }, intervalMs);
     responses.push(

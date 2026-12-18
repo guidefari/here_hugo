@@ -1,5 +1,5 @@
 import { consume } from "./consume.ts";
-import { result, scenarios } from "./demo.ts";
+import { pressStop, result, scenarios } from "./demo.ts";
 import { serve } from "./server.ts";
 import type { Mode } from "./script.ts";
 
@@ -17,20 +17,21 @@ for (const mode of modes) {
     );
   const server = await serve(mode, log);
   const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const outcome = await consume(
       (signal) => fetch(server.url, { signal }),
       (answer) => {
         log(`answer: ${JSON.stringify(answer)}`);
         if (mode === "stop") {
-          log("user presses Stop");
-          controller.abort();
+          timer = pressStop(controller, log);
         }
       },
       controller.signal,
     );
     log(result(outcome));
   } finally {
+    clearTimeout(timer);
     await server.close();
   }
 }
