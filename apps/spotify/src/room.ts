@@ -6,9 +6,10 @@ import { Effect, Schema } from "effect";
 import {
   EntityKind,
   EntityPage,
-  ListeningDays,
-  ListeningPage,
+  ListeningArchivePage,
 } from "../../../packages/spotify-api/listening";
+import { SavedFilter, SavedPage } from "../../../packages/spotify-api/saved-library";
+import { readSavedPage } from "./saved-client";
 import { readListeningPage } from "./listening-client";
 import { View, parseRoute } from "./route";
 import { readEntityPage } from "./entities-client";
@@ -28,12 +29,17 @@ export const Model = Schema.Struct({
   view: View,
   month: Schema.String,
   entities: Schema.NullOr(EntityPage),
+  entitiesEarliest: Schema.NullOr(Schema.Int),
   entitiesLoading: Schema.Boolean,
   entitiesError: Schema.Boolean,
-  listening: Schema.NullOr(ListeningPage),
+  listening: Schema.NullOr(ListeningArchivePage),
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
+  saved: Schema.NullOr(SavedPage),
+  savedFilter: SavedFilter,
+  savedLoading: Schema.Boolean,
+  savedError: Schema.Boolean,
   catalogue: Schema.NullOr(CataloguePage),
   catalogueLoading: Schema.Boolean,
   catalogueBusy: Schema.Boolean,
@@ -54,13 +60,19 @@ export const Model = Schema.Struct({
 export const Message = UiSchema.TaggedEnum({
   Navigated: { view: View, month: Schema.String },
   LoadedEntities: { page: EntityPage, append: Schema.Boolean },
-  EntitiesFailed: {},
+  EntitiesFailed: { kind: EntityKind, month: Schema.String },
+  SelectedMonth: { view: EntityKind, month: Schema.String },
   MoreEntities: {},
   RetryEntities: {},
-  LoadedListening: { page: ListeningPage, append: Schema.Boolean },
+  LoadedListening: { page: ListeningArchivePage, append: Schema.Boolean },
   ListeningFailed: {},
   MoreListening: {},
   RetryListening: {},
+  ChangedSavedFilter: { filter: SavedFilter },
+  LoadedSaved: { page: SavedPage, filter: SavedFilter, append: Schema.Boolean },
+  SavedFailed: { filter: SavedFilter },
+  MoreSaved: {},
+  RetrySaved: {},
   LoadedCatalogue: { page: CataloguePage, append: Schema.Boolean },
   CatalogueFailed: { message: Schema.String },
   MorePlaylists: {},
@@ -87,16 +99,33 @@ export const Room = Html.component({ name: "ListeningRoom", model: Model, messag
 export const LoadListening = Command.make(
   "room/LoadListening",
   {
-    args: { days: ListeningDays, cursor: Schema.NullOr(Schema.String), append: Schema.Boolean },
+    args: { cursor: Schema.NullOr(Schema.String), append: Schema.Boolean },
     mode: "switch",
   },
-  ({ days, cursor, append }) =>
+  ({ cursor, append }) =>
     Effect.scoped(
-      Effect.flatMap(Effect.abortSignal, (signal) => readListeningPage(days, cursor, signal)),
+      Effect.flatMap(Effect.abortSignal, (signal) => readListeningPage(cursor, signal)),
     ).pipe(
       Effect.match({
         onSuccess: (page) => Message.LoadedListening({ page, append }),
         onFailure: () => Message.ListeningFailed(),
+      }),
+    ),
+);
+export const LoadSaved = Command.make(
+  "room/LoadSaved",
+  {
+    args: { filter: SavedFilter, cursor: Schema.NullOr(Schema.String), append: Schema.Boolean },
+    mode: "switch",
+  },
+  ({ filter, cursor, append }) =>
+    Effect.scoped(
+      Effect.flatMap(Effect.abortSignal, (signal) => readSavedPage(filter, cursor, signal)),
+    ).pipe(
+      Effect.delay(filter.q && !append ? "180 millis" : 0),
+      Effect.match({
+        onSuccess: (page) => Message.LoadedSaved({ page, filter, append }),
+        onFailure: () => Message.SavedFailed({ filter }),
       }),
     ),
 );
@@ -117,7 +146,7 @@ export const LoadEntities = Command.make(
     ).pipe(
       Effect.match({
         onSuccess: (page) => Message.LoadedEntities({ page, append }),
-        onFailure: () => Message.EntitiesFailed(),
+        onFailure: () => Message.EntitiesFailed({ kind, month }),
       }),
     ),
 );

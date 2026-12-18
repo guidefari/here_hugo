@@ -1,6 +1,6 @@
 import { Room, Cover, number } from "./room";
 import { listeningLink } from "../../../packages/spotify-api/listening";
-import type { ListeningPage, ListeningRank } from "../../../packages/spotify-api/listening";
+import type { ListeningArchivePage, ListeningRank } from "../../../packages/spotify-api/listening";
 import { artFor, dayLabel } from "./listening-art";
 import { ReminderAction } from "./ReminderAction";
 import { remindersEnabled } from "./data";
@@ -80,7 +80,7 @@ export const RankList = Room.fragment(
     ),
 );
 
-export const RecentList = Room.fragment((h, page: typeof ListeningPage.Type) => {
+export const RecentList = Room.fragment((h, page: typeof ListeningArchivePage.Type) => {
   let day = "";
   return h.ol.class("recent-list").children(
     ...page.recent.flatMap((play) => {

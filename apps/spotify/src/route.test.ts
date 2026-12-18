@@ -7,6 +7,7 @@ it("parses deep links and falls back to recent plays in the current month", () =
   expect(parseRoute("", now)).toEqual({ view: "recent", month: "2026-12" });
   expect(parseRoute("#/albums?month=2026-10", now)).toEqual({ view: "albums", month: "2026-10" });
   expect(parseRoute("#/playlists", now)).toEqual({ view: "playlists", month: "2026-12" });
+  expect(parseRoute("#/saved", now)).toEqual({ view: "saved", month: "2026-12" });
   expect(parseRoute("#/upcoming", now).view).toBe("upcoming");
   expect(parseRoute("#/nonsense?month=2026-13", now)).toEqual({ view: "recent", month: "2026-12" });
 });
@@ -28,4 +29,11 @@ it("lists every month from the first observed play to now, newest first", () => 
   ]);
   expect(monthsSince(null, now)).toEqual(["2026-12"]);
   expect(monthLabel("2026-12")).toBe("December 2026");
+});
+
+it("reaches imported history more than 60 months back", () => {
+  const months = monthsSince(new Date(2012, 3, 5).getTime(), now);
+  expect(months).toHaveLength(177);
+  expect(months.at(-1)).toBe("2012-04");
+  expect(routeHref("albums", months.at(-1) ?? "")).toBe("#/albums?month=2012-04");
 });

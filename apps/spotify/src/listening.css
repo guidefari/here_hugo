@@ -85,6 +85,40 @@ header {
 .month-nav [aria-current="page"] {
   border-color: var(--accent);
 }
+.month-nav select,
+.saved-search select {
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.month-nav select {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-height: 40px;
+}
+.month-nav .month-picker {
+  display: none;
+}
+.saved-search {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  justify-content: start;
+  gap: 8px;
+  max-width: 820px;
+  margin-top: 16px;
+}
+.saved-search select {
+  min-height: 44px;
+}
+.saved-playlists-link {
+  color: var(--accent);
+  text-decoration: underline;
+}
 .picks > h2 {
   font: 800 clamp(1.75rem, 3vw, 2.25rem) / 1.1 var(--display);
   font-stretch: 112%;
@@ -334,6 +368,12 @@ button.empty {
   }
 }
 @media (max-width: 850px) {
+  .month-nav .month-picker {
+    display: inline-block;
+  }
+  .month-nav a {
+    display: none;
+  }
   .brand {
     font-size: 18px;
     gap: 8px;
@@ -345,12 +385,11 @@ button.empty {
   .room-navigation {
     order: 3;
     width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
   }
   .room-navigation a,
   .room-navigation button {
-    padding: 0 12px;
+    padding: 0 8px;
   }
   .room-navigation + .playback {
     margin-left: 0;
@@ -374,5 +413,11 @@ button.empty {
 @media (max-width: 650px) {
   .album-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .saved-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .saved-search input {
+    grid-column: 1 / -1;
   }
 }

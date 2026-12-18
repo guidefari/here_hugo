@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { and, asc, desc, eq, gte, lte, or, sql } from "drizzle-orm";
+import type { SQLWrapper } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
 import { historySync, listeningPlays as plays } from "./history-schema";
@@ -17,13 +18,20 @@ export class ListeningUnavailable extends Schema.TaggedError<ListeningUnavailabl
   {},
 ) {}
 
-export const notHidden = (hidden: typeof ListeningVisibility.Type) => [
-  sql`${plays.uri} not in (select value from json_each(${JSON.stringify(hidden.tracks)}))`,
-  sql`${plays.artist} not in (select value from json_each(${JSON.stringify(hidden.artists)}))`,
+export const notHiddenTrack = (
+  track: { readonly uri?: SQLWrapper; readonly artist: SQLWrapper; readonly album: SQLWrapper },
+  hidden: typeof ListeningVisibility.Type,
+) => [
+  track.uri
+    ? sql`(${track.uri}) not in (select value from json_each(${JSON.stringify(hidden.tracks)}))`
+    : undefined,
+  sql`${track.artist} not in (select value from json_each(${JSON.stringify(hidden.artists)}))`,
   sql`not exists (select 1 from json_each(${JSON.stringify(hidden.albums)})
-    where json_extract(value, '$.artist') = ${plays.artist}
-    and json_extract(value, '$.album') = ${plays.album})`,
+    where json_extract(value, '$.artist') = ${track.artist}
+    and json_extract(value, '$.album') = ${track.album})`,
 ];
+
+export const notHidden = (hidden: typeof ListeningVisibility.Type) => notHiddenTrack(plays, hidden);
 
 const Rows = Schema.Tuple([
   Schema.Array(ListeningSummary),

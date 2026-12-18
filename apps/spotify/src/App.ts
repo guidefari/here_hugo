@@ -1,11 +1,12 @@
 import { Command } from "@effect/ui";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { broadcast, remindersEnabled, safeLink } from "./data";
 import {
   Room,
   Message,
   LoadNow,
   LoadListening,
+  LoadSaved,
   LoadEntities,
   WatchRoute,
   LoadArchive,
@@ -24,10 +25,13 @@ import { featured, PublicShelf } from "./PublicShelf";
 import { publicInitial } from "./playlists";
 import { icons } from "./icons";
 import { RecentView } from "./ListeningDashboard";
+import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
 import { Navigation } from "./Navigation";
-import { isEntityView, parseRoute } from "./route";
+import { isEntityView, parseRoute, routeHref } from "./route";
 import { Playback } from "./Playback";
+import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
+import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
   Effect.sync(() => {
@@ -35,6 +39,12 @@ const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
       top: 0,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
+  }),
+);
+
+const OpenMonth = Command.make("room/OpenMonth", { args: { href: Schema.String } }, ({ href }) =>
+  Effect.sync(() => {
+    location.hash = href;
   }),
 );
 
@@ -135,6 +145,8 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
 const empty = { items: [], more: false };
 const visibleView = (view: typeof Model.Type.view) =>
   view === "upcoming" && !remindersEnabled ? "recent" : view;
+const sameSavedFilter = (a: typeof SavedFilter.Type, b: typeof SavedFilter.Type) =>
+  a.service === b.service && a.kind === b.kind && a.q === b.q;
 export const App = Room.make({
   init: ($) => {
     const route = parseRoute(location.hash, new Date());
@@ -142,12 +154,17 @@ export const App = Room.make({
       view: visibleView(route.view),
       month: route.month,
       entities: null,
+      entitiesEarliest: null,
       entitiesLoading: isEntityView(route.view),
       entitiesError: false,
       listening: null,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
+      saved: null,
+      savedFilter: savedInitial,
+      savedLoading: route.view === "saved",
+      savedError: false,
       catalogue: null,
       catalogueLoading: true,
       catalogueBusy: false,
@@ -166,7 +183,7 @@ export const App = Room.make({
       list: false,
     })
       .run(LoadNow.make({}))
-      .run(LoadListening.make({ days: "90", cursor: null, append: false }))
+      .run(LoadListening.make({ cursor: null, append: false }))
       .run(WatchRoute.make({}))
       .run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }))
       .run(Clock.make({}));
@@ -175,11 +192,27 @@ export const App = Room.make({
           LoadEntities.make({ kind: route.view, month: route.month, cursor: null, append: false }),
         )
       : start;
-    return broadcast ? routed : routed.run(LoadArchive.make({}));
+    const loaded =
+      route.view === "saved"
+        ? routed.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false }))
+        : routed;
+    return broadcast ? loaded : loaded.run(LoadArchive.make({}));
   },
   update: {
     Navigated: ($, { view, month }) => {
       const step = $.evolve({ view: visibleView(view), month }).run(WatchRoute.make({}));
+      const { saved, savedFilter, savedLoading, savedError } = $.model;
+      if (
+        view === "saved" &&
+        !saved &&
+        !savedLoading &&
+        !savedError &&
+        !isSpotifyPlaylists(savedFilter)
+      ) {
+        return step
+          .evolve({ savedLoading: true })
+          .run(LoadSaved.make({ filter: savedFilter, cursor: null, append: false }));
+      }
       const loaded = $.model.entities;
       if (!isEntityView(view) || (loaded?.kind === view && loaded.month === month)) {
         return step;
@@ -188,19 +221,32 @@ export const App = Room.make({
         .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
         .run(LoadEntities.make({ kind: view, month, cursor: null, append: false }));
     },
+    SelectedMonth: ($, { view, month }) =>
+      $.run(OpenMonth.make({ href: routeHref(view, month) }).pipe(Command.asNoop)),
     LoadedEntities: ($, { page, append }) => {
+      if ($.model.view !== page.kind || $.model.month !== page.month) {
+        return $;
+      }
       const previous = $.model.entities;
       const items =
         append && previous && previous.kind === page.kind && previous.month === page.month
           ? [...previous.items, ...page.items]
           : page.items;
       return $.evolve({
-        entities: { ...page, items, artwork: { ...previous?.artwork, ...page.artwork } },
+        entities: {
+          ...page,
+          items,
+          artwork: append ? { ...previous?.artwork, ...page.artwork } : page.artwork,
+        },
+        entitiesEarliest: page.earliest,
         entitiesLoading: false,
         entitiesError: false,
       });
     },
-    EntitiesFailed: ($) => $.evolve({ entitiesLoading: false, entitiesError: true }),
+    EntitiesFailed: ($, { kind, month }) =>
+      $.model.view === kind && $.model.month === month
+        ? $.evolve({ entitiesLoading: false, entitiesError: true })
+        : $,
     MoreEntities: ($) => {
       const { entities, view, month } = $.model;
       if ($.model.entitiesLoading || !entities?.nextCursor || !isEntityView(view)) {
@@ -215,7 +261,11 @@ export const App = Room.make({
       if (!isEntityView(view)) {
         return $;
       }
-      const append = entities !== null && entities.nextCursor !== null && entities.kind === view;
+      const append =
+        entities !== null &&
+        entities.nextCursor !== null &&
+        entities.kind === view &&
+        entities.month === month;
       return $.evolve({ entitiesLoading: true, entitiesError: false }).run(
         LoadEntities.make({
           kind: view,
@@ -239,7 +289,11 @@ export const App = Room.make({
             ]
           : page.recent;
       return $.evolve({
-        listening: { ...page, recent },
+        listening: {
+          ...page,
+          recent,
+          artwork: append ? { ...previous?.artwork, ...page.artwork } : page.artwork,
+        },
         listeningLoading: false,
         listeningError: false,
       });
@@ -251,7 +305,6 @@ export const App = Room.make({
       }
       return $.evolve({ listeningLoading: true, listeningError: false, listeningAppend: true }).run(
         LoadListening.make({
-          days: "90",
           cursor: $.model.listening.nextCursor,
           append: true,
         }),
@@ -260,11 +313,58 @@ export const App = Room.make({
     RetryListening: ($) =>
       $.evolve({ listeningLoading: true, listeningError: false }).run(
         LoadListening.make({
-          days: "90",
           cursor: $.model.listeningAppend ? ($.model.listening?.nextCursor ?? null) : null,
           append: $.model.listeningAppend,
         }),
       ),
+    ChangedSavedFilter: ($, { filter }) => {
+      const playlists = isSpotifyPlaylists(filter);
+      const step = $.evolve({
+        savedFilter: filter,
+        saved: null,
+        savedLoading: !playlists,
+        savedError: false,
+      });
+      return playlists ? step : step.run(LoadSaved.make({ filter, cursor: null, append: false }));
+    },
+    LoadedSaved: ($, { page, filter, append }) => {
+      if (!sameSavedFilter($.model.savedFilter, filter)) {
+        return $;
+      }
+      const previous = append ? $.model.saved : null;
+      return $.evolve({
+        saved: {
+          ...page,
+          items: [...(previous?.items ?? []), ...page.items],
+          artwork: { ...previous?.artwork, ...page.artwork },
+        },
+        savedLoading: false,
+        savedError: false,
+      });
+    },
+    SavedFailed: ($, { filter }) =>
+      sameSavedFilter($.model.savedFilter, filter)
+        ? $.evolve({ savedLoading: false, savedError: true })
+        : $,
+    MoreSaved: ($) => {
+      const { saved, savedFilter, savedLoading, savedError } = $.model;
+      if (!saved?.nextCursor || savedLoading || savedError) {
+        return $;
+      }
+      return $.evolve({ savedLoading: true }).run(
+        LoadSaved.make({ filter: savedFilter, cursor: saved.nextCursor, append: true }),
+      );
+    },
+    RetrySaved: ($) => {
+      const { saved, savedFilter, savedLoading } = $.model;
+      if (savedLoading) {
+        return $;
+      }
+      const cursor = saved?.nextCursor ?? null;
+      return $.evolve({ savedLoading: true, savedError: false }).run(
+        LoadSaved.make({ filter: savedFilter, cursor, append: cursor !== null }),
+      );
+    },
     ChangedPublicFilter: ($, { filter }) =>
       $.evolve({
         publicFilter: filter,
@@ -346,6 +446,7 @@ export const App = Room.make({
       const step = $.run(LoadNow.make({})).run(Clock.make({}));
       if (
         $.model.listeningLoading ||
+        $.model.listeningAppend ||
         $.model.view !== "recent" ||
         Date.now() - ($.model.listening?.until ?? 0) < 300_000
       ) {
@@ -353,7 +454,7 @@ export const App = Room.make({
       }
       return step
         .evolve({ listeningLoading: true, listeningAppend: false })
-        .run(LoadListening.make({ days: "90", cursor: null, append: false }));
+        .run(LoadListening.make({ cursor: null, append: false }));
     },
     ClickedRefresh: ($) => {
       const step = $.evolve({
@@ -363,7 +464,7 @@ export const App = Room.make({
         listeningError: false,
       })
         .run(LoadNow.make({}))
-        .run(LoadListening.make({ days: "90", cursor: null, append: false }));
+        .run(LoadListening.make({ cursor: null, append: false }));
       const { view, month } = $.model;
       const refreshed = isEntityView(view)
         ? step
@@ -417,6 +518,7 @@ export const App = Room.make({
       m.access === "private" && !broadcast ? Broadcast(h, m) : null,
       m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
       m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
+      m.access === "private" && m.view === "saved" ? SavedView(h, m) : null,
       m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,
       m.view === "upcoming" ? h.div.key("upcoming").attr("id", "upcoming") : null,
     ),

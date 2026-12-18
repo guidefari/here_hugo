@@ -41,17 +41,20 @@ export const ListeningHealth = Schema.Struct({
   lastSuccessAt: Schema.NullOr(Schema.Int),
   coverageWarningAt: Schema.NullOr(Schema.Int),
 });
-export const ListeningPage = Schema.Struct({
-  days: ListeningDays,
+export const ListeningArchivePage = Schema.Struct({
   until: Schema.Int,
-  summary: ListeningSummary,
   recent: Schema.Array(ListeningPlay),
   nextCursor: Schema.NullOr(Schema.String),
+  health: ListeningHealth,
+  artwork: Schema.Record(Schema.String, Schema.String),
+});
+export const ListeningPage = Schema.Struct({
+  ...ListeningArchivePage.fields,
+  days: ListeningDays,
+  summary: ListeningSummary,
   artists: Schema.Array(ListeningRank),
   albums: Schema.Array(ListeningRank),
   tracks: Schema.Array(ListeningRank),
-  health: ListeningHealth,
-  artwork: Schema.Record(Schema.String, Schema.String),
 });
 
 export function listeningLink(uri: string | null) {

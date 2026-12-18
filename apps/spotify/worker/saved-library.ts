@@ -1,0 +1,81 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { Effect, Option, Schema } from "effect";
+import { readSavedLibrary } from "../../../packages/spotify-api/saved-library-d1";
+import {
+  SavedCursor,
+  SavedFilter,
+  isSpotifyPlaylists,
+  savedSearchLimit,
+  savedTrackUri,
+} from "../../../packages/spotify-api/saved-library";
+import { albumGroups, artworkFor } from "./artwork";
+import type { ArtworkLookup } from "./artwork";
+import { listeningVisibility } from "./listening-visibility";
+import type { Store } from "./poll";
+
+const decodeCursor = Schema.decodeUnknownOption(Schema.fromJsonString(SavedCursor));
+const decodeFilter = Schema.decodeUnknownOption(SavedFilter);
+
+export function savedLibrary(
+  request: Request,
+  binding: D1Database | undefined,
+  current: Store,
+  artwork?: ArtworkLookup,
+) {
+  const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+  if (request.method !== "GET") {
+    return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
+  }
+  const params = new URL(request.url).searchParams;
+  const q = (params.get("q") ?? "").trim();
+  const selected = decodeFilter({
+    q,
+    service: params.get("service") ?? "spotify",
+    kind: params.get("kind") ?? "track",
+  });
+  const rawCursor = params.get("cursor");
+  if (
+    q.length > savedSearchLimit ||
+    (rawCursor?.length ?? 0) > 1024 ||
+    Option.isNone(selected) ||
+    isSpotifyPlaylists(selected.value)
+  ) {
+    return new Response(null, { status: 400, headers });
+  }
+  const filter = selected.value;
+  const spotifyTrack = filter.service === "spotify" && filter.kind === "track";
+  const cursor = rawCursor === null ? Option.some(null) : decodeCursor(rawCursor);
+  if (
+    Option.isNone(cursor) ||
+    (cursor.value &&
+      (cursor.value.q !== q ||
+        cursor.value.service !== filter.service ||
+        cursor.value.kind !== filter.kind ||
+        "trackId" in cursor.value.after !== spotifyTrack))
+  ) {
+    return new Response(null, { status: 400, headers });
+  }
+  if (!binding) {
+    return new Response(null, { status: 503, headers });
+  }
+  return listeningVisibility(current).pipe(
+    Effect.flatMap((hidden) => readSavedLibrary(binding, { filter, cursor: cursor.value, hidden })),
+    Effect.flatMap((page) => {
+      if (!artwork || !spotifyTrack) {
+        return Effect.succeed(page);
+      }
+      const tracks = page.items.flatMap((track) => {
+        const uri = savedTrackUri(track.url);
+        return uri ? [{ ...track, uri }] : [];
+      });
+      return artworkFor(albumGroups(tracks), artwork).pipe(
+        Effect.map((found) => ({ ...page, artwork: found })),
+      );
+    }),
+    Effect.match({
+      onSuccess: (page) => Response.json(page, { headers }),
+      onFailure: () => new Response(null, { status: 503, headers }),
+    }),
+    Effect.runPromise,
+  );
+}

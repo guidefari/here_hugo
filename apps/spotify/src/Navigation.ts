@@ -9,6 +9,7 @@ const links: ReadonlyArray<{ view: typeof View.Type; label: string }> = [
   { view: "artists", label: "Artists" },
   { view: "albums", label: "Albums" },
   { view: "tracks", label: "Tracks" },
+  { view: "saved", label: "Saved" },
   { view: "playlists", label: "Playlists" },
 ];
 

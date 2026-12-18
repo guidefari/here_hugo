@@ -5,6 +5,7 @@ export const View = Schema.Literals([
   "artists",
   "albums",
   "tracks",
+  "saved",
   "playlists",
   "upcoming",
 ]);
@@ -36,12 +37,12 @@ export function monthOffset(month: string) {
   return match ? -new Date(Number(match[1]), Number(match[2]) - 1, 1).getTimezoneOffset() : 0;
 }
 
-export function monthLabel(month: string) {
+export function monthLabel(month: string, length: "short" | "long" = "long") {
   const match = monthPattern.exec(month);
   return match
     ? new Date(Number(match[1]), Number(match[2]) - 1, 1).toLocaleDateString("en-GB", {
-        month: "long",
-        year: "numeric",
+        month: length,
+        year: length === "long" ? "numeric" : undefined,
       })
     : month;
 }
@@ -51,9 +52,8 @@ export function monthsSince(earliest: number | null, now: Date) {
   const months: Array<string> = [];
   const cursor = new Date(now.getFullYear(), now.getMonth(), 1);
   while (
-    months.length < 60 &&
-    (cursor.getFullYear() > start.getFullYear() ||
-      (cursor.getFullYear() === start.getFullYear() && cursor.getMonth() >= start.getMonth()))
+    cursor.getFullYear() > start.getFullYear() ||
+    (cursor.getFullYear() === start.getFullYear() && cursor.getMonth() >= start.getMonth())
   ) {
     months.push(monthOf(cursor));
     cursor.setMonth(cursor.getMonth() - 1);

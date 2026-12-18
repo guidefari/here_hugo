@@ -12,7 +12,7 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
       ? h.p.class("listening-loading").attr("role", "status").children("Loading plays…")
       : null,
     page && page.recent.length === 0 && !m.listeningLoading
-      ? h.p.class("listening-empty").children("No plays recorded in the last 90 days.")
+      ? h.p.class("listening-empty").children("No plays recorded yet.")
       : null,
     page && page.recent.length > 0
       ? h.section
