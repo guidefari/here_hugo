@@ -55,20 +55,13 @@ jobs:
 
       - name: Plan
         env:
-          LISTENER_MODE: ${{ vars.LISTENER_MODE || 'off' }}
-          GBFM_CLIENT_ID: ${{ vars.GBFM_CLIENT_ID }}
-          GBFM_OAUTH_ISSUER: https://api.goosebumps.fm/auth
-          GBFM_MCP_RESOURCE: https://api.goosebumps.fm/mcp
-          GBFM_CLIENT_SECRET: ${{ secrets.GBFM_CLIENT_SECRET }}
-          LISTENER_ENCRYPTION_KEYS: ${{ secrets.LISTENER_ENCRYPTION_KEYS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: bun alchemy plan --stage prod --no-input
 
-      - name: Deploy
-        if: ${{ inputs.plan_only != true }}
-        env:
+      - name: Plan listening room
+        env: &listening_env
           LISTENER_MODE: ${{ vars.LISTENER_MODE || 'off' }}
           GBFM_CLIENT_ID: ${{ vars.GBFM_CLIENT_ID }}
           GBFM_OAUTH_ISSUER: https://api.goosebumps.fm/auth
@@ -77,8 +70,20 @@ jobs:
           LISTENER_ENCRYPTION_KEYS: ${{ secrets.LISTENER_ENCRYPTION_KEYS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
+        run: bun alchemy plan infra/spotify.run.ts --stage prod --no-input
+
+      - name: Deploy
+        if: ${{ inputs.plan_only != true }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: bun alchemy deploy --stage prod --yes
+
+      - name: Deploy listening room
+        if: ${{ inputs.plan_only != true }}
+        env: *listening_env
+        run: bun alchemy deploy infra/spotify.run.ts --stage prod --yes --no-input
 
       - name: Verify Research and GPU routes
         if: ${{ inputs.plan_only != true }}
