@@ -42,7 +42,7 @@ export async function consume(
           try: () => events(response),
           catch: failure,
         });
-        let completed = false;
+        let sawCompletion = false;
         yield* Stream.fromReadableStream({
           evaluate: () => source,
           onError: failure,
@@ -56,7 +56,7 @@ export async function consume(
               if (event.type === "failed") {
                 return yield* new ReplyFailed({ message: event.message });
               }
-              if (event.type === "completed") completed = true;
+              if (event.type === "completed") sawCompletion = true;
               else {
                 answer += event.text;
                 emit(answer);
@@ -64,7 +64,7 @@ export async function consume(
             }),
           ),
         );
-        if (!completed)
+        if (!sawCompletion)
           return yield* new ReplyFailed({
             message: "Unexpected EOF before completed",
           });

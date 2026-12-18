@@ -68,7 +68,7 @@ export const httpHoverSymbols = [
   "acquireUseRelease",
   "tryPromise",
   "runPromiseExit",
-  "completed",
+  "sawCompletion",
   "answer",
   "emit",
   "started",
@@ -164,39 +164,49 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     execution: {
       demo: "effect",
       mode: "disconnect",
-      line: find(effect, "if (!completed)")[0] ?? "",
+      line: find(effect, "if (!sawCompletion)")[0] ?? "",
     },
-    title: "Did the answer finish or did the connection close?",
+    title: "How can the app tell if the reply was cut short?",
     explanation:
-      "The reply ends at “On weekdays, the café closes”. The HTTP request finished without an error. How can the app tell that the closing time is missing?",
+      "After the last word, the AI provider sends a separate message to say it’s done. Marginalia checks for that message. In this example, the message type is `completed`.",
     links: [
       {
-        text: "Marginalia looks for a completion event",
+        text: "Marginalia checks for that message",
         href: `${marginalia}/chatgptResponses.ts#L218-L228`,
       },
-      { text: "marks it incomplete", href: `${marginalia}/chatgptResponses.ts#L258-L268` },
+      { text: "reports an incomplete reply", href: `${marginalia}/chatgptResponses.ts#L258-L268` },
     ],
     prose: [
       {
+        id: "complete-reply",
+        text: "Complete: “On weekdays,” → “the café closes” → “at 6 pm.” → `completed`",
+      },
+      {
+        id: "partial-reply",
+        text: "Cut short: “On weekdays,” → “the café closes” → end of HTTP response",
+      },
+      {
         id: "completion",
-        text: "Marginalia looks for a completion event from the provider. The connection can stay open after that event or close before it ever arrives.",
+        text: "In the second case, the HTTP reader can finish without an error. All it knows is that there are no more bytes to read.",
+      },
+      {
+        id: "completion-check",
+        text: "`Stream.takeUntil` stops at the first `completed` message. It passes that message along to `Stream.runForEach`, where the app sets `sawCompletion` to true.",
       },
     ],
     implication:
-      "`Stream.takeUntil` includes the `completed` event, so `Stream.runForEach` can record it before reading stops. If the stream ends without it, the app keeps the partial reply and marks it incomplete.",
+      "If the response ends early, `sawCompletion` is still false. The app keeps the words it received and reports an incomplete reply.",
     focus: find(
       effect,
-      "Stream.fromReadableStream",
-      "Stream.mapEffect",
+      "let sawCompletion = false",
       "Stream.takeUntil",
       "Stream.runForEach",
-      "answer +=",
-      "emit(answer)",
-      "if (!completed)",
+      "sawCompletion = true",
+      "if (!sawCompletion)",
       'status: "failed"',
     ),
     references: [
-      reference(effect, "completed", "let completed = false", "completed"),
+      reference(effect, "sawCompletion", "let sawCompletion = false", "sawCompletion"),
       reference(effect, "Stream.runForEach", "Stream.runForEach", "runForEach"),
       reference(effect, "Stream.takeUntil", "Stream.takeUntil", "takeUntil"),
     ],
