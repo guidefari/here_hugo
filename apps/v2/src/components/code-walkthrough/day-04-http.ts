@@ -67,12 +67,12 @@ export const httpHoverSymbols = [
 export const httpFrames: ReadonlyArray<SourceFrame> = [
   {
     section: "Stream an answer",
-    title: "When is an answer finished?",
+    title: "Streaming HTTP responses",
     filename: "",
     explanation:
-      "You ask a chatbot, “What time does the café close?” It starts typing: “On weekdays, the café closes…” Then nothing.",
+      "When you ask an LLM a question, you can start reading the first sentence while the model is still writing the next one. How does the chat app do that?",
     implication:
-      "Streaming lets you read the first few words while the model generates the rest. But how does the app tell a finished answer from a dropped connection? And what should it keep if you press Stop?",
+      "The server sends pieces of the answer in a single HTTP response. If we call `response.text()`, we wait for the entire body. Instead, we’ll read `response.body` as a stream and update the chat as each piece arrives, first in TypeScript and then with Effect.",
     lines: [],
     focus: [],
   },

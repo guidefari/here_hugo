@@ -10,7 +10,7 @@ series_order: 4
 code_walkthrough: day-04-streaming-http
 ---
 
-The answer stops halfway through a sentence. How does the chat app know whether the model finished?
+How does a chat app show the first few words while the model is still generating the rest of the answer?
 
 <div data-code-walkthrough></div>
 
