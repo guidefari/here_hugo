@@ -8,7 +8,10 @@ import { musicJob } from "@here/telemetry/music";
 import source from "../src/playlist-catalog.json";
 
 it("serves bounded public catalogue pages without owner controls or hidden entries", async () => {
-  const hidden = source.playlists[0].id;
+  const hidden = source.playlists[0]?.id;
+  if (!hidden) {
+    throw new Error("Catalogue fixture is empty");
+  }
   const env = {
     ASSETS: { fetch: async () => new Response() },
     CURRENT: {
@@ -190,6 +193,9 @@ it("keeps the archive private and publishes only short-lived track details", asy
   expect((await worker.fetch(new Request("https://example.com/api/archive"), env)).status).toBe(
     403,
   );
+  for (const path of ["/api/history", "/api/history/status", "/api/history/plays"]) {
+    expect((await worker.fetch(new Request(`https://example.com${path}`), env)).status).toBe(403);
+  }
   expect((await publish("playing", "wrong")).status).toBe(403);
   expect(entries.size).toBe(0);
   expect((await publish("playing", key)).status).toBe(204);

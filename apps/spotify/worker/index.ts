@@ -8,10 +8,16 @@ import { Catalogue } from "../src/playlists";
 import { cataloguePage } from "../../../packages/spotify-api/catalogue-page";
 import { Enrichment } from "../../../packages/spotify-api/playlist-enrichment";
 import { applyEnrichment } from "../../../packages/spotify-api/apply-enrichment";
+import type { D1Database } from "@cloudflare/workers-types";
+import { Effect, Layer } from "effect";
+import { collectHistory } from "../../../packages/spotify-api/history";
+import { historyStore } from "../../../packages/spotify-api/history-d1";
+import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
 
 interface Environment {
   readonly CURRENT: Store;
   readonly PUBLISH_KEY?: string;
+  readonly HISTORY?: D1Database;
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -23,15 +29,26 @@ const snapshot = Schema.decodeUnknownOption(
 );
 
 export default {
-  async scheduled(_event: unknown, env: Environment) {
+  async scheduled(event: { readonly scheduledTime: number }, env: Environment) {
     const job = musicJob("spotify.poll", "grant");
+    let playbackOk = false;
     try {
       await poll(env.CURRENT, undefined, job);
-    } catch {
-      await job.finish(false);
-      throw new Error("Spotify synchronization failed");
+      playbackOk = true;
+    } finally {
+      await job.finish(playbackOk);
+      if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
+        await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
+          Effect.provide(Layer.merge(historyStore(env.HISTORY), spotifyHistory(env.CURRENT))),
+          Effect.catchTag("HistoryFailure", (failure) =>
+            Effect.logWarning("Spotify history collection needs attention").pipe(
+              Effect.annotateLogs({ kind: failure.kind }),
+            ),
+          ),
+          Effect.runPromise,
+        );
+      }
     }
-    await job.finish(true);
   },
   async fetch(
     request: Request,

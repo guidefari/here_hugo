@@ -1,4 +1,4 @@
 {
   "extends": "../../scripts/tsconfig.hooks.json",
-  "include": ["*.ts"]
+  "include": ["*.ts", "../../apps/spotify/worker/*.ts", "../../infra/spotify.run.ts"]
 }

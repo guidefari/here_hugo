@@ -10,6 +10,8 @@ const pending = Schema.decodeUnknownSync(
       clientId: Schema.NonEmptyString,
       verifier: Schema.NonEmptyString,
       expires: Schema.Number,
+      scope: Schema.optionalKey(Schema.String),
+      accountId: Schema.optionalKey(Schema.String),
     }),
   ),
 );
@@ -46,7 +48,22 @@ export async function connect(request: Request, store: Store) {
     if (session.expires <= Date.now()) {
       return new Response("Authorization expired", { status: 403, headers });
     }
-    await exchangePlaybackCode(store, session.clientId, redirect, code, session.verifier);
+    const authorization =
+      session.scope && session.accountId
+        ? { scope: session.scope, accountId: session.accountId }
+        : undefined;
+    if ((session.scope !== undefined || session.accountId !== undefined) && !authorization) {
+      return new Response("Invalid authorization request", { status: 403, headers });
+    }
+    await exchangePlaybackCode(
+      store,
+      session.clientId,
+      redirect,
+      code,
+      session.verifier,
+      authorization,
+    );
+    await store.delete?.(key);
     ok = true;
     return new Response(null, { status: 303, headers: { ...headers, Location: "/" } });
   } catch {

@@ -26,4 +26,5 @@ apps/research/public/rss.xml
 .env
 apps/research/public/wheels/
 /.cache/music-*
+/.cache/history-*
 /.cache/playlist-*

@@ -1,7 +1,12 @@
 # Incremental recent-play collection
 
+The independent production collector is described in
+[`cloud-history.md`](./cloud-history.md). The collector below is the optional
+local archive/admin implementation, not a production runtime dependency.
+
 The local collector runs every five minutes with the existing Spotuify history
-grant. Production remains playback-only; no OAuth scope is silently expanded.
+grant. Production uses its own explicitly consented cloud grant; no OAuth scope
+is silently expanded.
 
 The latest committed `spotify_recent_plays.played_at` is the resume checkpoint.
 Requests overlap it by five minutes to catch delayed observations. OpenSound

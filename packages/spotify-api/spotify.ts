@@ -6,7 +6,7 @@ import {
 } from "@planetaryescape/opensound";
 import type { SpotifyLayerOptions } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
-import { grantStore, playbackScope } from "./token-store";
+import { collectionScopes, grantStore, playbackScope, sameScopes } from "./token-store";
 import { collectRecent } from "./recent-history";
 import type { Store } from "./token-store";
 
@@ -51,12 +51,14 @@ export function exchangePlaybackCode(
   redirectUri: string,
   code: string,
   codeVerifier: string,
+  authorization?: { readonly scope: string; readonly accountId: string },
+  options: Pick<SpotifyLayerOptions, "httpClientLayer"> = {},
 ) {
   return Effect.gen(function* () {
     const auth = yield* SpotifyAuth;
     const tokens = yield* auth.getRefreshableUserTokensWithPkce({ clientId, code, codeVerifier });
     if (
-      tokens.scope !== playbackScope ||
+      !sameScopes(tokens.scope ?? "", authorization?.scope ?? playbackScope) ||
       !tokens.access_token ||
       !tokens.refresh_token ||
       tokens.expires_in <= 0
@@ -66,13 +68,27 @@ export function exchangePlaybackCode(
     const session = yield* SpotifySession;
     yield* session.setAccessToken(tokens.access_token);
     yield* playback;
+    if (authorization) {
+      const client = yield* SpotifyRequest;
+      const account = yield* client.getJsonWithSchema("/me", Schema.Struct({ id: Schema.String }));
+      if (
+        account.id !== authorization.accountId ||
+        !sameScopes(authorization.scope, collectionScopes)
+      ) {
+        return yield* Effect.fail(new Error("Spotify account or scope mismatch"));
+      }
+      yield* client.getJsonWithSchema("/me/player/recently-played", Recent, {
+        query: { limit: 1 },
+      });
+    }
     yield* session.setRefreshableUserTokens(tokens);
   }).pipe(
     Effect.provide(
       makeSpotifyLayer({
+        ...options,
         clientId,
         redirectUri,
-        tokenStoreLayer: grantStore(store, clientId),
+        tokenStoreLayer: grantStore(store, clientId, undefined, authorization),
         retry: { maxRetries: 0 },
       }),
     ),
@@ -106,7 +122,13 @@ export function nowPlaying(session: string | SpotifyLayerOptions) {
   );
 }
 
-export function recentPlays(accessToken: string, after?: number) {
+export function recentPlays(
+  session: string | SpotifyLayerOptions,
+  after?: number,
+  options: { readonly signal?: AbortSignal } = {},
+) {
+  const settings = typeof session === "string" ? {} : session;
+  const credentials = typeof session === "string" ? { accessToken: session } : {};
   return collectRecent(
     (cursor) =>
       Effect.gen(function* () {
@@ -129,12 +151,12 @@ export function recentPlays(accessToken: string, after?: number) {
       }).pipe(
         Effect.provide(
           makeSpotifyLayer(
-            { retry: { maxRetries: 2, baseDelayMs: 400, maxDelayMs: 3000 } },
-            { accessToken },
+            { ...settings, retry: { maxRetries: 2, baseDelayMs: 400, maxDelayMs: 3000 } },
+            credentials,
           ),
         ),
         Effect.timeout("10 seconds"),
-        Effect.runPromise,
+        (effect) => Effect.runPromise(effect, options),
       ),
     after,
   );

@@ -5,6 +5,7 @@
   "dependencies": {
     "@here/telemetry": "workspace:*",
     "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.8.0",
+    "drizzle-orm": "1.0.0-rc.6",
     "effect": "4.2.0"
   }
 }
