@@ -55,6 +55,12 @@ jobs:
 
       - name: Plan
         env:
+          LISTENER_MODE: ${{ vars.LISTENER_MODE || 'off' }}
+          GBFM_CLIENT_ID: ${{ vars.GBFM_CLIENT_ID }}
+          GBFM_OAUTH_ISSUER: https://api.goosebumps.fm/auth
+          GBFM_MCP_RESOURCE: https://api.goosebumps.fm/mcp
+          GBFM_CLIENT_SECRET: ${{ secrets.GBFM_CLIENT_SECRET }}
+          LISTENER_ENCRYPTION_KEYS: ${{ secrets.LISTENER_ENCRYPTION_KEYS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -63,6 +69,12 @@ jobs:
       - name: Deploy
         if: ${{ inputs.plan_only != true }}
         env:
+          LISTENER_MODE: ${{ vars.LISTENER_MODE || 'off' }}
+          GBFM_CLIENT_ID: ${{ vars.GBFM_CLIENT_ID }}
+          GBFM_OAUTH_ISSUER: https://api.goosebumps.fm/auth
+          GBFM_MCP_RESOURCE: https://api.goosebumps.fm/mcp
+          GBFM_CLIENT_SECRET: ${{ secrets.GBFM_CLIENT_SECRET }}
+          LISTENER_ENCRYPTION_KEYS: ${{ secrets.LISTENER_ENCRYPTION_KEYS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
