@@ -70,6 +70,7 @@ export const httpHoverSymbols = [
   "runPromiseExit",
   "discriminatorsExhaustive",
   "concat",
+  "fail",
   "incomplete",
   "readReply",
   "append",
@@ -171,52 +172,51 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     execution: {
       demo: "effect",
       mode: "disconnect",
-      line: find(effect, "Stream.concat(incomplete)")[0] ?? "",
+      line: find(effect, "Stream.concat(events, incomplete)")[0] ?? "",
     },
     title: "How can the app tell if the reply was cut short?",
     explanation:
-      "After the last word, the AI provider sends a separate message to say it’s done. Marginalia checks for that message. In this example, the message type is `completed`.",
+      "The HTTP response ends after “On weekdays, the café closes”. The reader gets no error, but the closing time is missing. Marginalia checks for a final message from the provider. In this example, that message is called `completed`.",
     links: [
       {
-        text: "Marginalia checks for that message",
+        text: "Marginalia checks for a final message",
         href: `${marginalia}/chatgptResponses.ts#L218-L228`,
       },
       { text: "reports an incomplete reply", href: `${marginalia}/chatgptResponses.ts#L258-L268` },
     ],
     prose: [
       {
+        id: "two-streams",
+        text: "`Stream.concat` joins two streams. The reader starts with `events`, the messages from the provider. If it asks for another message and `events` has ended without an error, it starts reading `incomplete`.",
+      },
+      {
+        id: "failure",
+        text: "`Stream.fail` creates that second stream. Defining it doesn’t throw an error. The first attempt to read from it fails with `ReplyFailed`.",
+      },
+      {
         id: "complete-reply",
-        text: "Complete: “On weekdays,” → “the café closes” → “at 6 pm.” → `completed`",
+        text: "Complete: “at 6 pm.” → `completed` → `Stream.takeUntil` stops reading. The reader never asks for another message.",
       },
       {
         id: "partial-reply",
-        text: "Cut short: “On weekdays,” → “the café closes” → end of HTTP response",
-      },
-      {
-        id: "completion",
-        text: "In the second case, the HTTP reader can finish without an error. All it knows is that there are no more bytes to read.",
-      },
-      {
-        id: "completion-check",
-        text: "`Stream.concat` adds a failure called `incomplete` after the last message. If the provider sends `completed`, `Stream.takeUntil` stops there. Otherwise the app reaches the failure and reports an incomplete reply.",
+        text: "Cut short: “the café closes” → end of response. The reader still expects another message, so it reads from `incomplete`. The app keeps the text and reports an incomplete reply.",
       },
     ],
     implication:
-      "`Stream.runForEach` handles each message. Only a delta adds text to the reply. `Match.discriminatorsExhaustive` makes TypeScript check that all three message types have a handler.",
+      "`Stream.runForEach` uses `Match.discriminatorsExhaustive` to handle messages from the provider. Its `failed` case runs only when the provider explicitly sends an error.",
     focus: find(
       effect,
-      "Match.discriminatorsExhaustive",
       "const incomplete",
       "Stream.concat",
       "Stream.takeUntil",
       "Stream.runForEach",
-      "delta:",
-      "completed:",
       "failed:",
     ),
     references: [
       reference(effect, "Stream.concat", "Stream.concat", "concat"),
       reference(effect, "incomplete", "const incomplete", "incomplete"),
+      reference(effect, "events", "events: Stream.Stream", "events"),
+      reference(effect, "Stream.fail", "const incomplete", "fail"),
       reference(
         effect,
         "Match.discriminatorsExhaustive",
@@ -228,6 +228,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     ],
     docs: [
       api("Match", "discriminatorsExhaustive"),
+      api("Stream", "fail"),
       api("Stream", "concat"),
       api("Stream", "runForEach"),
       api("Stream", "takeUntil"),

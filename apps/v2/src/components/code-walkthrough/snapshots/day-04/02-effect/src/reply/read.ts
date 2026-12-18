@@ -9,8 +9,7 @@ export const readReply = (
   events: Stream.Stream<ReplyEvent, ReplyFailed>,
   append: (text: string) => void,
 ) =>
-  events.pipe(
-    Stream.concat(incomplete),
+  Stream.concat(events, incomplete).pipe(
     Stream.takeUntil((event) => event.type === "completed"),
     Stream.runForEach(
       Match.type<ReplyEvent>().pipe(
