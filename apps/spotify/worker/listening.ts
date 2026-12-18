@@ -1,0 +1,49 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { Effect, Option, Schema } from "effect";
+import { readListening } from "../../../packages/spotify-api/listening-d1";
+import { ListeningCursor, ListeningDays } from "../../../packages/spotify-api/listening";
+import type { Store } from "./poll";
+import { listeningVisibility } from "./listening-visibility";
+
+export async function listening(
+  request: Request,
+  binding: D1Database | undefined,
+  current: Store,
+  now: number,
+) {
+  const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+  if (request.method !== "GET") {
+    return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
+  }
+  const params = new URL(request.url).searchParams;
+  const days = Schema.decodeUnknownOption(ListeningDays)(params.get("days") ?? "30");
+  const rawCursor = params.get("cursor");
+  const cursor = rawCursor
+    ? Schema.decodeUnknownOption(Schema.fromJsonString(ListeningCursor))(rawCursor)
+    : Option.some(null);
+  if (
+    Option.isNone(days) ||
+    Option.isNone(cursor) ||
+    (rawCursor?.length ?? 0) > 1024 ||
+    (cursor.value &&
+      (cursor.value.until > now ||
+        cursor.value.until < now - 86_400_000 ||
+        cursor.value.at > cursor.value.until ||
+        cursor.value.at < cursor.value.until - Number(days.value) * 86_400_000))
+  ) {
+    return new Response(null, { status: 400, headers });
+  }
+  if (!binding) {
+    return new Response(null, { status: 503, headers });
+  }
+  return listeningVisibility(current).pipe(
+    Effect.flatMap((hidden) =>
+      readListening(binding, { days: days.value, cursor: cursor.value, now, hidden }),
+    ),
+    Effect.match({
+      onSuccess: (page) => Response.json(page, { headers }),
+      onFailure: () => new Response(null, { status: 503, headers }),
+    }),
+    Effect.runPromise,
+  );
+}

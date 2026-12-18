@@ -13,6 +13,9 @@ import { Effect, Layer } from "effect";
 import { collectHistory } from "../../../packages/spotify-api/history";
 import { historyStore } from "../../../packages/spotify-api/history-d1";
 import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
+import { listening } from "./listening";
+import { listeningVisibility } from "./listening-visibility";
+import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
 
 interface Environment {
   readonly CURRENT: Store;
@@ -63,6 +66,9 @@ export default {
     if (pathname === "/api/auth/spotify/callback") {
       return connect(request, env.CURRENT);
     }
+    if (pathname === "/api/listening") {
+      return listening(request, env.HISTORY, env.CURRENT, Date.now());
+    }
     if (pathname === "/api/playlists" && request.method === "GET") {
       const headers = { "Cache-Control": "no-store" };
       const raw = await env.CURRENT.get("catalogue:public");
@@ -96,6 +102,16 @@ export default {
         saved?.state === "playing" && saved.track && fresh
           ? { service: saved.service, state: saved.state, track: saved.track }
           : idle;
+      const visibility = await listeningVisibility(env.CURRENT).pipe(
+        Effect.option,
+        Effect.runPromise,
+      );
+      if (Option.isNone(visibility)) {
+        return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+      }
+      if (state.track && hiddenListeningTrack(state.track, visibility.value)) {
+        return Response.json(idle, { headers: { "Cache-Control": "no-store" } });
+      }
       return Response.json(state, { headers: { "Cache-Control": "no-store" } });
     }
     if (

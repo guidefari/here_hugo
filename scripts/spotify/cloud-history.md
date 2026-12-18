@@ -12,7 +12,10 @@ Spotuify process or admin terminal needs to remain online.
 - Drizzle owns the application schema and queries. Alchemy applies generated
   migrations from `packages/spotify-api/history-migrations`.
 - The public catalogue, visibility, tags and existing private archives are not
-  migrated or overwritten. No history HTTP endpoint is exposed.
+  migrated or overwritten.
+- With the owner's explicit public-by-default approval, `/api/listening` exposes
+  recent plays, artist/album/track charts and sanitized collection health.
+  Account IDs, credentials, leases and administrative endpoints remain private.
 
 `history.ts` owns collection policy and typed failures. `history-spotify.ts`
 adapts OpenSound and the existing cloud OAuth grant. `history-d1.ts` owns D1
@@ -87,6 +90,60 @@ the generated migration, transaction rollback, deduplication, repeat listens,
 interrupted leases and account isolation. Miniflare is used directly under the
 repository's Vitest 5 suite rather than introducing a second test runner.
 
-Historical archive migration, private charts and additional services remain
+Historical archive migration and additional services remain
 separate work. Admin computers may submit manual imports later; they are not
 collection infrastructure.
+
+## Public listening
+
+The homepage leads with listening; playlists remain a secondary view. The public
+read-only endpoint accepts `days=7`, `30` (default) or `90`, and an opaque
+`cursor` from its previous response. Recent pages contain at most 30 plays.
+The cursor fixes the window end and orders by `(played_at, uri)` descending.
+It expires after one day. Newly collected plays appear on refresh, not inside
+an older page's fixed window.
+
+One request uses one D1 batch of six SELECT statements: summary, recent page
+(31-row probe), three top-ten charts and collection health. All play reads use
+the collector account from `history_sync`, the selected time window and the
+same exclusion policy. Existing `(account_id, played_at, uri)` primary-key
+index supports chronological range access. Aggregates necessarily scan the
+account's selected time range and use temporary grouping/sort structures;
+they do not run one query per row. No schema changes are required.
+
+Artist credits use Spotify's stored display string. Albums group by artist
+credit and album title, not Spotify album ID, which the collector does not
+currently store. Track charts group by Spotify track URI. Counts are observed
+plays, not completed listens, hours or lifetime totals.
+
+Requests use `no-store`, allowing visibility policy to take effect without a
+public response-cache purge. Visible pages refresh every five minutes while
+open; an explicit refresh also updates listening.
+
+### Explicit removals
+
+Existing playlist visibility remains separate and unchanged. Listening removals
+apply to recent plays, all charts, summary totals and now-playing, without
+deleting durable history. The private `CURRENT` KV key `listening:hidden`
+contains an exclusion policy:
+
+```json
+{
+  "tracks": ["spotify:track:1234567890123456789012"],
+  "artists": ["Exact stored artist credit"],
+  "albums": [{ "artist": "Exact stored artist credit", "album": "Exact album title" }]
+}
+```
+
+From a trusted admin machine:
+
+```sh
+bun scripts/spotify/listening-visibility.ts /path/to/private-policy.json
+```
+
+This replaces the entire exclusion policy, so retain existing removals in the
+file. An absent policy means public by default. Invalid or unavailable policy
+fails closed with 503, not a public fallback. Allow Cloudflare KV propagation
+and refresh already loaded pages; this cannot retract copies visitors already
+saved. Exclusion administration has no public write route. Local archives,
+source playlist membership and historical imports are not changed.
