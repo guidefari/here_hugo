@@ -3,6 +3,8 @@ import { Effect, Option, Schema } from "effect";
 import { readListening } from "../../../packages/spotify-api/listening-d1";
 import { ListeningCursor, ListeningDays } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
+import { albumGroups, artworkFor } from "./artwork";
+import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
 
 export async function listening(
@@ -10,6 +12,7 @@ export async function listening(
   binding: D1Database | undefined,
   current: Store,
   now: number,
+  artwork?: ArtworkLookup,
 ) {
   const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   if (request.method !== "GET") {
@@ -39,6 +42,13 @@ export async function listening(
   return listeningVisibility(current).pipe(
     Effect.flatMap((hidden) =>
       readListening(binding, { days: days.value, cursor: cursor.value, now, hidden }),
+    ),
+    Effect.flatMap((page) =>
+      artwork
+        ? artworkFor(albumGroups(page.recent), artwork).pipe(
+            Effect.map((found) => ({ ...page, artwork: found })),
+          )
+        : Effect.succeed(page),
     ),
     Effect.match({
       onSuccess: (page) => Response.json(page, { headers }),

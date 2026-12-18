@@ -27,6 +27,7 @@ export const ListeningRank = Schema.Struct({
   title: Schema.String,
   detail: Schema.String,
   uri: Schema.NullOr(Schema.String),
+  sample: Schema.NullOr(Schema.String),
   plays: Schema.Int,
 });
 export const ListeningSummary = Schema.Struct({
@@ -50,6 +51,7 @@ export const ListeningPage = Schema.Struct({
   albums: Schema.Array(ListeningRank),
   tracks: Schema.Array(ListeningRank),
   health: ListeningHealth,
+  artwork: Schema.Record(Schema.String, Schema.String),
 });
 
 export function listeningLink(uri: string | null) {
@@ -71,4 +73,36 @@ export function hiddenListeningTrack(
       return link !== null && link === track.url;
     })
   );
+}
+
+export const EntityKind = Schema.Literals(["artists", "albums", "tracks"]);
+export const EntityCursor = Schema.Struct({
+  plays: Schema.Int,
+  key: Schema.String,
+  until: Schema.Int,
+});
+export const entityPageSize = 20;
+export const EntityPage = Schema.Struct({
+  kind: EntityKind,
+  month: Schema.String,
+  plays: Schema.Int,
+  total: Schema.Int,
+  items: Schema.Array(ListeningRank),
+  nextCursor: Schema.NullOr(Schema.String),
+  earliest: Schema.NullOr(Schema.Int),
+  artwork: Schema.Record(Schema.String, Schema.String),
+});
+
+export function monthRange(month: string, offsetMinutes: number) {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  if (!match) {
+    return null;
+  }
+  const year = Number(match[1]);
+  const index = Number(match[2]) - 1;
+  if (year < 2000 || year > 2100) {
+    return null;
+  }
+  const shift = offsetMinutes * 60_000;
+  return { from: Date.UTC(year, index, 1) - shift, to: Date.UTC(year, index + 1, 1) - shift };
 }

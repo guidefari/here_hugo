@@ -14,6 +14,7 @@ import { collectHistory } from "../../../packages/spotify-api/history";
 import { historyStore } from "../../../packages/spotify-api/history-d1";
 import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
 import { listening } from "./listening";
+import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
 
@@ -66,8 +67,15 @@ export default {
     if (pathname === "/api/auth/spotify/callback") {
       return connect(request, env.CURRENT);
     }
+    if (pathname === "/api/listening/entities") {
+      return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), {
+        fetch: (input, init) => fetch(input, init),
+      });
+    }
     if (pathname === "/api/listening") {
-      return listening(request, env.HISTORY, env.CURRENT, Date.now());
+      return listening(request, env.HISTORY, env.CURRENT, Date.now(), {
+        fetch: (input, init) => fetch(input, init),
+      });
     }
     if (pathname === "/api/playlists" && request.method === "GET") {
       const headers = { "Cache-Control": "no-store" };

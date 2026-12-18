@@ -116,6 +116,52 @@ credit and album title, not Spotify album ID, which the collector does not
 currently store. Track charts group by Spotify track URI. Counts are observed
 plays, not completed listens, hours or lifetime totals.
 
+### Monthly artist, album and track views
+
+The site has Recent, Artists, Albums, Tracks and Playlists views addressed by
+hash routes such as `#/albums?month=2026-12`. Recent uses `days=90` on the
+endpoint above. The entity views use `GET /api/listening/entities` with
+`kind=artists|albums|tracks`, `month=YYYY-MM`, an integer `offset` (minutes
+east of UTC, computed by the browser for that month so boundaries match the
+visitor's calendar) and an opaque `cursor`.
+
+A month is the half-open range `[start, next start)` in that offset. For the
+current month the first page fixes `until` at the request time and the cursor
+carries it, so rows collected mid-pagination do not shift later pages. Pages
+hold at most 20 entities ordered by plays descending then group key ascending
+(keyset cursor, no offset scanning), so every entity in the month is reachable
+exactly once. Responses carry the month's distinct entity total, its play total
+and the earliest visible play, which drives the month list. All three reads run
+in one D1 batch and use the same collector account and removal policy as the
+other endpoint. Invalid kind, month, offset or cursor return 400; unreadable
+visibility returns 503. Aggregation scans the account's rows for the month and
+needs no schema change. Month offsets assume a fixed UTC offset across the
+month.
+
+### Artwork
+
+Cover images are public Spotify oEmbed thumbnails for track URIs already shown
+in the response. Nothing is stored. Per request the Worker makes at most 20
+oEmbed lookups (one per distinct album in a recent page, one per row in an
+entity page), four at a time, abandoning unfinished work after four seconds, so
+worst-case subrequests are 22 (one visibility KV read, one D1 batch, 20 lookups)
+against a Free-plan cap of 50. Lookups use Cloudflare fetch caching (30 days for
+found, one hour for 404, none for 5xx). Rows beyond the budget, failures and
+timeouts render without artwork. Artists have no portrait source: an artist row
+shows the cover of one of its recorded tracks.
+
+### Limits
+
+- Charts and lists count observed plays from Spotify's recently-played feed, not
+  listening minutes, skips or podcasts.
+- The database holds newly collected observations, not a complete lifetime
+  history. Existing historical archives have not been imported.
+- Artists use Spotify's full artist-credit string, so collaborations appear as
+  separate entries. Albums group by album title and artist credit, so the same
+  release credited differently appears more than once.
+- If collection is interrupted, `coverage_warning_at` is set and the interface
+  warns that plays may be missing; sync older than 15 minutes shows as delayed.
+
 Requests use `no-store`, allowing visibility policy to take effect without a
 public response-cache purge. Visible pages refresh every five minutes while
 open; an explicit refresh also updates listening.

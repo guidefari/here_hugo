@@ -17,6 +17,14 @@ export class ListeningUnavailable extends Schema.TaggedError<ListeningUnavailabl
   {},
 ) {}
 
+export const notHidden = (hidden: typeof ListeningVisibility.Type) => [
+  sql`${plays.uri} not in (select value from json_each(${JSON.stringify(hidden.tracks)}))`,
+  sql`${plays.artist} not in (select value from json_each(${JSON.stringify(hidden.artists)}))`,
+  sql`not exists (select 1 from json_each(${JSON.stringify(hidden.albums)})
+    where json_extract(value, '$.artist') = ${plays.artist}
+    and json_extract(value, '$.album') = ${plays.album})`,
+];
+
 const Rows = Schema.Tuple([
   Schema.Array(ListeningSummary),
   Schema.Array(ListeningPlay),
@@ -48,11 +56,7 @@ export function readListening(
         eq(plays.accountId, owner),
         gte(plays.playedAt, since),
         lte(plays.playedAt, until),
-        sql`${plays.uri} not in (select value from json_each(${JSON.stringify(input.hidden.tracks)}))`,
-        sql`${plays.artist} not in (select value from json_each(${JSON.stringify(input.hidden.artists)}))`,
-        sql`not exists (select 1 from json_each(${JSON.stringify(input.hidden.albums)})
-          where json_extract(value, '$.artist') = ${plays.artist}
-          and json_extract(value, '$.album') = ${plays.album})`,
+        ...notHidden(input.hidden),
       );
       const cursor = input.cursor;
       const recentScope = cursor
@@ -93,6 +97,7 @@ export function readListening(
             title: plays.artist,
             detail: sql<string>`''`,
             uri: sql<null>`null`,
+            sample: sql<string>`min(${plays.uri})`,
             plays: count,
           })
           .from(plays)
@@ -105,6 +110,7 @@ export function readListening(
             title: plays.album,
             detail: plays.artist,
             uri: sql<null>`null`,
+            sample: sql<string>`min(${plays.uri})`,
             plays: count,
           })
           .from(plays)
@@ -117,6 +123,7 @@ export function readListening(
             title: sql<string>`min(${plays.title})`,
             detail: sql<string>`min(${plays.artist})`,
             uri: plays.uri,
+            sample: sql<string>`min(${plays.uri})`,
             plays: count,
           })
           .from(plays)
@@ -150,6 +157,7 @@ export function readListening(
         albums,
         tracks,
         health: health[0] ?? { lastSuccessAt: null, coverageWarningAt: null },
+        artwork: {},
       });
     },
     catch: () => new ListeningUnavailable(),

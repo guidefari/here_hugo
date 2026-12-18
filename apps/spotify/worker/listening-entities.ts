@@ -1,0 +1,81 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { Effect, Option, Schema } from "effect";
+import { readEntities } from "../../../packages/spotify-api/listening-entities";
+import { EntityCursor, EntityKind, monthRange } from "../../../packages/spotify-api/listening";
+import type { Store } from "./poll";
+import { listeningVisibility } from "./listening-visibility";
+import { artworkFor } from "./artwork";
+import type { ArtworkLookup } from "./artwork";
+
+const decodeOffset = Schema.decodeUnknownOption(
+  Schema.NumberFromString.pipe(
+    Schema.check(Schema.isInt(), Schema.isBetween({ minimum: -840, maximum: 840 })),
+  ),
+);
+
+export async function listeningEntities(
+  request: Request,
+  binding: D1Database | undefined,
+  current: Store,
+  now: number,
+  artwork?: ArtworkLookup,
+) {
+  const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+  if (request.method !== "GET") {
+    return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
+  }
+  const params = new URL(request.url).searchParams;
+  const kind = Schema.decodeUnknownOption(EntityKind)(params.get("kind"));
+  const month = params.get("month") ?? "";
+  const offset = decodeOffset(params.get("offset") ?? "0");
+  const rawCursor = params.get("cursor");
+  const cursor = rawCursor
+    ? Schema.decodeUnknownOption(Schema.fromJsonString(EntityCursor))(rawCursor)
+    : Option.some(null);
+  if (Option.isNone(kind) || Option.isNone(offset) || Option.isNone(cursor)) {
+    return new Response(null, { status: 400, headers });
+  }
+  const range = monthRange(month, offset.value);
+  if (
+    !range ||
+    range.from > now ||
+    (rawCursor?.length ?? 0) > 1024 ||
+    (cursor.value &&
+      (cursor.value.until < range.from ||
+        cursor.value.until >= range.to ||
+        cursor.value.until > now ||
+        cursor.value.plays < 1 ||
+        cursor.value.key.length > 512))
+  ) {
+    return new Response(null, { status: 400, headers });
+  }
+  if (!binding) {
+    return new Response(null, { status: 503, headers });
+  }
+  return listeningVisibility(current).pipe(
+    Effect.flatMap((hidden) =>
+      readEntities(binding, {
+        kind: kind.value,
+        month,
+        from: range.from,
+        to: range.to,
+        now,
+        cursor: cursor.value,
+        hidden,
+      }),
+    ),
+    Effect.flatMap((page) =>
+      artwork
+        ? artworkFor(
+            page.items.map((item) => [item.sample ?? ""]),
+            artwork,
+          ).pipe(Effect.map((found) => ({ ...page, artwork: found })))
+        : Effect.succeed(page),
+    ),
+    Effect.match({
+      onSuccess: (page) => Response.json(page, { headers }),
+      onFailure: () => new Response(null, { status: 503, headers }),
+    }),
+    Effect.runPromise,
+  );
+}
