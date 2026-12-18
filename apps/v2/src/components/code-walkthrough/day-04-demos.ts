@@ -14,6 +14,14 @@ export async function runDemo(
     return;
   }
   switch (execution.demo) {
+    case "reconnect":
+    case "retry": {
+      const { demo } = await import("./snapshots/day-04/11-recovery/src/demo");
+      if (!signal.aborted) {
+        await demo(execution.demo, emit, signal);
+      }
+      return;
+    }
     case "typescript": {
       const { demo } = await import("./snapshots/day-04/01-typescript/src/demo");
       if (!signal.aborted) {

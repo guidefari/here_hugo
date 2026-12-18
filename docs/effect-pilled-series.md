@@ -48,7 +48,7 @@ Review at `https://hugo.localhost/effect-pilled-day-4-streaming-http/`. Keep the
 1. Why can a chat app show part of an answer? How does it know when the answer is complete?
 2. Decode bytes and use the same SSE parser in both implementations. Network chunks need not line up with characters or events.
 3. Introduce the TypeScript reader once. Use working Effect examples for Marginalia’s completion check, stopping during a stalled read, and preserving partial replies on disconnect.
-4. Switch providers only before the first text arrives. Keep the TypeScript versions available in the playground. The draft has 15 steps.
+4. Show how blah.chat reconnects to saved progress and retries a failed generation as a separate reply. Model the two behaviours in memory. Switch providers only before the first text arrives in the Marginalia example. Keep the TypeScript versions available in the playground. The draft has 17 steps.
 5. Show seven Effect-only uses of Stream: search, timed batches, pagination, progress, large exports, polling and subscriptions. Link each takeaway to its example.
 
 ## Deferred ideas

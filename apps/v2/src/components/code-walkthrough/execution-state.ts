@@ -11,6 +11,8 @@ export const InlineExecution = Schema.Struct({
     "export",
     "polling",
     "subscription",
+    "reconnect",
+    "retry",
   ]),
   mode: Schema.optional(Schema.Literals(["success", "stop", "disconnect", "fallback"])),
   line: Schema.String,

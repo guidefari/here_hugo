@@ -2,6 +2,8 @@ import typescriptSource from "./snapshots/day-04/01-typescript/src/consume.ts?ra
 import effectSource from "./snapshots/day-04/02-effect/src/consume.ts?raw";
 import protocolSource from "./snapshots/day-04/01-typescript/src/protocol.ts?raw";
 import fallbackEffectSource from "./snapshots/day-04/10-fallback/src/effect.ts?raw";
+import reconnectSource from "./snapshots/day-04/11-recovery/src/reconnect.ts?raw";
+import retrySource from "./snapshots/day-04/11-recovery/src/retry.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 
 const lines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
@@ -13,6 +15,10 @@ const plain = lines("http-ts", typescriptSource);
 const effect = lines("http-effect", effectSource);
 const protocol = lines("http-protocol", protocolSource);
 const fallbackEffect = lines("fallback-effect", fallbackEffectSource);
+const reconnect = lines("reconnect", reconnectSource);
+const retry = lines("retry", retrySource);
+const blah =
+  "https://github.com/planetaryescape/blah.chat/blob/685ca175544ec4b3ea7968591c2fb52dc84e4dd4";
 const marginalia =
   "https://github.com/planetaryescape/marginalia/blob/88abe8780a7e8e9190a77944f38d9d95627c6cc3/packages/backend/convex/lib";
 const find = (source: ReadonlyArray<SourceLine>, ...needles: ReadonlyArray<string>) =>
@@ -73,6 +79,9 @@ export const httpHoverSymbols = [
   "onFirst",
   "catchIf",
   "orElseIfEmpty",
+  "forkChild",
+  "match",
+  "waitForRetry",
 ];
 
 export const httpFrames: ReadonlyArray<SourceFrame> = [
@@ -238,7 +247,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       },
     ],
     implication:
-      "If `completed` is still false after the last event, the app keeps the partial reply and shows an error. Retrying automatically could repeat the words already on screen.",
+      "If `completed` is still false, the app keeps the partial reply and flags it as incomplete. Before sending the question again, find out which connection failed. The server might still be generating the answer.",
     focus: find(
       effect,
       "let completed",
@@ -250,6 +259,75 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     ),
     references: [reference(effect, "completed", "let completed = false", "completed")],
     docs: [api("Stream", "runForEach"), api("Effect", "acquireUseRelease")],
+  },
+  {
+    title: "Reconnect without asking the model twice",
+    section: "Recover a reply",
+    filename: "src/reconnect.ts",
+    technology: "effect",
+    snapshot: "day-04/11-recovery",
+    lines: reconnect,
+    execution: { demo: "reconnect", line: find(reconnect, "watch.pipe(show)")[0] ?? "" },
+    explanation:
+      "Your laptop loses Wi-Fi. In blah.chat, the server keeps generating and saves the reply to Convex. When you reconnect, the browser subscribes to the same message. Sending the question again could cost you a second model call.",
+    implication:
+      "The demo simulates both sides in memory. `Effect.forkChild` runs generation under the demo’s lifetime, so closing the first subscription leaves it running. `SubscriptionRef.changes` gives the next subscriber the latest reply, then each update. Restarting the demo clears that state.",
+    links: [
+      {
+        text: "the server keeps generating",
+        href: `${blah}/packages/backend/convex/chat.ts#L550-L595`,
+      },
+      {
+        text: "saves the reply to Convex",
+        href: `${blah}/packages/backend/convex/generation.ts#L1017-L1035`,
+      },
+      {
+        text: "the browser subscribes",
+        href: `${blah}/apps/web/src/hooks/useCacheSync.ts#L198-L215`,
+      },
+    ],
+    focus: find(reconnect, "SubscriptionRef.changes", "Effect.forkChild", "watch.pipe"),
+    references: [
+      reference(reconnect, "Effect.forkChild", "Effect.forkChild", "forkChild"),
+      reference(reconnect, "SubscriptionRef.changes", "SubscriptionRef.changes", "changes"),
+    ],
+    docs: [api("SubscriptionRef", "changes"), api("Effect", "forkChild")],
+  },
+  {
+    title: "Keep the failed reply when you retry",
+    section: "Recover a reply",
+    filename: "src/retry.ts",
+    technology: "effect",
+    snapshot: "day-04/11-recovery",
+    lines: retry,
+    execution: { demo: "retry", line: find(retry, "yield* waitForRetry")[0] ?? "" },
+    explanation:
+      "This time the provider failed. Reconnecting can only bring back the unfinished reply. In blah.chat, pressing Retry creates a second reply to the same question. The model can start from scratch without overwriting what you’ve read.",
+    implication:
+      "`Effect.match` keeps the text each attempt produced, even on failure. Only a failed attempt reaches `waitForRetry`. The demo simulates a click after two seconds. The next attempt starts with an empty string and its own ID.",
+    links: [
+      {
+        text: "pressing Retry",
+        href: `${blah}/apps/web/src/components/chat/MessageActions.tsx#L168-L178`,
+      },
+      {
+        text: "creates a second reply",
+        href: `${blah}/packages/backend/convex/chat.ts#L1356-L1415`,
+      },
+    ],
+    focus: find(
+      retry,
+      "let text",
+      "Effect.match",
+      "onFailure",
+      "yield* waitForRetry",
+      "yield* attempt",
+    ),
+    references: [
+      reference(retry, "Effect.match", "Effect.match", "match"),
+      reference(retry, "waitForRetry", "yield* waitForRetry", "waitForRetry"),
+    ],
+    docs: [api("Effect", "match"), api("Stream", "runForEach")],
   },
   {
     title: "Switch providers only before the first word",

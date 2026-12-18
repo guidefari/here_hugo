@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-04-11-recovery",
+  "private": true,
+  "description": "Day 4: reconnect to a reply or retry a failed generation",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

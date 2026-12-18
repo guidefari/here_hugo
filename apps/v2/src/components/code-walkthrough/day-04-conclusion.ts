@@ -23,6 +23,10 @@ export function conclusion(
       text: "The app uses `Stream` to read the answer and release the reader when you press Stop. It can switch providers before the first word. After that, it keeps the partial answer.",
     },
     {
+      id: "recovery",
+      text: "If the browser loses its connection, subscribe to the same reply again. If generation fails, Retry can start a separate reply and preserve the unfinished one.",
+    },
+    {
       id: "timing",
       text: "The search box keeps only the latest request. The chat app can save the answer so far when a batch fills, the timer expires or the stream ends.",
     },
@@ -45,7 +49,9 @@ export function conclusion(
       link("read the answer", http[3]),
       link("press Stop", http[4]),
       link("completion event", http[5]),
-      link("switch providers", http[6]),
+      link("subscribe to the same reply", http[6]),
+      link("start a separate reply", http[7]),
+      link("switch providers", http[8]),
       link("latest request", examples[0]),
       link("save the answer", examples[1]),
       link("stop fetching pages", examples[2]),

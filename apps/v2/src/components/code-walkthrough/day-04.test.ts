@@ -17,14 +17,11 @@ it("shows the same code the reader can run in each Day 4 workspace", () => {
 
 it("introduces the reader once and links each Effect solution from the recap", async () => {
   const { frames } = await compile("Day 4", day04Frames, day04HoverSymbols);
-  expect(frames).toHaveLength(15);
+  expect(frames).toHaveLength(17);
   expect(frames[2]?.technology).toBe("typescript");
-  expect(frames.slice(3, 7).map((frame) => frame.execution?.mode)).toEqual([
-    "success",
-    "stop",
-    "disconnect",
-    "fallback",
-  ]);
+  expect(frames.slice(3, 9).map((frame) => frame.execution?.mode ?? frame.execution?.demo)).toEqual(
+    ["success", "stop", "disconnect", "reconnect", "retry", "fallback"],
+  );
   const links = frames.at(-1)?.links?.map(({ href }) => href);
   for (const [index, frame] of frames.entries()) {
     if (frame.snapshot) {
