@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { Miniflare } from "miniflare";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AuthRedirect, CommandReceipt, ListenerSession } from "../../shared/listener";
+import type { Runtime } from "./config";
 import { Command } from "./gbfm-client";
 import { createListenerHandler } from "./index";
 import type { ListenerEnv } from "./index";
@@ -115,7 +116,7 @@ function fixture() {
     });
   }
 
-  const server: typeof fetch = async (input, init) => {
+  const server: Runtime["fetch"] = async (input, init) => {
     const request = new Request(input, init);
     if (request.url === `${issuer}/oauth2/token` || request.url === `${issuer}/oauth2/introspect`) {
       if (request.headers.get("authorization") !== `Basic ${btoa(`${clientId}:${clientSecret}`)}`) {

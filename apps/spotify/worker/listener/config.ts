@@ -25,7 +25,7 @@ export const networkDeadline = 8000;
 
 export interface Runtime {
   readonly now: () => number;
-  readonly fetch: typeof fetch;
+  readonly fetch: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 }
 
 const safeHttps = (raw: string | undefined) => {
