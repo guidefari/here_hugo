@@ -68,6 +68,7 @@ export const httpHoverSymbols = [
   "runPromiseExit",
   "completed",
   "answer",
+  "emit",
   "started",
   "backup",
   "fromAsyncIterable",
@@ -82,7 +83,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     title: "Streaming HTTP responses",
     filename: "",
     explanation:
-      "When you ask an LLM a question, you can start reading the first sentence while the model is still writing the next one. How does the chat app do that?",
+      "You ask a chatbot, “What time does the café close on weekdays?” The reply appears a few words at a time. How does the app display those words while the model is still generating the answer?",
     implication:
       "The server sends pieces of the answer in a single HTTP response. `response.text()` waits for the entire body. Reading `response.body` as a stream lets the app show each piece as it arrives. Here’s how that works in TypeScript and then with Effect.",
     lines: [],
@@ -132,7 +133,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     execution: { demo: "typescript", mode: "success", line: find(plain, "emit(answer)")[0] ?? "" },
     title: "Show the answer as it arrives",
     explanation:
-      "`reader.read` waits for one event. Each delta adds a few words to `answer`. The chat can show “On weekdays,” before the closing time arrives.",
+      "`reader.read` waits for the next event. Each delta contains only the new text. The loop appends it to `answer`, then calls `emit` with the full reply so far. After two deltas, the chat shows “On weekdays, the café closes”. The third adds “at 6 pm.”",
     implication:
       "When `completed` arrives, the function returns the answer. The `finally` block cancels the reader and releases its lock even if the server keeps the connection open.",
     focus: find(
@@ -146,6 +147,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     references: [
       reference(plain, "reader.read", "await reader.read()", "read"),
       reference(plain, "answer", 'let answer = ""', "answer"),
+      reference(plain, "emit", "emit(answer)", "emit"),
     ],
     docs: [
       {
