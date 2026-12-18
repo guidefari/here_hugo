@@ -43,7 +43,7 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
     .class("shelf picks")
     .attr("aria-label", "Playlist catalogue")
     .children(
-      h.h2.children("The playlist shelf"),
+      h.h2.children("Playlists"),
       h.p
         .class("picks-intro")
         .children("My playlists and the ones I keep coming back to. Find a sound, or pick a mood."),

@@ -3,8 +3,15 @@ import { Html } from "@effect/ui/html";
 import { PublicFilter, CataloguePage, CatalogueEdit } from "./playlists";
 import { readCatalogue, editCatalogue } from "./catalogue-client";
 import { Effect, Schema } from "effect";
-import { ListeningDays, ListeningPage } from "../../../packages/spotify-api/listening";
+import {
+  EntityKind,
+  EntityPage,
+  ListeningDays,
+  ListeningPage,
+} from "../../../packages/spotify-api/listening";
 import { readListeningPage } from "./listening-client";
+import { View, parseRoute } from "./route";
+import { readEntityPage } from "./entities-client";
 import {
   Archive,
   Filter,
@@ -18,13 +25,15 @@ import {
 
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
-  view: Schema.Literals(["listening", "playlists"]),
+  view: View,
+  month: Schema.String,
+  entities: Schema.NullOr(EntityPage),
+  entitiesLoading: Schema.Boolean,
+  entitiesError: Schema.Boolean,
   listening: Schema.NullOr(ListeningPage),
-  listeningDays: ListeningDays,
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
-  listeningSection: Schema.Literals(["recent", "charts"]),
   catalogue: Schema.NullOr(CataloguePage),
   catalogueLoading: Schema.Boolean,
   catalogueBusy: Schema.Boolean,
@@ -43,9 +52,11 @@ export const Model = Schema.Struct({
   list: Schema.Boolean,
 });
 export const Message = UiSchema.TaggedEnum({
-  ChangedView: { view: Schema.Literals(["listening", "playlists"]) },
-  ChangedListeningSection: { section: Schema.Literals(["recent", "charts"]) },
-  ChangedListeningDays: { days: ListeningDays },
+  Navigated: { view: View, month: Schema.String },
+  LoadedEntities: { page: EntityPage, append: Schema.Boolean },
+  EntitiesFailed: {},
+  MoreEntities: {},
+  RetryEntities: {},
   LoadedListening: { page: ListeningPage, append: Schema.Boolean },
   ListeningFailed: {},
   MoreListening: {},
@@ -88,6 +99,41 @@ export const LoadListening = Command.make(
         onFailure: () => Message.ListeningFailed(),
       }),
     ),
+);
+export const LoadEntities = Command.make(
+  "room/LoadEntities",
+  {
+    args: {
+      kind: EntityKind,
+      month: Schema.String,
+      cursor: Schema.NullOr(Schema.String),
+      append: Schema.Boolean,
+    },
+    mode: "switch",
+  },
+  ({ kind, month, cursor, append }) =>
+    Effect.scoped(
+      Effect.flatMap(Effect.abortSignal, (signal) => readEntityPage(kind, month, cursor, signal)),
+    ).pipe(
+      Effect.match({
+        onSuccess: (page) => Message.LoadedEntities({ page, append }),
+        onFailure: () => Message.EntitiesFailed(),
+      }),
+    ),
+);
+export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "switch" }, () =>
+  Effect.callback<ReturnType<typeof Message.Navigated>>((resume) => {
+    const changed = () => {
+      cleanup();
+      const route = parseRoute(location.hash, new Date());
+      resume(Effect.succeed(Message.Navigated(route)));
+    };
+    function cleanup() {
+      window.removeEventListener("hashchange", changed);
+    }
+    window.addEventListener("hashchange", changed);
+    return Effect.sync(cleanup);
+  }),
 );
 export const LoadCatalogue = Command.make(
   "room/LoadCatalogue",

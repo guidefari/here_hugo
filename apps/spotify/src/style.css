@@ -1,18 +1,14 @@
 :root {
   scrollbar-gutter: stable;
-  color-scheme: dark;
-  --ink: #fff8ec;
-  --muted: #b9b3a9;
-  --line: #3b3934;
-  --accent: #ffab67;
-  --display: "Fraunces Variable", Georgia, serif;
-  --width: min(88vw, 1280px);
+  --display: "Archivo Variable", system-ui, sans-serif;
+  --width: min(90vw, 1240px);
   font:
-    16px "DM Sans Variable",
+    16px/1.5 "Archivo Variable",
+    system-ui,
     sans-serif;
-  background: #171614;
+  background: var(--bg);
   color: var(--ink);
-  scrollbar-color: #655f56 #171614;
+  scrollbar-color: var(--line-strong) var(--bg);
   caret-color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
@@ -20,7 +16,7 @@
   box-sizing: border-box;
 }
 ::selection {
-  color: #171614;
+  color: var(--accent-ink);
   background: var(--accent);
 }
 body,
@@ -51,6 +47,9 @@ button {
 button:hover,
 a:hover {
   color: var(--accent);
+}
+button {
+  touch-action: manipulation;
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -91,8 +90,9 @@ header {
   gap: 32px;
 }
 .brand {
-  font: 600 25px var(--display);
-  letter-spacing: -0.04em;
+  font: 800 20px/1 var(--display);
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
   gap: 12px;
   white-space: nowrap;
 }
@@ -151,8 +151,8 @@ header {
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  background: #352720;
-  border-block: 1px solid #ffffff14;
+  background: var(--surface-2);
+  border-block: 1px solid var(--line);
 }
 .wash {
   position: absolute;
@@ -168,7 +168,7 @@ header {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, #120f0bd6, transparent 95%);
+  background: linear-gradient(100deg, var(--bg), transparent 95%);
   z-index: -1;
 }
 .feature-inner {
@@ -192,10 +192,10 @@ header {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  background: repeating-radial-gradient(circle at 80% 85%, #50443e 0 2px, #372f2b 2px 6px);
+  background: var(--surface-2);
   overflow: hidden;
   border-radius: 3px;
-  font: 600 3rem var(--display);
+  font: 800 3rem var(--display);
 }
 .sleeve img {
   position: absolute;
@@ -207,8 +207,8 @@ header {
 .pressing .sleeve,
 .disc {
   box-shadow:
-    0 14px 28px #100d0966,
-    0 3px 6px #100d0933;
+    0 14px 28px var(--shadow),
+    0 3px 6px var(--shadow);
 }
 .disc {
   position: absolute;
@@ -230,7 +230,7 @@ header {
       #090909 77%,
       #10100f
     );
-  border: 5px solid #111;
+  border: 5px solid var(--vinyl-edge);
 }
 .disc img {
   width: 34%;
@@ -242,7 +242,7 @@ header {
   width: 3%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #342621;
+  background: var(--surface-2);
 }
 .notes {
   --title-size: clamp(48px, 5.6vw, 88px);
@@ -281,8 +281,9 @@ header {
 }
 h1,
 h2 {
-  font: 550 clamp(48px, 5.6vw, 88px)/1 var(--display);
-  letter-spacing: -0.04em;
+  font: 800 clamp(48px, 5.6vw, 88px)/1 var(--display);
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .notes h1.long {
@@ -302,7 +303,7 @@ h2 {
 .album,
 .metadata,
 .public p {
-  color: #eee4d9;
+  color: var(--muted);
 }
 .metadata {
   margin-top: 24px;
@@ -325,7 +326,7 @@ h2 {
 .pager button,
 .empty button {
   border-radius: 40px;
-  border: 1px solid #ffffff50;
+  border: 1px solid var(--line-strong);
 }
 .actions button:hover,
 .layout:hover,
@@ -337,7 +338,7 @@ h2 {
   white-space: nowrap;
   height: 46px;
   background: var(--accent);
-  color: #211408;
+  color: var(--accent-ink);
   border-radius: 40px;
   padding: 0 6px;
   gap: 12px;
@@ -347,7 +348,7 @@ h2 {
 }
 .open:hover {
   background: var(--ink);
-  color: #211408;
+  color: var(--bg);
 }
 .shelf {
   padding: 40px 0 70px;
@@ -379,7 +380,7 @@ h2 {
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 40px;
-  background: #211e1a;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-size: 15px;
@@ -406,7 +407,7 @@ h2 {
 }
 .collection-switch [aria-pressed="true"] {
   color: var(--ink);
-  background: #373028;
+  background: var(--accent-soft);
 }
 .filter-line {
   display: grid;
@@ -446,8 +447,8 @@ h2 {
 }
 .filter-chip[aria-pressed="true"] {
   border-color: var(--accent);
-  background: #493223;
-  color: #ffe3c5;
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 .playlist-card {
   min-width: 0;
@@ -466,7 +467,7 @@ h2 {
 }
 .records .playlist-visibility[aria-pressed="true"] {
   color: var(--accent);
-  border-color: #8c6646;
+  border-color: var(--accent);
 }
 .records .playlist-visibility:disabled {
   opacity: 0.5;
@@ -606,7 +607,7 @@ input::placeholder {
 }
 .years [aria-pressed="true"] {
   background: var(--ink);
-  color: #171614;
+  color: var(--bg);
 }
 .years span {
   margin-left: auto;

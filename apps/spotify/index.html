@@ -3,13 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#171614" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="darkreader-lock" />
+    <meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
+    <script>
+      try {
+        localStorage.removeItem("listening-room-theme");
+      } catch (error) {}
+    </script>
     <title>Listening room</title>
     <style>
+      :root {
+        color-scheme: light dark;
+      }
       body {
         margin: 0;
-        background: #171614;
-        color: #fff8ec;
+        background: light-dark(#f3f4f1, #0d0f12);
+        color: light-dark(#14171c, #eceef2);
       }
       #app:has(header) + #startup {
         display: none;
@@ -22,7 +33,7 @@
           sans-serif;
       }
       #startup a {
-        color: #ffab67;
+        color: light-dark(#2d3fe0, #9aa8ff);
         text-decoration: underline;
         display: inline-block;
         margin-top: 1rem;

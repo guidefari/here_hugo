@@ -6,6 +6,8 @@ import {
   Message,
   LoadNow,
   LoadListening,
+  LoadEntities,
+  WatchRoute,
   LoadArchive,
   LoadPage,
   LoadCatalogue,
@@ -21,7 +23,10 @@ import { Shelf } from "./Shelf";
 import { featured, PublicShelf } from "./PublicShelf";
 import { publicInitial } from "./playlists";
 import { icons } from "./icons";
-import { ListeningDashboard } from "./ListeningDashboard";
+import { RecentView } from "./ListeningDashboard";
+import { EntityView } from "./EntityView";
+import { Navigation } from "./Navigation";
+import { isEntityView, parseRoute } from "./route";
 import { Playback } from "./Playback";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
@@ -130,14 +135,17 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
 const empty = { items: [], more: false };
 export const App = Room.make({
   init: ($) => {
+    const route = parseRoute(location.hash, new Date());
     const start = $.set({
-      view: "listening",
+      view: route.view,
+      month: route.month,
+      entities: null,
+      entitiesLoading: isEntityView(route.view),
+      entitiesError: false,
       listening: null,
-      listeningDays: "30",
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
-      listeningSection: "recent",
       catalogue: null,
       catalogueLoading: true,
       catalogueBusy: false,
@@ -156,22 +164,65 @@ export const App = Room.make({
       list: false,
     })
       .run(LoadNow.make({}))
-      .run(LoadListening.make({ days: "30", cursor: null, append: false }))
+      .run(LoadListening.make({ days: "90", cursor: null, append: false }))
+      .run(WatchRoute.make({}))
       .run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }))
       .run(Clock.make({}));
-    return broadcast ? start : start.run(LoadArchive.make({}));
+    const routed = isEntityView(route.view)
+      ? start.run(
+          LoadEntities.make({ kind: route.view, month: route.month, cursor: null, append: false }),
+        )
+      : start;
+    return broadcast ? routed : routed.run(LoadArchive.make({}));
   },
   update: {
-    ChangedView: ($, { view }) => $.evolve({ view }),
-    ChangedListeningSection: ($, { section }) => $.evolve({ listeningSection: section }),
-    ChangedListeningDays: ($, { days }) =>
-      $.evolve({
-        listeningDays: days,
-        listening: null,
-        listeningLoading: true,
-        listeningError: false,
-        listeningAppend: false,
-      }).run(LoadListening.make({ days, cursor: null, append: false })),
+    Navigated: ($, { view, month }) => {
+      const step = $.evolve({ view, month }).run(WatchRoute.make({}));
+      const loaded = $.model.entities;
+      if (!isEntityView(view) || (loaded?.kind === view && loaded.month === month)) {
+        return step;
+      }
+      return step
+        .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
+        .run(LoadEntities.make({ kind: view, month, cursor: null, append: false }));
+    },
+    LoadedEntities: ($, { page, append }) => {
+      const previous = $.model.entities;
+      const items =
+        append && previous && previous.kind === page.kind && previous.month === page.month
+          ? [...previous.items, ...page.items]
+          : page.items;
+      return $.evolve({
+        entities: { ...page, items, artwork: { ...previous?.artwork, ...page.artwork } },
+        entitiesLoading: false,
+        entitiesError: false,
+      });
+    },
+    EntitiesFailed: ($) => $.evolve({ entitiesLoading: false, entitiesError: true }),
+    MoreEntities: ($) => {
+      const { entities, view, month } = $.model;
+      if ($.model.entitiesLoading || !entities?.nextCursor || !isEntityView(view)) {
+        return $;
+      }
+      return $.evolve({ entitiesLoading: true, entitiesError: false }).run(
+        LoadEntities.make({ kind: view, month, cursor: entities.nextCursor, append: true }),
+      );
+    },
+    RetryEntities: ($) => {
+      const { entities, view, month } = $.model;
+      if (!isEntityView(view)) {
+        return $;
+      }
+      const append = entities !== null && entities.nextCursor !== null && entities.kind === view;
+      return $.evolve({ entitiesLoading: true, entitiesError: false }).run(
+        LoadEntities.make({
+          kind: view,
+          month,
+          cursor: append ? entities.nextCursor : null,
+          append,
+        }),
+      );
+    },
     LoadedListening: ($, { page, append }) => {
       const previous = $.model.listening;
       const recent =
@@ -198,7 +249,7 @@ export const App = Room.make({
       }
       return $.evolve({ listeningLoading: true, listeningError: false, listeningAppend: true }).run(
         LoadListening.make({
-          days: $.model.listeningDays,
+          days: "90",
           cursor: $.model.listening.nextCursor,
           append: true,
         }),
@@ -207,7 +258,7 @@ export const App = Room.make({
     RetryListening: ($) =>
       $.evolve({ listeningLoading: true, listeningError: false }).run(
         LoadListening.make({
-          days: $.model.listeningDays,
+          days: "90",
           cursor: $.model.listeningAppend ? ($.model.listening?.nextCursor ?? null) : null,
           append: $.model.listeningAppend,
         }),
@@ -293,14 +344,14 @@ export const App = Room.make({
       const step = $.run(LoadNow.make({})).run(Clock.make({}));
       if (
         $.model.listeningLoading ||
-        $.model.view !== "listening" ||
+        $.model.view !== "recent" ||
         Date.now() - ($.model.listening?.until ?? 0) < 300_000
       ) {
         return step;
       }
       return step
         .evolve({ listeningLoading: true, listeningAppend: false })
-        .run(LoadListening.make({ days: $.model.listeningDays, cursor: null, append: false }));
+        .run(LoadListening.make({ days: "90", cursor: null, append: false }));
     },
     ClickedRefresh: ($) => {
       const step = $.evolve({
@@ -310,8 +361,14 @@ export const App = Room.make({
         listeningError: false,
       })
         .run(LoadNow.make({}))
-        .run(LoadListening.make({ days: $.model.listeningDays, cursor: null, append: false }));
-      return broadcast ? step : step.run(LoadArchive.make({}));
+        .run(LoadListening.make({ days: "90", cursor: null, append: false }));
+      const { view, month } = $.model;
+      const refreshed = isEntityView(view)
+        ? step
+            .evolve({ entitiesLoading: true, entitiesError: false })
+            .run(LoadEntities.make({ kind: view, month, cursor: null, append: false }))
+        : step;
+      return broadcast ? refreshed : refreshed.run(LoadArchive.make({}));
     },
     ArchivePrivate: ($) => $.evolve({ archive: null, access: "private", page: empty }),
     ArchiveFailed: ($) => $.evolve({ archive: null, access: "failed", page: empty }),
@@ -344,24 +401,7 @@ export const App = Room.make({
             h.img.class("mark").attr("src", "/favicon.svg").attr("alt", ""),
             "Listening room",
           ),
-        h.nav
-          .class("room-navigation")
-          .attr("aria-label", "Music")
-          .children(
-            h.button
-              .attr("aria-pressed", m.view === "listening" ? "true" : "false")
-              .on("click", Message.ChangedView({ view: "listening" }))
-              .children("Listening"),
-            h.button
-              .attr("aria-pressed", m.view === "playlists" ? "true" : "false")
-              .on("click", Message.ChangedView({ view: "playlists" }))
-              .children("Playlists"),
-            m.archive
-              ? h.button
-                  .on("click", Message.ToggledStats())
-                  .children(m.stats ? "Records" : "Archive stats")
-              : null,
-          ),
+        Navigation(h, m),
         Playback(h, m),
       ),
       (m.access === "ready" || m.access === "loading") && !m.stats ? Shelf(h, m) : null,
@@ -373,7 +413,8 @@ export const App = Room.make({
             .children("Archive unavailable. Try again")
         : null,
       m.access === "private" && !broadcast ? Broadcast(h, m) : null,
-      m.access === "private" && m.view === "listening" ? ListeningDashboard(h, m) : null,
+      m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
+      m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
       m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,
     ),
 });
