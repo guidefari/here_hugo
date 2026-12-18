@@ -1,7 +1,7 @@
 ---
-title: "Day #4 of sales till BK is effect pilled: Cancel a request while waiting for more text"
+title: "Day #4 of sales till BK is effect pilled: Streaming HTTP responses"
 date: 2026-12-17
-description: "Stream an LLM answer in TypeScript and Effect. What happens if you press Stop or the connection drops halfway through?"
+description: "Stream an LLM answer in TypeScript and Effect. What happens if the connection drops halfway through?"
 tags: [effect, typescript]
 draft: true
 noindex: true

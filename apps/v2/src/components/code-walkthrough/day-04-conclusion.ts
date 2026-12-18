@@ -19,8 +19,8 @@ export function conclusion(
       text: "Both readers use the same SSE parser to find the end of each event. The chat app still needs a completion event to know when the answer is done.",
     },
     {
-      id: "cleanup",
-      text: "The app uses `Stream` to read the answer and release the reader when you press Stop. It can switch providers before the first word. After that, it keeps the partial answer.",
+      id: "fallback",
+      text: "If the connection drops before the first word, the app can switch providers. Once text appears, it keeps the partial answer.",
     },
     {
       id: "recovery",
@@ -46,12 +46,11 @@ export function conclusion(
     focus: [],
     links: [
       link("SSE parser", http[1]),
-      link("read the answer", http[3]),
-      link("press Stop", http[4]),
-      link("completion event", http[5]),
-      link("subscribe to the same reply", http[6]),
-      link("start a separate reply", http[7]),
-      link("switch providers", http[8]),
+      link("completion event", http[3]),
+      link("partial answer", http[4]),
+      link("subscribe to the same reply", http[5]),
+      link("start a separate reply", http[6]),
+      link("switch providers", http[7]),
       link("latest request", examples[0]),
       link("save the answer", examples[1]),
       link("stop fetching pages", examples[2]),

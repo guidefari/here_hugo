@@ -198,58 +198,6 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     ...effectFrame,
     execution: {
       demo: "effect",
-      mode: "stop",
-      line: find(effect, "Effect.runPromiseExit")[0] ?? "",
-    },
-    section: "Press Stop",
-    title: "Cancel a request while waiting for more text",
-    explanation:
-      "You ask a chat app when the café closes. Your browser sends the question to the app’s server. The server asks an AI provider for the answer and passes the text back to your browser as it arrives.",
-    prose: [
-      {
-        id: "reply-path",
-        text: "Reply: AI provider → App server → Your browser",
-      },
-      {
-        id: "stop-wait",
-        text: "You see “On weekdays,” then nothing. The AI provider keeps the connection open but sends no more text. You press Stop.",
-      },
-      {
-        id: "stop-path",
-        text: "Stop: Your browser → App server → Cancel the request to the AI provider",
-      },
-      {
-        id: "stop-backend",
-        text: "The app server is waiting for more text. If it checks for Stop only when it receives text, it never gets to that check. In Marginalia, the server can interrupt the read as soon as the browser cancels its request.",
-      },
-    ],
-    links: [{ text: "interrupt the read", href: `${marginalia}/answerStream.ts#L131-L158` }],
-    implication:
-      "Here, `consume` plays the app server’s part. The demo runs in your browser and simulates the provider’s reply and the click. `Effect.runPromiseExit` listens for Stop while the read is in progress. When Stop interrupts the read, `Effect.acquireUseRelease` runs the cleanup function that aborts the request.",
-    focus: find(
-      effect,
-      "Effect.acquireUseRelease",
-      "lifetime.abort",
-      "Effect.runPromiseExit",
-      "signal.aborted",
-      "Stream.fromReadableStream",
-    ),
-    references: [
-      reference(effect, "consume", "function consume", "consume"),
-      reference(effect, "Effect.runPromiseExit", "Effect.runPromiseExit", "runPromiseExit"),
-      reference(
-        effect,
-        "Effect.acquireUseRelease",
-        "Effect.acquireUseRelease",
-        "acquireUseRelease",
-      ),
-    ],
-    docs: [api("Effect", "runPromiseExit"), api("Effect", "acquireUseRelease")],
-  },
-  {
-    ...effectFrame,
-    execution: {
-      demo: "effect",
       mode: "disconnect",
       line: find(effect, "if (!completed)")[0] ?? "",
     },
