@@ -7,6 +7,20 @@ import { poll } from "./poll";
 import { musicJob } from "@here/telemetry/music";
 import source from "../src/playlist-catalog.json";
 
+it.each(["archive", "saved"])("routes %s reads through HISTORY only", async (path) => {
+  const url = `https://music.guidefari.com/api/listening/${path}`;
+  const env = {
+    ASSETS: { fetch: async () => new Response("public") },
+    CURRENT: { get: async () => null, put: async () => undefined },
+  };
+  const response = await worker.fetch(new Request(url), env);
+  expect(response.status).toBe(503);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  const write = await worker.fetch(new Request(url, { method: "POST" }), env);
+  expect(write.status).toBe(405);
+  expect(write.headers.get("Allow")).toBe("GET");
+});
+
 it.each(["listener/session", "listener/reminders", "auth/gbfm/callback"])(
   "keeps %s private when the integration has no bindings",
   async (path) => {

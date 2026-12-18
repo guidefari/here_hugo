@@ -14,6 +14,8 @@ import { collectHistory } from "../../../packages/spotify-api/history";
 import { historyStore } from "../../../packages/spotify-api/history-d1";
 import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
 import { listening } from "./listening";
+import { listeningArchive } from "./listening-archive";
+import { savedLibrary } from "./saved-library";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
@@ -84,6 +86,16 @@ export default {
         { kind: "unavailable" },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
+    }
+    if (pathname === "/api/listening/archive") {
+      return listeningArchive(request, env.HISTORY, env.CURRENT, Date.now(), {
+        fetch: (input, init) => fetch(input, init),
+      });
+    }
+    if (pathname === "/api/listening/saved") {
+      return savedLibrary(request, env.HISTORY, env.CURRENT, {
+        fetch: (input, init) => fetch(input, init),
+      });
     }
     if (pathname === "/api/listening/entities") {
       return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), {

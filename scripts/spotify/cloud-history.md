@@ -90,9 +90,30 @@ the generated migration, transaction rollback, deduplication, repeat listens,
 interrupted leases and account isolation. Miniflare is used directly under the
 repository's Vitest 5 suite rather than introducing a second test runner.
 
-Historical archive migration and additional services remain
-separate work. Admin computers may submit manual imports later; they are not
-collection infrastructure.
+## Archive and saved music
+
+The December 2026 backfill uses the same account and play keys as the live
+collector. It leaves the collection checkpoint alone. The Spotify history
+starts July 26, 2018 and ends December 7, 2026. The recent-play snapshot
+resumes December 13. Missing days in that interval have unknown coverage.
+
+The backfill counts music tracks with positive playback time, including
+short skips. It excludes private sessions, podcasts and zero-duration
+events. Repeats of the same track ending in the same second use successive
+milliseconds within that second for pagination. These offsets are synthetic.
+
+The Last.fm export already linked 35,065 scrobbles to Spotify. For the
+remaining rows, the import compares normalized artist and title, suppresses
+matches near private plays and pairs each unmatched Spotify play at most
+once within 30 seconds of its start or end. The overlap estimate can miss
+delayed scrobbles. Unresolved recordings use a Last.fm key and have no
+Spotify link. The original exports remain private.
+
+`/api/listening/archive` pages through the entire timeline.
+`/api/listening/saved` searches a snapshot by service and kind. Spotify
+tracks use `saved_tracks`; Spotify playlists retain the existing catalogue
+and exclusions. `library_entries` holds other saved metadata, including only
+playlists marked public. The minute cron does not refresh library snapshots.
 
 ## Public listening
 
