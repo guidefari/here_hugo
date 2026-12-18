@@ -204,26 +204,28 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     section: "Press Stop",
     title: "Cancel a request while waiting for more text",
     explanation:
-      "The chatbot gets as far as “On weekdays,” then stalls. The connection is still open, but the server sends nothing else. You press Stop.",
+      "You ask a chat app when the café closes. Your browser sends the question to the app’s server. The server asks an AI provider for the answer and passes the text back to your browser as it arrives.",
     prose: [
       {
-        id: "stop-flag",
-        text: "If Stop only sets a flag, the reader can get stuck here:",
-      },
-      {
-        id: "stop-order",
-        text: "Wait for more text → Check the flag → Stop reading",
+        id: "reply-path",
+        text: "Reply: AI provider → App server → Your browser",
       },
       {
         id: "stop-wait",
-        text: "The first step never finishes, so the reader never checks the flag. Marginalia cancels the wait itself.",
+        text: "You see “On weekdays,” then nothing. The AI provider keeps the connection open but sends no more text. You press Stop.",
+      },
+      {
+        id: "stop-path",
+        text: "Stop: Your browser → App server → Cancel the request to the AI provider",
+      },
+      {
+        id: "stop-backend",
+        text: "The app server is waiting for more text. If it checks for Stop only when it receives text, it never gets to that check. In Marginalia, the server can interrupt the read as soon as the browser cancels its request.",
       },
     ],
-    links: [
-      { text: "Marginalia cancels the wait itself", href: `${marginalia}/answerStream.ts#L21-L32` },
-    ],
+    links: [{ text: "interrupt the read", href: `${marginalia}/answerStream.ts#L131-L158` }],
     implication:
-      "Here, `Effect.runPromiseExit` listens for the button’s signal even while the reader waits. Pressing Stop interrupts the read. The cleanup function in `Effect.acquireUseRelease` aborts the HTTP request, and the app keeps “On weekdays,” marked as stopped.",
+      "Here, `consume` plays the app server’s part. The demo runs in your browser and simulates the provider’s reply and the click. `Effect.runPromiseExit` listens for Stop while the read is in progress. When Stop interrupts the read, `Effect.acquireUseRelease` runs the cleanup function that aborts the request.",
     focus: find(
       effect,
       "Effect.acquireUseRelease",
@@ -233,6 +235,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "Stream.fromReadableStream",
     ),
     references: [
+      reference(effect, "consume", "function consume", "consume"),
       reference(effect, "Effect.runPromiseExit", "Effect.runPromiseExit", "runPromiseExit"),
       reference(
         effect,
