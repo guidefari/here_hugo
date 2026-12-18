@@ -15,25 +15,26 @@ it("shows the same code the reader can run in each Day 4 workspace", () => {
   }
 });
 
-it("compiles the paired scenarios and links the recap to each Stream example", async () => {
+it("introduces the reader once and links each Effect solution from the recap", async () => {
   const { frames } = await compile("Day 4", day04Frames, day04HoverSymbols);
-  expect(frames).toHaveLength(18);
-  for (const index of [2, 4, 6, 8]) {
-    expect(frames.slice(index, index + 2).map((frame) => frame.technology)).toEqual([
-      "typescript",
-      "effect",
-    ]);
-  }
+  expect(frames).toHaveLength(15);
+  expect(frames[2]?.technology).toBe("typescript");
+  expect(frames.slice(3, 7).map((frame) => frame.execution?.mode)).toEqual([
+    "success",
+    "stop",
+    "disconnect",
+    "fallback",
+  ]);
   const links = frames.at(-1)?.links?.map(({ href }) => href);
   for (const [index, frame] of frames.entries()) {
     if (frame.snapshot) {
       expect(frame.references?.length, frame.title).toBeGreaterThan(0);
     }
-    if (index >= 10 && index < 17) {
+    if (index >= 3 && index < frames.length - 1) {
       expect(frame.technology).toBe("effect");
       expect(links).toContain(`?step=${index + 1}`);
     }
-    if (index >= 2 && index < 17) {
+    if (index >= 2 && index < frames.length - 1) {
       expect(
         frame.lines.some(({ id }) => id === frame.execution?.line),
         frame.title,

@@ -43,9 +43,9 @@ export function conclusion(
     links: [
       link("SSE parser", http[1]),
       link("read the answer", http[3]),
-      link("press Stop", http[5]),
-      link("completion event", http[7]),
-      link("switch providers", http[9]),
+      link("press Stop", http[4]),
+      link("completion event", http[5]),
+      link("switch providers", http[6]),
       link("latest request", examples[0]),
       link("save the answer", examples[1]),
       link("stop fetching pages", examples[2]),
