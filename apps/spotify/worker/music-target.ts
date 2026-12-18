@@ -6,6 +6,7 @@ import { historySync, listeningPlays } from "../../../packages/spotify-api/histo
 import { notHidden } from "../../../packages/spotify-api/listening-d1";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { MusicTarget } from "../shared/reminders";
+import { spotifyArtwork } from "../shared/reminder-artwork";
 import { Playlist } from "../src/playlists";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
@@ -14,7 +15,6 @@ import {
   providerReader,
   readGbfmAudio,
   readSpotifyEmbed,
-  spotifyArtwork,
   spotifyOrigin,
 } from "./music-target-providers";
 import type { MusicTargetFetch } from "./music-target-providers";

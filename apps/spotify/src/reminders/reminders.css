@@ -169,7 +169,11 @@
 }
 
 .reminder-sleeve {
-  display: block;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--muted);
+  font-weight: 700;
   width: 44px;
   aspect-ratio: 1;
   background: var(--surface-2);
@@ -178,6 +182,8 @@
 }
 
 .reminder-sleeve img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;

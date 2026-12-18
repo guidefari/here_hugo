@@ -251,7 +251,7 @@ export function createUpcoming(
       element(
         "div",
         "reminder-music",
-        sleeve(row.artworkUrl),
+        sleeve(row.artworkUrl, row.title),
         element(
           "div",
           "reminder-identity",

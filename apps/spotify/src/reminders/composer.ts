@@ -38,7 +38,7 @@ function targetSummary(item: MusicTarget) {
   return element(
     "div",
     "reminder-music",
-    sleeve(item.artworkUrl),
+    sleeve(item.artworkUrl, item.title),
     element(
       "div",
       "reminder-identity",

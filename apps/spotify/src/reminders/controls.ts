@@ -1,4 +1,5 @@
 import { reminderInstants, zonedTime } from "./time";
+import { reminderArtwork } from "../../shared/reminder-artwork";
 
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -30,6 +31,9 @@ export function status() {
 }
 
 export function musicLink(title: string, url: string) {
+  if (!url.startsWith("https://")) {
+    return element("strong", "", title);
+  }
   const link = element("a", "reminder-music-link", title);
   link.href = url;
   link.target = "_blank";
@@ -37,10 +41,11 @@ export function musicLink(title: string, url: string) {
   return link;
 }
 
-export function sleeve(url: string | null) {
-  const frame = element("span", "reminder-sleeve");
+export function sleeve(value: string | null, title: string) {
+  const url = reminderArtwork(value);
+  const frame = element("span", "reminder-sleeve", Array.from(title.trim())[0] ?? "♪");
   frame.setAttribute("aria-hidden", "true");
-  if (url?.startsWith("https:")) {
+  if (url) {
     const image = element("img");
     image.alt = "";
     image.loading = "lazy";

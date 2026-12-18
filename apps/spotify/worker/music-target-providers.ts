@@ -1,22 +1,17 @@
 import { Option, Schema } from "effect";
+import { reminderArtwork, spotifyArtwork } from "../shared/reminder-artwork";
 
 export const spotifyOrigin = "https://open.spotify.com";
 export const gbfmOrigin = "https://goosebumps.fm";
 export const gbfmApiOrigin = "https://api.goosebumps.fm";
 
 const maximumBodyBytes = 512 * 1024;
-const spotifyImage =
-  /^https:\/\/(?:i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image\/[0-9a-f]{40}$|^https:\/\/mosaic\.scdn\.co\/(?:300|640)\/(?:[0-9a-f]{40}){4}$/;
 
 export type MusicTargetFetch = (url: string, init: RequestInit) => Promise<Response>;
 type ReadProvider = (
   url: string,
   format: "text/html" | "application/json",
 ) => Promise<string | null>;
-
-export function spotifyArtwork(value: string | null | undefined) {
-  return value && value === value.trim() && spotifyImage.test(value) ? value : null;
-}
 
 const credit = Schema.Struct({ name: Schema.String });
 const spotifyEmbed = Schema.Struct({
@@ -106,20 +101,11 @@ export async function readGbfmAudio(read: ReadProvider, type: "track" | "mix", s
     return null;
   }
   const { id, title, artists, creators, thumbnailUrl } = parsed.value;
-  const art = thumbnailUrl && URL.parse(thumbnailUrl);
-  const artworkUrl =
-    art &&
-    art.origin === "https://cdn.goosebumps.fm" &&
-    !art.username &&
-    !art.password &&
-    /^\/user-content\/(?:public|music)\/[a-z0-9_.~/-]+$/i.test(art.pathname)
-      ? `${art.origin}${art.pathname}`
-      : spotifyArtwork(thumbnailUrl);
   return {
     entityId: id,
     title,
     artistName: joinCredits(artists) ?? joinCredits(creators) ?? "Artist not listed",
-    artworkUrl,
+    artworkUrl: reminderArtwork(thumbnailUrl),
   };
 }
 

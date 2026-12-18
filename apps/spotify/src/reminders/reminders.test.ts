@@ -3,6 +3,18 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { ListenerSession } from "../../shared/listener";
 import type { ListeningReminder, ListeningReminderPage, MusicTarget } from "../../shared/reminders";
 import { mountReminders } from "./index";
+import { sleeve } from "./controls";
+
+it("keeps third-party tracking links out of private reminder artwork", () => {
+  const blocked = sleeve("https://tracker.example/view", "Album");
+  expect(blocked.querySelector("img")).toBeNull();
+  expect(blocked.textContent).toBe("A");
+  const allowed = sleeve(`https://i.scdn.co/image/${"a".repeat(40)}`, "Track");
+  const image = allowed.querySelector("img");
+  expect(image?.referrerPolicy).toBe("no-referrer");
+  image?.dispatchEvent(new Event("error"));
+  expect(allowed.textContent).toBe("T");
+});
 
 const title = "A long way home";
 const providerId = "0123456789abcdefghijkl";
