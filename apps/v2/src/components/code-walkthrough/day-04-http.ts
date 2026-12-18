@@ -1,7 +1,7 @@
-import typescriptSource from "./snapshots/day-04/01-typescript/src/consume.ts?raw";
+import typescriptSource from "./snapshots/day-04/01-typescript/src/reply/read.ts?raw";
 import effectSource from "./snapshots/day-04/02-effect/src/reply/read.ts?raw";
 import protocolSource from "./snapshots/day-04/01-typescript/src/protocol.ts?raw";
-import fallbackEffectSource from "./snapshots/day-04/10-fallback/src/effect.ts?raw";
+import fallbackEffectSource from "./snapshots/day-04/10-fallback/src/reply/fallback.ts?raw";
 import reconnectSource from "./snapshots/day-04/11-recovery/src/reconnect.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 
@@ -38,7 +38,7 @@ const plainFrame = {
   technology: "typescript",
   snapshot: "day-04/01-typescript",
   group: "http-typescript",
-  filename: "src/consume.ts",
+  filename: "src/reply/read.ts",
   lines: plain,
 } satisfies Partial<SourceFrame>;
 const effectFrame = {
@@ -137,24 +137,27 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...plainFrame,
-    execution: { demo: "typescript", mode: "success", line: find(plain, "emit(answer)")[0] ?? "" },
+    execution: {
+      demo: "typescript",
+      mode: "success",
+      line: find(plain, "append(event.text)")[0] ?? "",
+    },
     title: "Show the answer as it arrives",
     explanation:
-      "`reader.read` waits for the next event. Each delta contains only the new text. The loop appends it to `answer` so the chat can replace the message each time `emit` runs.",
+      "`reader.read` waits for the next SSE event. `decode` checks the JSON inside it. Each delta carries just the new words, so `append` adds them to the reply already on screen.",
     implication:
-      "When `completed` arrives, the function returns the answer. The `finally` block cancels the reader and releases its lock even if the server keeps the connection open.",
+      "When the provider sends `completed`, the loop returns immediately. The app can show the full answer even if the provider leaves the connection open.",
     focus: find(
       plain,
       "reader.read()",
       "decode(next.value)",
       'event.type === "completed"',
-      "answer +=",
-      "emit(answer)",
+      "append(event.text)",
     ),
     references: [
       reference(plain, "reader.read", "await reader.read()", "read"),
-      reference(plain, "answer", 'let answer = ""', "answer"),
-      reference(plain, "emit", "emit(answer)", "emit"),
+      reference(plain, "decode", "decode(next.value)", "decode"),
+      reference(plain, "append", "append(event.text)", "append"),
     ],
     docs: [
       {
@@ -233,7 +236,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   {
     title: "Switch providers only before the first word",
     section: "Switch providers",
-    filename: "src/effect.ts",
+    filename: "src/reply/fallback.ts",
     technology: "effect",
     snapshot: "day-04/10-fallback",
     lines: fallbackEffect,
