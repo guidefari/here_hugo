@@ -16,24 +16,24 @@ export function conclusion(
   const prose = [
     {
       id: "answer",
-      text: "Both readers used the same SSE parser. It tells us where each event ends. The chat app still needs a completion event to know when the answer is done.",
+      text: "Both readers use the same SSE parser to find the end of each event. The chat app still needs a completion event to know when the answer is done.",
     },
     {
       id: "cleanup",
-      text: "We let `Stream` read the answer and release the reader when someone pressed Stop. We could switch providers before the first word. After that, we kept the partial answer.",
+      text: "The app uses `Stream` to read the answer and release the reader when you press Stop. It can switch providers before the first word. After that, it keeps the partial answer.",
     },
     {
       id: "timing",
-      text: "For search, we kept only the latest request. We saved the answer so far when a batch filled, the timer expired or the stream ended.",
+      text: "The search box keeps only the latest request. The chat app can save the answer so far when a batch fills, the timer expires or the stream ends.",
     },
     {
       id: "sources",
-      text: "We could stop fetching pages early, track progress, process a large export, poll for changes and unsubscribe when we left a screen. Each time, we chose what to consume and when to stop.",
+      text: "You can also stop fetching pages early, track progress, process a large export, poll for changes and unsubscribe when you leave a screen.",
     },
   ];
   return {
-    title: "What did Stream give us?",
-    section: "What Stream buys us",
+    title: "What does Stream handle?",
+    section: "Recap",
     filename: "",
     explanation: prose.map(({ text }) => text).join(" "),
     implication: "",
@@ -43,11 +43,11 @@ export function conclusion(
     links: [
       link("SSE parser", http[1]),
       link("read the answer", http[3]),
-      link("pressed Stop", http[5]),
+      link("press Stop", http[5]),
       link("completion event", http[7]),
       link("switch providers", http[9]),
       link("latest request", examples[0]),
-      link("saved the answer", examples[1]),
+      link("save the answer", examples[1]),
       link("stop fetching pages", examples[2]),
       link("track progress", examples[3]),
       link("process a large export", examples[4]),

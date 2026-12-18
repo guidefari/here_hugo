@@ -84,7 +84,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "When you ask an LLM a question, you can start reading the first sentence while the model is still writing the next one. How does the chat app do that?",
     implication:
-      "The server sends pieces of the answer in a single HTTP response. If we call `response.text()`, we wait for the entire body. Instead, we’ll read `response.body` as a stream and update the chat as each piece arrives, first in TypeScript and then with Effect.",
+      "The server sends pieces of the answer in a single HTTP response. `response.text()` waits for the entire body. Reading `response.body` as a stream lets the app show each piece as it arrives. Here’s how that works in TypeScript and then with Effect.",
     lines: [],
     focus: [],
   },
@@ -105,7 +105,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "In Marginalia, the backend reads server-sent events (SSE) from a model provider. One read might contain two events or end halfway through the “é” in “café”.",
     implication:
-      "Bhekani’s reader buffers lines. Our simplified version uses `TextDecoderStream` to decode characters and `EventSourceParserStream` to separate events. Both examples parse the same three kinds of messages: new text (a delta), completion and failure.",
+      "Bhekani’s reader uses `TextDecoderStream` to turn bytes into text, then buffers incomplete lines. This example uses the same decoder and lets `EventSourceParserStream` separate the events. Each event carries new text (a delta), a completion notice or an error.",
     links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),
@@ -132,9 +132,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     execution: { demo: "typescript", mode: "success", line: find(plain, "emit(answer)")[0] ?? "" },
     title: "Show the answer as it arrives",
     explanation:
-      "`reader.read` waits for one event. Each delta adds a few words to `answer`. We can show “On weekdays,” before we know the closing time.",
+      "`reader.read` waits for one event. Each delta adds a few words to `answer`. The chat can show “On weekdays,” before the closing time arrives.",
     implication:
-      "Once we receive `completed`, we can return the answer. The `finally` block cancels the reader and releases its lock even if the server keeps the connection open.",
+      "When `completed` arrives, the function returns the answer. The `finally` block cancels the reader and releases its lock even if the server keeps the connection open.",
     focus: find(
       plain,
       "reader.read()",
@@ -161,7 +161,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "`Stream.fromReadableStream` turns the browser’s stream into an Effect stream. Read the `.pipe` from top to bottom. `Stream.mapEffect` decodes each message. `Stream.takeUntil` lets the completion event through, then stops.",
     implication:
-      "`Stream.runForEach` runs the pipeline and updates the answer as each delta arrives. We no longer call `read` in a loop or release the reader ourselves.",
+      "`Stream.runForEach` runs the pipeline and updates the answer as each delta arrives. Effect handles the read loop and releases the reader.",
     focus: find(
       effect,
       "Stream.fromReadableStream",
@@ -198,9 +198,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     section: "Press Stop",
     title: "Cancel fetch and the reader when the user presses Stop",
     explanation:
-      "You press Stop after “On weekdays,”. `AbortSignal.any` lets either the Stop button or our cleanup code abort the fetch, even while we wait for more text.",
+      "You press Stop after “On weekdays,”. `AbortSignal.any` lets either the Stop button or the cleanup code abort the fetch, even while the reader waits for more text.",
     implication:
-      "`throwIfAborted` checks the signal on either side of each read. We keep the words already on screen and mark the answer as stopped.",
+      "`throwIfAborted` checks the signal before and after each read. The app keeps the words already on screen and marks the answer as stopped.",
     focus: find(
       plain,
       "AbortSignal.any",
@@ -235,7 +235,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "Pass the Stop button’s signal to `Effect.runPromiseExit`. Pressing Stop interrupts the running program, including the stream reading the response.",
     implication:
-      "`Effect.acquireUseRelease` aborts the request when the program exits. That stops our client from reading. Whether the provider also stops generating or billing depends on its API.",
+      "`Effect.acquireUseRelease` aborts the request when the program exits. The client stops reading. Whether the provider also stops generating or billing depends on its API.",
     focus: find(
       effect,
       "Effect.acquireUseRelease",
@@ -261,12 +261,12 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     section: "Lose the connection",
     title: "Keep the unfinished answer",
     explanation:
-      "The response ends after “On weekdays, the café closes”. `reader.read` says `done`. That means there are no more bytes. Marginalia’s ChatGPT adapter checks for a separate `response.completed` event. Our test server calls it `completed`.",
+      "The response ends after “On weekdays, the café closes”. `reader.read` says `done`. That means there are no more bytes. Marginalia’s ChatGPT adapter checks for a separate `response.completed` event. The test server calls it `completed`.",
     links: [
       { text: "Marginalia’s ChatGPT adapter", href: `${marginalia}/chatgptResponses.ts#L218-L268` },
     ],
     implication:
-      "We keep the partial answer and show an error. If the provider sends a `failed` event, we can show its reason. A broken connection can also cause the read itself to fail.",
+      "The app keeps the partial answer and shows an error. A `failed` event gives the app a reason to display. A broken connection can also cause the read itself to fail.",
     focus: find(
       plain,
       "next.done",
@@ -288,9 +288,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     section: "Lose the connection",
     title: "Check for the completion event",
     explanation:
-      "Effect can finish reading the stream without an error even when the answer is incomplete. That’s why we check `completed` after the last event.",
+      "Effect can finish reading the stream without an error even when the answer is incomplete. That’s why the function checks `completed` after the last event.",
     implication:
-      "If it’s false, we return the partial text with an error. Retrying automatically could start a different answer or repeat the words already on screen.",
+      "If it’s false, the function returns the partial text with an error. Retrying automatically could start a different answer or repeat the words already on screen.",
     focus: find(
       effect,
       "let completed",
@@ -316,9 +316,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       line: find(fallback, "yield* backup")[0] ?? "",
     },
     explanation:
-      "What if the provider fails before we show anything? Marginalia tries another model. Once the reader has seen even a few words, switching could splice two different answers together.",
+      "What if the provider fails before the first word appears? Marginalia tries another model. Once the reader has seen even a few words, switching could splice two different answers together.",
     implication:
-      "Here we’ve reduced Bhekani’s code to two providers. Each returns an async iterable of text. An empty reply or an unavailable provider lets us try `backup`. Once `started` is true, we keep the partial answer and report the failure.",
+      "This example uses two providers. Each returns an async iterable of text. If the first provider is unavailable or returns an empty reply, the function tries `backup`. Once `started` is true, the caller keeps the partial answer and reports the failure.",
     links: [
       { text: "Marginalia tries another model", href: `${marginalia}/answerStream.ts#L33-L108` },
     ],
@@ -348,9 +348,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       line: find(fallbackEffect, "Stream.orElseIfEmpty")[0] ?? "",
     },
     explanation:
-      "`Stream.fromAsyncIterable` accepts the same provider output. `Stream.onFirst` marks the moment we commit to that answer. `Stream.catchIf` turns only an early availability failure into an empty stream.",
+      "`Stream.fromAsyncIterable` accepts the same provider output. `Stream.onFirst` sets `started` when the first piece of text arrives. `Stream.catchIf` turns only an early availability failure into an empty stream.",
     implication:
-      "`Stream.orElseIfEmpty` starts the backup on either kind of empty result. We still have to decide which errors qualify. Pressing Stop must never start another request.",
+      "`Stream.orElseIfEmpty` starts the backup on either kind of empty result. The check for `signal.aborted` prevents Stop from starting another request.",
     focus: find(fallbackEffect, "Stream.onFirst", "Stream.catchIf", "Stream.orElseIfEmpty"),
     references: ["fromAsyncIterable", "onFirst", "catchIf", "orElseIfEmpty"].map((symbol) =>
       reference(fallbackEffect, `Stream.${symbol}`, `Stream.${symbol}`, symbol),

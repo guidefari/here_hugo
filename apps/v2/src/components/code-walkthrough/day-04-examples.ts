@@ -71,7 +71,7 @@ const examples: ReadonlyArray<Example> = [
     explanation:
       "In blah.chat, Bhekani saves the answer so far to Convex. As chunks arrive, his loop checks whether 50 ms have passed since the last write. What if the model pauses with a few words still waiting to be saved?",
     implication:
-      "Our demo logs each write. `Stream.groupedWithin` sends three pieces together or flushes after a second, even during a pause. `Stream.scan` builds the full answer. `Stream.drop` skips the empty starting value. When the stream ends, the last few words go through immediately.",
+      "The demo logs each write. `Stream.groupedWithin` sends three pieces together or flushes after a second, even during a pause. `Stream.scan` builds the full answer. `Stream.drop` skips the empty starting value. When the stream ends, the last few words go through immediately.",
     links: [
       {
         text: "saves the answer so far",
@@ -93,7 +93,7 @@ const examples: ReadonlyArray<Example> = [
     explanation:
       "The picker shows five products. The API returns three per page. `Stream.paginate` uses the cursor from each response to request the next page.",
     implication:
-      "`Stream.take(5)` stops after product 5. We already paid for product 6 because it came on page 2, but we never request page 3.",
+      "`Stream.take(5)` stops after product 5. Page 2 already included product 6, but the client never requests page 3.",
     symbols: ["paginate", "take"],
   },
   {
@@ -117,7 +117,7 @@ const examples: ReadonlyArray<Example> = [
     explanation:
       "A supplier sends one JSON record per line (NDJSON). A download can split a character or a line. `Stream.decodeText` handles the characters and `Stream.splitLines` puts each line back together.",
     implication:
-      "`Stream.mapEffect` validates each row, then saves up to two at once. Slow saves slow down reading. An invalid row stops this import. We never collect the whole export, though one huge line can still fill memory.",
+      "`Stream.mapEffect` validates each row, then saves up to two at once. Slow saves slow down reading. An invalid row stops this import. The importer never holds the whole export in memory, though one huge line can still fill it.",
     symbols: ["decodeText", "splitLines", "mapEffect"],
   },
   {
@@ -127,9 +127,9 @@ const examples: ReadonlyArray<Example> = [
     source: polling,
     title: "Stop polling when the report is ready",
     explanation:
-      "The reports API only tells us the current status. `Stream.fromEffectSchedule` checks immediately, then waits half a second between checks. `Stream.changes` skips repeated answers.",
+      "The reports API returns only the current status. `Stream.fromEffectSchedule` checks immediately, then waits half a second between checks. `Stream.changes` skips repeated answers.",
     implication:
-      "Five requests give us three updates: queued, running, complete. `Stream.takeUntil` lets the final status through, then stops polling whether the job succeeded or failed.",
+      "Five requests produce three updates: queued, running, complete. `Stream.takeUntil` lets the final status through, then stops polling whether the job succeeded or failed.",
     symbols: ["fromEffectSchedule", "changes", "takeUntil"],
   },
   {
@@ -141,7 +141,7 @@ const examples: ReadonlyArray<Example> = [
     explanation:
       "Prices arrive faster than the panel can display them. `Stream.callback` keeps two waiting prices. When a third arrives, it drops the oldest. That works for a live quote. It would lose trades in a ledger.",
     implication:
-      "`Stream.take` ends the stream after four prices. `Effect.acquireRelease` calls the unsubscribe function when the stream ends, even if we interrupt it early.",
+      "`Stream.take` ends the stream after four prices. `Effect.acquireRelease` calls the unsubscribe function when the stream ends, even if you interrupt it early.",
     symbols: ["callback", "acquireRelease", "take"],
   },
 ];
