@@ -17,8 +17,10 @@ import { listening } from "./listening";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
+import { cleanupListener, handleListener } from "./listener";
+import type { ListenerEnv } from "./listener/config";
 
-interface Environment {
+interface Environment extends ListenerEnv {
   readonly CURRENT: Store;
   readonly PUBLISH_KEY?: string;
   readonly HISTORY?: D1Database;
@@ -41,6 +43,13 @@ export default {
       playbackOk = true;
     } finally {
       await job.finish(playbackOk);
+      if (env.LISTENER_STATE && Math.floor(event.scheduledTime / 60_000) % 60 === 17) {
+        try {
+          await cleanupListener(env);
+        } catch {
+          await Effect.runPromise(Effect.logWarning("Listener session cleanup failed"));
+        }
+      }
       if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
         await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
           Effect.provide(Layer.merge(historyStore(env.HISTORY), spotifyHistory(env.CURRENT))),
@@ -66,6 +75,15 @@ export default {
     }
     if (pathname === "/api/auth/spotify/callback") {
       return connect(request, env.CURRENT);
+    }
+    if (pathname.startsWith("/api/listener/") || pathname.startsWith("/api/auth/gbfm/")) {
+      if (env.LISTENER_STATE) {
+        return handleListener(request, env);
+      }
+      return Response.json(
+        { kind: "unavailable" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
     }
     if (pathname === "/api/listening/entities") {
       return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), {

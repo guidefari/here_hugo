@@ -7,6 +7,26 @@ import { poll } from "./poll";
 import { musicJob } from "@here/telemetry/music";
 import source from "../src/playlist-catalog.json";
 
+it.each(["listener/session", "listener/reminders", "auth/gbfm/callback"])(
+  "keeps %s private when the integration has no bindings",
+  async (path) => {
+    const response = await worker.fetch(new Request(`https://music.guidefari.com/api/${path}`), {
+      ASSETS: { fetch: async () => new Response("public") },
+      CURRENT: {
+        get: async () => {
+          throw new Error("Unexpected public read");
+        },
+        put: async () => {
+          throw new Error("Unexpected public write");
+        },
+      },
+    });
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ kind: "unavailable" });
+  },
+);
+
 it("serves bounded public catalogue pages without owner controls or hidden entries", async () => {
   const hidden = source.playlists[0]?.id;
   if (!hidden) {

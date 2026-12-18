@@ -1,10 +1,10 @@
 # Tech spec: Listening reminders through goosebumps.fm
 
-**Status:** proposed technical design, ready for review and scoped agent assignment.
+**Status:** local implementation, disabled by default.
 **Product scope confirmed:** scheduled reminders first. Undated saves are deferred.
 **Inspected:** 2026-12-18.
-**Delivery:** design only. No integration implementation, deployment, schema application,
-client registration or permission changes are authorized by this document. Push remains held.
+**Delivery:** push and deployment remain held. The activation gates in section 10
+apply before any shared database, client registration or permission changes.
 
 ## 1. Outcome
 
@@ -632,7 +632,7 @@ From `here_hugo`:
 ```sh
 bun x tsc --project apps/spotify/tsconfig.json --noEmit
 bun x tsc --project packages/spotify-api/tsconfig.json --noEmit
-bun --bun x vitest run packages/spotify-api apps/spotify/worker apps/spotify/src --maxWorkers=2
+bun --bun x vitest run packages/spotify-api apps/spotify/worker apps/spotify/shared apps/spotify/src --maxWorkers=2
 bun run --cwd apps/spotify build
 ```
 
@@ -643,9 +643,24 @@ bun precommit
 bun run --cwd apps/server test
 ```
 
-Add the shared-contract test location and relevant WWW/email package checks to
-the implementation evidence. No physical-iPhone app changes are planned; if
-that scope changes, follow GBFM's device-build handoff rule.
+### Configuration and rollback
+
+`LISTENER_MODE` controls the music stack. The default `off` leaves the existing
+resources alone on first deployment. `storage` adds the protected `ListenerState`
+D1 database and its migration directory while keeping the UI disabled. After
+provisioning, use `storage` to disable reminders while retaining the database.
+Returning to `off` would remove a protected resource from the plan.
+
+`enabled` requires `GBFM_CLIENT_ID` matching GBFM's `LISTENING_ROOM_CLIENT_ID`,
+`GBFM_OAUTH_ISSUER`, `GBFM_MCP_RESOURCE` and two Worker secrets:
+`GBFM_CLIENT_SECRET` and `LISTENER_ENCRYPTION_KEYS`. The keyring has an `active`
+key ID and a `keys` map from ID to unpadded base64url-encoded 32-byte AES keys.
+Retain old keys while unexpired records depend on them. Preview environments
+also need `LISTENER_ORIGIN` and the matching GBFM `LISTENING_ROOM_CALLBACK`.
+Only the boolean `VITE_LISTENING_REMINDERS` goes to the browser build.
+
+The existing cron removes bounded batches of expired private state hourly.
+Disabling the music app does not cancel schedules already accepted by GBFM.
 
 ### Explicit gates before live activation
 
@@ -670,7 +685,7 @@ that scope changes, follow GBFM's device-build handoff rule.
 app by the owner and other visitors; GBFM continues handling notifications;
 dedicated navigation and public browsing; per-visitor plans stay private.
 
-**Recommended, not yet approved:** MCP-backed web BFF; confidential first-party
+**Implemented locally, pending release approval:** MCP-backed web BFF; confidential first-party
 client; additive email OTP onboarding; the new owner-only read projection;
 client-scoped email verification/suppression policy; separate private
 `LISTENER_STATE` storage; exact budgets and retention above.
@@ -684,6 +699,11 @@ rotation can require reconnect after an uncertain result; exact album/artist
 identities are not guaranteed by current historical display strings; private
 reminders must never inherit the public library's caching/visibility defaults.
 
-**Evidence for this document:** source/installed-type inspection and connected
-tool discovery only. No new authentication, scheduling, email, migration,
-deployment or integration runtime test was executed for this spec.
+**Local evidence (2026-12-18):** a temporary cross-repository Vitest harness
+connected the music Worker to GBFM's test HTTP handler with separate disposable
+Miniflare databases. It exercised managed client creation, authorization,
+consent, token exchange and refresh, two-account isolation, duplicate create,
+Upcoming, reschedule, stale revision, cancellation, draft-ID return and local
+disconnect. These checks used test identities and a recording mail transport.
+Browser checks used an isolated build with fixture data for Upcoming. Live
+delivery, production policy and real browser OAuth remain release checks.
