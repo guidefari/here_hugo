@@ -3,6 +3,8 @@ import { Html } from "@effect/ui/html";
 import { PublicFilter, CataloguePage, CatalogueEdit } from "./playlists";
 import { readCatalogue, editCatalogue } from "./catalogue-client";
 import { Effect, Schema } from "effect";
+import { ListeningDays, ListeningPage } from "../../../packages/spotify-api/listening";
+import { readListeningPage } from "./listening-client";
 import {
   Archive,
   Filter,
@@ -16,6 +18,13 @@ import {
 
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
+  view: Schema.Literals(["listening", "playlists"]),
+  listening: Schema.NullOr(ListeningPage),
+  listeningDays: ListeningDays,
+  listeningLoading: Schema.Boolean,
+  listeningError: Schema.Boolean,
+  listeningAppend: Schema.Boolean,
+  listeningSection: Schema.Literals(["recent", "charts"]),
   catalogue: Schema.NullOr(CataloguePage),
   catalogueLoading: Schema.Boolean,
   catalogueBusy: Schema.Boolean,
@@ -34,6 +43,13 @@ export const Model = Schema.Struct({
   list: Schema.Boolean,
 });
 export const Message = UiSchema.TaggedEnum({
+  ChangedView: { view: Schema.Literals(["listening", "playlists"]) },
+  ChangedListeningSection: { section: Schema.Literals(["recent", "charts"]) },
+  ChangedListeningDays: { days: ListeningDays },
+  LoadedListening: { page: ListeningPage, append: Schema.Boolean },
+  ListeningFailed: {},
+  MoreListening: {},
+  RetryListening: {},
   LoadedCatalogue: { page: CataloguePage, append: Schema.Boolean },
   CatalogueFailed: { message: Schema.String },
   MorePlaylists: {},
@@ -57,6 +73,22 @@ export const Message = UiSchema.TaggedEnum({
   ToggledList: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadListening = Command.make(
+  "room/LoadListening",
+  {
+    args: { days: ListeningDays, cursor: Schema.NullOr(Schema.String), append: Schema.Boolean },
+    mode: "switch",
+  },
+  ({ days, cursor, append }) =>
+    Effect.scoped(
+      Effect.flatMap(Effect.abortSignal, (signal) => readListeningPage(days, cursor, signal)),
+    ).pipe(
+      Effect.match({
+        onSuccess: (page) => Message.LoadedListening({ page, append }),
+        onFailure: () => Message.ListeningFailed(),
+      }),
+    ),
+);
 export const LoadCatalogue = Command.make(
   "room/LoadCatalogue",
   {

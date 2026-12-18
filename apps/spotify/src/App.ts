@@ -5,6 +5,7 @@ import {
   Room,
   Message,
   LoadNow,
+  LoadListening,
   LoadArchive,
   LoadPage,
   LoadCatalogue,
@@ -20,6 +21,8 @@ import { Shelf } from "./Shelf";
 import { featured, PublicShelf } from "./PublicShelf";
 import { publicInitial } from "./playlists";
 import { icons } from "./icons";
+import { ListeningDashboard } from "./ListeningDashboard";
+import { Playback } from "./Playback";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
   Effect.sync(() => {
@@ -68,46 +71,6 @@ const Stats = Room.fragment((h, m: typeof Model.Type) => {
           `Spotify, Apple Music and TIDAL: ${number(a.overlap.entries)} saves across ${number(a.overlap.groups)} recording groups. ${number(a.overlap.shared)} appear on multiple services, including ${number(a.overlap.allThree)} on all three.`,
         )
       : null,
-  );
-});
-const Playback = Room.fragment((h, m: typeof Model.Type) => {
-  const track = m.now?.track;
-  const link = safeLink(track?.url ?? null);
-  const state = m.now?.state ?? "disconnected";
-  const label =
-    m.checking && !m.now
-      ? "Checking playback…"
-      : {
-          idle: "Nothing playing",
-          playing: "Now playing",
-          paused: "Paused",
-          disconnected: "Playback unavailable",
-        }[state];
-  return h.div.class("playback").children(
-    track ? Cover(h, track.artwork, track.title) : null,
-    h.div.children(
-      h.span
-        .class(`state ${state}`)
-        .children(
-          Icon(h, icons[state]),
-          track && m.now?.service ? `${label} on ${m.now.service}` : label,
-        ),
-      track ? h.strong.children(`${track.title} · ${track.artist}`) : null,
-    ),
-    link
-      ? h.a
-          .attr("href", link)
-          .attr("target", "_blank")
-          .attr("rel", "noreferrer")
-          .attr("aria-label", "Open current track")
-          .children(Icon(h, icons.open))
-      : null,
-    h.button
-      .class(m.checking ? "refreshing" : "")
-      .attr("aria-label", m.archive ? "Refresh playback and archive" : "Refresh playback")
-      .disabled(m.checking)
-      .on("click", Message.ClickedRefresh())
-      .children(Icon(h, icons.refresh)),
   );
 });
 const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
@@ -168,6 +131,13 @@ const empty = { items: [], more: false };
 export const App = Room.make({
   init: ($) => {
     const start = $.set({
+      view: "listening",
+      listening: null,
+      listeningDays: "30",
+      listeningLoading: true,
+      listeningError: false,
+      listeningAppend: false,
+      listeningSection: "recent",
       catalogue: null,
       catalogueLoading: true,
       catalogueBusy: false,
@@ -186,11 +156,62 @@ export const App = Room.make({
       list: false,
     })
       .run(LoadNow.make({}))
+      .run(LoadListening.make({ days: "30", cursor: null, append: false }))
       .run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }))
       .run(Clock.make({}));
     return broadcast ? start : start.run(LoadArchive.make({}));
   },
   update: {
+    ChangedView: ($, { view }) => $.evolve({ view }),
+    ChangedListeningSection: ($, { section }) => $.evolve({ listeningSection: section }),
+    ChangedListeningDays: ($, { days }) =>
+      $.evolve({
+        listeningDays: days,
+        listening: null,
+        listeningLoading: true,
+        listeningError: false,
+        listeningAppend: false,
+      }).run(LoadListening.make({ days, cursor: null, append: false })),
+    LoadedListening: ($, { page, append }) => {
+      const previous = $.model.listening;
+      const recent =
+        append && previous
+          ? [
+              ...new Map(
+                [...previous.recent, ...page.recent].map((play) => [
+                  `${play.playedAt}:${play.uri}`,
+                  play,
+                ]),
+              ).values(),
+            ]
+          : page.recent;
+      return $.evolve({
+        listening: { ...page, recent },
+        listeningLoading: false,
+        listeningError: false,
+      });
+    },
+    ListeningFailed: ($) => $.evolve({ listeningLoading: false, listeningError: true }),
+    MoreListening: ($) => {
+      if ($.model.listeningLoading || !$.model.listening?.nextCursor) {
+        return $;
+      }
+      return $.evolve({ listeningLoading: true, listeningError: false, listeningAppend: true }).run(
+        LoadListening.make({
+          days: $.model.listeningDays,
+          cursor: $.model.listening.nextCursor,
+          append: true,
+        }),
+      );
+    },
+    RetryListening: ($) =>
+      $.evolve({ listeningLoading: true, listeningError: false }).run(
+        LoadListening.make({
+          days: $.model.listeningDays,
+          cursor: $.model.listeningAppend ? ($.model.listening?.nextCursor ?? null) : null,
+          append: $.model.listeningAppend,
+        }),
+      ),
     ChangedPublicFilter: ($, { filter }) =>
       $.evolve({
         publicFilter: filter,
@@ -268,9 +289,28 @@ export const App = Room.make({
       });
     },
     LoadedPlayback: ($, { data }) => $.evolve({ now: data, checking: false }),
-    Ticked: ($) => $.run(LoadNow.make({})).run(Clock.make({})),
+    Ticked: ($) => {
+      const step = $.run(LoadNow.make({})).run(Clock.make({}));
+      if (
+        $.model.listeningLoading ||
+        $.model.view !== "listening" ||
+        Date.now() - ($.model.listening?.until ?? 0) < 300_000
+      ) {
+        return step;
+      }
+      return step
+        .evolve({ listeningLoading: true, listeningAppend: false })
+        .run(LoadListening.make({ days: $.model.listeningDays, cursor: null, append: false }));
+    },
     ClickedRefresh: ($) => {
-      const step = $.evolve({ checking: true }).run(LoadNow.make({}));
+      const step = $.evolve({
+        checking: true,
+        listeningLoading: true,
+        listeningAppend: false,
+        listeningError: false,
+      })
+        .run(LoadNow.make({}))
+        .run(LoadListening.make({ days: $.model.listeningDays, cursor: null, append: false }));
       return broadcast ? step : step.run(LoadArchive.make({}));
     },
     ArchivePrivate: ($) => $.evolve({ archive: null, access: "private", page: empty }),
@@ -304,13 +344,23 @@ export const App = Room.make({
             h.img.class("mark").attr("src", "/favicon.svg").attr("alt", ""),
             "Listening room",
           ),
-        h.button
-          .class("history")
-          .disabled(!m.archive)
-          .on("click", Message.ToggledStats())
+        h.nav
+          .class("room-navigation")
+          .attr("aria-label", "Music")
           .children(
-            Icon(h, m.stats ? icons.records : icons.stats),
-            m.stats ? "Back to records" : "Listening stats",
+            h.button
+              .attr("aria-pressed", m.view === "listening" ? "true" : "false")
+              .on("click", Message.ChangedView({ view: "listening" }))
+              .children("Listening"),
+            h.button
+              .attr("aria-pressed", m.view === "playlists" ? "true" : "false")
+              .on("click", Message.ChangedView({ view: "playlists" }))
+              .children("Playlists"),
+            m.archive
+              ? h.button
+                  .on("click", Message.ToggledStats())
+                  .children(m.stats ? "Records" : "Archive stats")
+              : null,
           ),
         Playback(h, m),
       ),
@@ -322,7 +372,8 @@ export const App = Room.make({
             .on("click", Message.ClickedRefresh())
             .children("Archive unavailable. Try again")
         : null,
-      m.access === "private" ? Broadcast(h, m) : null,
-      m.access === "private" ? PublicShelf(h, m) : null,
+      m.access === "private" && !broadcast ? Broadcast(h, m) : null,
+      m.access === "private" && m.view === "listening" ? ListeningDashboard(h, m) : null,
+      m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,
     ),
 });

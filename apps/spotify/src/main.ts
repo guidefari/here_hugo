@@ -5,6 +5,7 @@ import { production } from "./data";
 import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource-variable/fraunces/index.css";
 import "./style.css";
+import "./listening.css";
 import { watchPlaylistScroll } from "./playlist-scroll";
 
 const root = document.getElementById("app");

@@ -20,6 +20,7 @@ export default Stack(
           "src/**",
           "public/**",
           "../../packages/telemetry/**",
+          "../../packages/spotify-api/listening.ts",
           "index.html",
           "package.json",
           "vite.config.ts",

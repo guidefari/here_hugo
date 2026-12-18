@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T00:00:00Z",
+  "title": "Design System: Listening room",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Warm charcoal",
+        "tonalRamp": [
+          "oklch(15% 0.004 75)",
+          "oklch(26% 0.008 75)",
+          "oklch(38% 0.01 75)",
+          "oklch(49% 0.012 75)",
+          "oklch(61% 0.012 75)",
+          "oklch(72% 0.01 75)",
+          "oklch(84% 0.006 75)",
+          "oklch(95% 0.003 75)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Warm cream",
+        "tonalRamp": [
+          "oklch(15% 0.005 85)",
+          "oklch(26% 0.012 85)",
+          "oklch(38% 0.02 85)",
+          "oklch(49% 0.025 85)",
+          "oklch(61% 0.025 85)",
+          "oklch(72% 0.02 85)",
+          "oklch(84% 0.015 85)",
+          "oklch(95% 0.008 85)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Warm stone",
+        "tonalRamp": [
+          "oklch(15% 0.004 80)",
+          "oklch(26% 0.01 80)",
+          "oklch(38% 0.016 80)",
+          "oklch(49% 0.02 80)",
+          "oklch(61% 0.02 80)",
+          "oklch(72% 0.016 80)",
+          "oklch(84% 0.01 80)",
+          "oklch(95% 0.004 80)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Charcoal divider",
+        "tonalRamp": [
+          "oklch(15% 0.004 85)",
+          "oklch(26% 0.008 85)",
+          "oklch(38% 0.012 85)",
+          "oklch(49% 0.014 85)",
+          "oklch(61% 0.014 85)",
+          "oklch(72% 0.012 85)",
+          "oklch(84% 0.008 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Apricot orange",
+        "tonalRamp": [
+          "oklch(15% 0.025 60)",
+          "oklch(26% 0.055 60)",
+          "oklch(38% 0.09 60)",
+          "oklch(49% 0.12 60)",
+          "oklch(61% 0.14 60)",
+          "oklch(72% 0.13 60)",
+          "oklch(84% 0.085 60)",
+          "oklch(95% 0.025 60)"
+        ]
+      },
+      "synced": {
+        "role": "secondary",
+        "displayName": "Soft sage",
+        "tonalRamp": [
+          "oklch(15% 0.015 130)",
+          "oklch(26% 0.03 130)",
+          "oklch(38% 0.05 130)",
+          "oklch(49% 0.065 130)",
+          "oklch(61% 0.075 130)",
+          "oklch(72% 0.065 130)",
+          "oklch(84% 0.045 130)",
+          "oklch(95% 0.015 130)"
+        ]
+      },
+      "rank-bar": {
+        "role": "primary",
+        "displayName": "Translucent apricot fill",
+        "tonalRamp": [
+          "oklch(15% 0.025 60)",
+          "oklch(26% 0.055 60)",
+          "oklch(38% 0.09 60)",
+          "oklch(49% 0.12 60)",
+          "oklch(61% 0.14 60)",
+          "oklch(72% 0.13 60)",
+          "oklch(84% 0.085 60)",
+          "oklch(95% 0.025 60)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Inset charcoal",
+        "tonalRamp": [
+          "oklch(15% 0.006 70)",
+          "oklch(26% 0.012 70)",
+          "oklch(38% 0.018 70)",
+          "oklch(49% 0.022 70)",
+          "oklch(61% 0.022 70)",
+          "oklch(72% 0.018 70)",
+          "oklch(84% 0.012 70)",
+          "oklch(95% 0.004 70)"
+        ]
+      },
+      "collection-selected": {
+        "role": "neutral",
+        "displayName": "Selected warm charcoal",
+        "tonalRamp": [
+          "oklch(15% 0.008 70)",
+          "oklch(26% 0.018 70)",
+          "oklch(38% 0.028 70)",
+          "oklch(49% 0.035 70)",
+          "oklch(61% 0.035 70)",
+          "oklch(72% 0.028 70)",
+          "oklch(84% 0.018 70)",
+          "oklch(95% 0.006 70)"
+        ]
+      },
+      "chip-selected": {
+        "role": "primary",
+        "displayName": "Selected copper surface",
+        "tonalRamp": [
+          "oklch(15% 0.012 55)",
+          "oklch(26% 0.03 55)",
+          "oklch(38% 0.045 55)",
+          "oklch(49% 0.06 55)",
+          "oklch(61% 0.06 55)",
+          "oklch(72% 0.045 55)",
+          "oklch(84% 0.03 55)",
+          "oklch(95% 0.01 55)"
+        ]
+      },
+      "chip-ink": {
+        "role": "neutral",
+        "displayName": "Peach cream",
+        "tonalRamp": [
+          "oklch(15% 0.012 70)",
+          "oklch(26% 0.025 70)",
+          "oklch(38% 0.04 70)",
+          "oklch(49% 0.055 70)",
+          "oklch(61% 0.055 70)",
+          "oklch(72% 0.045 70)",
+          "oklch(84% 0.035 70)",
+          "oklch(95% 0.015 70)"
+        ]
+      },
+      "action-ink": {
+        "role": "neutral",
+        "displayName": "Deep orange ink",
+        "tonalRamp": [
+          "oklch(15% 0.015 65)",
+          "oklch(26% 0.035 65)",
+          "oklch(38% 0.055 65)",
+          "oklch(49% 0.07 65)",
+          "oklch(61% 0.07 65)",
+          "oklch(72% 0.055 65)",
+          "oklch(84% 0.035 65)",
+          "oklch(95% 0.012 65)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Archive display",
+        "purpose": "Preserved broadcast and archive headings."
+      },
+      "headline": {
+        "displayName": "Listening headline",
+        "purpose": "Balanced listening-page headline, maximum 20ch."
+      },
+      "title": {
+        "displayName": "Section title",
+        "purpose": "Recent listening and ranking headings."
+      },
+      "body": {
+        "displayName": "Reading and data",
+        "purpose": "Body copy with tabular numerals; line-height varies by context."
+      },
+      "label": {
+        "displayName": "Control and ranking label",
+        "purpose": "Navigation, controls and ranking rows."
+      },
+      "detail": {
+        "displayName": "Supporting detail",
+        "purpose": "Counts, timestamps and album details."
+      }
+    },
+    "shadows": [
+      {
+        "name": "featured-record",
+        "value": "0 14px 28px #100d0966, 0 3px 6px #100d0933",
+        "purpose": "Featured sleeve and disc only; listening lists have no shadow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "record-hover",
+        "value": "transform 0.45s cubic-bezier(0.2, 0.75, 0.15, 1)",
+        "purpose": "Only with prefers-reduced-motion: no-preference. Shelf image scale(1.06); featured disc translateX(6%) rotate(18deg)."
+      }
+    ],
+    "breakpoints": [
+      { "name": "record-grid-intermediate", "value": "1130px" },
+      { "name": "archive-sort", "value": "940px" },
+      { "name": "listening-header-stack", "value": "900px" },
+      { "name": "shared-mobile", "value": "780px" },
+      { "name": "listening-section-switch", "value": "650px" },
+      { "name": "legacy-compact", "value": "360px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Playlist primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Preserved pill action with cream hover and the shared focus outline.",
+      "html": "<button class=\"ds-primary\">Open in Spotify</button>",
+      "css": ".ds-primary{display:flex;align-items:center;justify-content:center;white-space:nowrap;height:46px;padding:0 6px;border:0;border-radius:40px;background:var(--accent);color:#211408;font:700 15px 'DM Sans Variable',sans-serif;cursor:pointer}.ds-primary:hover{background:var(--ink);color:#211408}.ds-primary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Listening action",
+      "kind": "button",
+      "refersTo": "button-listening",
+      "description": "Load-earlier and retry action; disabled state preserves the outline.",
+      "html": "<button class=\"ds-listening\">Load earlier plays</button>",
+      "css": ".ds-listening{min-height:44px;padding:12px 20px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);font:16px 'DM Sans Variable',sans-serif;cursor:pointer}.ds-listening:hover{color:var(--accent)}.ds-listening:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.ds-listening:disabled{opacity:.6;cursor:default}"
+    },
+    {
+      "name": "Music navigation",
+      "kind": "nav",
+      "description": "Pressed-state text buttons also used for the mobile listening-view switch.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Music\"><button aria-pressed=\"true\">Listening</button><button aria-pressed=\"false\">Playlists</button></nav>",
+      "css": ".ds-nav{display:flex;gap:24px;align-items:center;color:var(--muted);font:14px 'DM Sans Variable',sans-serif}.ds-nav button{min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:inherit;font:inherit;cursor:pointer}.ds-nav button:hover{color:var(--accent)}.ds-nav [aria-pressed=true]{color:var(--ink);border-color:var(--accent)}.ds-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Listening period",
+      "kind": "custom",
+      "refersTo": "period-selected",
+      "description": "Bordered group with compact orange selected segment.",
+      "html": "<div class=\"ds-period\" role=\"group\" aria-label=\"Listening period\"><button aria-pressed=\"false\">7 days</button><button aria-pressed=\"true\">30 days</button><button aria-pressed=\"false\">90 days</button></div>",
+      "css": ".ds-period{display:inline-flex;gap:4px;border:1px solid var(--line);padding:4px;border-radius:6px;font:16px 'DM Sans Variable',sans-serif}.ds-period button{min-height:44px;padding:10px 16px;border:0;border-radius:3px;background:none;color:var(--muted);font:inherit;cursor:pointer}.ds-period button:hover{color:var(--accent)}.ds-period [aria-pressed=true]{color:#171614;background:var(--accent)}.ds-period button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Playlist search",
+      "kind": "input",
+      "refersTo": "playlist-search",
+      "description": "Filled pill search field, distinct from the archive's outlined wrapper.",
+      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search playlists\" placeholder=\"Search playlists\">",
+      "css": ".ds-search{width:100%;min-width:0;height:46px;padding:0 20px;border:1px solid var(--line);border-radius:40px;background:#211e1a;color:var(--ink);font:15px 'DM Sans Variable',sans-serif;caret-color:var(--accent)}.ds-search::placeholder{color:var(--muted)}.ds-search:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Playlist filter chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Selected filter with supporting count; no invented animation.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Tag <span>3</span></button>",
+      "css": ".ds-chip{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 14px;border:1px solid var(--line);border-radius:40px;background:none;color:var(--ink);font:14px 'DM Sans Variable',sans-serif;white-space:nowrap;cursor:pointer}.ds-chip span{min-width:3ch;text-align:right;font-size:12px;opacity:.7}.ds-chip:hover{color:var(--accent)}.ds-chip[aria-pressed=true]{border-color:var(--accent);background:#493223;color:#ffe3c5}.ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Unboxed sleeve",
+      "kind": "card",
+      "description": "Existing square fallback pattern, without external imagery or a raised card shell.",
+      "html": "<div class=\"ds-sleeve\" role=\"img\" aria-label=\"Artwork unavailable\"></div>",
+      "css": ".ds-sleeve{width:100%;aspect-ratio:1;overflow:hidden;border-radius:3px;background:repeating-radial-gradient(circle at 80% 85%,#50443e 0 2px,#372f2b 2px 6px)}"
+    },
+    {
+      "name": "Proportional ranking row",
+      "kind": "custom",
+      "refersTo": "ranking-row",
+      "description": "Illustrative label and count; a full-width bar represents the leading row.",
+      "html": "<ol class=\"ds-ranking\"><li><span class=\"ds-position\" aria-hidden=\"true\">1</span><span class=\"ds-label\"><strong>Artist credit</strong></span><span class=\"ds-count\" aria-label=\"3 plays\">3</span><span class=\"ds-bar\" aria-hidden=\"true\"></span></li></ol>",
+      "css": ".ds-ranking{padding:0;list-style:none;margin:16px 0 0;font:14px 'DM Sans Variable',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.ds-ranking li{position:relative;isolation:isolate;display:grid;grid-template-columns:22px minmax(0,1fr) 34px;gap:12px;align-items:start;padding:12px 8px;margin-bottom:4px}.ds-position,.ds-count{padding-top:2px;color:var(--muted);font-size:12px}.ds-count{text-align:right}.ds-label{min-width:0;overflow-wrap:anywhere}.ds-label strong{display:block;font-weight:500}.ds-bar{position:absolute;inset:0 auto 0 0;width:100%;z-index:-1;background:#ffab6710}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Listening room",
+    "overview": "The existing system pairs a warm charcoal canvas with cream text, orange selection accents and editorial serif headings. DM Sans carries music metadata, counts and controls. This is a record of the implemented visual identity, not a new direction.\n\nThe listening journal is flat and row-led. The preserved playlist and archive surfaces add square artwork, pill controls and a record-sleeve presentation. Artwork belongs to actual music content; observations must not imply fabricated history, minutes or completeness.",
+    "keyCharacteristics": [
+      "Warm dark surfaces with restrained orange emphasis.",
+      "Fraunces headings paired with DM Sans data.",
+      "Divided listening rows and proportional ranking bars.",
+      "Compact controls with explicit selected and loading states."
+    ],
+    "rules": [
+      {
+        "name": "The Evidence Rule",
+        "body": "Bars encode observed play counts; do not substitute minutes or invent activity.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** preserve warm dark surfaces, serif headings and sans-serif metadata.",
+      "**Do** retain visible focus, textual status and semantic pressed states.",
+      "**Do** use real observed plays and preserve coverage explanations.",
+      "**Do** keep the listening rows flat and playlist artwork square."
+    ],
+    "donts": [
+      "**Don't** invent artwork, lifetime coverage or listening-minute metrics.",
+      "**Don't** turn ranking bars into decorative or unrelated values.",
+      "**Don't** replace the distinct listening rectangles and playlist pills with one shape.",
+      "**Don't** add artwork motion outside the existing reduced-motion opt-in."
+    ]
+  }
+}
