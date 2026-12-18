@@ -1,5 +1,5 @@
 import typescriptSource from "./snapshots/day-04/01-typescript/src/consume.ts?raw";
-import effectSource from "./snapshots/day-04/02-effect/src/consume.ts?raw";
+import effectSource from "./snapshots/day-04/02-effect/src/reply/read.ts?raw";
 import protocolSource from "./snapshots/day-04/01-typescript/src/protocol.ts?raw";
 import fallbackEffectSource from "./snapshots/day-04/10-fallback/src/effect.ts?raw";
 import reconnectSource from "./snapshots/day-04/11-recovery/src/reconnect.ts?raw";
@@ -46,7 +46,7 @@ const effectFrame = {
   technology: "effect",
   snapshot: "day-04/02-effect",
   group: "http-effect",
-  filename: "src/consume.ts",
+  filename: "src/reply/read.ts",
   lines: effect,
 } satisfies Partial<SourceFrame>;
 
@@ -71,7 +71,8 @@ export const httpHoverSymbols = [
   "discriminatorsExhaustive",
   "concat",
   "incomplete",
-  "handleEvent",
+  "readReply",
+  "append",
   "answer",
   "emit",
   "started",
@@ -194,11 +195,11 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       },
       {
         id: "completion-check",
-        text: "`Stream.concat` puts a failure at the end of the provider’s stream. If the provider sends `completed`, `Stream.takeUntil` stops there, before the app reaches that failure. If the provider simply closes the response, the app reaches the failure and reports an incomplete reply.",
+        text: "`Stream.concat` adds a failure called `incomplete` after the last message. If the provider sends `completed`, `Stream.takeUntil` stops there. Otherwise the app reaches the failure and reports an incomplete reply.",
       },
     ],
     implication:
-      "`Stream.runForEach` sends each message to `handleEvent`. `Match.discriminatorsExhaustive` makes TypeScript check that the handler covers all three message types. Only a delta adds text, so a failure leaves the partial reply intact.",
+      "`Stream.runForEach` handles each message. Only a delta adds text to the reply. `Match.discriminatorsExhaustive` makes TypeScript check that all three message types have a handler.",
     focus: find(
       effect,
       "Match.discriminatorsExhaustive",
@@ -206,11 +207,13 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "Stream.concat",
       "Stream.takeUntil",
       "Stream.runForEach",
-      'status: "failed"',
+      "delta:",
+      "completed:",
+      "failed:",
     ),
     references: [
       reference(effect, "Stream.concat", "Stream.concat", "concat"),
-      reference(effect, "handleEvent", "const handleEvent", "handleEvent"),
+      reference(effect, "incomplete", "const incomplete", "incomplete"),
       reference(
         effect,
         "Match.discriminatorsExhaustive",

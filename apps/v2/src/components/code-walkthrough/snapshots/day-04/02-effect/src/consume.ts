@@ -1,5 +1,7 @@
-import { Effect, Exit, Match, Schema, Stream } from "effect";
-import { decode, events, type ReplyEvent } from "./protocol.ts";
+import { Effect, Exit, Stream } from "effect";
+import { decode, events } from "./protocol.ts";
+import { ReplyFailed } from "./reply/events.ts";
+import { readReply } from "./reply/read.ts";
 
 export type OpenReply = (signal: AbortSignal) => Promise<Response>;
 export type Outcome =
@@ -10,13 +12,6 @@ export type Outcome =
       readonly answer: string;
       readonly message: string;
     };
-
-class ReplyFailed extends Schema.TaggedError<
-  ReplyFailed,
-  { readonly brand: unique symbol }
->()("ReplyFailed", {
-  message: Schema.String,
-}) {}
 
 const failure = (cause: unknown) =>
   new ReplyFailed({
@@ -30,20 +25,6 @@ export async function consume(
 ): Promise<Outcome> {
   let answer = "";
   if (signal.aborted) return { status: "stopped", answer };
-  const handleEvent = Match.type<ReplyEvent>().pipe(
-    Match.discriminatorsExhaustive("type")({
-      delta: ({ text }) =>
-        Effect.sync(() => {
-          answer += text;
-          emit(answer);
-        }),
-      completed: () => Effect.void,
-      failed: ({ message }) => Effect.fail(new ReplyFailed({ message })),
-    }),
-  );
-  const incomplete = Stream.fail(
-    new ReplyFailed({ message: "Unexpected EOF before completed" }),
-  );
   const program = Effect.acquireUseRelease(
     Effect.sync(() => new AbortController()),
     (request) =>
@@ -56,17 +37,18 @@ export async function consume(
           try: () => events(response),
           catch: failure,
         });
-        yield* Stream.fromReadableStream({
+        const messages = Stream.fromReadableStream({
           evaluate: () => source,
           onError: failure,
         }).pipe(
           Stream.mapEffect((message) =>
             Effect.try({ try: () => decode(message), catch: failure }),
           ),
-          Stream.concat(incomplete),
-          Stream.takeUntil((event) => event.type === "completed"),
-          Stream.runForEach(handleEvent),
         );
+        yield* readReply(messages, (text) => {
+          answer += text;
+          emit(answer);
+        });
       }),
     (request) => Effect.sync(() => request.abort()),
   ).pipe(

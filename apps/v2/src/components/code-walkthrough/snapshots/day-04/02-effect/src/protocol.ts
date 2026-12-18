@@ -1,13 +1,7 @@
 import { EventSourceParserStream } from "eventsource-parser/stream";
 import type { EventSourceMessage } from "eventsource-parser/stream";
 import { Schema } from "effect";
-
-const ReplyEvent = Schema.Union([
-  Schema.Struct({ type: Schema.Literal("delta"), text: Schema.String }),
-  Schema.Struct({ type: Schema.Literal("completed") }),
-  Schema.Struct({ type: Schema.Literal("failed"), message: Schema.String }),
-]);
-export type ReplyEvent = typeof ReplyEvent.Type;
+import { ReplyEvent } from "./reply/events.ts";
 
 export function events(response: Response) {
   if (!response.ok || !response.body) {

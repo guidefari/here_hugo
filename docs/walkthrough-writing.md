@@ -56,6 +56,7 @@ A section opener states the general rule first ("when nobody needs the result an
 
 - In Effect examples, match discriminated unions exhaustively. Use `Match.tagsExhaustive` for `_tag`, `Match.discriminatorsExhaustive("type")` for a `type` field, or a dedicated matcher such as `Exit.match`. Adding a variant should make TypeScript flag any missing handler.
 - Keep simple guards such as `if (!response.ok)` when they make a single condition clear. Apply the same standard to slide code and downloadable Effect examples. Keep the plain TypeScript alternatives independent of Effect.
+- Keep the operation and its key decisions together on screen. Group code by domain, following [Ratstack](https://ratstack.sh/lore/structure-effect-by-domain) and [Effect Worker Monorepo](https://github.com/backpine/effect-worker-mono/tree/a24ad4dd0df54469f3ff3ec82fb67682d1407f2c). In Day 4, start with `src/reply/read.ts` for the stream and its inline handler, then `src/reply/events.ts` for the schema and error. `src/consume.ts` connects the HTTP adapter to the reader. The reader knows nothing about HTTP. A single snapshot package is enough.
 
 ## Keep the page and the code consistent
 
