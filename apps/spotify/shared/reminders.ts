@@ -6,17 +6,18 @@ export const Revision = Schema.Int.check(
   Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
 );
 export const Notes = Schema.NullOr(Schema.String.check(Schema.isMaxLength(2000)));
-export const WebLink = Schema.String.check(
+const StoredLink = Schema.String.check(
   Schema.isMaxLength(4096),
   Schema.makeFilter((value) => {
     try {
       const url = new URL(value);
-      return url.protocol === "https:" && !url.username && !url.password;
+      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
     } catch {
       return false;
     }
   }),
 );
+export const WebLink = StoredLink.check(Schema.isPattern(/^https:\/\//));
 export const Instant = Schema.String.check(
   Schema.makeFilter((value) => {
     const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,3}))?Z$/.exec(value);
@@ -77,7 +78,8 @@ export type ReminderDraft = typeof ReminderDraft.Type;
 export const ListeningReminder = Schema.Struct({
   ...display,
   id: Schema.NonEmptyString,
-  musicUrl: WebLink,
+  musicUrl: StoredLink,
+  artworkUrl: Schema.NullOr(StoredLink),
   reminderDate: Instant,
   commandRevision: Revision,
   delivery: Schema.Union([

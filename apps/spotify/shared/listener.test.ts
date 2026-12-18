@@ -56,6 +56,11 @@ it("decodes a held row without leaking recipient details", () => {
   const page = { deliveryEligibility: "verify_email", reminders: [row], nextCursor: null };
   const decode = Schema.decodeUnknownOption(ListeningReminderPage, strict);
   expect(decode(page)._tag).toBe("Some");
+  const legacy = { ...row, musicUrl: "http://example.org/old" };
+  expect(decode({ ...page, reminders: [legacy] })._tag).toBe("Some");
+  expect(
+    Schema.is(CreateReminder)({ url: legacy.musicUrl, requestId, reminderDate, notes: null }),
+  ).toBe(false);
   expect(decode({ ...page, reminders: [{ ...row, email: "private@example.org" }] })._tag).toBe(
     "None",
   );
