@@ -52,6 +52,11 @@ Every step is one of a few kinds. Give each kind one title shape and keep it con
 
 A section opener states the general rule first ("when nobody needs the result anymore, stop the work"), so the examples read as cases of one idea.
 
+## Write idiomatic Effect
+
+- In Effect examples, match discriminated unions exhaustively. Use `Match.tagsExhaustive` for `_tag`, `Match.discriminatorsExhaustive("type")` for a `type` field, or a dedicated matcher such as `Exit.match`. Adding a variant should make TypeScript flag any missing handler.
+- Keep simple guards such as `if (!response.ok)` when they make a single condition clear. Apply the same standard to slide code and downloadable Effect examples. Keep the plain TypeScript alternatives independent of Effect.
+
 ## Keep the page and the code consistent
 
 - Values in the code should match what the demo runs. If the code says `"30 seconds"` and the demo waits 1.6s, change the code to a value the demo can actually use (`"3 seconds"`) rather than explaining the gap in a footnote.
