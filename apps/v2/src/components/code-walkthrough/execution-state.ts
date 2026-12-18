@@ -12,7 +12,7 @@ export const InlineExecution = Schema.Struct({
     "polling",
     "subscription",
   ]),
-  mode: Schema.optional(Schema.Literals(["success", "stop", "disconnect"])),
+  mode: Schema.optional(Schema.Literals(["success", "stop", "disconnect", "fallback"])),
   line: Schema.String,
 });
 export type InlineExecution = typeof InlineExecution.Type;

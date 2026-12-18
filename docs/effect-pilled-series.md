@@ -48,8 +48,8 @@ Review at `https://hugo.localhost/effect-pilled-day-4-streaming-http/`. Keep the
 1. Why can a chat app show part of an answer? How does it know when the answer is complete?
 2. Decode bytes and use the same SSE parser in both implementations. Network chunks need not line up with characters or events.
 3. Compare TypeScript and Effect on the same three outcomes: a complete answer, pressing Stop, and losing the connection halfway through. Use a scripted provider so the reader needs no account or key.
-4. Show seven Effect-only uses of Stream: search, timed batches, pagination, progress, large exports, polling and subscriptions. Give each one a single concrete problem and one runnable example.
-5. Link the recap back to the examples. Keep the whole lesson to 16 steps.
+4. Compare provider fallback in TypeScript and Effect using Marginalia’s first-text rule. The two additional slides bring the draft to 18 steps.
+5. Show seven Effect-only uses of Stream: search, timed batches, pagination, progress, large exports, polling and subscriptions. Link each takeaway to its example.
 
 ## Deferred ideas
 

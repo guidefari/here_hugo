@@ -1,0 +1,15 @@
+{
+  "name": "effect-pilled-day-04-10-fallback",
+  "private": true,
+  "description": "Day 4: switch providers before the first word",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

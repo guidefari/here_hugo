@@ -20,7 +20,7 @@ export function conclusion(
     },
     {
       id: "cleanup",
-      text: "With `Stream`, we could change how we read the answer and still rely on interruption to clean up when someone pressed Stop.",
+      text: "We let `Stream` read the answer and release the reader when someone pressed Stop. We could switch providers before the first word. After that, we kept the partial answer.",
     },
     {
       id: "timing",
@@ -45,6 +45,7 @@ export function conclusion(
       link("read the answer", http[3]),
       link("pressed Stop", http[5]),
       link("completion event", http[7]),
+      link("switch providers", http[9]),
       link("latest request", examples[0]),
       link("sent a batch", examples[1]),
       link("stop fetching pages", examples[2]),

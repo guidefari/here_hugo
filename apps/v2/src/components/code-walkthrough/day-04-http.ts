@@ -1,6 +1,8 @@
 import typescriptSource from "./snapshots/day-04/01-typescript/src/consume.ts?raw";
 import effectSource from "./snapshots/day-04/02-effect/src/consume.ts?raw";
 import protocolSource from "./snapshots/day-04/01-typescript/src/protocol.ts?raw";
+import fallbackSource from "./snapshots/day-04/10-fallback/src/typescript.ts?raw";
+import fallbackEffectSource from "./snapshots/day-04/10-fallback/src/effect.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 
 const lines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
@@ -11,6 +13,10 @@ const lines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
 const plain = lines("http-ts", typescriptSource);
 const effect = lines("http-effect", effectSource);
 const protocol = lines("http-protocol", protocolSource);
+const fallback = lines("fallback-ts", fallbackSource);
+const fallbackEffect = lines("fallback-effect", fallbackEffectSource);
+const marginalia =
+  "https://github.com/planetaryescape/marginalia/blob/88abe8780a7e8e9190a77944f38d9d95627c6cc3/packages/backend/convex/lib";
 const find = (source: ReadonlyArray<SourceLine>, ...needles: ReadonlyArray<string>) =>
   source.flatMap((line) => (needles.some((needle) => line.text.includes(needle)) ? [line.id] : []));
 const reference = (source: ReadonlyArray<SourceLine>, text: string, at: string, symbol: string) => {
@@ -62,6 +68,12 @@ export const httpHoverSymbols = [
   "runPromiseExit",
   "completed",
   "answer",
+  "started",
+  "backup",
+  "fromAsyncIterable",
+  "onFirst",
+  "catchIf",
+  "orElseIfEmpty",
 ];
 
 export const httpFrames: ReadonlyArray<SourceFrame> = [
@@ -91,9 +103,10 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "TextDecoderStream",
     ),
     explanation:
-      "Our server sends server-sent events (SSE). Each carries a piece of text (a delta), a completion notice or an error. One read might contain two events or end halfway through the “é” in “café”.",
+      "In Marginalia, the backend reads server-sent events (SSE) from a model provider. One read might contain two events or end halfway through the “é” in “café”.",
     implication:
-      "`TextDecoderStream` puts the characters together. `EventSourceParserStream` finds the boundaries between events. Only then can we parse the JSON. Both versions use this code. The playground serves the same scripted reply over HTTP.",
+      "Bhekani’s reader buffers lines. Our simplified version uses `TextDecoderStream` to decode characters and `EventSourceParserStream` to separate events. Both examples parse the same three kinds of messages: new text (a delta), completion and failure.",
+    links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),
       reference(
@@ -248,7 +261,10 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     section: "Lose the connection",
     title: "Keep the unfinished answer",
     explanation:
-      "The server closes the response after “On weekdays, the café closes”. `reader.read` says `done`. That means there are no more bytes. We never got the `completed` event.",
+      "The response ends after “On weekdays, the café closes”. `reader.read` says `done`. That means there are no more bytes. Marginalia’s ChatGPT adapter checks for a separate `response.completed` event. Our test server calls it `completed`.",
+    links: [
+      { text: "Marginalia’s ChatGPT adapter", href: `${marginalia}/chatgptResponses.ts#L218-L268` },
+    ],
     implication:
       "We keep the partial answer and show an error. If the provider sends a `failed` event, we can show its reason. A broken connection can also cause the read itself to fail.",
     focus: find(
@@ -286,5 +302,63 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     ),
     references: [reference(effect, "completed", "let completed = false", "completed")],
     docs: [api("Stream", "runForEach"), api("Effect", "acquireUseRelease")],
+  },
+  {
+    title: "Try another provider before the first word",
+    section: "Switch providers",
+    filename: "src/typescript.ts",
+    technology: "typescript",
+    snapshot: "day-04/10-fallback",
+    lines: fallback,
+    execution: {
+      demo: "typescript",
+      mode: "fallback",
+      line: find(fallback, "yield* backup")[0] ?? "",
+    },
+    explanation:
+      "What if the provider fails before we show anything? Marginalia tries another model. Once the reader has seen even a few words, switching could splice two different answers together.",
+    implication:
+      "Here we’ve reduced Bhekani’s code to two providers. Each returns an async iterable of text. An empty reply or an unavailable provider lets us try `backup`. Once `started` is true, we keep the partial answer and report the failure.",
+    links: [
+      { text: "Marginalia tries another model", href: `${marginalia}/answerStream.ts#L33-L108` },
+    ],
+    focus: find(fallback, "started", "yield* backup"),
+    references: [
+      reference(fallback, "started", "let started", "started"),
+      reference(fallback, "backup", "yield* backup", "backup"),
+    ],
+    docs: [
+      {
+        label: "Marginalia: handle a failure after text arrives",
+        href: `${marginalia}/answerStream.ts#L143-L192`,
+        icon: "/walkthrough/github.svg",
+      },
+    ],
+  },
+  {
+    title: "Switch only if the stream is empty",
+    section: "Switch providers",
+    filename: "src/effect.ts",
+    technology: "effect",
+    snapshot: "day-04/10-fallback",
+    lines: fallbackEffect,
+    execution: {
+      demo: "effect",
+      mode: "fallback",
+      line: find(fallbackEffect, "Stream.orElseIfEmpty")[0] ?? "",
+    },
+    explanation:
+      "`Stream.fromAsyncIterable` accepts the same provider output. `Stream.onFirst` marks the moment we commit to that answer. `Stream.catchIf` turns only an early availability failure into an empty stream.",
+    implication:
+      "`Stream.orElseIfEmpty` starts the backup on either kind of empty result. We still have to decide which errors qualify. Pressing Stop must never start another request.",
+    focus: find(fallbackEffect, "Stream.onFirst", "Stream.catchIf", "Stream.orElseIfEmpty"),
+    references: ["fromAsyncIterable", "onFirst", "catchIf", "orElseIfEmpty"].map((symbol) =>
+      reference(fallbackEffect, `Stream.${symbol}`, `Stream.${symbol}`, symbol),
+    ),
+    docs: [
+      api("Stream", "fromAsyncIterable"),
+      api("Stream", "catchIf"),
+      api("Stream", "orElseIfEmpty"),
+    ],
   },
 ];

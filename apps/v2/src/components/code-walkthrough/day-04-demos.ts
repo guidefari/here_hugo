@@ -6,6 +6,13 @@ export async function runDemo(
   signal: AbortSignal,
 ): Promise<void> {
   const mode = execution.mode ?? "success";
+  if (mode === "fallback") {
+    const { demo } = await import("./snapshots/day-04/10-fallback/src/demo");
+    if (!signal.aborted && (execution.demo === "typescript" || execution.demo === "effect")) {
+      await demo(execution.demo, emit, signal);
+    }
+    return;
+  }
   switch (execution.demo) {
     case "typescript": {
       const { demo } = await import("./snapshots/day-04/01-typescript/src/demo");
