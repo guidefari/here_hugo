@@ -1,5 +1,5 @@
 ---
-title: "Day #4 of sales till BK is effect pilled"
+title: "Day #4 of sales till BK is effect pilled: Cancel a request while waiting for more text"
 date: 2026-12-17
 description: "Stream an LLM answer in TypeScript and Effect. What happens if you press Stop or the connection drops halfway through?"
 tags: [effect, typescript]

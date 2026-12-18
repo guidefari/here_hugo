@@ -202,14 +202,28 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       line: find(effect, "Effect.runPromiseExit")[0] ?? "",
     },
     section: "Press Stop",
-    title: "Make Stop work while the provider is silent",
+    title: "Cancel a request while waiting for more text",
     explanation:
-      "The model pauses halfway through a reply. You press Stop. If the app only checks for cancellation when a new chunk arrives, it could wait indefinitely. Marginalia aborts the pending read before cleaning up the stream.",
+      "The chatbot gets as far as “On weekdays,” then stalls. The connection is still open, but the server sends nothing else. You press Stop.",
+    prose: [
+      {
+        id: "stop-flag",
+        text: "If Stop only sets a flag, the reader can get stuck here:",
+      },
+      {
+        id: "stop-order",
+        text: "Wait for more text → Check the flag → Stop reading",
+      },
+      {
+        id: "stop-wait",
+        text: "The first step never finishes, so the reader never checks the flag. Marginalia cancels the wait itself.",
+      },
+    ],
     links: [
-      { text: "Marginalia aborts the pending read", href: `${marginalia}/answerStream.ts#L21-L32` },
+      { text: "Marginalia cancels the wait itself", href: `${marginalia}/answerStream.ts#L21-L32` },
     ],
     implication:
-      "Passing the button’s signal to `Effect.runPromiseExit` lets Stop interrupt the read. `Effect.acquireUseRelease` then aborts the HTTP request. The app keeps the partial reply and marks it as stopped.",
+      "Here, `Effect.runPromiseExit` listens for the button’s signal even while the reader waits. Pressing Stop interrupts the read. The cleanup function in `Effect.acquireUseRelease` aborts the HTTP request, and the app keeps “On weekdays,” marked as stopped.",
     focus: find(
       effect,
       "Effect.acquireUseRelease",
