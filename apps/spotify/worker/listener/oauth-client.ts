@@ -47,7 +47,7 @@ export function oauthClient(config: ListenerConfig, runtime: Runtime) {
   ) {
     const response = await runtime.fetch(`${config.issuer}/oauth2/${endpoint}`, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal,
       headers: {
         Accept: "application/json",
@@ -56,6 +56,10 @@ export function oauthClient(config: ListenerConfig, runtime: Runtime) {
       },
       body,
     });
+    if (response.status >= 300 && response.status < 400) {
+      void response.body?.cancel().catch(() => undefined);
+      return { ok: false, json: undefined };
+    }
     return { ok: response.ok, json: parseJson(await boundedText(response, 32 * 1024)) };
   }
 

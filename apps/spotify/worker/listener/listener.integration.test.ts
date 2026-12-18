@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { Schema } from "effect";
-import { Miniflare } from "miniflare";
+import { Miniflare, Response as WorkerResponse } from "miniflare";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { AuthRedirect, CommandReceipt, ListenerSession } from "../../shared/listener";
 import type { Runtime } from "./config";
@@ -9,22 +10,6 @@ import { createListenerHandler } from "./index";
 import type { ListenerEnv } from "./index";
 import { base64url, digest } from "./crypto";
 
-const runtime = new Miniflare({
-  workers: [
-    {
-      config: {
-        name: "listener",
-        compatibilityDate: "2026-12-01",
-        manifest: {
-          mainModule: "index.js",
-          modules: { "index.js": { type: "esm", contents: "export default {}" } },
-        },
-        env: { LISTENER_STATE: { type: "d1", id: "listener-test" } },
-      },
-    },
-  ],
-});
-const db = await runtime.getD1Database("LISTENER_STATE");
 const origin = "https://music.guidefari.com";
 const alias = "https://spotify.guidefari.com";
 const issuer = "https://listener-issuer.test/auth";
@@ -32,6 +17,85 @@ const resource = "https://listener-issuer.test/mcp";
 const scope = "reminders:read reminders:write offline_access";
 const clientId = "listener-client";
 const clientSecret = "fixture-only";
+const encryptionKeys = JSON.stringify({
+  active: "test",
+  keys: { test: base64url(new Uint8Array(32).fill(42)) },
+});
+
+const bundle = await Bun.build({
+  entrypoints: [fileURLToPath(new URL("./index.ts", import.meta.url))],
+  target: "browser",
+});
+const listenerModule = bundle.outputs[0];
+if (!listenerModule) {
+  throw new Error("Missing listener Worker bundle");
+}
+
+let outbound: FixtureServer | undefined;
+
+type FixtureServer = (request: Request) => Promise<Response>;
+
+const runtime = new Miniflare({
+  workers: [
+    {
+      config: {
+        name: "listener",
+        compatibilityDate: "2026-07-11",
+        manifest: {
+          mainModule: "main.js",
+          modules: {
+            "main.js": {
+              type: "esm",
+              contents: `
+                import { handleListener } from "./listener.js";
+                export default {
+                  fetch(request, env) {
+                    const headers = new Headers(request.headers);
+                    const origin = headers.get("x-fixture-origin");
+                    if (origin) headers.set("origin", origin);
+                    return handleListener(new Request(request, { headers }), env);
+                  }
+                };
+              `,
+            },
+            "listener.js": { type: "esm", contents: await listenerModule.text() },
+          },
+        },
+        env: {
+          LISTENER_STATE: { type: "d1", id: "listener-test" },
+          LISTENER_ORIGIN: { type: "text", value: origin },
+          GBFM_OAUTH_ISSUER: { type: "text", value: issuer },
+          GBFM_MCP_RESOURCE: { type: "text", value: resource },
+          GBFM_CLIENT_ID: { type: "text", value: clientId },
+          GBFM_CLIENT_SECRET: { type: "text", value: clientSecret },
+          LISTENER_ENCRYPTION_KEYS: { type: "text", value: encryptionKeys },
+        },
+      },
+      dev: {
+        outboundService: {
+          type: "fetcher",
+          async handler(request) {
+            if (!outbound) {
+              return new WorkerResponse(null, { status: 503 });
+            }
+            const response = await outbound(
+              new Request(request.url, {
+                method: request.method,
+                headers: Object.fromEntries(request.headers),
+                body: await request.text(),
+              }),
+            );
+            return new WorkerResponse(await response.text(), {
+              status: response.status,
+              headers: Object.fromEntries(response.headers),
+            });
+          },
+        },
+      },
+    },
+  ],
+});
+const db = await runtime.getD1Database("LISTENER_STATE");
 const startTime = Date.parse("2030-01-01T00:00:00Z");
 const albumId = "4LH4d3cOWNNsVw41Gqt2kv";
 const musicUrl = `https://open.spotify.com/album/${albumId}`;
@@ -80,8 +144,8 @@ function hold() {
   };
 }
 
-function fixture() {
-  let now = startTime;
+function fixture(initialTime = startTime) {
+  let now = initialTime;
   let metadataReads = 0;
   let refreshes = 0;
   let documentTitle = "The Dark Side of the Moon";
@@ -251,10 +315,7 @@ function fixture() {
     GBFM_MCP_RESOURCE: resource,
     GBFM_CLIENT_ID: clientId,
     GBFM_CLIENT_SECRET: clientSecret,
-    LISTENER_ENCRYPTION_KEYS: JSON.stringify({
-      active: "test",
-      keys: { test: base64url(new Uint8Array(32).fill(42)) },
-    }),
+    LISTENER_ENCRYPTION_KEYS: encryptionKeys,
     CURRENT: {
       get: async () => null,
       put: async () => {
@@ -280,7 +341,12 @@ function fixture() {
     },
   };
   const handle = createListenerHandler({ now: () => now, fetch: server });
-  function browser(host = origin) {
+  function browser(
+    host = origin,
+    send: (request: Request) => Promise<Pick<Response, "status" | "headers" | "json">> = (
+      request,
+    ) => handle(request, env),
+  ) {
     let cookie = "";
     let session: typeof ListenerSession.Type | undefined;
     const call = async (path: string, body?: Schema.Json, extra?: HeadersInit) => {
@@ -300,7 +366,7 @@ function fixture() {
       const init: RequestInit = body
         ? { method: "POST", headers, body: JSON.stringify(body) }
         : { headers };
-      const response = await handle(new Request(`${host}${path}`, init), env);
+      const response = await send(new Request(`${host}${path}`, init));
       const setCookie = response.headers.get("set-cookie");
       if (setCookie) {
         cookie = setCookie.split(";")[0] ?? "";
@@ -348,6 +414,7 @@ function fixture() {
     commands,
     receipts,
     pages,
+    server: (request: Request) => server(request),
     advance: (ms: number) => {
       now += ms;
     },
@@ -391,6 +458,65 @@ function intent(after = 60_000) {
 
 const reminders = "/api/listener/reminders";
 const requestStatus = (requestId: string) => `/api/listener/requests/${requestId}`;
+
+it("connects and reads Upcoming without following credentialed redirects in workerd", async () => {
+  const gbfm = fixture(Date.now());
+  const worker = await runtime.getWorker("listener");
+  const browser = gbfm.browser(origin, async (request) => {
+    const headers = new Headers(request.headers);
+    const requestOrigin = headers.get("origin");
+    if (requestOrigin) {
+      headers.set("x-fixture-origin", requestOrigin);
+      headers.delete("origin");
+    }
+    const response = await worker.fetch(request.url, {
+      method: request.method,
+      redirect: "manual",
+      headers: Object.fromEntries(headers),
+      body: request.body ? await request.text() : null,
+    });
+    return {
+      status: response.status,
+      headers: new Headers(Object.fromEntries(response.headers)),
+      json: () => response.json(),
+    };
+  });
+  const paths: Array<string> = [];
+  let redirectedPath: string | undefined = "/auth/oauth2/token";
+  outbound = (request) => {
+    const path = new URL(request.url).pathname;
+    paths.push(path);
+    if (path === redirectedPath) {
+      return Promise.resolve(Response.redirect("https://unexpected.test/receive", 307));
+    }
+    return gbfm.server(request);
+  };
+  try {
+    await browser.session();
+    const redirected = await browser.start("workerd");
+    expect((await browser.call(redirected.path)).status).toBe(503);
+    expect(paths.splice(0)).toEqual(["/auth/oauth2/token"]);
+
+    redirectedPath = undefined;
+    const flow = await browser.start("workerd");
+    expect((await browser.call(flow.path)).status).toBe(303);
+    expect((await browser.session()).connected).toBe(true);
+    expect((await browser.call(reminders)).status).toBe(200);
+    expect(paths).toEqual([
+      "/auth/oauth2/token",
+      "/auth/oauth2/introspect",
+      "/auth/oauth2/introspect",
+      "/mcp",
+    ]);
+
+    redirectedPath = "/mcp";
+    paths.length = 0;
+    expect((await browser.call(reminders)).status).toBe(503);
+    expect(paths).toEqual(["/mcp"]);
+  } finally {
+    outbound = undefined;
+  }
+});
 
 it("binds OAuth state to the initiating browser, rotates session and CSRF, and never schedules during callback", async () => {
   const f = fixture();

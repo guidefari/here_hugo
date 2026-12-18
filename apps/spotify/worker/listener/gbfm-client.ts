@@ -191,7 +191,7 @@ export function gbfmClient(
     try {
       const response = await runtime.fetch(config.resource, {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.any([caller, AbortSignal.timeout(networkDeadline)]),
         headers: requestHeaders,
         body: JSON.stringify({ jsonrpc: "2.0", id, method: call.method, params }),
