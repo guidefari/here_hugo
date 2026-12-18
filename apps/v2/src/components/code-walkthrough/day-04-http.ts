@@ -3,7 +3,6 @@ import effectSource from "./snapshots/day-04/02-effect/src/consume.ts?raw";
 import protocolSource from "./snapshots/day-04/01-typescript/src/protocol.ts?raw";
 import fallbackEffectSource from "./snapshots/day-04/10-fallback/src/effect.ts?raw";
 import reconnectSource from "./snapshots/day-04/11-recovery/src/reconnect.ts?raw";
-import retrySource from "./snapshots/day-04/11-recovery/src/retry.ts?raw";
 import type { SourceFrame, SourceLine } from "./compile";
 
 const lines = (prefix: string, source: string): ReadonlyArray<SourceLine> =>
@@ -16,7 +15,6 @@ const effect = lines("http-effect", effectSource);
 const protocol = lines("http-protocol", protocolSource);
 const fallbackEffect = lines("fallback-effect", fallbackEffectSource);
 const reconnect = lines("reconnect", reconnectSource);
-const retry = lines("retry", retrySource);
 const blah =
   "https://github.com/planetaryescape/blah.chat/blob/685ca175544ec4b3ea7968591c2fb52dc84e4dd4";
 const marginalia =
@@ -80,19 +78,17 @@ export const httpHoverSymbols = [
   "catchIf",
   "orElseIfEmpty",
   "forkChild",
-  "match",
-  "waitForRetry",
 ];
 
 export const httpFrames: ReadonlyArray<SourceFrame> = [
   {
     section: "Stream an answer",
-    title: "Streaming HTTP responses",
+    title: "How does a chatbot stream a reply?",
     filename: "",
     explanation:
       "You ask a chatbot, “What time does the café close on weekdays?” The reply appears a few words at a time. How does the app display those words while the model is still generating the answer?",
     implication:
-      "The server sends pieces of the answer in a single HTTP response. `response.text()` waits for the entire body. Reading `response.body` as a stream lets the app show each piece as it arrives. Here’s how that works in TypeScript and then with Effect.",
+      "Your browser sends the question to the app’s server. The server asks an AI provider for an answer. The provider sends the text a few words at a time in one HTTP response. If the server calls `response.text()`, it waits for the whole answer. Reading `response.body` lets it pass each piece along to your browser.",
     lines: [],
     focus: [],
   },
@@ -111,9 +107,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "TextDecoderStream",
     ),
     explanation:
-      "In Marginalia, the backend reads server-sent events (SSE) from a model provider. One read might contain two events or end halfway through the “é” in “café”.",
+      "The AI provider sends each piece of the answer as a server-sent event (SSE). The app’s server reads bytes. One read might contain two events or end halfway through the “é” in “café”.",
     implication:
-      "Bhekani’s reader uses `TextDecoderStream` to turn bytes into text, then buffers incomplete lines. This example uses the same decoder and lets `EventSourceParserStream` separate the events. Each event carries new text (a delta), a completion notice or an error.",
+      "Bhekani’s reader in Marginalia uses `TextDecoderStream` to turn bytes into text, then buffers incomplete lines. This example uses the same decoder and lets `EventSourceParserStream` separate the events. Each event carries new text (a delta), a completion notice or an error.",
     links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),
@@ -165,15 +161,29 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     ...effectFrame,
-    execution: { demo: "effect", mode: "success", line: find(effect, "emit(answer)")[0] ?? "" },
-    title: "Stop reading as soon as the answer is complete",
+    execution: {
+      demo: "effect",
+      mode: "disconnect",
+      line: find(effect, "if (!completed)")[0] ?? "",
+    },
+    title: "Did the answer finish or did the connection close?",
     explanation:
-      "Marginalia’s ChatGPT adapter returns as soon as the provider sends `response.completed`. The connection can stay open longer than the answer takes to generate. Waiting for it to close would leave the chat showing a spinner.",
+      "The reply ends at “On weekdays, the café closes”. The HTTP request finished without an error. How can the app tell that the closing time is missing?",
     links: [
-      { text: "Marginalia’s ChatGPT adapter", href: `${marginalia}/chatgptResponses.ts#L218-L228` },
+      {
+        text: "Marginalia looks for a completion event",
+        href: `${marginalia}/chatgptResponses.ts#L218-L228`,
+      },
+      { text: "marks it incomplete", href: `${marginalia}/chatgptResponses.ts#L258-L268` },
+    ],
+    prose: [
+      {
+        id: "completion",
+        text: "Marginalia looks for a completion event from the provider. The connection can stay open after that event or close before it ever arrives.",
+      },
     ],
     implication:
-      "Here the test server calls that event `completed`. `Stream.takeUntil` passes it to `Stream.runForEach` so the app can mark the reply complete. Then Effect releases the reader.",
+      "`Stream.takeUntil` includes the `completed` event, so `Stream.runForEach` can record it before reading stops. If the stream ends without it, the app keeps the partial reply and marks it incomplete.",
     focus: find(
       effect,
       "Stream.fromReadableStream",
@@ -182,6 +192,8 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "Stream.runForEach",
       "answer +=",
       "emit(answer)",
+      "if (!completed)",
+      'status: "failed"',
     ),
     references: [
       reference(effect, "completed", "let completed = false", "completed"),
@@ -195,35 +207,38 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     ],
   },
   {
-    ...effectFrame,
+    title: "Switch providers only before the first word",
+    section: "Switch providers",
+    filename: "src/effect.ts",
+    technology: "effect",
+    snapshot: "day-04/10-fallback",
+    lines: fallbackEffect,
     execution: {
       demo: "effect",
-      mode: "disconnect",
-      line: find(effect, "if (!completed)")[0] ?? "",
+      mode: "fallback",
+      line: find(fallbackEffect, "Stream.orElseIfEmpty")[0] ?? "",
     },
-    section: "Lose the connection",
-    title: "Keep a partial reply when the connection drops",
     explanation:
-      "The connection closes halfway through a sentence. The HTTP reader can reach the end of the body without reporting an error. Marginalia treats a missing completion event as an interruption.",
+      "Could another model finish “On weekdays, the café closes”? A second model might start its answer from scratch. Marginalia tries another model only if the first one fails before any text appears.",
     links: [
-      {
-        text: "Marginalia treats a missing completion event as an interruption",
-        href: `${marginalia}/chatgptResponses.ts#L258-L268`,
-      },
+      { text: "Marginalia tries another model", href: `${marginalia}/answerStream.ts#L33-L108` },
     ],
     implication:
-      "If `completed` is still false, the app keeps the partial reply and flags it as incomplete. Before sending the question again, find out which connection failed. The server might still be generating the answer.",
-    focus: find(
-      effect,
-      "let completed",
-      'event.type === "failed"',
-      'event.type === "completed"',
-      "if (!completed)",
-      "Effect.catch",
-      'status: "failed"',
+      "`Stream.onFirst` records when the first text arrives. Until then, `Stream.catchIf` turns an availability error into an empty stream. `Stream.orElseIfEmpty` starts the backup unless the user pressed Stop.",
+    focus: find(fallbackEffect, "Stream.onFirst", "Stream.catchIf", "Stream.orElseIfEmpty"),
+    references: ["onFirst", "catchIf", "orElseIfEmpty"].map((symbol) =>
+      reference(fallbackEffect, `Stream.${symbol}`, `Stream.${symbol}`, symbol),
     ),
-    references: [reference(effect, "completed", "let completed = false", "completed")],
-    docs: [api("Stream", "runForEach"), api("Effect", "acquireUseRelease")],
+    docs: [
+      {
+        label: "Marginalia: failure after text arrives",
+        href: `${marginalia}/answerStream.ts#L143-L192`,
+        icon: "/walkthrough/github.svg",
+      },
+      api("Stream", "onFirst"),
+      api("Stream", "catchIf"),
+      api("Stream", "orElseIfEmpty"),
+    ],
   },
   {
     title: "Reconnect without asking the model twice",
@@ -234,9 +249,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     lines: reconnect,
     execution: { demo: "reconnect", line: find(reconnect, "watch.pipe(show)")[0] ?? "" },
     explanation:
-      "Your laptop loses Wi-Fi. In blah.chat, the server keeps generating and saves the reply to Convex. When you reconnect, the browser subscribes to the same message. Sending the question again could cost you a second model call.",
+      "This time your laptop loses Wi-Fi. The app’s server can still reach the AI provider. In blah.chat, the server keeps generating and saves the reply to Convex, a database that sends updates to subscribers. When you reconnect, the browser subscribes to the same message.",
     implication:
-      "The demo simulates both sides in memory. `Effect.forkChild` runs generation under the demo’s lifetime, so closing the first subscription leaves it running. `SubscriptionRef.changes` gives the next subscriber the latest reply, then each update. Restarting the demo clears that state.",
+      "In this demo, `Effect.forkChild` starts generation before the browser subscribes. Closing the subscription leaves generation running. When the browser reconnects, `SubscriptionRef.changes` gives it the latest reply and each update that follows. The demo keeps the reply in memory, so restarting it clears the text.",
     links: [
       {
         text: "the server keeps generating",
@@ -257,75 +272,5 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       reference(reconnect, "SubscriptionRef.changes", "SubscriptionRef.changes", "changes"),
     ],
     docs: [api("SubscriptionRef", "changes"), api("Effect", "forkChild")],
-  },
-  {
-    title: "Keep the failed reply when you retry",
-    section: "Recover a reply",
-    filename: "src/retry.ts",
-    technology: "effect",
-    snapshot: "day-04/11-recovery",
-    lines: retry,
-    execution: { demo: "retry", line: find(retry, "yield* waitForRetry")[0] ?? "" },
-    explanation:
-      "This time the provider failed. Reconnecting can only bring back the unfinished reply. In blah.chat, pressing Retry creates a second reply to the same question. The model can start from scratch without overwriting what you’ve read.",
-    implication:
-      "`Effect.match` keeps the text each attempt produced, even on failure. Only a failed attempt reaches `waitForRetry`. The demo simulates a click after two seconds. The next attempt starts with an empty string and its own ID.",
-    links: [
-      {
-        text: "pressing Retry",
-        href: `${blah}/apps/web/src/components/chat/MessageActions.tsx#L168-L178`,
-      },
-      {
-        text: "creates a second reply",
-        href: `${blah}/packages/backend/convex/chat.ts#L1356-L1415`,
-      },
-    ],
-    focus: find(
-      retry,
-      "let text",
-      "Effect.match",
-      "onFailure",
-      "yield* waitForRetry",
-      "yield* attempt",
-    ),
-    references: [
-      reference(retry, "Effect.match", "Effect.match", "match"),
-      reference(retry, "waitForRetry", "yield* waitForRetry", "waitForRetry"),
-    ],
-    docs: [api("Effect", "match"), api("Stream", "runForEach")],
-  },
-  {
-    title: "Switch providers only before the first word",
-    section: "Switch providers",
-    filename: "src/effect.ts",
-    technology: "effect",
-    snapshot: "day-04/10-fallback",
-    lines: fallbackEffect,
-    execution: {
-      demo: "effect",
-      mode: "fallback",
-      line: find(fallbackEffect, "Stream.orElseIfEmpty")[0] ?? "",
-    },
-    explanation:
-      "If a provider is unavailable before any text appears, Marginalia tries another model. Once the reader has seen a few words, switching could splice two different answers together.",
-    links: [
-      { text: "Marginalia tries another model", href: `${marginalia}/answerStream.ts#L33-L108` },
-    ],
-    implication:
-      "`Stream.onFirst` records when the first text arrives. Until then, `Stream.catchIf` turns an availability error into an empty stream. `Stream.orElseIfEmpty` starts the backup unless the user pressed Stop.",
-    focus: find(fallbackEffect, "Stream.onFirst", "Stream.catchIf", "Stream.orElseIfEmpty"),
-    references: ["onFirst", "catchIf", "orElseIfEmpty"].map((symbol) =>
-      reference(fallbackEffect, `Stream.${symbol}`, `Stream.${symbol}`, symbol),
-    ),
-    docs: [
-      {
-        label: "Marginalia: failure after text arrives",
-        href: `${marginalia}/answerStream.ts#L143-L192`,
-        icon: "/walkthrough/github.svg",
-      },
-      api("Stream", "fromAsyncIterable"),
-      api("Stream", "catchIf"),
-      api("Stream", "orElseIfEmpty"),
-    ],
   },
 ];

@@ -16,27 +16,23 @@ export function conclusion(
   const prose = [
     {
       id: "answer",
-      text: "Both readers use the same SSE parser to find the end of each event. The chat app still needs a completion event to know when the answer is done.",
+      text: "The SSE parser tells the app where each message ends. A completion event tells it when the whole answer is ready.",
     },
     {
       id: "fallback",
-      text: "If the connection drops before the first word, the app can switch providers. Once text appears, it keeps the partial answer.",
+      text: "If the provider goes offline before the first word, the app can switch providers. Once text appears, switching risks mixing two answers.",
     },
     {
       id: "recovery",
-      text: "If the browser loses its connection, subscribe to the same reply again. If generation fails, Retry can start a separate reply and preserve the unfinished one.",
-    },
-    {
-      id: "timing",
-      text: "The search box keeps only the latest request. The chat app can save the answer so far when a batch fills, the timer expires or the stream ends.",
+      text: "If the browser loses Wi-Fi, the server can keep generating. Save the answer in batches so the browser can reconnect to the same reply. A timer lets the server save the latest words even when the model pauses.",
     },
     {
       id: "sources",
-      text: "You can also stop fetching pages early, track progress, process a large export, poll for changes and unsubscribe when you leave a screen.",
+      text: "Bonus examples: keep the latest search, stop fetching pages early, process a large export and drop stale prices from a live feed.",
     },
   ];
   return {
-    title: "What does Stream handle?",
+    title: "What happens when a reply stops halfway?",
     section: "Recap",
     filename: "",
     explanation: prose.map(({ text }) => text).join(" "),
@@ -47,17 +43,13 @@ export function conclusion(
     links: [
       link("SSE parser", http[1]),
       link("completion event", http[3]),
-      link("partial answer", http[4]),
-      link("subscribe to the same reply", http[5]),
-      link("start a separate reply", http[6]),
-      link("switch providers", http[7]),
-      link("latest request", examples[0]),
-      link("save the answer", examples[1]),
+      link("switch providers", http[4]),
+      link("reconnect to the same reply", http[5]),
+      link("Save the answer in batches", examples[0]),
+      link("latest search", examples[1]),
       link("stop fetching pages", examples[2]),
-      link("track progress", examples[3]),
-      link("process a large export", examples[4]),
-      link("poll for changes", examples[5]),
-      link("unsubscribe", examples[6]),
+      link("process a large export", examples[3]),
+      link("drop stale prices", examples[4]),
     ],
     docs: [
       {

@@ -1,9 +1,7 @@
 import search from "./snapshots/day-04/03-search/src/search.ts?raw";
 import batching from "./snapshots/day-04/04-batching/src/batch.ts?raw";
 import pagination from "./snapshots/day-04/05-pagination/src/pages.ts?raw";
-import progress from "./snapshots/day-04/06-progress/src/progress.ts?raw";
 import ndjson from "./snapshots/day-04/07-export/src/export.ts?raw";
-import polling from "./snapshots/day-04/08-polling/src/poll.ts?raw";
 import subscription from "./snapshots/day-04/09-subscription/src/subscription.ts?raw";
 import type { SourceFrame } from "./compile";
 import type { InlineExecution } from "./execution-state";
@@ -28,9 +26,6 @@ export const exampleHoverSymbols = [
   "mapEffect",
   "decodeRow",
   "saveRow",
-  "fromEffectSchedule",
-  "spaced",
-  "takeUntil",
   "callback",
   "acquireRelease",
   "offerUnsafe",
@@ -51,27 +46,15 @@ interface Example {
 
 const examples: ReadonlyArray<Example> = [
   {
-    demo: "search",
-    slug: "03-search",
-    file: "search.ts",
-    source: search,
-    title: "Keep an old search from replacing new results",
-    explanation:
-      "You search for “effect”, then add “streams” before the results arrive. If the first search finishes last, it could replace the results you wanted.",
-    implication:
-      "`Stream.debounce` waits for 300 ms of quiet. `Stream.changes` skips repeats. When “effect streams” gets through, `Stream.switchMap` interrupts the “effect” search. That happens after the pause, not on the first keystroke. A real fetch would also need to honour the abort signal.",
-    symbols: ["debounce", "changes", "switchMap"],
-  },
-  {
     demo: "batching",
     slug: "04-batching",
     file: "batch.ts",
     source: batching,
     title: "Save the answer without writing every word",
     explanation:
-      "In blah.chat, Bhekani saves the answer so far to Convex. As chunks arrive, his loop checks whether 50 ms have passed since the last write. What if the model pauses with a few words still waiting to be saved?",
+      "When you reconnect, you can only see what the server has saved. In blah.chat, Bhekani saves the answer so far to Convex. Each time text arrives, the loop checks whether 50 ms have passed since the last write. If the model pauses, the newest words can sit in memory until more text arrives.",
     implication:
-      "The demo logs each write. `Stream.groupedWithin` sends three pieces together or flushes after a second, even during a pause. `Stream.scan` builds the full answer. `Stream.drop` skips the empty starting value. When the stream ends, the last few words go through immediately.",
+      "Here `Stream.groupedWithin` collects three pieces or waits one second, whichever comes first. The timer runs even while the model pauses. `Stream.scan` builds the answer so far and `Stream.drop` skips the empty starting value. When the stream ends, the last batch goes through immediately.",
     links: [
       {
         text: "saves the answer so far",
@@ -83,6 +66,18 @@ const examples: ReadonlyArray<Example> = [
       },
     ],
     symbols: ["groupedWithin", "scan", "drop", "runForEach"],
+  },
+  {
+    demo: "search",
+    slug: "03-search",
+    file: "search.ts",
+    source: search,
+    title: "Keep an old search from replacing new results",
+    explanation:
+      "You search for “effect”, then add “streams” before the results arrive. If the first search finishes last, it could replace the results you wanted.",
+    implication:
+      "`Stream.debounce` waits for 300 ms of quiet. `Stream.changes` skips repeats. When “effect streams” gets through, `Stream.switchMap` interrupts the “effect” search. A real fetch would also need to honour the abort signal.",
+    symbols: ["debounce", "changes", "switchMap"],
   },
   {
     demo: "pagination",
@@ -97,18 +92,6 @@ const examples: ReadonlyArray<Example> = [
     symbols: ["paginate", "take"],
   },
   {
-    demo: "progress",
-    slug: "06-progress",
-    file: "progress.ts",
-    source: progress,
-    title: "Add completed rows to the progress count",
-    explanation:
-      "An import runs on the server. The progress panel needs a running total. `Stream.scan` starts at zero and adds each new count without keeping the history.",
-    implication:
-      "Close the panel after row 2 and the job still saves rows 3–5. The panel owns the subscription. It doesn’t own the job.",
-    symbols: ["scan", "runForEach"],
-  },
-  {
     demo: "export",
     slug: "07-export",
     file: "export.ts",
@@ -121,23 +104,11 @@ const examples: ReadonlyArray<Example> = [
     symbols: ["decodeText", "splitLines", "mapEffect"],
   },
   {
-    demo: "polling",
-    slug: "08-polling",
-    file: "poll.ts",
-    source: polling,
-    title: "Stop polling when the report is ready",
-    explanation:
-      "The reports API returns only the current status. `Stream.fromEffectSchedule` checks immediately, then waits half a second between checks. `Stream.changes` skips repeated answers.",
-    implication:
-      "Five requests produce three updates: queued, running, complete. `Stream.takeUntil` lets the final status through, then stops polling whether the job succeeded or failed.",
-    symbols: ["fromEffectSchedule", "changes", "takeUntil"],
-  },
-  {
     demo: "subscription",
     slug: "09-subscription",
     file: "subscription.ts",
     source: subscription,
-    title: "Release a live feed when the viewer stops",
+    title: "What if prices arrive faster than the screen can update?",
     explanation:
       "Prices arrive faster than the panel can display them. `Stream.callback` keeps two waiting prices. When a third arrives, it drops the oldest. That works for a live quote. It would lose trades in a ledger.",
     implication:
@@ -157,7 +128,7 @@ export const exampleFrames: ReadonlyArray<SourceFrame> = examples.map((example) 
   return {
     snapshot: `day-04/${example.slug}`,
     execution: { demo: example.demo, line: lines.at(-1)?.id ?? "" },
-    section: "Other streams you already have",
+    section: example.demo === "batching" ? "Recover a reply" : "Bonus: Other uses for Stream",
     technology: "effect",
     group: `day04-${example.slug}`,
     filename: `src/${example.file}`,

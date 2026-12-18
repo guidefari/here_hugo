@@ -17,9 +17,9 @@ describe("snapshotOrigin", () => {
   });
 
   it("returns to the Day 4 streaming HTTP review step", () => {
-    expect(snapshotOrigin("day-04/06-progress", "12")).toEqual({
-      href: "/effect-pilled-day-4-streaming-http/?step=12",
-      label: "Day 4, step 12",
+    expect(snapshotOrigin("day-04/04-batching", "7")).toEqual({
+      href: "/effect-pilled-day-4-streaming-http/?step=7",
+      label: "Day 4, step 7",
     });
   });
 

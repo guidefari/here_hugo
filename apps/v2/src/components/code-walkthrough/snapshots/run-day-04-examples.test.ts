@@ -150,7 +150,7 @@ describe("Day 4 closing examples under Node", () => {
       };
     });
     const hovers = await Effect.runPromise(computeHovers(requests));
-    expect(hovers).toHaveLength(7);
+    expect(hovers).toHaveLength(exampleFrames.length);
     for (const frameHovers of hovers) {
       expect(frameHovers.length).toBeGreaterThan(0);
       expect(frameHovers.every(({ type }) => !/\bany\b/.test(type))).toBe(true);
