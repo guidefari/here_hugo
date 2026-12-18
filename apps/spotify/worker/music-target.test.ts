@@ -79,7 +79,7 @@ it("resolves an exact Spotify album URL without using a sample track or supplied
     artworkUrl: spotifyArtwork,
   });
   expect(requests.map(({ url }) => url)).toEqual([`${spotify}/embed/album/${albumId}`]);
-  expect(requests[0]?.init).toMatchObject({ redirect: "error", credentials: "omit" });
+  expect(requests[0]?.init).toMatchObject({ redirect: "manual", credentials: "omit" });
 });
 
 it("resolves a real artist ID and drops artwork outside Spotify's image hosts", async () => {
@@ -361,7 +361,7 @@ it("does not follow provider redirects or consume oversized response bodies", as
   const redirected = fixture({}, async () => Response.redirect("https://example.invalid"));
   await expect(resolveMusicTarget(artistUrl, redirected.env)).resolves.toBeNull();
   expect(redirected.requests).toHaveLength(1);
-  expect(redirected.requests[0]?.init.redirect).toBe("error");
+  expect(redirected.requests[0]?.init.redirect).toBe("manual");
 
   let cancelled = false;
   const oversized = fixture(

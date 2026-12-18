@@ -117,7 +117,7 @@ export function providerReader(fetchProvider: MusicTargetFetch, signal: AbortSig
     try {
       const response = await fetchProvider(url, {
         signal,
-        redirect: "error",
+        redirect: "manual",
         credentials: "omit",
         headers: { Accept: format },
       });
