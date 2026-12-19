@@ -1,7 +1,15 @@
 import { sentryDsn } from "./dsn";
 import type { SerializedMetric } from "@sentry/core";
 
-type Job = "spotify.poll" | "spotify.feed" | "spotify.sync" | "spotify.connect" | "spotify.history";
+type Job =
+  | "spotify.poll"
+  | "spotify.feed"
+  | "spotify.sync"
+  | "spotify.connect"
+  | "spotify.history"
+  | "spotify.health"
+  | "apple.recent"
+  | "apple.renewal";
 type Stage =
   | "grant"
   | "refresh"
