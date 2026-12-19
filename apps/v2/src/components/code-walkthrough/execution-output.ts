@@ -1,8 +1,6 @@
 import type { Html } from "effect/ui/html";
 import type { ExecutionState } from "./execution-state";
 
-export const EXECUTION_ROWS = 5;
-
 export function executionOutput<Msg>(h: Html.H<Msg>, execution: ExecutionState) {
   let status = "Press Play to run";
   if (execution.started) {
@@ -14,11 +12,17 @@ export function executionOutput<Msg>(h: Html.H<Msg>, execution: ExecutionState) 
   if (execution.outcome === "failed") {
     status = "Failed";
   }
-  return h.span
+  return h.div
     .class("execution-output")
+    .attr("data-started", String(execution.started))
     .attr("data-running", String(execution.started && execution.outcome === null))
     .children(
-      h.span.class("execution-output-status").attr("role", "status").children(status),
+      h.div
+        .class("execution-output-heading")
+        .children(
+          h.span.children("Output"),
+          h.span.class("execution-output-status").attr("role", "status").children(status),
+        ),
       h.span
         .class("execution-output-lines")
         .attr("role", "log")

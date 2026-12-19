@@ -4,8 +4,6 @@ import { permitRows } from "./permit-view";
 import type { RunState } from "./run-state";
 import type { TraceState } from "./trace-state";
 import type { Frame, Walkthrough } from "./schema";
-import type { ExecutionState } from "./execution-state";
-import { EXECUTION_ROWS } from "./execution-output";
 
 const LINE_HEIGHT = 20 / 13;
 
@@ -90,7 +88,6 @@ export function codeView<Msg>(
   focusOverride?: ReadonlyArray<string>,
   trace?: TraceState | null,
   run?: RunState | null,
-  execution?: ExecutionState | null,
 ) {
   const lines = new Map(
     walkthrough.frames.flatMap((entry) => entry.lines.map((line) => [line.id, line])),
@@ -112,12 +109,9 @@ export function codeView<Msg>(
     focus = referenced ?? [targetLine.id];
   }
   const hasFocus = focus.length > 0;
-  const annotations = executionRows(h, frame, run, trace, execution);
+  const annotations = executionRows(h, frame, run, trace);
   const annotated = frame.lines.flatMap((line, index) => (annotations.has(line.id) ? [index] : []));
-  let annotationHeight = trace?.scenario.startsWith("imports-") ? permitRows : 2;
-  if (execution && frame.execution) {
-    annotationHeight = EXECUTION_ROWS;
-  }
+  const annotationHeight = trace?.scenario.startsWith("imports-") ? permitRows : 2;
   const height = frame.lines.length + annotated.length * annotationHeight;
 
   return h.div

@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html";
 import { codeView } from "./code-view";
+import { executionOutput } from "./execution-output";
 import type { HoverMessages } from "./code-view";
 import type { RunState, RunTarget } from "./run-state";
 import { focusKey, openSegments } from "./trace-state";
@@ -137,6 +138,7 @@ export function codePaneView<Msg>(
             ]
           : []),
       ),
-      codeView(h, walkthrough, frame, messages.hover, focus, trace, run, state.execution),
+      codeView(h, walkthrough, frame, messages.hover, focus, trace, run),
+      ...(state.execution && frame.execution ? [executionOutput(h, state.execution)] : []),
     );
 }

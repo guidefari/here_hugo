@@ -1565,35 +1565,41 @@ code-walkthrough-player:defined {
   container-type: inline-size;
 }
 
-.walkthrough-code-scroll:has(.execution-output) {
-  container-type: inline-size;
+.execution-output {
+  border-top: 1px solid var(--walkthrough-code-rule);
+  font: 0.8125rem/1.5 var(--walkthrough-code-font);
+  color: var(--walkthrough-code-text);
 }
 
-.execution-output {
-  position: sticky;
-  left: 1rem;
-  display: grid;
-  grid-template-rows: 1lh minmax(0, 1fr);
-  width: min(38rem, 100cqi - 5rem);
-  height: 5lh;
-  margin-left: 3.8em;
-  color: var(--walkthrough-code-text);
-  white-space: normal;
-  background: color-mix(in oklab, var(--walkthrough-mark) 6%, transparent);
+.execution-output-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.55rem 1rem;
+  font-weight: 600;
+}
+
+.execution-output[data-started="false"] .execution-output-lines {
+  display: none;
 }
 
 .execution-output-status {
-  padding-inline: 0.65rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.execution-output[data-running="true"] .execution-output-status {
   color: var(--walkthrough-mark);
-  font-size: 0.75rem;
+  opacity: 1;
 }
 
 .execution-output-lines {
   display: block;
   overflow: auto;
-  padding-inline: 0.65rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
+  height: min(6lh, 20svh);
+  padding-inline: 1rem;
+  margin-bottom: 0.65rem;
+  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 

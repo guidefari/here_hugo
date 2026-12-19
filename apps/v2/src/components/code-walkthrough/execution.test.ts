@@ -126,60 +126,62 @@ it("bounds output and ignores events after completion", () => {
   expect(applyExecutionEvent(state, { type: "line", text: "late" })).toEqual(state);
 });
 
-it.effect("links output to code, resets, replays, and drops stale messages on navigation", () =>
-  Effect.gen(function* () {
-    const plain = { ...frame, title: "Next explanation", execution: undefined };
-    const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
-      title: "Day 4",
-      frames: [frame, plain],
-    });
-    const log = L.role("log", { name: "Demo output" });
-    scene.expect(log).toHaveText("");
-    scene.expect(L.role("button", { name: "Reset demo" })).toHaveAttribute("disabled", "");
-    expect(scene.subscriptions).not.toContain(subscription("0:0"));
-    scene.click(L.role("button", { name: "Play" }));
-    expect(scene.subscriptions).toContain(subscription("0:0"));
-    scene.subscription(subscription("0:0"), {
-      _tag: "ExecutionProgressed",
-      key: "0:0",
-      event: { type: "started" },
-    });
-    scene.subscription(subscription("0:0"), {
-      _tag: "ExecutionProgressed",
-      key: "0:0",
-      event: { type: "line", text: "answer: hello" },
-    });
-    scene.expect(log).toHaveText("answer: hello");
-    const codeLine = scene.get(Locator.attr("data-extra-rows", "5"));
-    expect(Locator.textOf(codeLine)).toContain("answer: hello");
-    scene.click(L.role("button", { name: "Reset demo" }));
-    expect(scene.subscriptions).not.toContain(subscription("0:0"));
-    scene.expect(log).toHaveText("");
-    scene.click(L.role("button", { name: "Play" }));
-    scene.subscription(subscription("0:1"), {
-      _tag: "ExecutionProgressed",
-      key: "0:0",
-      event: { type: "line", text: "stale answer" },
-    });
-    scene.expect(log).toHaveText("");
-    scene.subscription(subscription("0:1"), {
-      _tag: "ExecutionProgressed",
-      key: "0:1",
-      event: { type: "started" },
-    });
-    scene.subscription(subscription("0:1"), {
-      _tag: "ExecutionProgressed",
-      key: "0:1",
-      event: { type: "settled", outcome: "completed" },
-    });
-    scene.click(L.role("button", { name: "Play again" }));
-    expect(scene.subscriptions).not.toContain(subscription("0:1"));
-    expect(scene.subscriptions).toContain(subscription("0:2"));
-    scene.expect(log).toHaveText("");
-    scene.click(L.role("button", { name: "Next step" }));
-    scene.expectExact(SyncStepUrl.make({ index: 1 })).resolve(SyncStepUrl, Component.noop);
-    expect(scene.subscriptions).not.toContain(subscription("0:2"));
-    scene.expect(log).toHaveCount(0);
-    scene.expect(L.role("heading", { name: "Next explanation" })).toExist();
-  }),
+it.effect(
+  "keeps output outside the code, resets, replays, and drops stale messages on navigation",
+  () =>
+    Effect.gen(function* () {
+      const plain = { ...frame, title: "Next explanation", execution: undefined };
+      const scene = yield* HtmlScene.make(CodeWalkthroughNoDeps, {
+        title: "Day 4",
+        frames: [frame, plain],
+      });
+      const log = L.role("log", { name: "Demo output" });
+      scene.expect(log).toHaveText("");
+      scene.expect(L.role("button", { name: "Reset demo" })).toHaveAttribute("disabled", "");
+      expect(scene.subscriptions).not.toContain(subscription("0:0"));
+      scene.click(L.role("button", { name: "Play" }));
+      expect(scene.subscriptions).toContain(subscription("0:0"));
+      scene.subscription(subscription("0:0"), {
+        _tag: "ExecutionProgressed",
+        key: "0:0",
+        event: { type: "started" },
+      });
+      scene.subscription(subscription("0:0"), {
+        _tag: "ExecutionProgressed",
+        key: "0:0",
+        event: { type: "line", text: "answer: hello" },
+      });
+      scene.expect(log).toHaveText("answer: hello");
+      const code = scene.get(L.role("region", { name: `${frame.filename} code` }));
+      expect(Locator.textOf(code)).not.toContain("answer: hello");
+      scene.click(L.role("button", { name: "Reset demo" }));
+      expect(scene.subscriptions).not.toContain(subscription("0:0"));
+      scene.expect(log).toHaveText("");
+      scene.click(L.role("button", { name: "Play" }));
+      scene.subscription(subscription("0:1"), {
+        _tag: "ExecutionProgressed",
+        key: "0:0",
+        event: { type: "line", text: "stale answer" },
+      });
+      scene.expect(log).toHaveText("");
+      scene.subscription(subscription("0:1"), {
+        _tag: "ExecutionProgressed",
+        key: "0:1",
+        event: { type: "started" },
+      });
+      scene.subscription(subscription("0:1"), {
+        _tag: "ExecutionProgressed",
+        key: "0:1",
+        event: { type: "settled", outcome: "completed" },
+      });
+      scene.click(L.role("button", { name: "Play again" }));
+      expect(scene.subscriptions).not.toContain(subscription("0:1"));
+      expect(scene.subscriptions).toContain(subscription("0:2"));
+      scene.expect(log).toHaveText("");
+      scene.click(L.role("button", { name: "Next step" }));
+      scene.expectExact(SyncStepUrl.make({ index: 1 })).resolve(SyncStepUrl, Component.noop);
+      expect(scene.subscriptions).not.toContain(subscription("0:2"));
+      scene.expect(log).toHaveCount(0);
+      scene.expect(L.role("heading", { name: "Next explanation" })).toExist();
+    }),
 );
