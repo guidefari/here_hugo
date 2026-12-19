@@ -1,11 +1,13 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import { Effect, Stream } from "effect";
 import { describe, expect, it } from "vitest";
 import { consume as typescript } from "./day-04/01-typescript/src/consume";
 import { consume as effect } from "./day-04/02-effect/src/consume";
 import { demo as typescriptDemo } from "./day-04/01-typescript/src/demo";
 import { demo as effectDemo } from "./day-04/02-effect/src/demo";
+import { readReply } from "./day-04/02-effect/src/reply/read";
 
 const run = promisify(execFile);
 const implementations = [
@@ -14,6 +16,19 @@ const implementations = [
 ];
 const frame = (event: unknown) =>
   new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`);
+
+it("lets a caller collect text without handling provider events", async () => {
+  const response = new Response(
+    new Blob([
+      frame({ type: "delta", text: "At " }),
+      frame({ type: "delta", text: "6 pm." }),
+      frame({ type: "completed" }),
+      frame({ type: "failed", message: "Too late" }),
+    ]),
+  );
+  const text = await Effect.runPromise(Stream.runCollect(readReply(response)));
+  expect(text).toEqual(["At ", "6 pm."]);
+});
 
 describe.each(implementations)(
   "$name HTTP reply",

@@ -16,7 +16,7 @@ export function conclusion(
   const prose = [
     {
       id: "answer",
-      text: "The SSE parser tells the app where each message ends. A completion event tells it when the whole answer is ready.",
+      text: "The SSE parser finds the end of each message. The reply reader checks for the provider’s completion event. The UI gets text and knows the answer is complete when the stream ends successfully.",
     },
     {
       id: "fallback",

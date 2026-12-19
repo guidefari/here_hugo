@@ -63,7 +63,10 @@ export const httpHoverSymbols = [
   "any",
   "fromReadableStream",
   "mapEffect",
-  "takeUntil",
+  "flattenTake",
+  "replyEvents",
+  "make",
+  "void",
   "runForEach",
   "acquireUseRelease",
   "tryPromise",
@@ -172,11 +175,11 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     execution: {
       demo: "effect",
       mode: "disconnect",
-      line: find(effect, "Stream.concat(events, incomplete)")[0] ?? "",
+      line: find(effect, "Stream.flattenTake")[0] ?? "",
     },
     title: "How can the app tell if the reply was cut short?",
     explanation:
-      "The HTTP response ends after “On weekdays, the café closes”. The reader gets no error, but the closing time is missing. Marginalia checks for a final message from the provider. In this example, that message is called `completed`.",
+      "The HTTP response ends after “On weekdays, the café closes”. The browser reports no error, but the closing time is missing. Marginalia checks for a final message from the provider. In this example, that message is called `completed`.",
     links: [
       {
         text: "Marginalia checks for a final message",
@@ -186,36 +189,30 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     ],
     prose: [
       {
-        id: "two-streams",
-        text: "`Stream.concat` joins two streams. The reader starts with `events`, the messages from the provider. If it asks for another message and `events` has ended without an error, it starts reading `incomplete`.",
+        id: "text-stream",
+        text: "The chat UI calls `readReply` with the HTTP response. It appends each string as it arrives. When the stream ends successfully, the UI can mark the answer complete.",
       },
       {
-        id: "failure",
-        text: "`Stream.fail` creates that second stream. Defining it doesn’t throw an error. The first attempt to read from it fails with `ReplyFailed`.",
+        id: "messages",
+        text: "`replyEvents` decodes the provider’s messages. `Match.discriminatorsExhaustive` gives each message a handler. If the provider sends `failed`, `Effect.fail` passes its error to the UI.",
       },
       {
         id: "complete-reply",
-        text: "Complete: “at 6 pm.” → `completed` → `Stream.takeUntil` stops reading. The reader never asks for another message.",
+        text: "For each `delta`, `Array.make` puts the text in a batch of one. `Stream.flattenTake` emits the strings in each batch. When `completed` arrives, it sees `Exit.void` and ends the stream immediately.",
       },
       {
         id: "partial-reply",
-        text: "Cut short: “the café closes” → end of response. The reader still expects another message, so it reads from `incomplete`. The app keeps the text and reports an incomplete reply.",
+        text: "`Stream.concat` puts a second stream, `incomplete`, after the provider’s messages. If the response ends before `completed`, the reader asks that second stream for the next message. `Stream.fail` makes that first read fail.",
       },
     ],
     implication:
-      "`Stream.runForEach` uses `Match.discriminatorsExhaustive` to handle messages from the provider. Its `failed` case runs only when the provider explicitly sends an error.",
-    focus: find(
-      effect,
-      "const incomplete",
-      "Stream.concat",
-      "Stream.takeUntil",
-      "Stream.runForEach",
-      "failed:",
-    ),
+      "Marginalia reports an incomplete reply. The UI can keep the text it already has. Only `readReply` needs to know what `completed` means.",
+    focus: find(effect, "Stream.concat", "delta:", "completed:", "failed:", "Stream.flattenTake"),
     references: [
       reference(effect, "Stream.concat", "Stream.concat", "concat"),
       reference(effect, "incomplete", "const incomplete", "incomplete"),
-      reference(effect, "events", "events: Stream.Stream", "events"),
+      reference(effect, "readReply", "const readReply", "readReply"),
+      reference(effect, "replyEvents", "Stream.concat", "replyEvents"),
       reference(effect, "Stream.fail", "const incomplete", "fail"),
       reference(
         effect,
@@ -223,15 +220,19 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
         "Match.discriminatorsExhaustive",
         "discriminatorsExhaustive",
       ),
-      reference(effect, "Stream.runForEach", "Stream.runForEach", "runForEach"),
-      reference(effect, "Stream.takeUntil", "Stream.takeUntil", "takeUntil"),
+      reference(effect, "Effect.fail", "failed:", "fail"),
+      reference(effect, "Array.make", "delta:", "make"),
+      reference(effect, "Exit.void", "completed:", "void"),
+      reference(effect, "Stream.flattenTake", "Stream.flattenTake", "flattenTake"),
     ],
     docs: [
       api("Match", "discriminatorsExhaustive"),
       api("Stream", "fail"),
       api("Stream", "concat"),
-      api("Stream", "runForEach"),
-      api("Stream", "takeUntil"),
+      api("Stream", "flattenTake"),
+      api("Exit", "void"),
+      api("Array", "make"),
+      api("Effect", "fail"),
     ],
   },
   {

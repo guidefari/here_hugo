@@ -1,6 +1,5 @@
 import { Effect, Exit, Stream } from "effect";
-import { decode, events } from "./protocol.ts";
-import { ReplyFailed } from "./reply/events.ts";
+import { failure } from "./protocol.ts";
 import { readReply } from "./reply/read.ts";
 
 export type OpenReply = (signal: AbortSignal) => Promise<Response>;
@@ -12,11 +11,6 @@ export type Outcome =
       readonly answer: string;
       readonly message: string;
     };
-
-const failure = (cause: unknown) =>
-  new ReplyFailed({
-    message: cause instanceof Error ? cause.message : "Reply failed",
-  });
 
 export async function consume(
   open: OpenReply,
@@ -33,22 +27,12 @@ export async function consume(
           try: () => open(request.signal),
           catch: failure,
         });
-        const source = yield* Effect.try({
-          try: () => events(response),
-          catch: failure,
-        });
-        const messages = Stream.fromReadableStream({
-          evaluate: () => source,
-          onError: failure,
-        }).pipe(
-          Stream.mapEffect((message) =>
-            Effect.try({ try: () => decode(message), catch: failure }),
-          ),
+        yield* Stream.runForEach(readReply(response), (text) =>
+          Effect.sync(() => {
+            answer += text;
+            emit(answer);
+          }),
         );
-        yield* readReply(messages, (text) => {
-          answer += text;
-          emit(answer);
-        });
       }),
     (request) => Effect.sync(() => request.abort()),
   ).pipe(
