@@ -82,7 +82,11 @@ export default Stack(
         notFoundHandling: "single-page-application",
       },
       crons: production ? ["* * * * *"] : [],
-      observability: { enabled: true, redactQueryString: true },
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        traces: { enabled: true, headSamplingRate: 0.1, persist: true },
+      },
       env: listener
         ? { CURRENT: snapshot, HISTORY: history, LISTENER_STATE: listener, ...connection }
         : { CURRENT: snapshot, HISTORY: history },

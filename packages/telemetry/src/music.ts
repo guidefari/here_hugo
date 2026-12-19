@@ -1,7 +1,7 @@
 import { sentryDsn } from "./dsn";
 import type { SerializedMetric } from "@sentry/core";
 
-type Job = "spotify.poll" | "spotify.feed" | "spotify.sync" | "spotify.connect";
+type Job = "spotify.poll" | "spotify.feed" | "spotify.sync" | "spotify.connect" | "spotify.history";
 type Stage =
   | "grant"
   | "refresh"
@@ -65,7 +65,10 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
       throw new Error("Sentry delivery failed");
     }
   }
-  async function finish(ok: boolean) {
+  async function finish(
+    ok: boolean,
+    reason?: "consent-required" | "provider" | "storage" | "account-mismatch" | "timeout",
+  ) {
     mark(stage);
     const environment = job === "spotify.sync" ? "local" : "production";
     const status = ok ? "ok" : "internal_error";
@@ -73,7 +76,7 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
       environment,
       platform: "javascript",
       timestamp: since / 1000,
-      tags: { application: "spotify", operation: job, stage },
+      tags: { application: "spotify", operation: job, stage, reason },
       contexts: { trace: { trace_id, span_id, op: job, status } },
     };
     const deliveries: Array<Promise<void>> = [];

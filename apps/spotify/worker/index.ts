@@ -16,6 +16,7 @@ import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
 import { listening } from "./listening";
 import { listeningArchive } from "./listening-archive";
 import { savedLibrary } from "./saved-library";
+import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
@@ -53,15 +54,26 @@ export default {
         }
       }
       if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
-        await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
+        const history = musicJob("spotify.history", "history");
+        const result = await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
           Effect.provide(Layer.merge(historyStore(env.HISTORY), spotifyHistory(env.CURRENT))),
           Effect.catchTag("HistoryFailure", (failure) =>
             Effect.logWarning("Spotify history collection needs attention").pipe(
               Effect.annotateLogs({ kind: failure.kind }),
+              Effect.as({ status: "failed", reason: failure.kind }),
             ),
           ),
           Effect.runPromise,
         );
+        if (result.status !== "busy") {
+          const sent = await history.finish(
+            result.status === "collected",
+            "reason" in result ? result.reason : undefined,
+          );
+          if (!sent) {
+            await Effect.runPromise(Effect.logWarning("History telemetry delivery failed"));
+          }
+        }
       }
     }
   },
@@ -74,6 +86,9 @@ export default {
     const { pathname } = url;
     if (!pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
+    }
+    if (pathname === "/api/health") {
+      return historyHealth(request, env.HISTORY, Date.now());
     }
     if (pathname === "/api/auth/spotify/callback") {
       return connect(request, env.CURRENT);

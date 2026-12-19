@@ -10,6 +10,7 @@ import {
   collectHistory,
 } from "./history";
 import { historyStore } from "./history-d1";
+import { historyHealth } from "./history-health";
 
 const runtime = new Miniflare({
   workers: [
@@ -74,6 +75,18 @@ beforeEach(async () => {
   ]);
 });
 afterAll(() => runtime.dispose());
+
+it("checks successful collection even when idle and fails closed after fifteen minutes", async () => {
+  const request = new Request("https://music.guidefari.com/api/health");
+  expect((await historyHealth(request, undefined, start)).status).toBe(503);
+  expect((await historyHealth(request, database, start)).status).toBe(503);
+  await run(() => Effect.succeed({ ...batch, plays: [] }));
+  const ok = await historyHealth(request, database, start + 899_999);
+  expect(ok.status).toBe(204);
+  expect(ok.headers.get("Cache-Control")).toBe("no-store");
+  expect(await ok.text()).toBe("");
+  expect((await historyHealth(request, database, start + 900_000)).status).toBe(503);
+});
 
 it("commits plays and checkpoints together, deduplicates retries, and preserves repeated listens", async () => {
   expect(await run(() => Effect.succeed(batch))).toEqual({ status: "collected", received: 2 });
