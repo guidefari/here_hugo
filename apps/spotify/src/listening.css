@@ -52,6 +52,21 @@ header {
   width: var(--width);
   margin: 32px auto 72px;
 }
+.apple-recent {
+  margin-block: 12px 24px;
+  border-block: 1px solid var(--line);
+}
+.apple-recent summary {
+  color: var(--accent);
+  font-weight: 600;
+  padding-block: 14px;
+  cursor: pointer;
+}
+.apple-recent p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 12px;
+}
 .view-heading {
   display: flex;
   align-items: baseline;

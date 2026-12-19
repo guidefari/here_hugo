@@ -41,7 +41,27 @@ export const ListeningHealth = Schema.Struct({
   lastSuccessAt: Schema.NullOr(Schema.Int),
   coverageWarningAt: Schema.NullOr(Schema.Int),
 });
+export const AppleRecent = Schema.Struct({
+  checkedAt: Schema.Int,
+  songs: Schema.Array(
+    Schema.Struct({
+      id: Schema.String.check(Schema.isPattern(/^[0-9]+$/)),
+      title: Schema.String,
+      artist: Schema.String,
+      album: Schema.String,
+      artwork: Schema.NullOr(
+        Schema.String.check(
+          Schema.isPattern(/^https:\/\/[a-z0-9-]+\.mzstatic\.com\/image\/[a-zA-Z0-9_.%/-]+$/),
+        ),
+      ),
+      url: Schema.String.check(
+        Schema.isPattern(/^https:\/\/music\.apple\.com\/[a-z]{2}\/song\/[0-9]+$/),
+      ),
+    }),
+  ).check(Schema.isMaxLength(30)),
+});
 export const ListeningArchivePage = Schema.Struct({
+  apple: Schema.optionalKey(AppleRecent),
   until: Schema.Int,
   recent: Schema.Array(ListeningPlay),
   nextCursor: Schema.NullOr(Schema.String),

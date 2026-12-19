@@ -2,6 +2,7 @@ import { Option, Schema } from "effect";
 import { musicJob } from "@here/telemetry/music";
 import { NowPlaying } from "../src/data";
 import { poll } from "./poll";
+import { pollApple } from "./apple";
 import { connect } from "./connect";
 import type { Store } from "./poll";
 import { Catalogue } from "../src/playlists";
@@ -52,6 +53,9 @@ export default {
         } catch {
           await Effect.runPromise(Effect.logWarning("Listener session cleanup failed"));
         }
+      }
+      if (Math.floor(event.scheduledTime / 60_000) % 5 === 2) {
+        await pollApple(env.CURRENT, event.scheduledTime);
       }
       if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
         const history = musicJob("spotify.history", "history");

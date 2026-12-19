@@ -5,6 +5,7 @@ import { readListeningArchive } from "../../../packages/spotify-api/listening-ar
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
+import { visibleApple } from "./apple";
 import type { Store } from "./poll";
 
 const decodeCursor = Schema.decodeUnknownOption(Schema.fromJsonString(ListeningCursor));
@@ -34,7 +35,13 @@ export function listeningArchive(
   }
   return listeningVisibility(current).pipe(
     Effect.flatMap((hidden) =>
-      readListeningArchive(binding, { cursor: cursor.value, now, hidden }),
+      readListeningArchive(binding, { cursor: cursor.value, now, hidden }).pipe(
+        Effect.flatMap((page) =>
+          visibleApple(current, hidden).pipe(
+            Effect.map((apple) => (apple?.songs.length ? { ...page, apple } : page)),
+          ),
+        ),
+      ),
     ),
     Effect.flatMap((page) =>
       artwork
