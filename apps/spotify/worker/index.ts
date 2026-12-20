@@ -3,6 +3,7 @@ import { musicJob } from "@here/telemetry/music";
 import { NowPlaying } from "../src/data";
 import { poll } from "./poll";
 import { pollApple } from "./apple";
+import { atlasResponse } from "./atlas";
 import { connect } from "./connect";
 import type { Store } from "./poll";
 import { Catalogue } from "../src/playlists";
@@ -105,6 +106,9 @@ export default {
         { kind: "unavailable" },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
+    }
+    if (pathname === "/api/listening/history") {
+      return atlasResponse(request, env.CURRENT, env.HISTORY);
     }
     if (pathname === "/api/listening/archive") {
       return listeningArchive(request, env.HISTORY, env.CURRENT, Date.now(), {

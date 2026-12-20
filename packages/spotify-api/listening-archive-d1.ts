@@ -1,5 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { and, desc, eq, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
 import { historySync, listeningPlays as plays } from "./history-schema";
@@ -7,7 +7,6 @@ import { ListeningUnavailable, notHidden } from "./listening-d1";
 import { ListeningArchivePage, ListeningHealth, ListeningPlay } from "./listening";
 import type { ListeningCursor, ListeningVisibility } from "./listening";
 
-const pageSize = 30;
 const Rows = Schema.Tuple([Schema.Array(ListeningPlay), Schema.Array(ListeningHealth)]);
 
 export function readListeningArchive(
@@ -16,12 +15,14 @@ export function readListeningArchive(
     readonly cursor: typeof ListeningCursor.Type | null;
     readonly now: number;
     readonly hidden: typeof ListeningVisibility.Type;
+    readonly since?: number;
   },
 ) {
   return Effect.tryPromise({
     try: async () => {
       const db = drizzle(binding);
       const { cursor, hidden, now } = input;
+      const pageSize = input.since === undefined ? 30 : 1000;
       const until = cursor?.until ?? now;
       const owner = db
         .select({ accountId: historySync.accountId })
@@ -41,6 +42,7 @@ export function readListeningArchive(
             and(
               eq(plays.accountId, owner),
               lte(plays.playedAt, until),
+              input.since === undefined ? undefined : gte(plays.playedAt, input.since),
               ...notHidden(hidden),
               cursor
                 ? sql`(${plays.playedAt}, ${plays.uri}) < (${cursor.at}, ${cursor.uri})`
