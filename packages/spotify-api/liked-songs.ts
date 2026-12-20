@@ -24,13 +24,17 @@ export const likedPage = Schema.Struct({
         ),
         name: Schema.String,
         artists: Schema.NonEmptyArray(Schema.Struct({ name: Schema.String })),
-        album: Schema.Struct({ name: Schema.String }),
+        album: Schema.Struct({
+          name: Schema.String,
+          id: Schema.optionalKey(Schema.NullOr(SavedTrack.fields.trackId)),
+        }),
       }),
     }),
   ),
 });
 const PrivateSong = Schema.Struct({
   ...SavedTrack.fields,
+  albumId: Schema.optionalKey(Schema.NullOr(SavedTrack.fields.trackId)),
   durationMs: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   isrc: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
@@ -85,6 +89,7 @@ function songs(page: typeof likedPage.Type, offset: number, total: number) {
   return page.items.map(({ added_at, track }) =>
     PrivateSong.make({
       trackId: track.id,
+      albumId: track.album.id ?? null,
       durationMs: track.duration_ms ?? null,
       isrc: track.external_ids?.isrc ?? null,
       title: track.name,

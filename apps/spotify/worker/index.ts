@@ -16,6 +16,7 @@ import { listening } from "./listening";
 import { listeningArchive } from "./listening-archive";
 import { listeningTimeline } from "./listening-timeline";
 import { recording } from "./recording";
+import { labelLibrary } from "./record-labels";
 import { savedLibrary } from "./saved-library";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
@@ -83,6 +84,9 @@ export default {
     }
     if (pathname === "/api/listening/history") {
       return atlasResponse(request, env.CURRENT, env.HISTORY);
+    }
+    if (pathname === "/api/listening/labels") {
+      return labelLibrary(request, env.CURRENT);
     }
     if (pathname === "/api/listening/recording") {
       return observeRequest("listening.recording", ctx, () =>

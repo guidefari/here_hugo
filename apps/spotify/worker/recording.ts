@@ -21,7 +21,7 @@ import {
   visible,
 } from "./recording-directory";
 import type { Edition } from "./recording-directory";
-import { labelBudget, labels } from "./record-labels";
+import { releaseMetadata } from "./record-labels";
 
 const part = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
@@ -219,25 +219,21 @@ async function page(id: string, store: Store, db: D1Database, now: number, art?:
   }
   editions.set(id, primary);
   const list = [...editions.values()];
-  const selected = list.indexOf(primary);
-  if (selected >= labelBudget) {
-    list.splice(selected, 1);
-    list.unshift(primary);
-  }
   const uri = `spotify:track:${ids[0]}`;
-  const image = list.find((e) => e.image)?.image;
-  const [artwork, credits, playlists] = await Promise.all([
-    !image && art && ids.length ? Effect.runPromise(artworkFor([[uri]], art)) : null,
-    labels(store, list),
+  const [credits, playlists] = await Promise.all([
+    releaseMetadata(store, list),
     ids.length ? publicPlaylists(store, data.playlists) : null,
   ]);
+  const image = list.find((e) => e.image)?.image ?? credits.find((row) => row?.image)?.image;
+  const artwork =
+    !image && art && ids.length ? await Effect.runPromise(artworkFor([[uri]], art)) : null;
   const result = RecordingPage.make({
     title: primary.title,
     artist: primary.artist,
     image: image ?? artwork?.[uri] ?? null,
     editions: list.map(({ title, artist, album, url }, i) => {
       const edition = { title, artist, album, url };
-      const label = credits[i];
+      const label = credits[i]?.label;
       return label ? { ...edition, label } : edition;
     }),
     ...statistics(data.events, directory?.durations ?? {}),

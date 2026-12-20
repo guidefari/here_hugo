@@ -1,81 +1,127 @@
 import { expect, it } from "vitest";
-import { labels } from "./record-labels";
+import { collectLabels } from "./label-sync";
+import { labelLibrary, releaseMetadata, indexKey } from "./record-labels";
+import { musicBrainzLabel } from "./label-catalog";
 import { spotifyEdition } from "./recording-directory";
+import { visibleListening } from "../../../packages/spotify-api/listening";
 
-const id = "a".repeat(22);
-const album = "b".repeat(22);
-const spotify = spotifyEdition(id, { title: "Track", album: "Album", artist: "Singer" });
-const apple = { ...spotify, id: "apple:123", url: "https://music.apple.com/za/song/123" };
-const appleAlbum = { type: "albums", attributes: { recordLabel: "Imprint" } };
+const albumId = "a".repeat(22);
+const barcode = "123456789012";
+const songs = ["b", "c"].map((letter) => ({
+  trackId: letter.repeat(22),
+  albumId,
+  title: letter,
+  artist: "Artist",
+  album: "LP",
+  savedAt: 1,
+}));
+const url = "https://music.apple.com/za/song/123";
 function fixture() {
-  const cache = new Map([
-    ["grant", JSON.stringify({ access: "fixture-s" })],
-    ["apple:grant", JSON.stringify({ developer: "fixture-a", user: "private" })],
+  const entries = new Map([
+    ["spotify:likes:v1", JSON.stringify({ tracks: songs })],
+    ["grant", '{"access":"example"}'],
+    ["apple:grant", '{"developer":"example"}'],
   ]);
   const store = {
-    get: async (k: string) => cache.get(k) ?? null,
+    get: async (k: string) => entries.get(k) ?? null,
     put: async (k: string, v: string) => {
-      cache.set(k, v);
+      entries.set(k, v);
     },
   };
-  return { cache, store };
+  const page = () => labelLibrary(new Request("https://music.test/api/listening/labels"), store);
+  return { entries, store, page };
 }
-
-it("keeps separate credits per provider, uses catalog credentials only and caches results", async () => {
-  const { store, cache } = fixture();
+const result = {
+  count: 1,
+  releases: [{ barcode, "label-info": [{ label: { name: "Imprint" } }] }],
+};
+it("shares one album lookup, resolves a missing label by barcode and filters current visibility", async () => {
+  const { entries, store, page } = fixture();
   const requests: Array<Request> = [];
   const send = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = new Request(input, init);
       requests.push(req);
-      const url = new URL(req.url);
-      if (url.host === "api.music.apple.com") {
-        return Response.json({
-          data: [{ id: "123", relationships: { albums: { data: [appleAlbum] } } }],
-        });
-      }
       return Response.json(
-        url.pathname.endsWith(id) ? { id, album: { id: album } } : { id: album, label: "Original" },
+        req.url.includes("musicbrainz")
+          ? result
+          : { albums: [{ id: albumId, external_ids: { upc: barcode } }] },
       );
     },
     { preconnect: fetch.preconnect },
   );
-  expect(await labels(store, [apple, spotify], send)).toEqual(["Imprint", "Original"]);
-  expect(await labels(store, [spotify, apple], send)).toEqual(["Original", "Imprint"]);
-  expect(requests).toHaveLength(3);
-  for (const req of requests) {
-    expect(req.redirect).toBe("manual");
-    expect(req.headers.has("Music-User-Token")).toBe(false);
-    expect(req.headers.get("Authorization")).toBe(
-      new URL(req.url).host === "api.music.apple.com" ? "Bearer fixture-a" : "Bearer fixture-s",
-    );
-  }
-  expect(cache.get(`record-label:v1:${apple.url}`)).toBe('"Imprint"');
+  await collectLabels(store, 0, send);
+  await collectLabels(store, 1, send);
+  expect(requests.map((r) => r.url)).toEqual([`https://api.spotify.com/v1/albums?ids=${albumId}`]);
+  await collectLabels(store, 300_000, send);
+  await collectLabels(store, 600_000, send);
+  expect(requests).toHaveLength(2);
+  expect(requests[1]?.headers.has("Authorization")).toBe(false);
+  expect(requests[0]?.redirect).toBe("manual");
+  expect(await (await page()).json()).toMatchObject({
+    items: [{ label: "Imprint" }, { label: "Imprint" }],
+  });
+  const editions = songs.map((song) => spotifyEdition(song.trackId, song));
+  expect(await releaseMetadata(store, editions)).toMatchObject([
+    { label: "Imprint" },
+    { label: "Imprint" },
+  ]);
+  entries.set("listening:hidden", JSON.stringify({ ...visibleListening, artists: ["Artist"] }));
+  expect(await (await page()).json()).toMatchObject({ items: [] });
+  entries.set("listening:hidden", "malformed");
+  expect((await page()).status).toBe(503);
 });
-
-it("omits ambiguous, relinked and failed credits and bounds the request count", async () => {
-  const { store } = fixture();
+it("uses the bundled Apple release once for saved albums and songs", async () => {
+  const { store, entries, page } = fixture();
+  const item = {
+    url,
+    title: "Track",
+    artist: "Artist",
+    album: "Album",
+    image: null,
+    isrc: null,
+    durationMs: null,
+    savedAt: null,
+  };
+  entries.set("apple:library:v1:track", JSON.stringify({ checked: 1, items: [item] }));
+  entries.set(
+    "apple:library:v1:album",
+    JSON.stringify({
+      checked: 1,
+      items: [{ ...item, title: "Album", url: "https://music.apple.com/za/album/45" }],
+    }),
+  );
+  entries.set("spotify:likes:v1", '{"tracks":[]}');
+  const data = [{ id: "45", type: "albums", attributes: { recordLabel: "Original" } }];
   let count = 0;
   const send = Object.assign(
     async () => {
       count++;
       return Response.json({
-        id: album,
-        album: { id: album },
-        data: [{ id: "123", relationships: { albums: { data: [appleAlbum, appleAlbum] } } }],
+        data: [{ id: "123", type: "songs", relationships: { albums: { data } } }],
       });
     },
     { preconnect: fetch.preconnect },
   );
-  expect(await labels(store, [apple, spotify, spotify, spotify, spotify], send)).toEqual([
-    null,
-    null,
-    null,
-    null,
-  ]);
-  expect(count).toBe(4);
-  const fail = Object.assign(async () => new Response(null, { status: 429 }), {
-    preconnect: fetch.preconnect,
+  await collectLabels(store, 0, send);
+  await collectLabels(store, 300_000, send);
+  expect(count).toBe(1);
+  const response = await page();
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(await response.json()).toMatchObject({
+    indexing: false,
+    items: [{ label: "Original", url }, { label: "Original" }],
   });
-  expect(await labels(store, [spotify], fail)).toEqual([null]);
+});
+it("backs off across invocations and rejects ambiguous MusicBrainz releases", async () => {
+  const { store, entries } = fixture();
+  const send = Object.assign(
+    async () => new Response(null, { status: 429, headers: { "Retry-After": "7200" } }),
+    { preconnect: fetch.preconnect },
+  );
+  await expect(collectLabels(store, 0, send)).rejects.toThrow("paused");
+  expect(JSON.parse(entries.get(indexKey) ?? "")).toMatchObject({ next: 7_200_000 });
+  await collectLabels(store, 7_199_999, send);
+  expect(musicBrainzLabel({ ...result, count: 2 }, barcode)).toBeNull();
+  expect(musicBrainzLabel(result, "987654321012")).toBeNull();
 });

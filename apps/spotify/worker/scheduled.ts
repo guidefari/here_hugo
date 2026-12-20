@@ -8,6 +8,7 @@ import { pollApple } from "./apple";
 import { pollAppleLibrary } from "./apple-sync";
 import { pollEvidence } from "./evidence";
 import { collectLikes } from "./likes";
+import { collectLabels } from "./label-sync";
 import { cleanupListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
 import { reporter } from "./monitor/collectors";
@@ -58,6 +59,7 @@ export async function scheduled(
   const minute = Math.floor(now / 60_000);
   const everyFiveMinutes = new Map<number, () => Promise<void>>([
     [1, () => pollAppleLibrary(store, now, report).catch(warn("Apple library sync failed"))],
+    [2, () => collectLabels(store, now).catch(warn("Label collection unavailable"))],
     [4, () => pollEvidence(store, now, report).catch(warn("Listening evidence unavailable"))],
   ]);
   if (db) {

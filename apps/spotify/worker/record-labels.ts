@@ -1,106 +1,140 @@
-import { Effect, Option, Redacted, Schema } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import type { Store } from "./poll";
+import { Effect, Schema } from "effect";
+import { SavedTrack } from "../../../packages/spotify-api/saved-library";
+import { Snapshot, snapshotKey } from "./apple-snapshot";
+import { appleEdition, spotifyEdition, visible } from "./recording-directory";
 import type { Edition } from "./recording-directory";
-import { SpotifyId } from "./recording-archive";
+import { listeningVisibility } from "./listening-visibility";
+import type { Store } from "./poll";
+import { LabelLibrary } from "../shared/labels";
+import { reminderArtwork } from "../shared/reminder-artwork";
 
-const credit = Schema.NullOr(Schema.NonEmptyString);
-const cached = Schema.decodeUnknownOption(Schema.fromJsonString(credit));
-const spotifyGrant = Schema.fromJsonString(Schema.Struct({ access: Schema.NonEmptyString }));
-const appleGrant = Schema.fromJsonString(Schema.Struct({ developer: Schema.NonEmptyString }));
-const track = Schema.Struct({ id: SpotifyId, album: Schema.Struct({ id: SpotifyId }) });
-const album = Schema.Struct({ id: SpotifyId, label: Schema.optionalKey(credit) });
-const appleSong = Schema.Struct({
-  data: Schema.Tuple([
+export const indexKey = "labels:v1";
+const Credit = Schema.Struct({
+  label: Schema.NullOr(Schema.NonEmptyString),
+  barcode: Schema.NullOr(Schema.String),
+  image: Schema.NullOr(Schema.String),
+  checked: Schema.Int,
+});
+export type Credit = typeof Credit.Type;
+const Index = Schema.Struct({
+  releases: Schema.Record(Schema.String, Credit),
+  links: Schema.Record(Schema.String, Schema.String),
+  fallback: Schema.Record(Schema.String, Schema.NullOr(Schema.String)),
+  next: Schema.Int,
+  turn: Schema.Int,
+});
+const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Index));
+export async function readIndex(store: Store) {
+  const raw = await store.get(indexKey);
+  return raw
+    ? decode(raw)
+    : Index.make({ releases: {}, links: {}, fallback: {}, next: 0, turn: 0 });
+}
+type State = typeof Index.Type;
+function credit(state: State, release: string) {
+  const row = state.releases[release];
+  return row?.label ?? (row?.barcode ? state.fallback[row.barcode] : null);
+}
+export async function releaseMetadata(store: Store, editions: ReadonlyArray<Edition>) {
+  const index = await Effect.runPromise(Effect.option(Effect.tryPromise(() => readIndex(store))));
+  return editions.map(({ url }) => {
+    if (index._tag === "None") {
+      return null;
+    }
+    const release = index.value.links[url] ?? "";
+    return {
+      label: credit(index.value, release),
+      image: reminderArtwork(index.value.releases[release]?.image ?? null),
+    };
+  });
+}
+const likes = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
     Schema.Struct({
-      id: Schema.String,
-      relationships: Schema.Struct({
-        albums: Schema.Struct({
-          data: Schema.Array(
-            Schema.Struct({
-              type: Schema.Literal("albums"),
-              attributes: Schema.Struct({ recordLabel: Schema.optionalKey(credit) }),
-            }),
-          ),
+      tracks: Schema.Array(
+        Schema.Struct({
+          ...SavedTrack.fields,
+          albumId: Schema.optionalKey(Schema.NullOr(SavedTrack.fields.trackId)),
         }),
-      }),
+      ),
     }),
-  ]),
-});
-
-const get = (url: string, token: Redacted.Redacted<string>) =>
-  HttpClient.HttpClient.use((client) =>
-    client.execute(HttpClientRequest.get(url).pipe(HttpClientRequest.bearerToken(token))).pipe(
-      Effect.flatMap(
-        HttpClientResponse.matchStatus({
-          200: (response) => response.json,
-          orElse: ({ status }) => Effect.fail({ status }),
-        }),
-      ),
-    ),
-  );
-
-const lookup = Effect.fn("Recording.label")(function* (store: Store, url: string) {
-  const read = (key: string) => Effect.tryPromise(() => store.get(key));
-  const song = url.match(/^https:\/\/music\.apple\.com\/([a-z]{2})\/song\/([1-9]\d*)$/);
-  if (song) {
-    const auth = yield* Schema.decodeUnknownEffect(appleGrant)(yield* read("apple:grant"));
-    const response = yield* get(
-      `https://api.music.apple.com/v1/catalog/${song[1]}/songs/${song[2]}?include=albums`,
-      Redacted.make(auth.developer),
-    );
-    const {
-      data: [item],
-    } = yield* Schema.decodeUnknownEffect(appleSong)(response);
-    const albums = item.relationships.albums.data;
-    return item.id === song[2] && albums.length === 1
-      ? albums[0]?.attributes.recordLabel?.trim() || null
-      : null;
+  ),
+);
+const apple = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
+export const spotifyAlbum = (id: string) => `https://open.spotify.com/album/${id}`;
+export async function library(store: Store) {
+  const [songs, albums, saved, hidden] = await Promise.all([
+    store.get(snapshotKey("track")),
+    store.get(snapshotKey("album")),
+    store.get("spotify:likes:v1"),
+    Effect.runPromise(listeningVisibility(store)),
+  ]);
+  const entries = new Map<string, Edition>();
+  const links = new Map<string, string>();
+  for (const song of saved ? likes(saved).tracks : []) {
+    const entry = spotifyEdition(song.trackId, song);
+    if (visible(entry, hidden)) {
+      entries.set(entry.url, entry);
+      if (song.albumId) {
+        links.set(entry.url, spotifyAlbum(song.albumId));
+      }
+    }
   }
-  const id = url.match(/^https:\/\/open\.spotify\.com\/track\/([a-zA-Z0-9]{22})$/)?.[1];
-  if (!id) {
-    return null;
+  for (const song of songs ? apple(songs).items : []) {
+    const entry = appleEdition(song);
+    if (entry && visible(entry, hidden)) {
+      entries.set(entry.url, entry);
+    }
   }
-  const auth = yield* Schema.decodeUnknownEffect(spotifyGrant)(yield* read("grant"));
-  const token = Redacted.make(auth.access);
-  const songData = yield* Schema.decodeUnknownEffect(track)(
-    yield* get(`https://api.spotify.com/v1/tracks/${id}`, token),
-  );
-  if (songData.id !== id) {
-    return null;
+  for (const album of albums ? apple(albums).items : []) {
+    const { url, title, artist, image } = album;
+    if (!url?.includes("/album/")) {
+      continue;
+    }
+    const entry = { id: url, title, artist, image, album: title, url };
+    if (visible(entry, hidden)) {
+      entries.set(url, entry);
+      links.set(url, url);
+    }
   }
-  const albumData = yield* Schema.decodeUnknownEffect(album)(
-    yield* get(`https://api.spotify.com/v1/albums/${songData.album.id}`, token),
-  );
-  return albumData.id === songData.album.id ? albumData.label?.trim() || null : null;
-});
-
-export const labelBudget = 4;
-export function labels(store: Store, editions: ReadonlyArray<Edition>, send: typeof fetch = fetch) {
-  return Effect.forEach(
-    editions.slice(0, labelBudget),
-    ({ url }) =>
-      Effect.gen(function* () {
-        const key = `record-label:v1:${url}`;
-        const saved = cached(yield* Effect.tryPromise(() => store.get(key)));
-        if (Option.isSome(saved)) {
-          return saved.value;
-        }
-        const label = yield* lookup(store, url);
-        yield* Effect.tryPromise(() =>
-          store.put(key, JSON.stringify(label), { expirationTtl: label ? 604_800 : 3600 }),
-        ).pipe(Effect.ignore);
-        return label;
-      }).pipe(
-        Effect.timeout("2500 millis"),
-        Effect.catch(() => Effect.succeed(null)),
-      ),
-    { concurrency: labelBudget },
-  ).pipe(
-    Effect.provide(FetchHttpClient.layer),
-    Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
-    Effect.provideService(FetchHttpClient.Fetch, send),
-    Effect.scoped,
-    Effect.runPromise,
-  );
+  return { entries, links, pending: !songs || !albums || !saved };
+}
+export async function labelLibrary(request: Request, store: Store) {
+  const headers = { "Cache-Control": "no-store" };
+  if (request.method !== "GET") {
+    return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
+  }
+  try {
+    const [state, { entries, links, pending }] = await Promise.all([
+      readIndex(store),
+      library(store),
+    ]);
+    const items = [];
+    let indexing = pending;
+    for (const { title, artist, album, url, image } of entries.values()) {
+      const release = links.get(url) ?? state.links[url];
+      if (release === undefined || !state.releases[release]) {
+        indexing ||= release !== "";
+        continue;
+      }
+      const row = state.releases[release];
+      const label = credit(state, release);
+      if (label) {
+        items.push({
+          title,
+          artist,
+          album,
+          url,
+          release,
+          label,
+          image: reminderArtwork(image ?? row.image),
+        });
+      } else {
+        indexing ||= !!row.barcode && state.fallback[row.barcode] === undefined;
+      }
+    }
+    return Response.json(LabelLibrary.make({ items, indexing }), { headers });
+  } catch {
+    return new Response(null, { status: 503, headers });
+  }
 }
