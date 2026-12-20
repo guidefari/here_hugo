@@ -15,6 +15,7 @@ import { Effect } from "effect";
 import { listening } from "./listening";
 import { listeningArchive } from "./listening-archive";
 import { listeningTimeline } from "./listening-timeline";
+import { recording } from "./recording";
 import { savedLibrary } from "./saved-library";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
@@ -82,6 +83,13 @@ export default {
     }
     if (pathname === "/api/listening/history") {
       return atlasResponse(request, env.CURRENT, env.HISTORY);
+    }
+    if (pathname === "/api/listening/recording") {
+      return observeRequest("listening.recording", ctx, () =>
+        recording(request, env.HISTORY, env.CURRENT, Date.now(), {
+          fetch: (input, init) => fetch(input, init),
+        }),
+      );
     }
     if (pathname === "/api/listening/timeline") {
       return observeRequest("listening.timeline", ctx, () =>

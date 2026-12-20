@@ -32,7 +32,7 @@ export function visibleAtlas(data: Atlas, hidden: typeof ListeningVisibility.Typ
 }
 
 const cursor = Schema.decodeUnknownOption(Schema.fromJsonString(ListeningCursor));
-export async function readAtlas(store: Store, year: string) {
+export async function readAtlas(store: Pick<Store, "get">, year: string) {
   if (!atlasYears.includes(year)) {
     return null;
   }

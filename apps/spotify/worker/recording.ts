@@ -1,0 +1,254 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { qualifiesForScrobble } from "@planetaryescape/opensound";
+import { Effect, Schema } from "effect";
+import { AppleRecent, ListeningPlay } from "../../../packages/spotify-api/listening";
+import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
+import { SavedTrack } from "../../../packages/spotify-api/saved-library";
+import { liveFrom } from "../shared/atlas";
+import { RecordingPage } from "../shared/recording";
+import { Catalogue } from "../src/playlists";
+import { Snapshot, snapshotKey } from "./apple-snapshot";
+import { artworkFor } from "./artwork";
+import type { ArtworkLookup } from "./artwork";
+import { listeningVisibility } from "./listening-visibility";
+import type { Store } from "./poll";
+import { ArchiveItem, bucket } from "./recording-archive";
+import {
+  appleEdition,
+  decodeDirectory,
+  directoryKey,
+  spotifyEdition,
+  visible,
+} from "./recording-directory";
+import type { Edition } from "./recording-directory";
+
+const part = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+);
+const item = Schema.decodeUnknownSync(ArchiveItem);
+const decodeLikes = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Struct({ tracks: Schema.Array(SavedTrack) })),
+);
+const decodeCatalogue = Schema.decodeUnknownSync(Schema.fromJsonString(Catalogue));
+const decodeApple = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
+const recent = Schema.decodeUnknownSync(Schema.fromJsonString(AppleRecent));
+const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+const empty = (status: number) => new Response(null, { status, headers });
+
+async function appleSong(id: string, store: Store, db: D1Database) {
+  const songId = id.slice(6);
+  const raw = await store.get(snapshotKey("track"));
+  const saved = raw && decodeApple(raw).items.find((t) => t.url?.endsWith(`/song/${songId}`));
+  if (saved) {
+    return appleEdition(saved);
+  }
+  const current = await store.get("apple:recent");
+  const song = current && recent(current).songs.find((s) => s.id === songId);
+  if (song) {
+    return appleEdition({ ...song, image: song.artwork });
+  }
+  const row = await db
+    .prepare(`SELECT title,artist,album,url FROM library_entries
+    WHERE account_id=(SELECT account_id FROM history_sync WHERE source='spotify')
+    AND service='apple_music' AND kind='track' AND url LIKE ?
+    UNION ALL
+    SELECT s.value ->> '$.title',s.value ->> '$.artist',s.value ->> '$.album',s.value ->> '$.url'
+    FROM listening_observations o,json_each(o.songs) s
+    WHERE o.source='apple_music' AND s.value ->> '$.id'=? LIMIT 1`)
+    .bind(`%/song/${songId}`, songId)
+    .first();
+  if (!row) {
+    return null;
+  }
+  const data = Schema.decodeUnknownSync(
+    Schema.Struct({
+      title: Schema.String,
+      artist: Schema.String,
+      album: Schema.String,
+      url: Schema.String,
+    }),
+  )(row);
+  return appleEdition({ ...data, image: null });
+}
+
+async function history(
+  ids: ReadonlyArray<string>,
+  store: Store,
+  db: D1Database,
+  hidden: typeof ListeningVisibility.Type,
+  now: number,
+) {
+  const events: Array<{ at: number; ms: number | null; uri: string }> = [];
+  const playlists = new Set<string>();
+  const editions = new Map<string, Edition>();
+  if (!ids.length) {
+    return { events, playlists, editions };
+  }
+  const uris = ids.map((id) => `spotify:track:${id}`);
+  const live = db
+    .prepare(`SELECT played_at AS playedAt,uri,title,artist,album FROM listening_plays
+    WHERE account_id=(SELECT account_id FROM history_sync WHERE source='spotify')
+    AND played_at BETWEEN ? AND ? AND uri IN (SELECT value FROM json_each(?)) ORDER BY played_at DESC`)
+    .bind(liveFrom, now, JSON.stringify(uris))
+    .all();
+  const [rows, parts] = await Promise.all([
+    live,
+    Promise.all(
+      [...new Set(ids.map(bucket))].map(async (key) => {
+        const raw = await store.get(key);
+        if (!raw) {
+          throw new Error("Recording archive unavailable");
+        }
+        return part(raw);
+      }),
+    ),
+  ]);
+  for (const play of Schema.decodeUnknownSync(Schema.Array(ListeningPlay))(rows.results)) {
+    const id = play.uri.slice(14);
+    const edition = spotifyEdition(id, play);
+    if (visible(edition, hidden)) {
+      editions.set(id, edition);
+      events.push({ at: play.playedAt, ms: null, uri: play.uri });
+    }
+  }
+  for (const id of ids) {
+    const raw = parts.find((p) => Object.hasOwn(p, id))?.[id];
+    if (!raw) {
+      continue;
+    }
+    const archived = item(raw);
+    for (const playlist of archived.playlists) {
+      playlists.add(playlist);
+    }
+    for (const segment of archived.history) {
+      const edition = spotifyEdition(id, segment);
+      if (!visible(edition, hidden)) {
+        continue;
+      }
+      editions.set(id, edition);
+      for (const [at, ms] of segment.events) {
+        events.push({ at, ms, uri: `spotify:track:${id}` });
+      }
+    }
+  }
+  return { events, playlists, editions };
+}
+
+function statistics(
+  events: Awaited<ReturnType<typeof history>>["events"],
+  durations: Readonly<Record<string, number>>,
+) {
+  const counts = new Map<string, number>();
+  let first: number | null = null,
+    last: number | null = null,
+    measured = 0,
+    measuredMs = 0,
+    qualified = 0,
+    known = 0;
+  for (const { at, ms, uri } of events) {
+    const month = new Date(at).toISOString().slice(0, 7);
+    counts.set(month, (counts.get(month) ?? 0) + 1);
+    first = Math.min(first ?? at, at);
+    last = Math.max(last ?? at, at);
+    if (ms === null) {
+      continue;
+    }
+    measured++;
+    measuredMs += ms;
+    const result = qualifiesForScrobble(durations[uri] ?? null, ms);
+    known += Number(result !== null);
+    qualified += Number(result === true);
+  }
+  const months = Array.from(counts, ([month, plays]) => ({ month, plays })).sort((a, b) =>
+    b.month.localeCompare(a.month),
+  );
+  return {
+    first,
+    last,
+    months,
+    plays: events.length,
+    measured,
+    measuredMs: measured ? measuredMs : null,
+    qualified: known ? qualified : null,
+  };
+}
+
+async function publicPlaylists(store: Store, ids: Set<string>) {
+  const raw = await store.get("catalogue:public");
+  if (!raw) {
+    return null;
+  }
+  const catalogue = decodeCatalogue(raw);
+  return catalogue.playlists
+    .filter(
+      (p) =>
+        ids.has(p.id) &&
+        !catalogue.hidden?.includes(p.id) &&
+        p.url === `https://open.spotify.com/playlist/${p.id}`,
+    )
+    .map(({ title, url }) => ({ title, url }));
+}
+
+async function page(id: string, store: Store, db: D1Database, now: number, art?: ArtworkLookup) {
+  const [hidden, raw] = await Promise.all([
+    Effect.runPromise(listeningVisibility(store)),
+    store.get(directoryKey),
+  ]);
+  const directory = raw ? decodeDirectory(raw) : null;
+  const group = directory?.groups.find((items) => items.some((e) => e.id === id)) ?? [];
+  const editions = new Map(group.filter((e) => visible(e, hidden)).map((e) => [e.id, e]));
+  if (group.length && !editions.has(id)) {
+    return empty(404);
+  }
+  const apple = id.startsWith("apple:");
+  const ids = [...(group.length ? editions.keys() : [id])].filter(
+    (key) => !key.startsWith("apple:"),
+  );
+  const data = await history(ids, store, db, hidden, now);
+  let primary = editions.get(id) ?? data.editions.get(id);
+  if (!primary && apple) {
+    primary = (await appleSong(id, store, db)) ?? undefined;
+  } else if (!primary) {
+    const likes = await store.get("spotify:likes:v1");
+    const song = likes && decodeLikes(likes).tracks.find((t) => t.trackId === id);
+    primary = song ? spotifyEdition(id, song) : undefined;
+  }
+  if (!primary || !visible(primary, hidden)) {
+    return empty(404);
+  }
+  editions.set(id, primary);
+  const list = [...editions.values()];
+  const uri = `spotify:track:${ids[0]}`;
+  const image = list.find((e) => e.image)?.image;
+  const artwork =
+    !image && art && ids.length ? await Effect.runPromise(artworkFor([[uri]], art)) : {};
+  const result = RecordingPage.make({
+    title: primary.title,
+    artist: primary.artist,
+    image: image ?? artwork[uri] ?? null,
+    editions: list.map(({ title, artist, album, url }) => ({ title, artist, album, url })),
+    ...statistics(data.events, directory?.durations ?? {}),
+    playlists: ids.length ? await publicPlaylists(store, data.playlists) : null,
+  });
+  return Response.json(result, { headers });
+}
+
+export async function recording(
+  request: Request,
+  db: D1Database | undefined,
+  store: Store,
+  now: number,
+  art?: ArtworkLookup,
+) {
+  if (request.method !== "GET") {
+    return empty(405);
+  }
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  if (!/^(?:[a-zA-Z0-9]{22}|apple:[1-9]\d{0,19})$/.test(id)) {
+    return empty(400);
+  }
+  if (!db) {
+    return empty(503);
+  }
+  return page(id, store, db, now, art).catch(() => empty(503));
+}

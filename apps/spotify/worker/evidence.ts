@@ -9,6 +9,7 @@ import type { Atlas } from "../shared/atlas";
 import { Snapshot, snapshotKey } from "./apple-snapshot";
 import { readAtlas, visibleAtlas } from "./atlas";
 import { listeningVisibility } from "./listening-visibility";
+import { directory, directoryKey } from "./recording-directory";
 import type { Store } from "./poll";
 
 const base = "listening:evidence:v1";
@@ -116,6 +117,7 @@ export async function deriveEvidence(store: Store, now: number) {
         ...index,
       }),
     );
+    await store.put(directoryKey, JSON.stringify(directory(likes.tracks, apple.items, index)));
     await store.put(`${base}:state`, JSON.stringify({ created: now, remaining: atlasYears }));
     return "indexed";
   }
