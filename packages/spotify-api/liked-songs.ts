@@ -14,6 +14,14 @@ export const likedPage = Schema.Struct({
       added_at: Schema.String,
       track: Schema.Struct({
         id: SavedTrack.fields.trackId,
+        duration_ms: Schema.optionalKey(Schema.NullOr(Schema.Int)),
+        external_ids: Schema.optionalKey(
+          Schema.NullOr(
+            Schema.Struct({
+              isrc: Schema.optionalKey(Schema.NullOr(Schema.String)),
+            }),
+          ),
+        ),
         name: Schema.String,
         artists: Schema.NonEmptyArray(Schema.Struct({ name: Schema.String })),
         album: Schema.Struct({ name: Schema.String }),
@@ -21,13 +29,18 @@ export const likedPage = Schema.Struct({
     }),
   ),
 });
-type Song = typeof SavedTrack.Type;
+const PrivateSong = Schema.Struct({
+  ...SavedTrack.fields,
+  durationMs: Schema.optionalKey(Schema.NullOr(Schema.Int)),
+  isrc: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
+type Song = typeof PrivateSong.Type;
 const snapshot = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({
       checked: Schema.Int,
       completed: Schema.Int,
-      tracks: Schema.Array(SavedTrack),
+      tracks: Schema.Array(PrivateSong),
     }),
   ),
 );
@@ -35,11 +48,21 @@ const progress = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({
       total: Schema.Int,
-      tracks: Schema.Array(SavedTrack),
+      tracks: Schema.Array(PrivateSong),
     }),
   ),
 );
 const key = "spotify:likes:v1";
+export async function completedLikes(store: Store) {
+  const raw = await store.get(key);
+  if (!raw) {
+    return null;
+  }
+  const data = snapshot(raw);
+  return data.completed && data.tracks.every((track) => track.durationMs !== undefined)
+    ? data
+    : null;
+}
 const staging = key + ":scan";
 function order(a: Song, b: Song) {
   if (a.savedAt !== b.savedAt) {
@@ -60,8 +83,10 @@ function songs(page: typeof likedPage.Type, offset: number, total: number) {
     throw new Error("Incomplete Spotify library page");
   }
   return page.items.map(({ added_at, track }) =>
-    SavedTrack.make({
+    PrivateSong.make({
       trackId: track.id,
+      durationMs: track.duration_ms ?? null,
+      isrc: track.external_ids?.isrc ?? null,
       title: track.name,
       artist: track.artists.map((a) => a.name).join(", "),
       album: track.album.name,
@@ -99,10 +124,19 @@ export async function syncLikes(
     return;
   }
   const raw = await store.get(staging);
-  if (!completed || now - completed >= 86_400_000 || first.total !== live.tracks.length || raw) {
+  if (
+    !completed ||
+    now - completed >= 86_400_000 ||
+    first.total !== live.tracks.length ||
+    raw ||
+    live.tracks.some((t) => t.durationMs === undefined)
+  ) {
     const pending = raw ? progress(raw) : null;
     const batch =
-      pending && pending.total === first.total && sameHead(head, pending.tracks)
+      pending &&
+      pending.total === first.total &&
+      pending.tracks.every((t) => t.durationMs !== undefined) &&
+      sameHead(head, pending.tracks)
         ? [...pending.tracks]
         : [...head];
     for (let i = 0; i < 15 && batch.length < first.total; i++) {
@@ -156,11 +190,11 @@ export async function liveLikes(
     ) {
       continue;
     }
-    const { trackId, ...metadata } = song;
+    const { trackId, title, artist, album, savedAt } = song;
     if (q && ![song.title, song.artist, song.album].some((s) => s.toLowerCase().includes(q))) {
       continue;
     }
-    const item = { ...metadata, url: listeningLink(`spotify:track:${trackId}`) };
+    const item = { title, artist, album, savedAt, url: listeningLink(`spotify:track:${trackId}`) };
     if (hiddenListeningTrack(item, hidden)) {
       continue;
     }

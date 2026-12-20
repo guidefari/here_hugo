@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { Schema } from "effect";
 import type { likedPage } from "./liked-songs";
-import { liveLikes, syncLikes } from "./liked-songs";
+import { completedLikes, liveLikes, syncLikes } from "./liked-songs";
 import { visibleListening } from "./listening";
 import { SavedCursor, savedInitial } from "./saved-library";
 import { historySession, playbackSession } from "./token-store";
@@ -28,6 +28,8 @@ async function read(offset: number): Promise<typeof likedPage.Type> {
       added_at: new Date(1_000_000 - offset - i).toISOString(),
       track: {
         id: id(i + offset),
+        duration_ms: 180_000,
+        external_ids: { isrc: "USQE92100257" },
         name: `Song ${i + offset}`,
         artists: [{ name: "Artist" }],
         album: { name: "Album" },
@@ -58,6 +60,11 @@ it("keeps unlikes visible until a complete scan, survives a short page and appli
   const hidden = { ...visibleListening, tracks: [`spotify:track:${id(0)}`] };
   const page = await liveLikes(store, savedInitial, null, hidden);
   expect(page?.items[0]?.title).toBe("Song 1");
+  expect((await completedLikes(store))?.tracks[0]).toMatchObject({
+    durationMs: 180_000,
+    isrc: "USQE92100257",
+  });
+  expect(JSON.stringify(page)).not.toMatch(/durationMs|isrc|USQE92100257/);
   const cursor = Schema.decodeUnknownSync(Schema.fromJsonString(SavedCursor))(page?.nextCursor);
   expect((await liveLikes(store, savedInitial, cursor, hidden))?.items[0]?.title).toBe("Song 21");
 });
