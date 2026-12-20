@@ -32,6 +32,18 @@ export function visibleAtlas(data: Atlas, hidden: typeof ListeningVisibility.Typ
 }
 
 const cursor = Schema.decodeUnknownOption(Schema.fromJsonString(ListeningCursor));
+export async function readAtlas(store: Store, year: string) {
+  if (!atlasYears.includes(year)) {
+    return null;
+  }
+  const raw = await store.get(`atlas:v1:${year}`);
+  if (!raw) {
+    return null;
+  }
+  const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return decodeAtlas(await new Response(stream).json());
+}
 export async function atlasResponse(request: Request, store: Store, db?: D1Database) {
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   const params = new URL(request.url).searchParams;
@@ -70,13 +82,10 @@ export async function atlasResponse(request: Request, store: Store, db?: D1Datab
         { headers },
       );
     }
-    const raw = await store.get(`atlas:v1:${year}`);
-    if (!raw) {
+    const data = await readAtlas(store, year);
+    if (!data) {
       return new Response(null, { status: 503, headers });
     }
-    const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const data = decodeAtlas(await new Response(stream).json());
     return Response.json(visibleAtlas(data, hidden), { headers });
   } catch {
     return new Response(null, { status: 503, headers });

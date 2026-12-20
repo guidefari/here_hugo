@@ -5,6 +5,7 @@ import { poll } from "./poll";
 import { collectLikes } from "./likes";
 import { pollApple, recentAppleTrack } from "./apple";
 import { pollAppleLibrary } from "./apple-sync";
+import { deriveEvidence } from "./evidence";
 import { atlasResponse } from "./atlas";
 import { connect } from "./connect";
 import type { Store } from "./poll";
@@ -70,6 +71,19 @@ export default {
       await pollAppleLibrary(env.CURRENT, event.scheduledTime).catch(() =>
         Effect.runPromise(Effect.logWarning("Apple library sync failed")),
       );
+      if (Math.floor(event.scheduledTime / 60_000) % 5 === 4) {
+        const evidence = musicJob("listening.evidence", "history");
+        try {
+          const action = await deriveEvidence(env.CURRENT, event.scheduledTime);
+          if (action === "indexed" || action === "counted") {
+            await evidence.finish(true);
+          }
+        } catch {
+          await evidence
+            .finish(false, "storage")
+            .catch(() => Effect.runPromise(Effect.logWarning("Listening evidence unavailable")));
+        }
+      }
       if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
         const history = musicJob("spotify.history", "history");
         const result = await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
