@@ -517,6 +517,9 @@ export const App = Room.make({
         : null,
       m.access === "private" && !broadcast ? Broadcast(h, m) : null,
       m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
+      m.access === "private" && m.view === "history"
+        ? h.main.key("history").class("listening-home atlas").attr("id", "listening-history")
+        : null,
       m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
       m.access === "private" && m.view === "saved" ? SavedView(h, m) : null,
       m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,

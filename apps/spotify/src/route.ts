@@ -2,6 +2,7 @@ import { Schema } from "effect";
 
 export const View = Schema.Literals([
   "recent",
+  "history",
   "artists",
   "albums",
   "tracks",

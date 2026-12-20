@@ -6,6 +6,7 @@ import { remindersAvailable, remindersEnabled } from "./data";
 
 const links: ReadonlyArray<{ view: typeof View.Type; label: string }> = [
   { view: "recent", label: "Recent" },
+  { view: "history", label: "History" },
   { view: "artists", label: "Artists" },
   { view: "albums", label: "Albums" },
   { view: "tracks", label: "Tracks" },

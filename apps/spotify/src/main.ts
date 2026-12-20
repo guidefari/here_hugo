@@ -25,6 +25,32 @@ if (root) {
     true,
   );
   Layer.launch(BrowserHost.mount(App, {}, root)).pipe(Effect.runFork);
+  let historyRoot: HTMLElement | null = null;
+  let historyRequest: AbortController | undefined;
+  const historyObserver = new MutationObserver(() => {
+    const next = document.getElementById("listening-history");
+    if (next === historyRoot) {
+      return;
+    }
+    historyRequest?.abort();
+    historyRoot = next;
+    if (!next) {
+      return;
+    }
+    historyRequest = new AbortController();
+    const { signal } = historyRequest;
+    next.textContent = "Loading listening history…";
+    void import("./history/browser")
+      .then(({ mountHistory }) => {
+        if (!signal.aborted) {
+          mountHistory(next, signal);
+        }
+      })
+      .catch(() => {
+        next.textContent = "History could not load. Refresh to try again.";
+      });
+  });
+  historyObserver.observe(root, { childList: true, subtree: true });
   if (remindersEnabled) {
     const dispose = mountReminders(root);
     window.addEventListener("pagehide", (event) => {

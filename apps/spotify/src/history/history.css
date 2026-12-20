@@ -1,0 +1,141 @@
+.atlas {
+  max-width: 1060px;
+  overflow-wrap: anywhere;
+}
+.atlas h1,
+#history-total {
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  font-weight: 750;
+}
+.atlas h1 {
+  margin-bottom: 12px;
+}
+.atlas p,
+.atlas small {
+  color: var(--muted);
+}
+.atlas-filters,
+.atlas-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 28px 0 14px;
+  min-height: 42px;
+}
+.atlas-filters {
+  margin: 20px 0 30px;
+  flex-wrap: wrap;
+}
+.atlas :is(select, input, button) {
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 9px 12px;
+}
+.atlas input {
+  flex: 1 1 300px;
+}
+.atlas input::placeholder {
+  color: var(--muted);
+}
+.atlas select {
+  cursor: pointer;
+}
+.atlas button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#history-total {
+  color: var(--accent);
+}
+.atlas h2 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+#matrix-hint {
+  font-size: 0.875rem;
+  text-align: right;
+}
+.atlas-grid {
+  display: grid;
+  grid-template-columns: 52px repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.atlas-grid button {
+  border-radius: 2px;
+  border: 0;
+  padding: 0;
+  min-height: 27px;
+  font-size: 0.9rem;
+  background: transparent;
+}
+.atlas-grid button:empty {
+  background: color-mix(in srgb, var(--accent) var(--strength, 0%), var(--surface-2));
+}
+.atlas-grid button:is(:hover, [aria-pressed="true"]) {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+.atlas-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6%;
+}
+.atlas-columns article,
+#history-ranks div {
+  border-bottom: 1px solid var(--line);
+  padding: 13px 0;
+}
+.atlas article small,
+.atlas article strong {
+  display: block;
+}
+.atlas article p {
+  font-size: 0.9rem;
+}
+#history-ranks div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(var(--accent), var(--accent)) left bottom / var(--share) 3px no-repeat;
+}
+#history-ranks strong {
+  white-space: nowrap;
+}
+.atlas-columns button {
+  margin-top: 18px;
+}
+@media (max-width: 720px) {
+  .atlas-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .atlas-filters input {
+    flex-basis: 100%;
+  }
+  .atlas-filters select {
+    flex: 1;
+  }
+  .atlas-grid {
+    grid-template-columns: 40px repeat(12, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .atlas-grid button {
+    font-size: 0.78rem;
+    min-height: 32px;
+  }
+  #matrix-hint {
+    max-width: 58%;
+    font-size: 0.8rem;
+  }
+  .atlas-line {
+    flex-wrap: wrap;
+  }
+}

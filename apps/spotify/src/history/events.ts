@@ -1,0 +1,124 @@
+import { atlasYears, decodeAtlas } from "../../shared/atlas";
+import type { Atlas } from "../../shared/atlas";
+
+export function unpack(data: Atlas) {
+  const tracks = data.tracks.map(([uri, title, artist, album]) => ({
+    uri,
+    title,
+    artist,
+    album,
+    search: `${title} ${artist} ${album}`.toLowerCase(),
+  }));
+  return data.rows.map(([at, id, ms, flags]) => {
+    const track = tracks[id];
+    if (!track) {
+      throw Error("Unknown track");
+    }
+    const date = new Date(at);
+    return { track, at, ms, flags, month: date.getFullYear() * 100 + date.getMonth() + 1 };
+  });
+}
+export type Play = ReturnType<typeof unpack>[number];
+
+export async function loadHistory(parent: AbortSignal, progress: (n: number) => void) {
+  const controller = new AbortController();
+  const signal = AbortSignal.any([parent, controller.signal]);
+  const years = [...atlasYears, "live"];
+  const events: Array<Play> = [];
+  let complete = 0;
+  async function load() {
+    while (years.length) {
+      const year = years.pop();
+      if (!year) {
+        return;
+      }
+      const params = new URLSearchParams({ year });
+      do {
+        const response = await fetch(`/api/listening/history?${params}`, {
+          signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+        });
+        if (!response.ok) {
+          throw Error("History unavailable");
+        }
+        const data = decodeAtlas(await response.json());
+        for (const event of unpack(data)) {
+          events.push(event);
+        }
+        if (!data.next) {
+          break;
+        }
+        params.set("cursor", data.next);
+      } while (!signal.aborted);
+      signal.throwIfAborted();
+      progress(++complete);
+    }
+  }
+  try {
+    await Promise.all([load(), load(), load()]);
+  } finally {
+    controller.abort();
+  }
+  return events.sort((a, b) => b.at - a.at);
+}
+
+export function summarize(
+  events: ReadonlyArray<Play>,
+  query: string,
+  flag: number,
+  period: number,
+  hours: boolean,
+  group: string,
+) {
+  const months = new Map<number, number>();
+  const ranks = new Map<string, number>();
+  const selected: Array<Play> = [];
+  const artists = new Set<string>();
+  let duration = 0,
+    skips = 0,
+    measured = 0;
+  const search = query.trim().toLowerCase();
+  for (const event of events) {
+    const { track, ms, flags, month } = event;
+    if (flag && !(flags & flag)) {
+      continue;
+    }
+    if (search && !track.search.includes(search)) {
+      continue;
+    }
+    const value = hours ? (ms ?? 0) : 1;
+    const year = Math.floor(month / 100);
+    for (const key of [month, year]) {
+      months.set(key, (months.get(key) ?? 0) + value);
+    }
+    if (period && period !== month && period !== year) {
+      continue;
+    }
+    selected.push(event);
+    artists.add(track.artist);
+    if (ms !== null) {
+      duration += ms;
+      measured++;
+    }
+    skips += flags & 1;
+    if (!value) {
+      continue;
+    }
+    let key = track.artist;
+    if (group === "Albums") {
+      key = `${track.album || "Unknown album"} · ${track.artist}`;
+    }
+    if (group === "Tracks") {
+      key = `${track.title} · ${track.artist}`;
+    }
+    ranks.set(key, (ranks.get(key) ?? 0) + value);
+  }
+  return {
+    months,
+    selected,
+    artists: artists.size,
+    measured,
+    duration,
+    skips,
+    ranks: [...ranks].sort((a, b) => b[1] - a[1]),
+  };
+}
