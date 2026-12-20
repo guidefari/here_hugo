@@ -49,6 +49,7 @@ interface Example {
   readonly implication: string;
   readonly symbols: ReadonlyArray<string>;
   readonly links?: SourceFrame["links"];
+  readonly figure?: SourceFrame["figure"];
 }
 
 const examples: ReadonlyArray<Example> = [
@@ -116,6 +117,12 @@ const examples: ReadonlyArray<Example> = [
     file: "subscription.ts",
     source: subscription,
     title: "What if prices arrive faster than the screen can update?",
+    figure: {
+      src: "/walkthrough/day04-prices.svg",
+      alt: "While the panel draws 101, prices 102 and 103 wait. When 104 arrives, the waiting prices become 103 and 104.",
+      width: 400,
+      height: 106,
+    },
     explanation:
       "The feed sends a price every 100 ms. The panel takes 500 ms to draw one. `Stream.callback` keeps the two newest prices waiting for the panel. When a third arrives, it drops the oldest. That works for a live quote. It would lose trades in a ledger.",
     implication:
@@ -132,7 +139,7 @@ export const exampleFrames: ReadonlyArray<SourceFrame> = examples.map((example) 
       id: `day04-${example.slug}-${index}`,
       text,
     }));
-  return {
+  const frame: SourceFrame = {
     snapshot: `day-04/${example.slug}`,
     execution: { demo: example.demo, line: lines.at(-1)?.id ?? "" },
     section: example.demo === "batching" ? "Recover a reply" : "Bonus: Other uses for Stream",
@@ -168,4 +175,5 @@ export const exampleFrames: ReadonlyArray<SourceFrame> = examples.map((example) 
       };
     }),
   };
+  return example.figure ? { ...frame, figure: example.figure } : frame;
 });

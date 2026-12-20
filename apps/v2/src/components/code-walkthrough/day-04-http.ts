@@ -28,9 +28,9 @@ const reference = (source: ReadonlyArray<SourceLine>, text: string, at: string, 
   }
   return { text, line: line.id, symbol };
 };
-const api = (module: string, symbol: string) => ({
+const api = (module: string, symbol: string, anchor = symbol) => ({
   label: `${module}.${symbol}`,
-  href: `https://effect.website/docs/v4/api/effect/${module}/#${symbol}`,
+  href: `https://effect.website/docs/v4/api/effect/${module}/#${anchor}`,
   icon: "/walkthrough/effect.svg",
 });
 const plainFrame = {
@@ -98,6 +98,12 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   {
     section: "Stream an answer",
     title: "How does a chatbot stream a reply?",
+    figure: {
+      src: "/walkthrough/day04-request.svg",
+      alt: "The question travels from browser to server to provider. Each piece of the answer travels back through the server.",
+      width: 400,
+      height: 100,
+    },
     filename: "",
     explanation:
       "You ask a chatbot, “What time does the café close on weekdays?” The reply appears a few words at a time. How does the app display those words while the model is still generating the answer?",
@@ -109,6 +115,12 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   {
     section: "Stream an answer",
     title: "Turn incoming bytes into messages",
+    figure: {
+      src: "/walkthrough/day04-bytes.svg",
+      alt: "One read ends in C3. The next starts with A9. Together those bytes decode to é. A blank line separates the café event from the next event.",
+      width: 400,
+      height: 140,
+    },
     technology: "typescript",
     snapshot: "day-04/01-typescript",
     filename: "src/protocol.ts",
@@ -123,7 +135,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     explanation:
       "The AI provider sends each piece of the answer as a server-sent event (SSE). The app’s server reads bytes. One read might contain two events or end halfway through the “é” in “café”.",
     implication:
-      "Bhekani’s reader in Marginalia uses `TextDecoderStream` to turn bytes into text, then buffers incomplete lines. This example uses the same decoder and lets `EventSourceParserStream` separate the events. Each event carries new text (a delta), a completion notice or an error.",
+      "Bhekani’s reader in Marginalia uses `TextDecoderStream` to turn bytes into text, then buffers incomplete lines. Here `EventSourceParserStream` looks for a blank line between events. The app reads the JSON inside each event to find new text (a delta), a completion notice or an error.",
     links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),
@@ -154,7 +166,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     },
     title: "Show the answer as it arrives",
     explanation:
-      "`reader.read` waits for the next SSE event. `decode` checks the JSON inside it. Each delta carries just the new words, so `append` adds them to the reply already on screen.",
+      "How does the server know which words to send next? `reader.read` waits for an SSE event. `decode` checks the JSON inside it. Each delta carries just the new words. The server passes them to `append` so the browser can add them to the reply.",
     implication:
       "When the provider sends `completed`, the loop returns immediately. The app can show the full answer even if the provider leaves the connection open.",
     focus: find(
@@ -185,7 +197,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     },
     title: "How can the app tell if the reply was cut short?",
     explanation:
-      "The HTTP response ends after “On weekdays, the café closes”. The browser reports no error, but the closing time is missing. Marginalia checks for a final message from the provider. In this example, that message is called `completed`.",
+      "The provider’s HTTP response ends after “On weekdays, the café closes”. The server sees no network error, but the closing time is missing. Marginalia checks for a final message from the provider. In this example, that message is called `completed`.",
     links: [
       {
         text: "Marginalia checks for a final message",
@@ -196,11 +208,11 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     prose: [
       {
         id: "text-stream",
-        text: "The chat UI calls `readReply` with the HTTP response. It appends each string as it arrives. When the stream ends successfully, the UI can mark the answer complete.",
+        text: "The app’s server passes the response to `readReply`. It sends each string to the browser and marks the answer complete only when the stream ends successfully.",
       },
       {
         id: "messages",
-        text: "`replyEvents` decodes the provider’s messages. `Match.discriminatorsExhaustive` gives each message a handler. If the provider sends `failed`, `Effect.fail` passes its error to the UI.",
+        text: "`replyEvents` decodes the provider’s messages. `Match.discriminatorsExhaustive` gives each message a handler. If the provider sends `failed`, `Effect.fail` tells the server the reply failed.",
       },
       {
         id: "complete-reply",
@@ -296,7 +308,7 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
         href: `${marginalia}/answerStream.ts#L143-L192`,
         icon: "/walkthrough/github.svg",
       },
-      api("Context", "Service"),
+      api("Context", "Service", "Service-variable"),
       api("Layer", "succeed"),
       api("Effect", "catchTag"),
       api("Stream", "unwrap"),
@@ -304,6 +316,12 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     title: "Reconnect without asking the model twice",
+    figure: {
+      src: "/walkthrough/day04-reconnect.svg",
+      alt: "One POST starts generation. The first GET disconnects. The server keeps saving text. A second GET catches up with the same reply.",
+      width: 400,
+      height: 142,
+    },
     section: "Recover a reply",
     filename: "src/reconnect.ts",
     technology: "effect",
@@ -311,27 +329,27 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     lines: reconnect,
     execution: { demo: "reconnect", line: find(reconnect, "watch.pipe(show)")[0] ?? "" },
     explanation:
-      "Your laptop loses Wi-Fi after “On weekdays,”. The server can still reach the model. How can the browser catch up without sending the question again?",
+      "Your laptop loses Wi-Fi mid-reply. How can the browser catch up without asking the model twice?",
     prose: [
       {
         id: "saved-reply",
-        text: "In blah.chat, the server keeps generating and saves the reply to Convex, a database that sends updates to subscribers. When Wi-Fi returns, the browser subscribes to the same message.",
+        text: "In blah.chat, the server keeps generating and saves the reply to Convex. When Wi-Fi returns, the browser subscribes to the same message in that database.",
       },
       {
         id: "start-once",
-        text: "Here the `Replies` service handles one reply. `start` sends POST /replies/1. The server starts the model once and returns HTTP 202. The server owns that work, so closing a browser tab leaves it running.",
+        text: "Here `Replies` handles one reply. `start` sends POST /replies/1. The server starts generation once and returns HTTP 202.",
       },
       {
         id: "watch-again",
-        text: "Each time the browser reads `watch`, it sends GET /replies/1. `Stream.take(1)` closes the first subscription after one update. The next GET returns the latest saved answer, then each update. The browser replaces the text on screen each time.",
+        text: "`watch` sends GET /replies/1. `Stream.take(1)` disconnects after one update. Reading `watch` again replaces the text on screen with the latest saved answer, then each update.",
       },
       {
         id: "end-subscription",
-        text: "The server marks the last update as done. If the connection ends early, the HTTP Layer reports `ReplyFailed`. The browser can subscribe again without calling `start`.",
+        text: "If the connection ends before the server marks the reply done, the HTTP Layer reports `ReplyFailed`.",
       },
     ],
     implication:
-      "Play calls the handlers directly. The Node example closes the first HTTP subscription and opens another. Both examples store the reply in memory, so restarting the server clears it.",
+      "Play calls the handlers directly. Node uses HTTP. Both store the reply in memory until the server stops.",
     links: [
       {
         text: "the server keeps generating",

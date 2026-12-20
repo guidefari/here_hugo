@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 142" fill="#f5f5f5" font-family="system-ui,sans-serif" font-size="15">
+  <rect width="400" height="142" fill="#191c20"/>
+  <text x="16" y="25">Browser</text><text x="170" y="25" fill="#b9c1cc">Offline</text>
+  <path d="M18 42H143M252 42H382M18 104H382l-8-6m8 6-8 6" stroke="#87e2c4" stroke-width="3" fill="none"/>
+  <path d="M143 42H252" stroke="#b9c1cc" stroke-width="2" stroke-dasharray="4 5"/>
+  <path d="M25 42v62M114 42v62M264 42v62" stroke="#b9c1cc" stroke-dasharray="3 3"/>
+  <text x="31" y="72">POST</text><text x="120" y="72">GET</text><text x="270" y="72">GET again</text>
+  <text x="16" y="130">Server</text><text x="88" y="130" fill="#87e2c4">Generating and saving one reply</text>
+</svg>

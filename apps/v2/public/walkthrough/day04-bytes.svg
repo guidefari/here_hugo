@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" fill="#f5f5f5" font-family="system-ui,sans-serif" font-size="16">
+  <rect width="400" height="140" fill="#191c20"/>
+  <g fill="#b9c1cc"><text x="14" y="25">Read 1</text><text x="188" y="25">Read 2</text><text x="14" y="89">Text</text><text x="14" y="122">Events</text></g>
+  <path d="M171 9v52M14 66h372" stroke="#616975" stroke-dasharray="4 3"/>
+  <g font-family="monospace">
+    <text x="14" y="50">… 63 61 66 <tspan fill="#87e2c4">C3</tspan></text>
+    <text x="188" y="50"><tspan fill="#87e2c4">A9</tspan> 0A 0A 64 61 …</text>
+    <text x="94" y="89">data: caf<tspan fill="#87e2c4">é</tspan>\n\ndata: …</text>
+    <text x="94" y="122" fill="#87e2c4">café</text><text x="240" y="122">next event …</text>
+  </g>
+</svg>

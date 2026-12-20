@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 106" fill="#f5f5f5" font-family="system-ui,sans-serif" font-size="16">
+  <rect width="400" height="106" fill="#191c20"/>
+  <g fill="#b9c1cc"><text x="18" y="24">Drawing</text><text x="146" y="24">Waiting</text><text x="282" y="24">Incoming</text></g>
+  <g font-family="monospace" font-size="18">
+    <text x="32" y="54">101</text><text x="136" y="54">102  103</text><text x="299" y="54" fill="#87e2c4">104</text>
+    <text x="32" y="91">101</text><text x="136" y="91">103 <tspan fill="#87e2c4">104</tspan></text>
+  </g>
+  <path d="M134 48h36" stroke="#ff998f" stroke-width="2"/>
+  <path d="M18 66h364" stroke="#616975"/>
+</svg>

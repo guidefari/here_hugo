@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100" fill="#f5f5f5" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle">
+  <rect width="400" height="100" fill="#191c20"/>
+  <text x="200" y="20">Question</text>
+  <text x="51" y="55">Browser</text><text x="200" y="55">Server</text><text x="347" y="55">Provider</text>
+  <path d="M92 41h70l-7-6m7 6-7 6m83-6h62l-7-6m7 6-7 6" fill="none" stroke="#b9c1cc" stroke-width="2"/>
+  <path d="M300 60h-62l7-6m-7 6 7 6m-83-6H92l7-6m-7 6 7 6" fill="none" stroke="#87e2c4" stroke-width="2"/>
+  <text x="200" y="89" fill="#87e2c4">“On weekdays,” then “ the café closes”</text>
+</svg>

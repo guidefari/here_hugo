@@ -16,15 +16,15 @@ export function conclusion(
   const prose = [
     {
       id: "answer",
-      text: "The SSE parser finds the end of each message. The reply reader checks for the provider’s completion event. The UI gets text and knows the answer is complete when the stream ends successfully.",
+      text: "The SSE parser finds the end of each event. The server’s reply reader checks for the provider’s completion event. Callers get a stream of text. They can trust a successful end without checking provider messages themselves.",
     },
     {
       id: "fallback",
-      text: "If the provider goes offline before the first word, the app can switch providers. Once text appears, switching risks mixing two answers.",
+      text: "Opening a reply can fail with Unavailable. That’s when the app can switch providers. Once the first words arrive, the stream can only report ReplyFailed. The app keeps the partial answer.",
     },
     {
       id: "recovery",
-      text: "If the browser loses Wi-Fi, the server can keep generating. Save the answer in batches so the browser can reconnect to the same reply. A timer lets the server save the latest words even when the model pauses.",
+      text: "Starting a reply and watching it are separate operations. If the browser loses Wi-Fi, it can reconnect to the same reply without asking the model twice. Save the answer in batches so the browser can catch up even when the model pauses.",
     },
     {
       id: "sources",
