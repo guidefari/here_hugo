@@ -15,6 +15,7 @@ type Release = {
   album: string;
   url: string;
   image: string | null;
+  source: string | null;
   artists: Set<string>;
   tracks: Map<string, Item>;
 };
@@ -41,6 +42,7 @@ function directory(library: Library) {
         album: item.album || item.title,
         url: item.release,
         image: null,
+        source: item.url.includes(".bandcamp.com/") ? (item.source ?? null) : null,
         artists: new Set(),
         tracks: new Map(),
       };
@@ -122,22 +124,23 @@ const ProviderTitle = Room.fragment((h, title: string, url: string) => {
 });
 
 const ReleaseGroup = Room.fragment((h, release: Release) => {
-  const { album, artists, url, image, tracks } = release;
+  const { album, artists, url, image, tracks, source } = release;
   return h.section.key(url).children(
-    h.div
-      .class("label-release")
-      .children(
-        Cover(h, image, album),
-        h.div.children(
-          h.h2.children(ProviderTitle(h, album, url)),
-          h.p.children(
-            artists.size === 1 ? [...artists][0] : `${number(tracks.size)} saved tracks`,
-          ),
-        ),
-        remindersEnabled
-          ? ReminderAction(h, { kind: "album", title: album, url: safeLink(url) })
-          : null,
+    h.div.class("label-release").children(
+      Cover(h, image, album),
+      h.div.children(
+        h.h2.children(ProviderTitle(h, album, url)),
+        h.p.children(artists.size === 1 ? [...artists][0] : `${number(tracks.size)} saved tracks`),
+        source ? h.p.children(ProviderTitle(h, "Credit source", source)) : null,
       ),
+      remindersEnabled
+        ? ReminderAction(h, {
+            kind: url.includes(".bandcamp.com/track/") ? "track" : "album",
+            title: album,
+            url: safeLink(url),
+          })
+        : null,
+    ),
     tracks.size
       ? h.ol.children(
           ...[...tracks.values()].map((track) =>

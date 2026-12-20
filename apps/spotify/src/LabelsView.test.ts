@@ -6,6 +6,7 @@ import { LabelsView } from "./LabelsView";
 import { readLabels } from "./labels-client";
 import { Room } from "./room";
 import { labelHref } from "./route";
+import type { LabelLibrary } from "../shared/labels";
 
 const id = "0123456789ABCDEFGHIJKL";
 const track = {
@@ -38,6 +39,7 @@ async function render(
   query = "",
   sort: "count" | "name" = "count",
   indexing = false,
+  libraryItems: (typeof LabelLibrary.Type)["items"] = items,
 ) {
   vi.stubGlobal("location", new URL(`https://example.org/${hash}`));
   const { model, html } = await Effect.runPromise(HtmlServer.renderToHtml(App, {}));
@@ -49,7 +51,7 @@ async function render(
   const labels = await Effect.runPromise(
     readLabels(async (input) => {
       expect(String(input)).toBe("/api/listening/labels");
-      return Response.json({ indexing, items });
+      return Response.json({ indexing, items: libraryItems });
     }),
   );
   const fixture = Room.make({
@@ -95,6 +97,7 @@ it("deep links to complete release groups with artwork, credits and recording li
   expect(html.match(/Saved Album/g)).toHaveLength(1);
   expect(html).not.toContain("Other");
   expect(html).toContain("All labels");
+  expect(html).not.toContain("Credit source");
 });
 
 it("distinguishes an incomplete index from missing credits and rejects malformed data", async () => {
@@ -107,4 +110,34 @@ it("distinguishes an incomplete index from missing credits and rejects malformed
     Effect.result(readLabels(async () => Response.json({ items: [{}] }))),
   );
   expect(invalid._tag).toBe("Failure");
+});
+
+it("shows verified Bandcamp album and track releases in the label directory and detail view", async () => {
+  const releases = [
+    "https://imprint.bandcamp.com/album/record",
+    "https://imprint.bandcamp.com/track/song",
+  ].map((url) => ({
+    ...track,
+    label: "Bandcamp Imprint",
+    title: url.endsWith("song") ? "Single" : "Record",
+    album: "",
+    url,
+    release: url,
+    image: null,
+    source: "https://credits.example/release",
+  }));
+  const href = labelHref("Bandcamp Imprint");
+  const directory = await render("#/labels", "", "count", false, releases);
+  expect(directory).toContain(href);
+  expect(directory).toContain("2 releases");
+  const detail = await render(href, "", "count", false, releases);
+  expect(detail.match(/<section/g)).toHaveLength(2);
+  for (const release of releases) {
+    expect(detail).toContain(`href="${release.url}"`);
+    expect(detail).toContain(release.title);
+    expect(detail).toContain(release.artist);
+  }
+  expect(detail).not.toContain("#/recording");
+  expect(detail).toContain('href="https://credits.example/release"');
+  expect(detail.match(/Credit source/g)).toHaveLength(2);
 });
