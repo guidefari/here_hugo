@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import type { D1Database } from "@cloudflare/workers-types";
 import { AppleRecent } from "./listening";
 
-type Songs = (typeof AppleRecent.Type)["songs"];
+type Songs = ReadonlyArray<{ readonly id: string }>;
 const Checkpoint = Schema.Struct({
   observedAt: Schema.Int,
   checkedAt: Schema.Int,
@@ -37,8 +37,11 @@ function change(previous: typeof Checkpoint.Type | null, page: typeof AppleRecen
     return { reason: "gap", added: null };
   }
   const added = reconcileWindow(previous.songs, page.songs);
-  if (added === null || (added === 0 && page.songs.length !== previous.songs.length)) {
+  if (added === null) {
     return { reason: "uncertain", added: null };
+  }
+  if (added === 0) {
+    return { reason: "unchanged", added };
   }
   return { reason: "advanced", added };
 }
@@ -56,7 +59,7 @@ export async function recordAppleWindow(db: D1Database, input: typeof AppleRecen
       return "stale";
     }
     const { reason, added } = change(previous, page);
-    const unchanged = previous && added === 0;
+    const unchanged = previous && reason === "unchanged";
     const guard = `(SELECT checked_at FROM listening_observations
      WHERE source='apple_music' ORDER BY observed_at DESC LIMIT 1) IS ?`;
     const statement = unchanged
@@ -78,7 +81,7 @@ export async function recordAppleWindow(db: D1Database, input: typeof AppleRecen
           );
     const result = await statement.run();
     if (result.meta.changes === 1) {
-      return unchanged ? "unchanged" : reason;
+      return reason;
     }
   }
   throw new Error("Concurrent listening observations");

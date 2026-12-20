@@ -67,6 +67,10 @@ it("captures ordered changes once, keeps repeated IDs and distinguishes gaps fro
   await capture(2, ["1", "2", "3"]);
   await Promise.all([capture(3, ["1", "1", "2"]), capture(3, ["1", "1", "2"])]);
   await capture(4, ["4", "5", "6"]);
+  await capture(5, ["4", "5"]);
+  await capture(6, ["4", "5", "6"]);
+  await capture(7, ["4", "5", "6", "8"]);
+  await capture(8, ["4", "5", "6"]);
   await capture(400_000, ["7", "4", "5"]);
   expect(await recordAppleWindow(db, { checkedAt: 400_001, songs: [] })).toBe("empty");
   const rows = await db
@@ -77,7 +81,7 @@ it("captures ordered changes once, keeps repeated IDs and distinguishes gaps fro
   expect(rows.results).toMatchObject([
     { observed_at: 1, checked_at: 2, reason: "baseline", added_count: null },
     { observed_at: 3, reason: "advanced", added_count: 1 },
-    { observed_at: 4, reason: "uncertain", added_count: null },
+    { observed_at: 4, checked_at: 8, reason: "uncertain", added_count: null },
     { observed_at: 400_000, reason: "gap", added_count: null },
   ]);
   expect(JSON.stringify(rows.results)).not.toContain("private");
