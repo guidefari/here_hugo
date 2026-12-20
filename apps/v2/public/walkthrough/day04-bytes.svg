@@ -1,11 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" fill="#f5f5f5" font-family="system-ui,sans-serif" font-size="16">
-  <rect width="400" height="140" fill="#191c20"/>
-  <g fill="#b9c1cc"><text x="14" y="25">Read 1</text><text x="188" y="25">Read 2</text><text x="14" y="89">Text</text><text x="14" y="122">Events</text></g>
-  <path d="M171 9v52M14 66h372" stroke="#616975" stroke-dasharray="4 3"/>
-  <g font-family="monospace">
-    <text x="14" y="50">… 63 61 66 <tspan fill="#87e2c4">C3</tspan></text>
-    <text x="188" y="50"><tspan fill="#87e2c4">A9</tspan> 0A 0A 64 61 …</text>
-    <text x="94" y="89">data: caf<tspan fill="#87e2c4">é</tspan>\n\ndata: …</text>
-    <text x="94" y="122" fill="#87e2c4">café</text><text x="240" y="122">next event …</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 296" font-family="system-ui,sans-serif" font-size="15" fill="#edf5f6">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .join { animation: trace 1s ease-out .4s backwards }
+      .letter { animation: appear .5s ease-out 1.2s backwards }
+      .separator { animation: appear .5s ease-out 2s backwards }
+      .events { animation: appear .6s ease-out 2.5s backwards }
+    }
+    @keyframes trace { from { stroke-dasharray: 0 90 } to { stroke-dasharray: 90 90 } }
+    @keyframes appear { from { opacity: .2; transform: translateY(-4px) } }
+  </style>
+  <rect width="400" height="296" fill="#0b171d"/>
+  <text x="16" y="25" font-size="17" font-weight="600">Two reads, one letter</text>
+  <g text-anchor="middle">
+    <path d="M16 38H193V76H16Z M207 38H384V76H207Z" fill="#20343c"/>
+    <text x="70" y="62" font-family="monospace" font-size="17">… the caf</text>
+    <text x="331" y="62" font-family="monospace" font-size="17"> closes …</text>
+    <g fill="#8ae5ce">
+      <text x="158" y="62">byte 1</text>
+      <text x="242" y="62">byte 2</text>
+      <path class="join" d="M158 70Q158 94 200 101M242 70Q242 94 200 101" stroke="#8ae5ce" stroke-width="2" fill="none"/>
+    </g>
+    <text x="200" y="123" font-size="20" font-family="monospace">the caf<tspan class="letter" fill="#8ae5ce" font-weight="bold">é</tspan> closes</text>
+  </g>
+  <path d="M16 141H384" stroke="#35474f"/>
+  <text x="16" y="167" font-size="17" font-weight="600">One read, two events</text>
+  <text x="16" y="193" fill="#aabdc6">Incoming text (JSON shortened)</text>
+  <g font-family="monospace" font-size="15">
+    <text x="16" y="219">data: … at 6 pm.</text>
+    <text x="16" y="275">data: … completed</text>
+  </g>
+  <g class="separator" fill="#ffdb62">
+    <path d="M16 242H44M139 242H192" stroke="#ffdb62" stroke-dasharray="4 3"/>
+    <text x="55" y="247">blank line</text>
+  </g>
+  <g class="events">
+    <path d="M195 214h30l-6-5m6 5-6 5M195 270h30l-6-5m6 5-6 5" stroke="#aabdc6" fill="none" stroke-width="1.6"/>
+    <text x="240" y="219" fill="#8ae5ce">1. Last words</text>
+    <text x="240" y="275" fill="#b4c5ff">2. Reply complete</text>
   </g>
 </svg>

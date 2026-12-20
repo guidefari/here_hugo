@@ -114,12 +114,12 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     section: "Stream an answer",
-    title: "Turn incoming bytes into messages",
+    title: "What if a read ends halfway through “é”?",
     figure: {
       src: "/walkthrough/day04-bytes.svg",
-      alt: "One read ends in C3. The next starts with A9. Together those bytes decode to é. A blank line separates the café event from the next event.",
+      alt: "The decoder joins the last byte of one read and the first byte of the next to finish “café”. Later, one read contains two events separated by a blank line: the last words “ at 6 pm.” and the completion notice.",
       width: 400,
-      height: 140,
+      height: 296,
     },
     technology: "typescript",
     snapshot: "day-04/01-typescript",
@@ -133,9 +133,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "TextDecoderStream",
     ),
     explanation:
-      "The AI provider sends each piece of the answer as a server-sent event (SSE). The app’s server reads bytes. One read might contain two events or end halfway through the “é” in “café”.",
+      "In UTF-8, the “é” in “café” takes two bytes. If the server gets only the first one, `TextDecoderStream` holds onto it until the next read.",
     implication:
-      "Bhekani’s reader in Marginalia uses `TextDecoderStream` to turn bytes into text, then buffers incomplete lines. Here `EventSourceParserStream` looks for a blank line between events. The app reads the JSON inside each event to find new text (a delta), a completion notice or an error.",
+      "The last read contains two server-sent events (SSE): the final words (a delta) and a completion notice. A blank line ends each event. Bhekani’s reader in Marginalia buffers incomplete lines. Here `EventSourceParserStream` finds those boundaries and gives the app one event at a time.",
     links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),
