@@ -1,10 +1,12 @@
 import { consume } from "./consume.ts";
+import { showReads } from "./framing.ts";
 import { pressStop, result, scenarios } from "./demo.ts";
 import { serve } from "./server.ts";
 import type { Mode } from "./script.ts";
 
 const modes: readonly Mode[] = ["success", "stop", "disconnect"];
 console.log("Streaming chat: when should the app show an error?");
+await showReads(console.log, new AbortController().signal, 100);
 for (const mode of modes) {
   if (mode !== modes[0]) {
     await new Promise((resolve) => setTimeout(resolve, 2000));

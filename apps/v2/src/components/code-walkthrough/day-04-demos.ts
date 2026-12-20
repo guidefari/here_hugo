@@ -14,6 +14,13 @@ export async function runDemo(
     return;
   }
   switch (execution.demo) {
+    case "framing": {
+      const { showReads } = await import("./snapshots/day-04/01-typescript/src/framing");
+      if (!signal.aborted) {
+        await showReads(emit, signal);
+      }
+      return;
+    }
     case "reconnect":
     case "retry": {
       const { demo } = await import("./snapshots/day-04/11-recovery/src/demo");

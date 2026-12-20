@@ -2,6 +2,7 @@ import { Schema } from "effect";
 
 export const InlineExecution = Schema.Struct({
   demo: Schema.Literals([
+    "framing",
     "typescript",
     "effect",
     "search",

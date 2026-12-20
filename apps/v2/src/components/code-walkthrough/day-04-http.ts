@@ -115,11 +115,9 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   {
     section: "Stream an answer",
     title: "When is it safe to call JSON.parse?",
-    figure: {
-      src: "/walkthrough/day04-bytes.svg",
-      alt: "The first read ends after the JSON key type. The second finishes the message On weekdays, and starts the next one. The SSE parser hands the app just the first complete JSON object.",
-      width: 400,
-      height: 296,
+    execution: {
+      demo: "framing",
+      line: find(protocol, "new EventSourceParserStream")[0] ?? "",
     },
     technology: "typescript",
     snapshot: "day-04/01-typescript",
@@ -133,15 +131,15 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "TextDecoderStream",
     ),
     explanation:
-      "The server needs to send “On weekdays,” to the browser. The first read gives it only the start of a JSON object. Parsing it throws a SyntaxError.",
+      "The first words of the reply are “On weekdays,”. Can the server send them to the browser as soon as it reads from the provider?",
     prose: [
       {
         id: "unfinished-json",
-        text: "Join the first two reads and you’ve got too much: one whole message and part of the next. Where do you cut?",
+        text: "The first read stops partway through a JSON object. The second finishes it and starts another. Even after removing the data: prefix, parsing the first chunk throws a SyntaxError.",
       },
     ],
     implication:
-      "At the blank line. It separates server-sent events (SSE). Like Bhekani’s reader in Marginalia, this code uses `TextDecoderStream` to turn bytes into text. `EventSourceParserStream` gives the app the first event’s data and holds onto the rest.",
+      "Like Bhekani’s reader in Marginalia, this server uses `TextDecoderStream` to turn bytes into text. The provider sends server-sent events (SSE). `EventSourceParserStream` waits for the blank line that ends each event. The server can then parse the first message while the second is still arriving.",
     links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),

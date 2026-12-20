@@ -20,8 +20,9 @@ it("introduces the reader once and links each Effect solution from the recap", a
   expect(frames).toHaveLength(12);
   expect(frames[2]?.technology).toBe("typescript");
   expect(
-    frames.slice(2, -1).map((frame) => frame.execution?.mode ?? frame.execution?.demo),
+    frames.slice(1, -1).map((frame) => frame.execution?.mode ?? frame.execution?.demo),
   ).toEqual([
+    "framing",
     "success",
     "disconnect",
     "fallback",
@@ -42,7 +43,7 @@ it("introduces the reader once and links each Effect solution from the recap", a
       expect(frame.technology).toBe("effect");
       expect(links).toContain(`?step=${index + 1}`);
     }
-    if (index >= 2 && index < frames.length - 1) {
+    if (index >= 1 && index < frames.length - 1) {
       expect(
         frame.lines.some(({ id }) => id === frame.execution?.line),
         frame.title,

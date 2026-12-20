@@ -8,6 +8,24 @@ import { consume as effect } from "./day-04/02-effect/src/consume";
 import { demo as typescriptDemo } from "./day-04/01-typescript/src/demo";
 import { demo as effectDemo } from "./day-04/02-effect/src/demo";
 import { readReply } from "./day-04/02-effect/src/reply/read";
+import { showReads } from "./day-04/01-typescript/src/framing";
+
+it("waits for a complete event and reads two events from the last chunk", async () => {
+  const lines: Array<string> = [];
+  await showReads((line) => lines.push(line), new AbortController().signal, 10);
+  expect(lines.slice(1)).toEqual([
+    'Read 1: data: {"type"',
+    expect.stringContaining(
+      'Read 2: :"delta","text":"On weekdays,"} ↵↵ data: ',
+    ),
+    '  → Text: "On weekdays,"',
+    'Read 3: é closes"} ↵↵',
+    '  → Text: " the café closes"',
+    expect.stringContaining("Read 4: data: "),
+    '  → Text: " at 6 pm."',
+    "  → Reply complete",
+  ]);
+});
 
 const run = promisify(execFile);
 const implementations = [

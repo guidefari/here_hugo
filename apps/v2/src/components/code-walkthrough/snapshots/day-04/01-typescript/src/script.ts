@@ -32,6 +32,7 @@ export function scriptedResponse(
   mode: Mode,
   signal: AbortSignal,
   closed: () => void,
+  delay = intervalMs,
 ) {
   const parts = chunks(mode);
   let index = 0;
@@ -72,7 +73,7 @@ export function scriptedResponse(
           }
           resolve();
           settlePull = undefined;
-        }, intervalMs);
+        }, delay);
       });
     },
     cancel() {
