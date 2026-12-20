@@ -9,6 +9,7 @@ import type { InlineExecution } from "./execution-state";
 export const exampleHoverSymbols = [
   "delay",
   "Products",
+  "service",
   "search",
   "changes",
   "switchMap",
@@ -25,7 +26,8 @@ export const exampleHoverSymbols = [
   "take",
   "fetchPage",
   "scan",
-  "decodeText",
+  "decodeUtf8",
+  "save",
   "splitLines",
   "mapEffect",
   "decodeRow",
@@ -90,10 +92,10 @@ const examples: ReadonlyArray<Example> = [
     source: pagination,
     title: "Stop fetching pages after five products",
     explanation:
-      "The picker shows five products. The API returns three per page. `Stream.paginate` uses the cursor from each response to request the next page.",
+      "The picker shows five products. The API returns three per page. `Stream.service` gets the product catalog. `Stream.paginate` passes the next cursor to the catalog until it runs out of pages or the picker has enough products.",
     implication:
       "`Stream.take(5)` stops after product 5. Page 2 already included product 6, but the client never requests page 3.",
-    symbols: ["paginate", "take"],
+    symbols: ["service", "paginate", "take"],
   },
   {
     demo: "export",
@@ -102,10 +104,10 @@ const examples: ReadonlyArray<Example> = [
     source: ndjson,
     title: "Decode export rows as bytes arrive",
     explanation:
-      "A supplier sends one JSON record per line (NDJSON). A download can split a character or a line. `Stream.decodeText` handles the characters and `Stream.splitLines` puts each line back together.",
+      "A supplier sends one JSON record per line (NDJSON). A download can split the “é” in “Café” across reads. The UTF-8 decoder waits for the remaining bytes and rejects malformed text. `Stream.splitLines` puts each line back together.",
     implication:
-      "`Stream.mapEffect` validates each row, then saves up to two at once. Slow saves slow down reading. An invalid row stops this import. The importer never holds the whole export in memory, though one huge line can still fill it.",
-    symbols: ["decodeText", "splitLines", "mapEffect"],
+      "The first `Stream.mapEffect` validates each nonempty line. The second saves up to two products at once. An invalid row stops the import. Earlier writes stay in the catalog. The demo keeps that catalog in memory.",
+    symbols: ["splitLines", "mapEffect"],
   },
   {
     demo: "subscription",

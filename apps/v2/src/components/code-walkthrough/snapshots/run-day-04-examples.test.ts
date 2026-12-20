@@ -9,6 +9,7 @@ import { findSnapshot } from "./index";
 import { snapshotRunner } from "./run-snapshot";
 import { demo as searchDemo } from "./day-04/03-search/src/demo";
 import { demo as exportDemo } from "./day-04/07-export/src/demo";
+import { decodeUtf8, InvalidUtf8 } from "./day-04/07-export/src/utf8";
 import { demo as subscriptionDemo } from "./day-04/09-subscription/src/demo";
 
 const output = snapshotRunner();
@@ -123,8 +124,20 @@ describe("Day 4 closing examples under Node", () => {
     expect(lines.at(-1)).toBe("job finished: 5 rows saved");
   }, 15_000);
 
+  it.each([255, 195])(
+    "rejects malformed or unfinished UTF-8 ending in %i",
+    async (byte) => {
+      const input = Stream.make(Uint8Array.of(byte));
+      const error = await Effect.runPromise(
+        Effect.flip(Stream.runDrain(decodeUtf8(input))),
+      );
+      expect(error).toBeInstanceOf(InvalidUtf8);
+    },
+  );
+
   it.concurrent("decodes split UTF-8 and bounds concurrent row processing", async () => {
     const lines = messages(await output("day-04/07-export"));
+    expect(lines.at(-1)).toBe("Stored 8 products");
     let active = 0;
     let maximum = 0;
     for (const line of lines) {
