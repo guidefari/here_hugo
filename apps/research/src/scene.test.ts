@@ -4,58 +4,100 @@ import { describe, test } from "vitest";
 import reports from "../.generated/reports.json";
 import { arrive, runScene } from "./scene-fixture";
 
-const mainReportCount = reports.filter((report) => !report.parent).length;
+const reportCount = reports.length;
 
 describe("research reader", () => {
-  test("GPU links bypass client-side Research routing", () => runScene("/", (s) => {
-    s.expect(L.role("link", { name: "The GPU lab" })).toHaveAttribute("href", "/gpu/");
-    s.expect(L.role("link", { name: "The GPU lab" })).toHaveAttribute("target", "_top");
-  }));
+  test("GPU links bypass client-side Research routing", () =>
+    runScene("/", (s) => {
+      s.expect(L.role("link", { name: "The GPU lab" })).toHaveAttribute("href", "/gpu/");
+      s.expect(L.role("link", { name: "The GPU lab" })).toHaveAttribute("target", "_top");
+    }));
 
-  test("lists main reports and filters without promoting source notes", () => runScene("/", (s) => {
-    s.expect(L.role("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
-    s.expect(L.role("status")).toHaveText(`${mainReportCount} of ${mainReportCount} reports`);
-    s.expect(L.role("link", { name: "An edge Worker can be too far from its database" })).toHaveAttribute("href", "/reports/edge-database-round-trips/");
-    s.expect(L.role("link", { name: "How does an Android emulator stream into a terminal?" })).toHaveAttribute("href", "/reports/android-emulator-stream/");
-    s.type(L.label("Find a report"), "sops");
-    s.expect(L.role("status")).toHaveText(`1 of ${mainReportCount} reports`);
-    s.expect(L.role("link", { name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist();
-  }));
+  test("lists reports and source notes and filters the whole library", () =>
+    runScene("/", (s) => {
+      s.expect(L.role("link", { name: "Skip to content" })).toHaveAttribute(
+        "href",
+        "#main-content",
+      );
+      s.expect(L.role("status")).toHaveText(`${reportCount} of ${reportCount} reports and notes`);
+      s.expect(
+        L.role("link", { name: "An edge Worker can be too far from its database" }),
+      ).toHaveAttribute("href", "/reports/edge-database-round-trips/");
+      s.expect(
+        L.role("link", { name: "How does an Android emulator stream into a terminal?" }),
+      ).toHaveAttribute("href", "/reports/android-emulator-stream/");
+      s.type(L.label("Find a report or note"), "sops");
+      s.expect(L.role("status")).toHaveText(`1 of ${reportCount} reports and notes`);
+      s.expect(
+        L.role("link", { name: "SOPS, age, and the secret's journey from Git to deployment" }),
+      ).toExist();
+    }));
 
-  test("deep-links reports and their supporting notes", () => runScene("/reports/cloudflare-npm/", (s) => {
-    s.expect(L.role("heading", { level: 1, name: "Cloudflare can challenge npm beyond delivery" })).toExist();
-    s.expect(Locator.text("Supporting research (23 notes)")).toExist();
-    arrive(s, "/reports/cloudflare-npm/sources/jsr-architecture/");
-    s.expect(L.role("link", { name: "Part of: Cloudflare can challenge npm beyond delivery" })).toHaveAttribute("href", "/reports/cloudflare-npm/");
-  }));
+  test("deep-links reports and their supporting notes", () =>
+    runScene("/reports/cloudflare-npm/", (s) => {
+      s.expect(
+        L.role("heading", { level: 1, name: "Cloudflare can challenge npm beyond delivery" }),
+      ).toExist();
+      s.expect(Locator.text("Supporting research (23 notes)")).toExist();
+      arrive(s, "/reports/cloudflare-npm/sources/jsr-architecture/");
+      s.expect(
+        L.role("link", { name: "Part of: Cloudflare can challenge npm beyond delivery" }),
+      ).toHaveAttribute("href", "/reports/cloudflare-npm/");
+    }));
 
-  test("never exposes the report template through guessed URLs", () => runScene("/reports/example/", (s) => {
-    s.expect(L.role("heading", { level: 1, name: "Not on this shelf." })).toExist();
-  }));
+  test("never exposes the report template through guessed URLs", () =>
+    runScene("/reports/example/", (s) => {
+      s.expect(L.role("heading", { level: 1, name: "Not on this shelf." })).toExist();
+    }));
 
-  test("reading map expands, selects a chapter, and collapses", () => runScene("/reports/sops/", (s) => {
-    const first = L.role("button", { name: "Reading map, chapter 1 of 9: Overview" });
-    s.expect(first).toHaveAttribute("aria-expanded", "false");
-    s.click(first).expect(first).toHaveAttribute("aria-expanded", "true");
-    arrive(s, "/reports/sops/#why-keep-an-encrypted-file-in-git");
-    s.expect(L.role("button", { name: "Reading map, chapter 4 of 9: Why keep an encrypted file in Git?" })).toHaveAttribute("aria-expanded", "false");
-    s.expect(L.role("link", { name: "Why keep an encrypted file in Git?" })).toHaveAttribute("aria-current", "step");
-    s.expect(Locator.text("Chapter 4 of 9")).toExist();
-    s.expect(L.role("link", { name: "Next chapter: Two ways deployment tools can consume it" })).toHaveAttribute("href", "#two-ways-deployment-tools-can-consume-it");
-    s.expect(L.role("link", { name: "Previous chapter: SOPS and age do different jobs" })).toHaveAttribute("href", "#sops-and-age-do-different-jobs");
-  }));
+  test("reading map expands, selects a chapter, and collapses", () =>
+    runScene("/reports/sops/", (s) => {
+      const first = L.role("button", { name: "Reading map, chapter 1 of 9: Overview" });
+      s.expect(first).toHaveAttribute("aria-expanded", "false");
+      s.click(first).expect(first).toHaveAttribute("aria-expanded", "true");
+      arrive(s, "/reports/sops/#why-keep-an-encrypted-file-in-git");
+      s.expect(
+        L.role("button", {
+          name: "Reading map, chapter 4 of 9: Why keep an encrypted file in Git?",
+        }),
+      ).toHaveAttribute("aria-expanded", "false");
+      s.expect(L.role("link", { name: "Why keep an encrypted file in Git?" })).toHaveAttribute(
+        "aria-current",
+        "step",
+      );
+      s.expect(Locator.text("Chapter 4 of 9")).toExist();
+      s.expect(
+        L.role("link", { name: "Next chapter: Two ways deployment tools can consume it" }),
+      ).toHaveAttribute("href", "#two-ways-deployment-tools-can-consume-it");
+      s.expect(
+        L.role("link", { name: "Previous chapter: SOPS and age do different jobs" }),
+      ).toHaveAttribute("href", "#sops-and-age-do-different-jobs");
+    }));
 
-  test("later chapters keep a compact title and the source warning", () => runScene("/reports/sops/", (s) => {
-    s.expect(Locator.attr("class", "report-header is-full")).toExist();
-    arrive(s, "/reports/sops/#what-sops-does-not-protect");
-    s.expect(Locator.attr("class", "report-header is-compact")).toExist();
-    s.expect(L.role("heading", { level: 1, name: "SOPS, age, and the secret's journey from Git to deployment" })).toExist();
-    s.expect(Locator.text("Generated with AI assistance. Claims may be incomplete or out of date. Check the linked sources before relying on them.")).toExist();
-  }));
+  test("later chapters keep a compact title and the source warning", () =>
+    runScene("/reports/sops/", (s) => {
+      s.expect(Locator.attr("class", "report-header is-full")).toExist();
+      arrive(s, "/reports/sops/#what-sops-does-not-protect");
+      s.expect(Locator.attr("class", "report-header is-compact")).toExist();
+      s.expect(
+        L.role("heading", {
+          level: 1,
+          name: "SOPS, age, and the secret's journey from Git to deployment",
+        }),
+      ).toExist();
+      s.expect(
+        Locator.text(
+          "Generated with AI assistance. Claims may be incomplete or out of date. Check the linked sources before relying on them.",
+        ),
+      ).toExist();
+    }));
 
-  test("subsection links select their chapter, including on browser back", () => runScene("/reports/sops/#flux-in-a-kubernetes-cluster", (s) => {
-    s.expect(L.role("link", { name: "Two ways deployment tools can consume it" })).toHaveAttribute("aria-current", "step");
-    arrive(s, "/reports/sops/#reading-overview");
-    s.expect(L.role("link", { name: "Overview" })).toHaveAttribute("aria-current", "step");
-  }));
+  test("subsection links select their chapter, including on browser back", () =>
+    runScene("/reports/sops/#flux-in-a-kubernetes-cluster", (s) => {
+      s.expect(
+        L.role("link", { name: "Two ways deployment tools can consume it" }),
+      ).toHaveAttribute("aria-current", "step");
+      arrive(s, "/reports/sops/#reading-overview");
+      s.expect(L.role("link", { name: "Overview" })).toHaveAttribute("aria-current", "step");
+    }));
 });

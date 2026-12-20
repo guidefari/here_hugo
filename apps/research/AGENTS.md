@@ -16,5 +16,8 @@
   layouts and light/dark modes. Text diagrams and semantic HTML figures work
   without adding a diagram renderer.
 - Preserve evidence cutoffs, citations, limitations, and agent attribution.
+- Research posts are non-draft unless the user explicitly requests a draft.
+- Keep the homepage exhaustive: link every non-draft report, source note,
+  experiment, and study page, not just room overviews.
 - Keep private repository findings in the notes vault, not in this repository,
   including drafts. Publication and deployment are separate approval steps.

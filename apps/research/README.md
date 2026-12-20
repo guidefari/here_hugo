@@ -43,18 +43,26 @@ runs that check after publishing.
 
 ## Add a report
 
-Copy `templates/report.md` into `src/content/reports/` with a descriptive filename. Keep `draft: true`
-while reviewing it. Set `draft: false` only when it is approved for public release.
-The default is draft when the field is omitted. Drafts have no generated page and
-are excluded from the library and RSS, including in development.
+Copy `templates/report.md` into `src/content/reports/` with a descriptive filename.
+Reports are non-draft by default, including when the field is omitted. Use
+`draft: true` only when the user explicitly requests a draft. Explicit drafts have
+no generated page and are excluded from the library and RSS, including in
+development. Deployment remains a separate approval step.
 
 Each report needs a title, description, and research date. Optional fields are
 `updated` and `tags`. Use headings starting at `##`: the page supplies the title
 and generates a table of contents from second-level headings.
 
 Supporting source notes can set `parent` to the main report's ID. They have their
-own reading pages and a link back to the report, but do not appear as separate
-library or RSS entries. The main report lists them under "Supporting research".
+own reading pages and a link back to the report. They appear in the homepage
+library with their parent identified, but not as separate RSS entries. The main
+report also lists them under "Supporting research".
+
+The homepage lists every published report and source note, plus every experiment
+and study page. Room tiles link to the overviews; the page directory links to GPU
+scenes, foundations modules, breadth areas, project routes, wheel studies, and
+standalone studies such as the E46 board. Catalogue-backed links follow their
+source data. Add new standalone pages to `src/home/pages.ts`.
 
 Keep citations, evidence cutoffs, limitations, and AI attribution intact. Convert
 Obsidian wikilinks to ordinary Markdown links and include only approved public

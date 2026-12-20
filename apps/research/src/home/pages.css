@@ -1,0 +1,12 @@
+.home-browse { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-block-start: 1.5rem; }
+.home-browse a { padding-block: 0.35rem; text-underline-offset: 0.25em; }
+
+.page-directory { margin-block-start: clamp(4rem, 10vw, 7rem); scroll-margin-block-start: 1.5rem; }
+.page-directory-group { padding-block: 1.5rem; border-block-start: 1px solid var(--theme-border-strong); }
+.page-directory-group h3 { margin: 0 0 0.75rem; font: 400 clamp(1.5rem, 3vw, 2rem)/1.2 var(--font-display); }
+.page-directory-count { color: var(--theme-muted-strong); }
+.page-directory-links { columns: 18rem; column-gap: 2.5rem; margin: 0; padding-inline-start: 1.2rem; }
+.page-directory-links li { break-inside: avoid; padding-inline-start: 0.25rem; }
+.page-directory-links a { display: inline-block; max-inline-size: 100%; padding-block: 0.4rem; color: var(--theme-text); font-size: 0.9rem; line-height: 1.5; overflow-wrap: anywhere; text-underline-offset: 0.2em; }
+.page-directory-links a:hover { color: var(--theme-highlight); }
+.page-directory-links a:focus-visible { outline: 2px solid var(--theme-highlight); outline-offset: 3px; }
