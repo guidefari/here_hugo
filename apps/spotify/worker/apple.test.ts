@@ -88,7 +88,7 @@ it("keeps Apple's order and repeats without inventing timestamps or exposing pri
       expect(url).toBe(
         "https://api.music.apple.com/v1/me/recent/played/tracks?types=songs&limit=30",
       );
-      expect(init.redirect).toBe("error");
+      expect(init.redirect).toBe("manual");
       expect(new Headers(init.headers).get("music-user-token")).toBe("private-user");
       return Response.json({
         data: [song, { ...song, id: "i.private", type: "library-songs" }, song],

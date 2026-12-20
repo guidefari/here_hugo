@@ -38,7 +38,7 @@ it("validates Apple shares through the public catalog and respects visibility", 
     expect(path).toBe("https://api.music.apple.com/v1/catalog/za/songs/456");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer developer");
     expect(new Headers(init.headers).has("music-user-token")).toBe(false);
-    expect(init.redirect).toBe("error");
+    expect(init.redirect).toBe("manual");
     return Response.json({
       data: [
         {

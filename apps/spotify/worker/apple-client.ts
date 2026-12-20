@@ -32,6 +32,7 @@ export function appleFetch(
     }
     return send(typeof input === "object" && "url" in input ? input.url : String(input), {
       ...init,
+      redirect: "manual",
       signal: AbortSignal.any(signals),
     });
   };

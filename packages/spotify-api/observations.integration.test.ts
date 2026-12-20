@@ -1,9 +1,18 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 import { afterAll, expect, it } from "vitest";
 import { recordAppleWindow } from "./observations";
 import { collectApple } from "../../apps/spotify/worker/apple";
 
+const bundle = await Bun.build({
+  entrypoints: [fileURLToPath(new URL("../../apps/spotify/worker/apple.ts", import.meta.url))],
+  target: "browser",
+});
+const collector = bundle.outputs[0];
+if (!collector) {
+  throw new Error("Missing Apple collector bundle");
+}
 const runtime = new Miniflare({
   workers: [
     {
@@ -15,8 +24,26 @@ const runtime = new Miniflare({
           modules: {
             "index.js": {
               type: "esm",
-              contents: "export default {fetch(){return new Response(null)}}",
+              contents: `
+                import {collectApple} from "./apple.js";
+                export default {
+                  async fetch(request) {
+                    const store = {
+                      get: async key => key === "apple:grant" ? JSON.stringify({developer:"fixture",user:"fixture",expiry:9999999}) : null,
+                      put: async () => {}
+                    };
+                    const send = async (url, init) => {
+                      const outbound = new Request(url, init);
+                      if (outbound.redirect !== "manual") throw new Error("Unsafe redirect mode");
+                      if (request.url.endsWith("/redirect")) return Response.redirect("https://example.org");
+                      return Response.json({data:[]});
+                    };
+                    return new Response(await collectApple(store, 1, send));
+                  }
+                };
+              `,
             },
+            "apple.js": { type: "esm", contents: await collector.text() },
           },
         },
         env: { HISTORY: { type: "d1", id: "private-test" } },
@@ -25,6 +52,11 @@ const runtime = new Miniflare({
   ],
 });
 afterAll(() => runtime.dispose());
+it("constructs authenticated requests in workerd and refuses redirects", async () => {
+  const worker = await runtime.getWorker("observations");
+  expect(await (await worker.fetch("https://fixture.test/recent")).text()).toBe("ok");
+  expect(await (await worker.fetch("https://fixture.test/redirect")).text()).toBe("provider");
+});
 const db = await runtime.getD1Database("HISTORY");
 const migration = await readFile(
   new URL(
