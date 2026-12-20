@@ -1,4 +1,5 @@
-import { Effect, Stream } from "effect";
+import { Effect, Layer, Stream } from "effect";
+import { Products, results } from "./day-04/03-search/src/search";
 import { ReplyStore, saveReply } from "./day-04/04-batching/src/batch";
 import { memory } from "./day-04/04-batching/src/simulation";
 import { describe, expect, it } from "vitest";
@@ -26,6 +27,20 @@ describe("Day 4 closing examples under Node", () => {
     },
     15_000,
   );
+
+  it("discards an old result due during the next query's delay", async () => {
+    const queries = Stream.concat(
+      Stream.make("a"),
+      Stream.fromEffect(Effect.sleep(400).pipe(Effect.as("b"))),
+    );
+    const catalog = Layer.succeed(Products, {
+      search: (query) => Effect.sleep(200).pipe(Effect.as(query)),
+    });
+    const shown = await Effect.runPromise(
+      results(queries).pipe(Stream.runCollect, Effect.provide(catalog)),
+    );
+    expect(shown).toEqual(["b"]);
+  });
 
   it.concurrent("debounces, deduplicates and interrupts the old request", async () => {
     const lines = messages(await output("day-04/03-search"));

@@ -7,7 +7,9 @@ import type { SourceFrame } from "./compile";
 import type { InlineExecution } from "./execution-state";
 
 export const exampleHoverSymbols = [
-  "debounce",
+  "delay",
+  "Products",
+  "search",
   "changes",
   "switchMap",
   "fromEffect",
@@ -78,8 +80,8 @@ const examples: ReadonlyArray<Example> = [
     explanation:
       "You search for “effect”, then add “streams” before the results arrive. If the first search finishes last, it could replace the results you wanted.",
     implication:
-      "`Stream.debounce` waits for 300 ms of quiet. `Stream.changes` skips repeats. When “effect streams” gets through, `Stream.switchMap` interrupts the “effect” search. A real fetch would also need to honour the abort signal.",
-    symbols: ["debounce", "changes", "switchMap"],
+      "`Stream.changes` skips repeats. As soon as the query changes, `Stream.switchMap` interrupts the previous search or its timer. `Effect.delay` gives the new query 300 ms to settle before the request starts. Putting the delay first would let an old result slip through during that wait.",
+    symbols: ["changes", "switchMap", "delay"],
   },
   {
     demo: "pagination",
@@ -147,7 +149,7 @@ export const exampleFrames: ReadonlyArray<SourceFrame> = examples.map((example) 
       .filter(({ text }) => example.symbols.some((symbol) => text.includes(`.${symbol}`)))
       .map(({ id }) => id),
     references: example.symbols.flatMap((symbol) => {
-      const module = symbol === "acquireRelease" ? "Effect" : "Stream";
+      const module = symbol === "acquireRelease" || symbol === "delay" ? "Effect" : "Stream";
       const text = `${module}.${symbol}`;
       const line = lines.find((line) => line.text.includes(text));
       return line && `${example.explanation} ${example.implication}`.includes(text)
@@ -155,7 +157,7 @@ export const exampleFrames: ReadonlyArray<SourceFrame> = examples.map((example) 
         : [];
     }),
     docs: example.symbols.map((symbol) => {
-      const module = symbol === "acquireRelease" ? "Effect" : "Stream";
+      const module = symbol === "acquireRelease" || symbol === "delay" ? "Effect" : "Stream";
       return {
         label: `${module}.${symbol}`,
         href: `https://effect.website/docs/v4/api/effect/${module}/#${symbol}`,

@@ -1,10 +1,16 @@
-import { Effect, Stream } from "effect";
-import { searchProducts, typedQueries } from "./simulation.ts";
+import { Context, Effect, Stream } from "effect";
 
-export const search = (emit: (line: string) => void) =>
-  typedQueries(emit).pipe(
-    Stream.debounce("300 millis"),
+export const Products = Context.Service<{
+  readonly search: (query: string) => Effect.Effect<string>;
+}>("catalog/Products");
+
+export const results = (queries: Stream.Stream<string>) =>
+  queries.pipe(
     Stream.changes,
-    Stream.switchMap((query) => Stream.fromEffect(searchProducts(query, emit))),
-    Stream.runForEach((result) => Effect.sync(() => emit(`show ${result}`))),
+    Stream.switchMap((query) =>
+      Products.use(({ search }) => search(query)).pipe(
+        Effect.delay("300 millis"),
+        Stream.fromEffect,
+      ),
+    ),
   );
