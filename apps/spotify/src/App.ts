@@ -8,6 +8,7 @@ import {
   LoadListening,
   LoadTimeline,
   LoadRecording,
+  LoadLabels,
   LoadSaved,
   LoadEntities,
   WatchRoute,
@@ -29,10 +30,11 @@ import { icons } from "./icons";
 import { RecentView } from "./ListeningDashboard";
 import { TimelineView } from "./TimelineView";
 import { RecordingView } from "./RecordingView";
+import { LabelsView } from "./LabelsView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
 import { Navigation } from "./Navigation";
-import { isEntityView, parseRoute, recordingId, routeHref, timelineDay } from "./route";
+import { isEntityView, labelName, parseRoute, recordingId, routeHref, timelineDay } from "./route";
 import { validDay } from "../shared/timeline";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
@@ -159,6 +161,11 @@ export const App = Room.make({
     const id = route.view === "recording" ? recordingId(location.hash) : null;
     const start = $.set({
       view: visibleView(route.view),
+      labelName: labelName(location.hash),
+      labelQuery: "",
+      labelSort: "count",
+      labels: null,
+      labelsStatus: route.view === "labels" ? "loading" : "idle",
       recordingId: id,
       recording: { status: id ? "loading" : "unavailable" },
       day,
@@ -200,6 +207,7 @@ export const App = Room.make({
       .run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }))
       .run(Clock.make({}));
     const ready = Match.value(route.view).pipe(
+      Match.when("labels", () => start.run(LoadLabels.make({}))),
       Match.when("recording", () => (id ? start.run(LoadRecording.make({ id })) : start)),
       Match.when("timeline", () => start.run(LoadTimeline.make({ day, cursor: null }))),
       Match.when("saved", () =>
@@ -214,13 +222,19 @@ export const App = Room.make({
     return broadcast ? ready : ready.run(LoadArchive.make({}));
   },
   update: {
-    Navigated: ($, { view, month, day, id }) => {
+    Navigated: ($, { view, month, day, id, labelName }) => {
       const step = $.evolve({
         view: visibleView(view),
         month: view === "recording" ? $.model.month : month,
       }).run(WatchRoute.make({}));
       const { saved, savedFilter, savedLoading, savedError, entities } = $.model;
       return Match.value(view).pipe(
+        Match.when("labels", () => {
+          const next = step.evolve({ labelName }).run(ShowRecord.make({}).pipe(Command.asNoop));
+          return $.model.labelsStatus === "idle"
+            ? next.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({}))
+            : next;
+        }),
         Match.when("recording", () => {
           const next = step
             .evolve({ recordingId: id, recording: { status: id ? "loading" : "unavailable" } })
@@ -250,6 +264,11 @@ export const App = Room.make({
         Match.exhaustive,
       );
     },
+    LoadedLabels: ($, { labels }) => $.evolve({ labels, labelsStatus: "ready" }),
+    LabelsFailed: ($) => $.evolve({ labelsStatus: "failed" }),
+    RetryLabels: ($) => $.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({})),
+    SearchedLabels: ($, { query }) => $.evolve({ labelQuery: query }),
+    SortedLabels: ($, { sort }) => $.evolve({ labelSort: sort }),
     ReceivedRecording: ($, { id, recording }) =>
       $.model.view === "recording" && $.model.recordingId === id ? $.evolve({ recording }) : $,
     RetryRecording: ($) => {
@@ -533,6 +552,9 @@ export const App = Room.make({
         .run(LoadNow.make({}))
         .run(LoadListening.make({ cursor: null, append: false }));
       const { view, month } = $.model;
+      if (view === "labels") {
+        return step.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({}));
+      }
       const refreshed = isEntityView(view)
         ? step
             .evolve({ entitiesLoading: true, entitiesError: false })
@@ -592,6 +614,7 @@ export const App = Room.make({
       m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
       m.access === "private" && m.view === "timeline" ? TimelineView(h, m) : null,
       m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
+      m.access === "private" && m.view === "labels" ? LabelsView(h, m) : null,
       m.access === "private" && m.view === "history"
         ? h.main.key("history").class("listening-home atlas").attr("id", "listening-history")
         : null,

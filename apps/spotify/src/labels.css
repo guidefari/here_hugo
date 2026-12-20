@@ -1,0 +1,58 @@
+.labels .label-search {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.labels .label-search input {
+  grid-column: auto;
+}
+.labels ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.labels .label-directory a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 16px;
+}
+.label-directory a:hover strong {
+  color: var(--accent);
+}
+.label-directory strong,
+.label-release h2,
+.labels .view-heading h1 {
+  overflow-wrap: anywhere;
+}
+.label-directory span {
+  flex: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.label-release {
+  display: grid;
+  grid-template-columns: clamp(72px, 18vw, 120px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ink);
+}
+.label-release h2 {
+  font-size: clamp(18px, 4vw, 25px);
+  border: 0;
+  padding: 0;
+}
+.label-release h2 + p {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .labels .remind-action span {
+    display: none;
+  }
+  .labels .recording-edition div {
+    flex-basis: 100%;
+  }
+}

@@ -3,7 +3,7 @@ import type { RecordingPage } from "../shared/recording";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { remindersEnabled, safeLink } from "./data";
 import { ReminderAction } from "./ReminderAction";
-import { localDay, monthLabel, recordingHref } from "./route";
+import { labelHref, localDay, monthLabel, recordingHref } from "./route";
 import { Cover, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import "./recording.css";
@@ -96,7 +96,10 @@ const Editions = Room.fragment((h, page: Page) =>
                   h.strong.children(title),
                   h.p.children([artist, album].filter(Boolean).join(" · ")),
                   edition.label
-                    ? h.p.children("Record label: ", h.strong.children(edition.label))
+                    ? h.p.children(
+                        "Record label: ",
+                        h.a.attr("href", labelHref(edition.label)).children(edition.label),
+                      )
                     : null,
                 ),
                 link

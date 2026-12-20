@@ -11,7 +11,9 @@ import {
 import { SavedFilter, SavedPage } from "../../../packages/spotify-api/saved-library";
 import { readSavedPage } from "./saved-client";
 import { readListeningPage } from "./listening-client";
-import { View, parseRoute, recordingId, timelineDay } from "./route";
+import { View, labelName, parseRoute, recordingId, timelineDay } from "./route";
+import { LabelLibrary } from "../shared/labels";
+import { readLabels } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
 import { TimelinePage } from "../shared/timeline";
 import { readEntityPage } from "./entities-client";
@@ -27,8 +29,14 @@ import {
 } from "./data";
 
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
+const LabelSort = Schema.Literals(["count", "name"]);
 export const Model = Schema.Struct({
   view: View,
+  labelName: Schema.NullOr(Schema.String),
+  labelQuery: Schema.String,
+  labelSort: LabelSort,
+  labels: Schema.NullOr(LabelLibrary),
+  labelsStatus: Schema.Literals(["idle", "loading", "ready", "failed"]),
   recordingId: Schema.NullOr(Schema.String),
   recording: RecordingState,
   day: Schema.String,
@@ -70,7 +78,13 @@ export const Message = UiSchema.TaggedEnum({
     month: Schema.String,
     day: Schema.String,
     id: Schema.NullOr(Schema.String),
+    labelName: Schema.NullOr(Schema.String),
   },
+  LoadedLabels: { labels: LabelLibrary },
+  LabelsFailed: {},
+  RetryLabels: {},
+  SearchedLabels: { query: Schema.String },
+  SortedLabels: { sort: LabelSort },
   ReceivedRecording: { id: Schema.String, recording: RecordingState },
   RetryRecording: {},
   SelectedDay: { day: Schema.String },
@@ -114,6 +128,14 @@ export const Message = UiSchema.TaggedEnum({
   ToggledList: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadLabels = Command.make("room/LoadLabels", { args: {}, mode: "switch" }, () =>
+  readLabels().pipe(
+    Effect.match({
+      onSuccess: (labels) => Message.LoadedLabels({ labels }),
+      onFailure: () => Message.LabelsFailed(),
+    }),
+  ),
+);
 export const LoadRecording = Command.make(
   "room/LoadRecording",
   { args: { id: Schema.String }, mode: "switch" },
@@ -219,6 +241,7 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
             ...route,
             day: timelineDay(location.hash, new Date()),
             id: recordingId(location.hash),
+            labelName: labelName(location.hash),
           }),
         ),
       );

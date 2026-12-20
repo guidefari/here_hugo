@@ -11,6 +11,7 @@ const links: ReadonlyArray<{ view: typeof View.Type; label: string }> = [
   { view: "artists", label: "Artists" },
   { view: "albums", label: "Albums" },
   { view: "tracks", label: "Tracks" },
+  { view: "labels", label: "Labels" },
   { view: "saved", label: "Saved" },
   { view: "playlists", label: "Playlists" },
 ];

@@ -8,11 +8,20 @@ export const View = Schema.Literals([
   "artists",
   "albums",
   "tracks",
+  "labels",
   "recording",
   "saved",
   "playlists",
   "upcoming",
 ]);
+export function labelName(hash: string) {
+  return new URLSearchParams(hash.slice(hash.indexOf("?") + 1)).get("name")?.trim() || null;
+}
+
+export function labelHref(name: string) {
+  return `#/labels?name=${encodeURIComponent(name)}`;
+}
+
 export function recordingId(hash: string) {
   const id = new URLSearchParams(hash.split("?")[1]).get("id");
   return id && /^(?:[a-zA-Z0-9]{22}|apple:\d+)$/.test(id) ? id : null;

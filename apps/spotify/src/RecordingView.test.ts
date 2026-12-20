@@ -127,7 +127,7 @@ it("shows credits only for editions with a confirmed label", async () => {
     }),
   );
   expect(html.match(/Record label:/g)).toHaveLength(1);
-  expect(html).toContain("10k");
+  expect(html).toContain('href="#/labels?name=10k"');
 });
 
 it("distinguishes missing measurements and playlists from known zeroes", async () => {

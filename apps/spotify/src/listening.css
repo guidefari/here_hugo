@@ -29,7 +29,7 @@ header {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 8px;
   border-radius: 6px;
   font-weight: 600;
   color: var(--muted);
@@ -93,6 +93,7 @@ header {
 }
 .month-nav a {
   min-height: 40px;
+  padding-inline: 14px;
   font-size: 14px;
   border: 1px solid var(--line-strong);
 }
@@ -404,10 +405,6 @@ button.empty {
     order: 3;
     width: 100%;
     flex-wrap: wrap;
-  }
-  .room-navigation a,
-  .room-navigation button {
-    padding: 0 8px;
   }
   .room-navigation + .playback {
     margin-left: 0;
