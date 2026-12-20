@@ -13,6 +13,9 @@ test.each([
     const payloads: Array<unknown> = [];
     const job = musicJob(operation, stage, async (_, options) => {
       const [, , payload] = String(options.body).split("\n");
+      if (!payload) {
+        throw new Error("Missing Sentry envelope payload");
+      }
       payloads.push(JSON.parse(payload));
       return new Response(null);
     });

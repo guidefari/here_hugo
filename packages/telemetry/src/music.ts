@@ -94,28 +94,27 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
       tags: { application: "spotify", operation: job, stage, reason },
       contexts: { trace: { trace_id, span_id, op: job, status } },
     };
-    const deliveries: Array<Promise<void>> = [];
-    if (!ok) {
-      deliveries.push(
+    const transaction = () =>
+      post("transaction", {
+        ...common,
+        type: "transaction",
+        transaction: job,
+        start_timestamp: started / 1000,
+        spans,
+      });
+    const deliveriesFor = {
+      ok: () => (job === "spotify.sync" || Math.random() < 0.1 ? [transaction()] : []),
+      internal_error: () => [
         post("event", {
           ...common,
           level: "error",
           message: `${job} failed at ${stage}`,
           fingerprint: [job, stage],
         }),
-      );
-    }
-    if (!ok || job === "spotify.sync" || Math.random() < 0.1) {
-      deliveries.push(
-        post("transaction", {
-          ...common,
-          type: "transaction",
-          transaction: job,
-          start_timestamp: started / 1000,
-          spans,
-        }),
-      );
-    }
+        transaction(),
+      ],
+    };
+    const deliveries = deliveriesFor[status]();
     const metric: Pick<SerializedMetric, "timestamp" | "trace_id" | "span_id" | "attributes"> = {
       timestamp: since / 1000,
       trace_id,
