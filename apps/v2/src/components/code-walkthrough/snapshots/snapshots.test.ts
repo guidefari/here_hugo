@@ -88,7 +88,8 @@ describe("snapshots", () => {
       source.includes('from "effect"'),
     );
     expect(snapshot.title).toMatch(/^Day \d: /);
-    const loopback = /^day-04\/(01-typescript|02-effect)$/.test(snapshot.id);
+    const sse = /^day-04\/(01-typescript|02-effect)$/.test(snapshot.id);
+    const loopback = sse || snapshot.id === "day-04/11-recovery";
     const baseManifest = {
       name: `effect-pilled-${snapshot.id.replace("/", "-")}`,
       description: snapshot.title,
@@ -103,11 +104,11 @@ describe("snapshots", () => {
     if (usesEffect) {
       dependencies.effect = "4.2.0";
     }
-    if (loopback) {
+    if (sse) {
       dependencies["eventsource-parser"] = "4.1.3";
     }
     expect(manifest).toEqual(
-      usesEffect || loopback ? { ...baseManifest, dependencies } : baseManifest,
+      usesEffect || sse ? { ...baseManifest, dependencies } : baseManifest,
     );
     const sources = Object.values(snapshot.files);
     for (const source of sources) {

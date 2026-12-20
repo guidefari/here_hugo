@@ -85,7 +85,11 @@ export const httpHoverSymbols = [
   "onFirst",
   "catchIf",
   "orElseIfEmpty",
-  "forkChild",
+  "forkIn",
+  "cached",
+  "serverScope",
+  "watch",
+  "start",
 ];
 
 export const httpFrames: ReadonlyArray<SourceFrame> = [
@@ -276,11 +280,25 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     technology: "effect",
     snapshot: "day-04/11-recovery",
     lines: reconnect,
-    execution: { demo: "reconnect", line: find(reconnect, "watch.pipe(show)")[0] ?? "" },
+    execution: { demo: "reconnect", line: find(reconnect, "SubscriptionRef.changes")[0] ?? "" },
     explanation:
-      "This time your laptop loses Wi-Fi. The app’s server can still reach the AI provider. In blah.chat, the server keeps generating and saves the reply to Convex, a database that sends updates to subscribers. When you reconnect, the browser subscribes to the same message.",
+      "Your laptop loses Wi-Fi after “On weekdays,”. The server can still reach the model. How can the browser catch up without sending the question again?",
+    prose: [
+      {
+        id: "saved-reply",
+        text: "In blah.chat, the server keeps generating and saves the reply to Convex, a database that sends updates to subscribers. When Wi-Fi returns, the browser subscribes to the same message.",
+      },
+      {
+        id: "start-once",
+        text: "In this example, POST /replies/1 runs `start`. `Effect.forkIn` ties generation to `serverScope`, so the server can acknowledge the request with HTTP 202 while the model keeps working. `Effect.cached` prevents a repeated POST from starting a second generation.",
+      },
+      {
+        id: "watch-again",
+        text: "GET /replies/1 runs `watch`. Closing that connection stops one subscription. On the next GET, `SubscriptionRef.changes` sends the latest answer, then each update. The browser replaces the text on screen because each update contains the whole answer so far.",
+      },
+    ],
     implication:
-      "In this demo, `Effect.forkChild` starts generation before the browser subscribes. Closing the subscription leaves generation running. When the browser reconnects, `SubscriptionRef.changes` gives it the latest reply and each update that follows. The demo keeps the reply in memory, so restarting it clears the text.",
+      "Play calls the handlers directly. The Node example closes the first HTTP subscription and opens another. Both examples store the reply in memory, so restarting the server clears it.",
     links: [
       {
         text: "the server keeps generating",
@@ -295,11 +313,15 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
         href: `${blah}/apps/web/src/hooks/useCacheSync.ts#L198-L215`,
       },
     ],
-    focus: find(reconnect, "SubscriptionRef.changes", "Effect.forkChild", "watch.pipe"),
+    focus: find(reconnect, "SubscriptionRef.changes", "Effect.forkIn", "Effect.cached", "return {"),
     references: [
-      reference(reconnect, "Effect.forkChild", "Effect.forkChild", "forkChild"),
+      reference(reconnect, "start", "const start", "start"),
+      reference(reconnect, "watch", "const watch", "watch"),
+      reference(reconnect, "serverScope", "const serverScope", "serverScope"),
+      reference(reconnect, "Effect.forkIn", "Effect.forkIn", "forkIn"),
+      reference(reconnect, "Effect.cached", "Effect.cached", "cached"),
       reference(reconnect, "SubscriptionRef.changes", "SubscriptionRef.changes", "changes"),
     ],
-    docs: [api("SubscriptionRef", "changes"), api("Effect", "forkChild")],
+    docs: [api("SubscriptionRef", "changes"), api("Effect", "forkIn"), api("Effect", "cached")],
   },
 ];

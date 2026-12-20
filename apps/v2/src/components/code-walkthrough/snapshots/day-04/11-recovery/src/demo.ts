@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { firstAttempt, secondAttempt } from "./provider.ts";
-import { reconnect } from "./reconnect.ts";
+import { reconnect } from "./client.ts";
+import { makeHandler } from "./requests.ts";
 import { answer } from "./retry.ts";
 
 const retryDemo = Effect.fnUntraced(function* (log: (line: string) => void) {
@@ -24,7 +25,12 @@ export function demo(
   signal: AbortSignal,
 ) {
   return Effect.runPromise(
-    mode === "reconnect" ? reconnect(log) : retryDemo(log),
+    mode === "reconnect"
+      ? makeHandler(log).pipe(
+          Effect.flatMap((handle) => reconnect(handle, log)),
+          Effect.scoped,
+        )
+      : retryDemo(log),
     { signal },
   );
 }
