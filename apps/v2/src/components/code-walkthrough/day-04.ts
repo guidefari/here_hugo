@@ -5,7 +5,7 @@ import { httpFrames, httpHoverSymbols } from "./day-04-http";
 
 export const day04HoverSymbols = [...httpHoverSymbols, ...exampleHoverSymbols];
 
-export const day04Frames: ReadonlyArray<SourceFrame> = [
+const frames: ReadonlyArray<SourceFrame> = [
   ...httpFrames.map((frame, index) => {
     const prose = [
       { id: `http-${index}-setup`, text: frame.explanation },
@@ -22,3 +22,12 @@ export const day04Frames: ReadonlyArray<SourceFrame> = [
   ...exampleFrames,
   conclusion(httpFrames, exampleFrames),
 ];
+
+export const day04Frames = frames.map((frame) => ({
+  ...frame,
+  prose:
+    frame.prose?.map((paragraph) => ({
+      ...paragraph,
+      id: `day04-${paragraph.id}`,
+    })) ?? [],
+}));
