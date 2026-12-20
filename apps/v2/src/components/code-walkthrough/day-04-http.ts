@@ -114,10 +114,10 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   },
   {
     section: "Stream an answer",
-    title: "What if a read ends halfway through “é”?",
+    title: "When is it safe to call JSON.parse?",
     figure: {
       src: "/walkthrough/day04-bytes.svg",
-      alt: "The decoder joins the last byte of one read and the first byte of the next to finish “café”. Later, one read contains two events separated by a blank line: the last words “ at 6 pm.” and the completion notice.",
+      alt: "The first read ends after the JSON key type. The second finishes the message On weekdays, and starts the next one. The SSE parser hands the app just the first complete JSON object.",
       width: 400,
       height: 296,
     },
@@ -133,9 +133,15 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
       "TextDecoderStream",
     ),
     explanation:
-      "In UTF-8, the “é” in “café” takes two bytes. If the server gets only the first one, `TextDecoderStream` holds onto it until the next read.",
+      "The server needs to send “On weekdays,” to the browser. The first read gives it only the start of a JSON object. Parsing it throws a SyntaxError.",
+    prose: [
+      {
+        id: "unfinished-json",
+        text: "Join the first two reads and you’ve got too much: one whole message and part of the next. Where do you cut?",
+      },
+    ],
     implication:
-      "The last read contains two server-sent events (SSE): the final words (a delta) and a completion notice. A blank line ends each event. Bhekani’s reader in Marginalia buffers incomplete lines. Here `EventSourceParserStream` finds those boundaries and gives the app one event at a time.",
+      "At the blank line. It separates server-sent events (SSE). Like Bhekani’s reader in Marginalia, this code uses `TextDecoderStream` to turn bytes into text. `EventSourceParserStream` gives the app the first event’s data and holds onto the rest.",
     links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),
