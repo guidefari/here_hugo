@@ -1,9 +1,10 @@
-import type { InlineExecution } from "./execution-state";
+import type { FramingStep, InlineExecution } from "./execution-state";
 
 export async function runDemo(
   execution: InlineExecution,
   emit: (line: string) => void,
   signal: AbortSignal,
+  display?: (step: FramingStep) => void,
 ): Promise<void> {
   const mode = execution.mode ?? "success";
   if (mode === "fallback") {
@@ -17,7 +18,7 @@ export async function runDemo(
     case "framing": {
       const { showReads } = await import("./snapshots/day-04/01-typescript/src/framing");
       if (!signal.aborted) {
-        await showReads(emit, signal);
+        await showReads(emit, signal, undefined, display);
       }
       return;
     }

@@ -1,16 +1,17 @@
 import { Effect, Queue, Stream } from "effect";
-import type { ExecutionEvent, InlineExecution } from "./execution-state";
+import type { ExecutionEvent, FramingStep, InlineExecution } from "./execution-state";
 
 export type ExecuteDemo = (
   execution: InlineExecution,
   emit: (line: string) => void,
   signal: AbortSignal,
+  display: (step: FramingStep) => void,
 ) => Promise<void>;
 
-const loadDemo: ExecuteDemo = async (execution, emit, signal) => {
+const loadDemo: ExecuteDemo = async (execution, emit, signal, display) => {
   const { runDemo } = await import("./day-04-demos");
   if (!signal.aborted) {
-    await runDemo(execution, emit, signal);
+    await runDemo(execution, emit, signal, display);
   }
 };
 
@@ -30,7 +31,12 @@ export const liveExecution = (execution: InlineExecution, execute: ExecuteDemo =
         Effect.promise(async () => {
           emit({ type: "started" });
           try {
-            await execute(execution, (text) => emit({ type: "line", text }), lifetime.signal);
+            await execute(
+              execution,
+              (text) => emit({ type: "line", text }),
+              lifetime.signal,
+              (step) => emit({ type: "framing", step }),
+            );
             emit({ type: "settled", outcome: "completed" });
           } catch {
             if (!lifetime.signal.aborted) {

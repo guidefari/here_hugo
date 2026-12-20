@@ -125,21 +125,22 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
     lines: protocol,
     focus: find(
       protocol,
+      "JSON.parse(json)",
       "response.body",
       ".pipeThrough",
       "EventSourceParserStream",
       "TextDecoderStream",
     ),
     explanation:
-      "The first words of the reply are “On weekdays,”. Can the server send them to the browser as soon as it reads from the provider?",
+      "The provider sends “On weekdays,” as JSON. Try parsing the first read. Even after you remove the data: prefix, all you have is the start of an object.",
     prose: [
       {
         id: "unfinished-json",
-        text: "The first read stops partway through a JSON object. The second finishes it and starts another. Even after removing the data: prefix, parsing the first chunk throws a SyntaxError.",
+        text: "The next read finishes that object and starts another. How does the server know where to stop?",
       },
     ],
     implication:
-      "Like Bhekani’s reader in Marginalia, this server uses `TextDecoderStream` to turn bytes into text. The provider sends server-sent events (SSE). `EventSourceParserStream` waits for the blank line that ends each event. The server can then parse the first message while the second is still arriving.",
+      "The provider puts a blank line after each server-sent event (SSE). Like Bhekani’s reader in Marginalia, this code uses `TextDecoderStream` to turn bytes into text. `EventSourceParserStream` hands over the first event at the blank line and keeps the unfinished part for the next read.",
     links: [{ text: "Bhekani’s reader", href: `${marginalia}/sse.ts#L3-L24` }],
     references: [
       reference(protocol, "TextDecoderStream", "new TextDecoderStream", "TextDecoderStream"),

@@ -9,10 +9,28 @@ import { demo as typescriptDemo } from "./day-04/01-typescript/src/demo";
 import { demo as effectDemo } from "./day-04/02-effect/src/demo";
 import { readReply } from "./day-04/02-effect/src/reply/read";
 import { showReads } from "./day-04/01-typescript/src/framing";
+import type { FramingStep } from "./day-04/01-typescript/src/framing";
 
 it("waits for a complete event and reads two events from the last chunk", async () => {
   const lines: Array<string> = [];
-  await showReads((line) => lines.push(line), new AbortController().signal, 10);
+  const steps: Array<FramingStep> = [];
+  await showReads(
+    (line) => lines.push(line),
+    new AbortController().signal,
+    10,
+    (step) => steps.push(step),
+  );
+  expect(lines[0]).toContain("SyntaxError");
+  expect(steps[2]).toMatchObject({
+    previous: 'data: {"type"',
+    incoming: ':"delta","text":"On weekdays,"}',
+    answer: "",
+  });
+  expect(steps[3]).toMatchObject({
+    previous: 'data: {"type":"delta","text":" the caf',
+    answer: "On weekdays,",
+  });
+  expect(steps.at(-1)?.answer).toBe("On weekdays, the café closes at 6 pm.");
   expect(lines.slice(1)).toEqual([
     'Read 1: data: {"type"',
     expect.stringContaining(

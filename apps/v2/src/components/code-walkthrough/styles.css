@@ -1615,6 +1615,42 @@ code-walkthrough-player:defined {
   overflow-wrap: anywhere;
 }
 
+.framing-output {
+  padding-bottom: 1rem;
+}
+
+.framing-input {
+  padding-inline: 1rem;
+  min-height: 2lh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.framing-incoming {
+  background: var(--walkthrough-mark);
+  color: var(--walkthrough-on-mark);
+}
+
+.framing-reply {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.65rem 1rem 0;
+  border-top: 1px solid var(--walkthrough-code-rule);
+}
+
+.framing-reply > :last-child {
+  font:
+    1.05rem/1.4 system-ui,
+    sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .framing-reply > :last-child {
+    animation: walkthrough-step-enter 300ms ease backwards;
+  }
+}
+
 .execution-row > span {
   font-size: 0.75rem;
 }

@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Match, Schema } from "effect";
 
 export const InlineExecution = Schema.Struct({
   demo: Schema.Literals([
@@ -20,7 +20,17 @@ export const InlineExecution = Schema.Struct({
 });
 export type InlineExecution = typeof InlineExecution.Type;
 
+const FramingStep = Schema.Struct({
+  read: Schema.Number,
+  previous: Schema.String,
+  incoming: Schema.String,
+  answer: Schema.String,
+  status: Schema.String,
+});
+export type FramingStep = typeof FramingStep.Type;
+
 export const ExecutionEvent = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("framing"), step: FramingStep }),
   Schema.Struct({ type: Schema.Literal("started") }),
   Schema.Struct({ type: Schema.Literal("line"), text: Schema.String }),
   Schema.Struct({
@@ -34,6 +44,7 @@ export const ExecutionState = Schema.Struct({
   key: Schema.String,
   started: Schema.Boolean,
   lines: Schema.Array(Schema.String),
+  framing: Schema.optionalKey(FramingStep),
   outcome: Schema.NullOr(Schema.Literals(["completed", "failed"])),
 });
 export type ExecutionState = typeof ExecutionState.Type;
@@ -49,12 +60,12 @@ export function applyExecutionEvent(state: ExecutionState, event: ExecutionEvent
   if (state.outcome !== null) {
     return state;
   }
-  switch (event.type) {
-    case "started":
-      return { ...state, started: true };
-    case "line":
-      return { ...state, lines: [...state.lines, event.text].slice(-64) };
-    case "settled":
-      return { ...state, outcome: event.outcome };
-  }
+  return Match.value(event).pipe(
+    Match.discriminatorsExhaustive("type")({
+      framing: ({ step }) => ({ ...state, framing: step }),
+      started: () => ({ ...state, started: true }),
+      line: ({ text }) => ({ ...state, lines: [...state.lines, text].slice(-64) }),
+      settled: ({ outcome }) => ({ ...state, outcome }),
+    }),
+  );
 }
