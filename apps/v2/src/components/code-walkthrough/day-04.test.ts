@@ -35,6 +35,7 @@ it("introduces the reader once and links each Effect solution from the recap", a
   const links = frames.at(-1)?.links?.map(({ href }) => href);
   for (const [index, frame] of frames.entries()) {
     if (frame.snapshot) {
+      expect(frame.lines.length, frame.title).toBeLessThanOrEqual(24);
       expect(frame.references?.length, frame.title).toBeGreaterThan(0);
     }
     if (index >= 3 && index < frames.length - 1) {
