@@ -11,6 +11,7 @@
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
     "@fontsource-variable/archivo": "^5.3.1",
     "@here/telemetry": "workspace:*",
+    "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.10.0",
     "effect": "4.2.0"
   },
   "devDependencies": {

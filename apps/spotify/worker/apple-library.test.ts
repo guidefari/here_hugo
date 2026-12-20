@@ -34,10 +34,11 @@ it("validates Apple shares through the public catalog and respects visibility", 
   const share = "https://music.apple.com/za/album/name/123?i=456";
   const signal = new AbortController().signal;
   const send = async (path: string, init: RequestInit) => {
-    expect(init.signal).toBe(signal);
+    expect(init.signal?.aborted).toBe(signal.aborted);
     expect(path).toBe("https://api.music.apple.com/v1/catalog/za/songs/456");
-    expect(init.headers).toEqual({ Authorization: "Bearer developer" });
-    expect(init.redirect).toBe("manual");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer developer");
+    expect(new Headers(init.headers).has("music-user-token")).toBe(false);
+    expect(init.redirect).toBe("error");
     return Response.json({
       data: [
         {

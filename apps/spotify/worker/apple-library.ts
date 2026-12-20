@@ -1,4 +1,11 @@
-import { Schema, Option } from "effect";
+import { Effect, Redacted, Schema, Option } from "effect";
+import {
+  AppleCatalog,
+  appleMusicLink,
+  artworkUrl,
+  catalogLayer,
+} from "@planetaryescape/opensound/apple-effect";
+import { appleFetch } from "./apple-client";
 import type { SavedPage, LibraryKind } from "../../../packages/spotify-api/saved-library";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { MusicTarget } from "../shared/reminders";
@@ -54,35 +61,6 @@ export async function appleLibrary(
 const auth = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ developer: Schema.NonEmptyString })),
 );
-const catalog = Schema.decodeUnknownOption(
-  Schema.Struct({
-    data: Schema.Tuple([
-      Schema.Struct({
-        id: Schema.String,
-        type: Schema.String,
-        attributes: Schema.Struct({
-          name: Schema.NonEmptyString,
-          artistName: Schema.optionalKey(Schema.String),
-          albumName: Schema.optionalKey(Schema.String),
-          artwork: Schema.optionalKey(Schema.Struct({ url: Schema.String })),
-        }),
-      }),
-    ]),
-  }),
-);
-function canonicalLink(input: string) {
-  const parts =
-    /^https:\/\/music\.apple\.com\/(?:([a-z]{2})\/)?(song|artist|album)\/(?:[^/?#]+\/)?(\d+)\/?(?:\?([^#]*))?$/.exec(
-      input,
-    );
-  if (!parts) {
-    return "";
-  }
-  const [, region = "za", kind, id, query] = parts;
-  const song = new URLSearchParams(query).get("i");
-  const suffix = kind === "album" && song ? `song/${song}` : `${kind}/${id}`;
-  return `https://music.apple.com/${region}/${suffix}`;
-}
 export async function appleTarget(
   input: string,
   store: Store,
@@ -90,36 +68,27 @@ export async function appleTarget(
   signal: AbortSignal,
   send: (url: string, init: RequestInit) => Promise<Response> = fetch,
 ): Promise<MusicTarget | null> {
-  const url = canonicalLink(input);
-  const match = address.exec(url);
-  if (!match) {
+  const link = appleMusicLink(input, "za");
+  if (!link) {
     return null;
   }
-  const [, region, path, id] = match;
-  if (!id || !region || (path !== "song" && path !== "album" && path !== "artist")) {
+  const { url, storefront: region, kind: path, id } = link;
+  if (path !== "song" && path !== "album" && path !== "artist") {
     return null;
   }
   const grant = auth(await store.get("apple:grant"));
   if (Option.isNone(grant)) {
     return null;
   }
-  const result = await send(`https://api.music.apple.com/v1/catalog/${region}/${path}s/${id}`, {
-    headers: { Authorization: `Bearer ${grant.value.developer}` },
-    signal,
-    redirect: "manual",
-  });
-  if (!result.ok) {
+  const a = await Effect.flatMap(AppleCatalog, (c) => c.resource(region, `${path}s`, id)).pipe(
+    Effect.provide(catalogLayer({ token: Effect.succeed(Redacted.make(grant.value.developer)) })),
+    appleFetch(send, signal),
+    Effect.match({ onSuccess: (item) => item.attributes, onFailure: () => null }),
+    Effect.runPromise,
+  );
+  if (!a) {
     return null;
   }
-  const data = catalog(await result.json());
-  if (Option.isNone(data)) {
-    return null;
-  }
-  const record = data.value.data[0];
-  if (record.id !== id || record.type !== `${path}s`) {
-    return null;
-  }
-  const a = record.attributes;
   const artistName = path === "artist" ? a.name : a.artistName;
   const album = path === "album" ? a.name : a.albumName;
   if (
@@ -139,6 +108,6 @@ export async function appleTarget(
     url,
     title: a.name,
     artistName,
-    artworkUrl: appleArtwork(a.artwork?.url.replace("{w}", "240").replace("{h}", "240")),
+    artworkUrl: artworkUrl(a.artwork?.url ?? "", 240),
   };
 }

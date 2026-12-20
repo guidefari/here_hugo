@@ -1,33 +1,14 @@
 import { Schema } from "effect";
 import type { D1Database } from "@cloudflare/workers-types";
 import { AppleRecent } from "./listening";
+import { reconcileWindow } from "@planetaryescape/opensound";
 
-type Songs = ReadonlyArray<{ readonly id: string }>;
 const Checkpoint = Schema.Struct({
   observedAt: Schema.Int,
   checkedAt: Schema.Int,
   songs: Schema.fromJsonString(AppleRecent.fields.songs),
 });
 const decodeCheckpoint = Schema.decodeUnknownSync(Schema.NullOr(Checkpoint));
-
-export function reconcileWindow(before: Songs, after: Songs) {
-  if (!before.length || !after.length) {
-    return null;
-  }
-  for (let start = 0; start < after.length; start++) {
-    const overlap = Math.min(before.length, after.length - start);
-    if (after.slice(start, start + overlap).every((song, i) => song.id === before[i]?.id)) {
-      if (start === 0) {
-        return 0;
-      }
-      if (overlap < 2 && before.length > 1) {
-        return null;
-      }
-      return start;
-    }
-  }
-  return null;
-}
 
 function change(previous: typeof Checkpoint.Type | null, page: typeof AppleRecent.Type) {
   if (!previous) {

@@ -4,17 +4,14 @@ import { AppleRecent } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
 import type { D1Database } from "@cloudflare/workers-types";
-import { recordAppleWindow, reconcileWindow } from "../../../packages/spotify-api/observations";
+import { recordAppleWindow } from "../../../packages/spotify-api/observations";
+import {
+  AppleListener,
+  artworkUrl,
+  reconcileWindow,
+} from "@planetaryescape/opensound/apple-effect";
+import { appleFetch, grant, listener } from "./apple-client";
 
-const grant = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Struct({
-      developer: Schema.NonEmptyString,
-      user: Schema.NonEmptyString,
-      expiry: Schema.Int,
-    }),
-  ),
-);
 const Snapshot = Schema.Struct({
   ...AppleRecent.fields,
   changedAt: Schema.optionalKey(Schema.Int),
@@ -40,27 +37,7 @@ function activity(
   }
   return songs[0]?.id === before[0]?.id ? previous.changedAt : undefined;
 }
-const provider = Schema.decodeUnknownOption(
-  Schema.Struct({
-    data: Schema.Array(
-      Schema.Struct({
-        type: Schema.String,
-        id: Schema.String,
-        attributes: Schema.optionalKey(
-          Schema.Struct({
-            name: Schema.String,
-            artistName: Schema.String,
-            albumName: Schema.optionalKey(Schema.String),
-            url: Schema.optionalKey(Schema.String),
-            artwork: Schema.optionalKey(Schema.Struct({ url: Schema.String })),
-          }),
-        ),
-      }),
-    ).check(Schema.isMaxLength(30)),
-  }),
-);
 const snapshot = "apple:recent";
-const endpoint = "https://api.music.apple.com/v1/me/recent/played/tracks?types=songs&limit=30";
 
 export async function collectApple(
   store: Store,
@@ -76,33 +53,29 @@ export async function collectApple(
   if (Option.isNone(auth) || auth.value.expiry * 1000 <= now) {
     return "consent-required";
   }
-  const response = await send(endpoint, {
-    headers: {
-      Authorization: `Bearer ${auth.value.developer}`,
-      "Music-User-Token": auth.value.user,
-    },
-    redirect: "manual",
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (response.status === 401 || response.status === 403) {
-    return "consent-required";
+  const data = await Effect.flatMap(AppleListener, (client) => client.recentlyPlayed()).pipe(
+    Effect.provide(listener(auth.value)),
+    appleFetch(send),
+    Effect.match({
+      onFailure: (error) =>
+        error._tag === "AppleHttpError" && [401, 403].includes(error.status)
+          ? "consent-required"
+          : "provider",
+      onSuccess: (items) => items,
+    }),
+    Effect.runPromise,
+  );
+  if (typeof data === "string") {
+    return data;
   }
-  if (!response.ok) {
-    return "provider";
-  }
-  const payload = provider(await response.json());
-  if (Option.isNone(payload)) {
-    return "provider";
-  }
-  const songs = payload.value.data.flatMap(({ id, type, attributes }) => {
-    if (type !== "songs" || !attributes || !/^\d+$/.test(id)) {
+  const songs = data.flatMap(({ id, type, attributes }) => {
+    if (type !== "songs" || !attributes?.artistName || !/^\d+$/.test(id)) {
       return [];
     }
     const country = attributes.url?.match(/^https:\/\/music\.apple\.com\/([a-z]{2})\//)?.[1];
     if (!country) {
       return [];
     }
-    const artwork = attributes.artwork?.url.replace("{w}", "240").replace("{h}", "240");
     return [
       {
         id,
@@ -110,14 +83,11 @@ export async function collectApple(
         artist: attributes.artistName,
         album: attributes.albumName ?? "",
         url: `https://music.apple.com/${country}/song/${id}`,
-        artwork:
-          artwork && /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/image\/[a-zA-Z0-9_.%/-]+$/.test(artwork)
-            ? artwork
-            : null,
+        artwork: artworkUrl(attributes.artwork?.url ?? "", 240),
       },
     ];
   });
-  if (!songs.length && payload.value.data.length) {
+  if (!songs.length && data.length) {
     return "provider";
   }
   const page = AppleRecent.make({ checkedAt: now, songs });

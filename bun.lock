@@ -110,6 +110,7 @@
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
         "@fontsource-variable/archivo": "^5.3.1",
         "@here/telemetry": "workspace:*",
+        "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.10.0",
         "effect": "4.2.0",
       },
       "devDependencies": {
@@ -149,7 +150,7 @@
       "name": "@here/spotify-api",
       "dependencies": {
         "@here/telemetry": "workspace:*",
-        "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.8.0",
+        "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.10.0",
         "drizzle-orm": "1.0.0-rc.6",
         "effect": "4.2.0",
       },
@@ -722,7 +723,7 @@
 
     "@pierre/trees": ["@pierre/trees@1.1.1", "", { "dependencies": { "@pierre/theming": "1.0.2", "preact": "11.0.0-beta.0", "preact-render-to-string": "6.6.5" }, "peerDependencies": { "react": "^18.3.1 || ^19.0.0", "react-dom": "^18.3.1 || ^19.0.0" }, "optionalPeers": ["react", "react-dom"] }, "sha512-IDNkpvpWnuHOXMLXn+8d0LrrDGU7ipYP55kA9ESnmyo87TG5qR8NAbXE300eh+R89EXQn486bz4SsQ/yiGBCGA=="],
 
-    "@planetaryescape/opensound": ["@jsr/planetaryescape__opensound@0.8.0", "https://npm.jsr.io/~/11/@jsr/planetaryescape__opensound/0.8.0.tgz", { "dependencies": { "@effect/opentelemetry": "4.1.4", "@opentelemetry/exporter-trace-otlp-http": "^0.223.2", "@opentelemetry/sdk-trace-base": "^2.12.1", "@opentelemetry/sdk-trace-node": "^2.12.1", "effect": "^4.0.6" } }, "sha512-DczKUD2W6MPGtkr1Tp8ZXWVvK4u+2+plSWrqtyfjqxszT/8wXIVzZ5XCzrsjr9DVyU27QBBumDOgykqQ24x7Jg=="],
+    "@planetaryescape/opensound": ["@jsr/planetaryescape__opensound@0.10.0", "https://npm.jsr.io/~/11/@jsr/planetaryescape__opensound/0.10.0.tgz", { "dependencies": { "@effect/opentelemetry": "4.1.4", "@opentelemetry/exporter-trace-otlp-http": "^0.223.2", "@opentelemetry/sdk-trace-base": "^2.12.1", "@opentelemetry/sdk-trace-node": "^2.12.1", "effect": "^4.0.6" } }, "sha512-excBVMq8/WOCYrzq5xvQ1udmjcWY2xRvKQ9h9rGD7T6QiZLntbU7+WD0Q5Dy3sOUIT7H0D+/h2MZWXMnG22B5Q=="],
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
