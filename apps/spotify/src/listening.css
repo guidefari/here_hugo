@@ -162,6 +162,8 @@ header {
   margin: 0;
 }
 .recent-list li:not(.day-heading) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 68px;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: center;

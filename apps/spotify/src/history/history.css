@@ -88,6 +88,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6%;
 }
+.compact-history {
+  white-space: pre;
+  overflow: clip;
+  content-visibility: auto;
+}
 .atlas-columns article,
 #history-ranks div {
   border-bottom: 1px solid var(--line);
@@ -138,8 +143,8 @@
     width: 100%;
     margin-top: 24px;
   }
-  .atlas-mode:has(option:first-child:checked) + .atlas-columns section:last-child,
-  .atlas-mode:has(option:last-child:checked) + .atlas-columns section:first-child {
+  .atlas-mode:has(option:first-child:checked) + .atlas-columns > section:last-child,
+  .atlas-mode:has(option:last-child:checked) + .atlas-columns > section:first-child {
     display: none;
   }
   .atlas-columns {

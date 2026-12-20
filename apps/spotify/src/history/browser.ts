@@ -5,6 +5,7 @@ import type { Play } from "./events";
 import template from "./browser.html?raw";
 import "./history.css";
 import { remindersEnabled } from "../data";
+import { historyPages } from "./virtual-pages";
 
 const numbers = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 const number = (n: number) => numbers.format(n);
@@ -20,33 +21,6 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
   const el = document.createElement(tag);
   el.textContent = text;
   return el;
-}
-function paginate<T>(
-  parent: HTMLElement,
-  rows: ReadonlyArray<T>,
-  render: (item: T) => HTMLElement,
-  empty: string,
-) {
-  parent.replaceChildren();
-  if (!rows.length) {
-    parent.append(node("p", empty));
-    return;
-  }
-  const more = node("button", "Show more");
-  more.dataset.autoLoad = "true";
-  let start = 0;
-  function append() {
-    more.remove();
-    for (const item of rows.slice(start, start + 20)) {
-      parent.append(render(item));
-    }
-    start += 20;
-    if (start < rows.length) {
-      parent.append(more);
-    }
-  }
-  more.onclick = append;
-  append();
 }
 function remind(title: string, kind: string, url: string | null) {
   const action = node("button", "Remind me");
@@ -109,6 +83,7 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
   let period = 0;
   let events: Array<Play> = [];
   let timer = 0;
+  let lists = new AbortController();
   function render() {
     if (!status.hidden) {
       return;
@@ -146,7 +121,9 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
         button.style.setProperty("--strength", `${100 * Math.sqrt(n / max)}%`);
       }
     }
-    paginate(
+    lists.abort();
+    lists = new AbortController();
+    historyPages(
       get("#history-ranks"),
       ranks,
       ([key, n]) => {
@@ -161,12 +138,14 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
         return row;
       },
       hours ? "No measured listening time. Choose Events to count plays." : "No matching plays.",
+      lists.signal,
     );
-    paginate(
+    historyPages(
       get("#history-events"),
       selected,
       eventRow,
       "No matching plays. Try another month or clear filters.",
+      lists.signal,
     );
   }
   function addCell(key: number, text = "") {
@@ -199,9 +178,18 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
     window.clearTimeout(timer);
     timer = window.setTimeout(render, 180);
   };
-  signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
+  signal.addEventListener(
+    "abort",
+    () => {
+      window.clearTimeout(timer);
+      lists.abort();
+    },
+    { once: true },
+  );
   for (const select of root.querySelectorAll("select")) {
-    select.onchange = render;
+    if (!select.classList.contains("atlas-mode")) {
+      select.onchange = render;
+    }
   }
   get("#clear-history").onclick = () => {
     input.value = "";
