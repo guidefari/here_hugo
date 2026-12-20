@@ -1,4 +1,27 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const listeningObservations = sqliteTable(
+  "listening_observations",
+  {
+    source: text("source").notNull(),
+    observedAt: integer("observed_at").notNull(),
+    checkedAt: integer("checked_at").notNull(),
+    reason: text("reason").notNull(),
+    addedCount: integer("added_count"),
+    songs: text("songs").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.source, table.observedAt] }),
+    check("observation_time", sql`${table.checkedAt} >= ${table.observedAt}`),
+    check(
+      "observation_reason",
+      sql`${table.reason} in ('baseline', 'advanced', 'gap', 'uncertain')`,
+    ),
+    check("observation_count", sql`${table.addedCount} > 0`),
+    check("observation_songs", sql`json_valid(${table.songs})`),
+  ],
+);
 
 export const savedTracks = sqliteTable(
   "saved_tracks",

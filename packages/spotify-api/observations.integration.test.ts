@@ -19,15 +19,18 @@ const runtime = new Miniflare({
             },
           },
         },
-        env: { OBSERVATIONS: { type: "d1", id: "private-test" } },
+        env: { HISTORY: { type: "d1", id: "private-test" } },
       },
     },
   ],
 });
 afterAll(() => runtime.dispose());
-const db = await runtime.getD1Database("OBSERVATIONS");
+const db = await runtime.getD1Database("HISTORY");
 const migration = await readFile(
-  new URL("./collector-migrations/0001_observations.sql", import.meta.url),
+  new URL(
+    "./history-migrations/20261220011937_listening_observations/migration.sql",
+    import.meta.url,
+  ),
   "utf8",
 );
 await db.prepare(migration).run();
