@@ -1,11 +1,18 @@
 import { Room, Cover, number } from "./room";
 import { listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningArchivePage, ListeningRank } from "../../../packages/spotify-api/listening";
-import { artFor, dayLabel } from "./listening-art";
+import { artFor } from "./listening-art";
+import { recentFeed, sourceLabel } from "./recent-feed";
+import type { RecentEntry, RecentHeading, RecentSource } from "./recent-feed";
 import { ReminderAction } from "./ReminderAction";
 import { remindersEnabled } from "./data";
 
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const clock = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 type Rank = typeof ListeningRank.Type;
 type Artwork = Readonly<Record<string, string>>;
@@ -80,43 +87,59 @@ export const RankList = Room.fragment(
     ),
 );
 
-export const RecentList = Room.fragment((h, page: typeof ListeningArchivePage.Type) => {
-  let day = "";
-  return h.ol.class("recent-list").children(
-    ...page.recent.flatMap((play) => {
-      const link = listeningLink(play.uri);
-      const title = h.strong.children(play.title || "Untitled");
-      const heading = dayLabel(play.playedAt, page.until);
-      const divider =
-        heading === day ? [] : [h.li.class("day-heading").key(`day:${heading}`).children(heading)];
-      day = heading;
-      return [
-        ...divider,
-        h.li
-          .key(`${play.playedAt}:${play.uri}`)
-          .children(
-            Cover(h, artFor(page.artwork, play.uri), play.album || play.title),
-            h.div
-              .class("play-info")
-              .children(
-                link
-                  ? h.a
-                      .attr("href", link)
-                      .attr("target", "_blank")
-                      .attr("rel", "noreferrer")
-                      .children(title)
-                  : title,
-                h.span.children(play.artist),
-                h.span.class("play-album").children(play.album),
-              ),
-            h.time
-              .attr("datetime", new Date(play.playedAt).toISOString())
-              .children(clock.format(play.playedAt)),
-            remindersEnabled
-              ? ReminderAction(h, { kind: "track", title: play.title, url: link })
-              : null,
-          ),
-      ];
-    }),
-  );
+const SourceMark = Room.fragment((h, source: RecentSource) =>
+  h.span.class(`source-mark source-${source}`).children(sourceLabel[source]),
+);
+
+const FeedHeading = Room.fragment((h, row: RecentHeading) =>
+  h.li
+    .class(row.note ? "day-heading source-heading" : "day-heading")
+    .key(row.key)
+    .children(h.span.children(row.label), row.note ? h.small.children(row.note) : null),
+);
+
+const FeedEntry = Room.fragment((h, row: RecentEntry) => {
+  const title = h.strong.children(row.title);
+  return h.li
+    .class(`feed-play from-${row.source}`)
+    .key(row.key)
+    .children(
+      Cover(h, row.art, row.album || row.title),
+      h.div
+        .class("play-info")
+        .children(
+          row.href
+            ? h.a
+                .attr("href", row.href)
+                .attr("target", "_blank")
+                .attr("rel", "noreferrer")
+                .children(title)
+            : title,
+          h.span.children(row.artist),
+          h.span.class("play-album").children(row.album),
+        ),
+      h.span
+        .class("play-meta")
+        .children(
+          row.playedAt === null
+            ? null
+            : h.time
+                .attr("datetime", new Date(row.playedAt).toISOString())
+                .children(clock.format(row.playedAt)),
+          SourceMark(h, row.source),
+        ),
+      remindersEnabled && row.source === "spotify"
+        ? ReminderAction(h, { kind: "track", title: row.title, url: row.href })
+        : null,
+    );
 });
+
+export const RecentList = Room.fragment((h, page: typeof ListeningArchivePage.Type) =>
+  h.ol
+    .class("recent-list recent-feed")
+    .children(
+      ...recentFeed(page).map((row) =>
+        row.type === "heading" ? FeedHeading(h, row) : FeedEntry(h, row),
+      ),
+    ),
+);
