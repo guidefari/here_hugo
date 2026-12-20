@@ -24,53 +24,80 @@ describe("research publication", () => {
 
   test("splits major sections into lossless chapters and keeps nested anchor destinations", async () => {
     const input = report("chapters", "draft: false");
-    const [compiled] = await compileReports([{
-      ...input,
-      text: `${input.text}\n\n### Detail\n\nNested explanation.\n\n## Next question\n\nNext answer.`,
-    }]);
-    expect(compiled?.chapters.map((chapter) => chapter.title)).toEqual(["Evidence", "Next question"]);
+    const [compiled] = await compileReports([
+      {
+        ...input,
+        text: `${input.text}\n\n### Detail\n\nNested explanation.\n\n## Next question\n\nNext answer.`,
+      },
+    ]);
+    expect(compiled?.chapters.map((chapter) => chapter.title)).toEqual([
+      "Evidence",
+      "Next question",
+    ]);
     expect(compiled?.chapters[0]?.anchors).toEqual(["evidence", "detail"]);
-    expect(compiled?.chapters.map((chapter) => compiled.html.slice(chapter.start, chapter.end)).join("")).toBe(compiled?.html);
+    expect(
+      compiled?.chapters.map((chapter) => compiled.html.slice(chapter.start, chapter.end)).join(""),
+    ).toBe(compiled?.html);
     expect(compiled?.html).toContain("astro-code");
   });
 
   test("lets keyboard users scroll wide tables", async () => {
     const input = report("tables", "draft: false");
-    const [compiled] = await compileReports([{ ...input, text: `${input.text}\n\n| A | B |\n| --- | --- |\n| 1 | 2 |` }]);
-    expect(compiled?.html).toContain('<div class="table-scroll" tabindex="0" role="group" aria-label="Table, scrolls sideways"><table>');
+    const [compiled] = await compileReports([
+      { ...input, text: `${input.text}\n\n| A | B |\n| --- | --- |\n| 1 | 2 |` },
+    ]);
+    expect(compiled?.html).toContain(
+      '<div class="table-scroll" tabindex="0" role="group" aria-label="Table, scrolls sideways"><table>',
+    );
     expect(compiled?.html).toContain("</table></div>");
   });
 
   test("keeps introductory prose as an overview before the first chapter", async () => {
     const input = report("overview", "draft: false");
-    const [compiled] = await compileReports([{
-      ...input,
-      text: input.text.replace("## Evidence", "Start with the question.\n\n## Evidence"),
-    }]);
-    expect(compiled?.chapters.map((chapter) => chapter.slug)).toEqual(["reading-overview", "evidence"]);
+    const [compiled] = await compileReports([
+      {
+        ...input,
+        text: input.text.replace("## Evidence", "Start with the question.\n\n## Evidence"),
+      },
+    ]);
+    expect(compiled?.chapters.map((chapter) => chapter.slug)).toEqual([
+      "reading-overview",
+      "evidence",
+    ]);
     const overview = compiled?.chapters[0];
-    expect(compiled?.html.slice(overview?.start, overview?.end)).toBe("<p>Start with the question.</p>\n");
+    expect(compiled?.html.slice(overview?.start, overview?.end)).toBe(
+      "<p>Start with the question.</p>\n",
+    );
   });
 
-  test("excludes explicit and implicit drafts before compiling their bodies", async () => {
-    expect(await compileReports([report("explicit", "draft: true"), report("implicit")])).toEqual([]);
+  test("excludes only explicitly marked drafts", async () => {
+    expect(await compileReports([report("explicit", "draft: true")])).toEqual([]);
+    const reports = await compileReports([report("implicit")]);
+    expect(reports.map((entry) => entry.id)).toEqual(["implicit"]);
   });
 
   test("rejects source notes whose parent is not published", async () => {
-    await expect(compileReports([report("orphan", "draft: false\nparent: missing")]))
-      .rejects.toThrow("Missing published parent: orphan");
+    await expect(
+      compileReports([report("orphan", "draft: false\nparent: missing")]),
+    ).rejects.toThrow("Missing published parent: orphan");
   });
 });
 
 describe("published reports", () => {
   test("render every markdown table inside embedded figures", async () => {
     const directory = join(process.cwd(), "src/content/reports");
-    const names = readdirSync(directory, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".md"));
-    const reports = await compileReports(names.map((name) => ({
-      id: name.replace(/\.md$/, ""),
-      text: readFileSync(join(directory, name), "utf8"),
-    })));
-    const unrendered = reports.filter((report) => /\| --- \|/.test(report.html)).map((report) => report.id);
+    const names = readdirSync(directory, { recursive: true, encoding: "utf8" }).filter((name) =>
+      name.endsWith(".md"),
+    );
+    const reports = await compileReports(
+      names.map((name) => ({
+        id: name.replace(/\.md$/, ""),
+        text: readFileSync(join(directory, name), "utf8"),
+      })),
+    );
+    const unrendered = reports
+      .filter((report) => /\| --- \|/.test(report.html))
+      .map((report) => report.id);
     expect(unrendered).toEqual([]);
   });
 });

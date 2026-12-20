@@ -3,7 +3,7 @@ title: "Research report template"
 description: "A starting point for a source-backed research report."
 date: 2026-11-22
 tags: []
-draft: true
+draft: false
 ---
 
 ## Question

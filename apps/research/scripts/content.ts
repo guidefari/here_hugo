@@ -16,36 +16,45 @@ export async function compileReports(files: ReadonlyArray<{ id: string; text: st
   const markdown = await createMarkdownProcessor({
     shikiConfig: { themes: { light: "github-light", dark: "github-dark" } },
   });
-  const reports = await Promise.all(files.map(async (file) => {
-    const parsed = parseFrontmatter(file.text);
-    const data = Schema.decodeUnknownSync(Frontmatter)({
-      ...parsed.frontmatter,
-      date: parsed.frontmatter.date instanceof Date
-        ? parsed.frontmatter.date.toISOString().slice(0, 10)
-        : parsed.frontmatter.date,
-    });
-    if (data.draft !== false) return [];
-    const rendered = await markdown.render(parsed.content);
-    const html = wrapTables(rendered.code);
-    return [{
-      ...data,
-      id: file.id,
-      tags: data.tags ?? [],
-      html,
-      headings: rendered.metadata.headings,
-      chapters: compileChapters(html, rendered.metadata.headings),
-    }];
-  }));
+  const reports = await Promise.all(
+    files.map(async (file) => {
+      const parsed = parseFrontmatter(file.text);
+      const data = Schema.decodeUnknownSync(Frontmatter)({
+        ...parsed.frontmatter,
+        date:
+          parsed.frontmatter.date instanceof Date
+            ? parsed.frontmatter.date.toISOString().slice(0, 10)
+            : parsed.frontmatter.date,
+      });
+      if (data.draft === true) return [];
+      const rendered = await markdown.render(parsed.content);
+      const html = wrapTables(rendered.code);
+      return [
+        {
+          ...data,
+          id: file.id,
+          tags: data.tags ?? [],
+          html,
+          headings: rendered.metadata.headings,
+          chapters: compileChapters(html, rendered.metadata.headings),
+        },
+      ];
+    }),
+  );
   const published = reports.flat().sort((a, b) => b.date.localeCompare(a.date));
   const ids = new Set(published.map((report) => report.id));
   published.forEach((report) => {
-    if (report.parent && !ids.has(report.parent)) throw new Error(`Missing published parent: ${report.id}`);
+    if (report.parent && !ids.has(report.parent))
+      throw new Error(`Missing published parent: ${report.id}`);
   });
   return published;
 }
 
 function wrapTables(html: string) {
   return html
-    .replaceAll("<table>", '<div class="table-scroll" tabindex="0" role="group" aria-label="Table, scrolls sideways"><table>')
+    .replaceAll(
+      "<table>",
+      '<div class="table-scroll" tabindex="0" role="group" aria-label="Table, scrolls sideways"><table>',
+    )
     .replaceAll("</table>", "</table></div>");
 }
