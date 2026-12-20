@@ -8,10 +8,22 @@ export const View = Schema.Literals([
   "artists",
   "albums",
   "tracks",
+  "recording",
   "saved",
   "playlists",
   "upcoming",
 ]);
+export function recordingId(hash: string) {
+  const id = new URLSearchParams(hash.split("?")[1]).get("id");
+  return id && /^(?:[a-zA-Z0-9]{22}|apple:\d+)$/.test(id) ? id : null;
+}
+
+export function recordingHref(url: string | null) {
+  const spotify = url?.match(/^https:\/\/open\.spotify\.com\/track\/([a-zA-Z0-9]{22})$/);
+  const apple = url?.match(/^https:\/\/music\.apple\.com\/(?:[a-z]{2}\/)?song\/(\d+)$/);
+  const id = spotify?.[1] ?? (apple ? `apple:${apple[1]}` : null);
+  return id ? `#/recording?id=${id}` : null;
+}
 export const entityViews = ["artists", "albums", "tracks"] as const;
 const monthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
 

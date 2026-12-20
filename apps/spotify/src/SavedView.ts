@@ -9,6 +9,7 @@ import {
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
 import { safeLink, remindersEnabled } from "./data";
 import { ReminderAction } from "./ReminderAction";
+import { RecordingLink } from "./ListeningParts";
 import { appleArtwork } from "../shared/reminder-artwork";
 import { artFor } from "./listening-art";
 import { Cover, Message, Room, date } from "./room";
@@ -137,6 +138,7 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
                       item.album && item.album !== item.title
                         ? h.span.class("play-album").children(item.album)
                         : null,
+                      filter.kind === "track" ? RecordingLink(h, link, item.title) : null,
                     ),
                   savedAt
                     ? h.time

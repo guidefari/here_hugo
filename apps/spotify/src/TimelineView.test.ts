@@ -61,6 +61,8 @@ it("renders Apple repeats under an observation label without adding plays or ass
   expect(html).toContain("Observed 09:00");
   expect(html).toContain("after a gap");
   expect(html.match(/>Repeat</g)).toHaveLength(2);
+  expect(html.match(/href="#\/recording\?id=apple:123"/g)).toHaveLength(2);
+  expect(html).toContain(`href="${song.url}"`);
   expect(html.match(/<time /g)).toHaveLength(1);
   expect(html).toContain("Last.fm");
   expect(html).toContain("Load earlier entries");

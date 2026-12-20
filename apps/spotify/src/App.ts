@@ -1,5 +1,5 @@
 import { Command } from "@effect/ui";
-import { Effect, Schema } from "effect";
+import { Effect, Match, Schema } from "effect";
 import { broadcast, remindersEnabled, safeLink } from "./data";
 import {
   Room,
@@ -7,6 +7,7 @@ import {
   LoadNow,
   LoadListening,
   LoadTimeline,
+  LoadRecording,
   LoadSaved,
   LoadEntities,
   WatchRoute,
@@ -27,10 +28,11 @@ import { publicInitial } from "./playlists";
 import { icons } from "./icons";
 import { RecentView } from "./ListeningDashboard";
 import { TimelineView } from "./TimelineView";
+import { RecordingView } from "./RecordingView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
 import { Navigation } from "./Navigation";
-import { isEntityView, parseRoute, routeHref, timelineDay } from "./route";
+import { isEntityView, parseRoute, recordingId, routeHref, timelineDay } from "./route";
 import { validDay } from "../shared/timeline";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
@@ -154,8 +156,11 @@ export const App = Room.make({
   init: ($) => {
     const route = parseRoute(location.hash, new Date());
     const day = timelineDay(location.hash, new Date());
+    const id = route.view === "recording" ? recordingId(location.hash) : null;
     const start = $.set({
       view: visibleView(route.view),
+      recordingId: id,
+      recording: { status: id ? "loading" : "unavailable" },
       day,
       timeline: null,
       timelineStatus: "loading",
@@ -194,46 +199,64 @@ export const App = Room.make({
       .run(WatchRoute.make({}))
       .run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }))
       .run(Clock.make({}));
-    const routed = isEntityView(route.view)
-      ? start.run(
-          LoadEntities.make({ kind: route.view, month: route.month, cursor: null, append: false }),
-        )
-      : start;
-    const loaded =
-      route.view === "saved"
-        ? routed.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false }))
-        : routed;
-    const ready =
-      route.view === "timeline" ? loaded.run(LoadTimeline.make({ day, cursor: null })) : loaded;
+    const ready = Match.value(route.view).pipe(
+      Match.when("recording", () => (id ? start.run(LoadRecording.make({ id })) : start)),
+      Match.when("timeline", () => start.run(LoadTimeline.make({ day, cursor: null }))),
+      Match.when("saved", () =>
+        start.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false })),
+      ),
+      Match.whenOr("artists", "albums", "tracks", (kind) =>
+        start.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
+      ),
+      Match.whenOr("recent", "history", "playlists", "upcoming", () => start),
+      Match.exhaustive,
+    );
     return broadcast ? ready : ready.run(LoadArchive.make({}));
   },
   update: {
-    Navigated: ($, { view, month, day }) => {
-      const step = $.evolve({ view: visibleView(view), month }).run(WatchRoute.make({}));
-      if (view === "timeline") {
-        return step
-          .evolve({ day, timeline: null, timelineStatus: "loading" })
-          .run(LoadTimeline.make({ day, cursor: null }));
-      }
-      const { saved, savedFilter, savedLoading, savedError } = $.model;
-      if (
-        view === "saved" &&
-        !saved &&
-        !savedLoading &&
-        !savedError &&
-        !isSpotifyPlaylists(savedFilter)
-      ) {
-        return step
-          .evolve({ savedLoading: true })
-          .run(LoadSaved.make({ filter: savedFilter, cursor: null, append: false }));
-      }
-      const loaded = $.model.entities;
-      if (!isEntityView(view) || (loaded?.kind === view && loaded.month === month)) {
-        return step;
-      }
-      return step
-        .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
-        .run(LoadEntities.make({ kind: view, month, cursor: null, append: false }));
+    Navigated: ($, { view, month, day, id }) => {
+      const step = $.evolve({
+        view: visibleView(view),
+        month: view === "recording" ? $.model.month : month,
+      }).run(WatchRoute.make({}));
+      const { saved, savedFilter, savedLoading, savedError, entities } = $.model;
+      return Match.value(view).pipe(
+        Match.when("recording", () => {
+          const next = step
+            .evolve({ recordingId: id, recording: { status: id ? "loading" : "unavailable" } })
+            .run(ShowRecord.make({}).pipe(Command.asNoop));
+          return id ? next.run(LoadRecording.make({ id })) : next;
+        }),
+        Match.when("timeline", () =>
+          step
+            .evolve({ day, timeline: null, timelineStatus: "loading" })
+            .run(LoadTimeline.make({ day, cursor: null })),
+        ),
+        Match.when("saved", () =>
+          saved || savedLoading || savedError || isSpotifyPlaylists(savedFilter)
+            ? step
+            : step
+                .evolve({ savedLoading: true })
+                .run(LoadSaved.make({ filter: savedFilter, cursor: null, append: false })),
+        ),
+        Match.whenOr("artists", "albums", "tracks", (kind) =>
+          entities?.kind === kind && entities.month === month
+            ? step
+            : step
+                .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
+                .run(LoadEntities.make({ kind, month, cursor: null, append: false })),
+        ),
+        Match.whenOr("recent", "history", "playlists", "upcoming", () => step),
+        Match.exhaustive,
+      );
+    },
+    ReceivedRecording: ($, { id, recording }) =>
+      $.model.view === "recording" && $.model.recordingId === id ? $.evolve({ recording }) : $,
+    RetryRecording: ($) => {
+      const id = $.model.recordingId;
+      return id && $.model.view === "recording"
+        ? $.evolve({ recording: { status: "loading" } }).run(LoadRecording.make({ id }))
+        : $;
     },
     SelectedDay: ($, { day }) =>
       validDay(day)
@@ -568,6 +591,7 @@ export const App = Room.make({
       m.access === "private" && !broadcast ? Broadcast(h, m) : null,
       m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
       m.access === "private" && m.view === "timeline" ? TimelineView(h, m) : null,
+      m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
       m.access === "private" && m.view === "history"
         ? h.main.key("history").class("listening-home atlas").attr("id", "listening-history")
         : null,

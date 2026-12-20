@@ -11,7 +11,8 @@ import {
 import { SavedFilter, SavedPage } from "../../../packages/spotify-api/saved-library";
 import { readSavedPage } from "./saved-client";
 import { readListeningPage } from "./listening-client";
-import { View, parseRoute, timelineDay } from "./route";
+import { View, parseRoute, recordingId, timelineDay } from "./route";
+import { RecordingState, readRecording } from "./recording-client";
 import { TimelinePage } from "../shared/timeline";
 import { readEntityPage } from "./entities-client";
 import {
@@ -28,6 +29,8 @@ import {
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
   view: View,
+  recordingId: Schema.NullOr(Schema.String),
+  recording: RecordingState,
   day: Schema.String,
   timeline: Schema.NullOr(TimelinePage),
   timelineStatus: Schema.Literals(["loading", "ready", "failed"]),
@@ -62,7 +65,14 @@ export const Model = Schema.Struct({
   list: Schema.Boolean,
 });
 export const Message = UiSchema.TaggedEnum({
-  Navigated: { view: View, month: Schema.String, day: Schema.String },
+  Navigated: {
+    view: View,
+    month: Schema.String,
+    day: Schema.String,
+    id: Schema.NullOr(Schema.String),
+  },
+  ReceivedRecording: { id: Schema.String, recording: RecordingState },
+  RetryRecording: {},
   SelectedDay: { day: Schema.String },
   LoadedTimeline: { page: TimelinePage, cursor: Schema.NullOr(Schema.String) },
   TimelineFailed: { day: Schema.String },
@@ -104,6 +114,17 @@ export const Message = UiSchema.TaggedEnum({
   ToggledList: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadRecording = Command.make(
+  "room/LoadRecording",
+  { args: { id: Schema.String }, mode: "switch" },
+  ({ id }) =>
+    readRecording(id).pipe(
+      Effect.match({
+        onSuccess: (recording) => Message.ReceivedRecording({ id, recording }),
+        onFailure: () => Message.ReceivedRecording({ id, recording: { status: "failed" } }),
+      }),
+    ),
+);
 export const LoadTimeline = Command.make(
   "room/LoadTimeline",
   { args: { day: Schema.String, cursor: Schema.NullOr(Schema.String) }, mode: "switch" },
@@ -194,7 +215,11 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
       const route = parseRoute(location.hash, new Date());
       resume(
         Effect.succeed(
-          Message.Navigated({ ...route, day: timelineDay(location.hash, new Date()) }),
+          Message.Navigated({
+            ...route,
+            day: timelineDay(location.hash, new Date()),
+            id: recordingId(location.hash),
+          }),
         ),
       );
     };

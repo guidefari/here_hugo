@@ -6,6 +6,18 @@ import { recentFeed, sourceLabel } from "./recent-feed";
 import type { RecentEntry, RecentHeading, RecentSource } from "./recent-feed";
 import { ReminderAction } from "./ReminderAction";
 import { remindersEnabled } from "./data";
+import { recordingHref } from "./route";
+
+export const RecordingLink = Room.fragment((h, url: string | null, title: string) => {
+  const href = recordingHref(url);
+  return href
+    ? h.a
+        .class("recording-link")
+        .attr("href", href)
+        .attr("aria-label", `Recording details for ${title}`)
+        .children("Recording details")
+    : null;
+});
 
 const clock = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -63,13 +75,16 @@ export const RankList = Room.fragment(
         return h.li.key(`${entry.sample}:${entry.title}:${entry.detail}`).children(
           h.span.class("rank-position").children(String(index + 1)),
           Cover(h, artFor(input.artwork, entry.sample), entry.title || "Untitled"),
-          link
-            ? h.a
-                .attr("href", link)
-                .attr("target", "_blank")
-                .attr("rel", "noreferrer")
-                .children(label)
-            : label,
+          h.div.children(
+            link
+              ? h.a
+                  .attr("href", link)
+                  .attr("target", "_blank")
+                  .attr("rel", "noreferrer")
+                  .children(label)
+              : label,
+            input.kind === "track" ? RecordingLink(h, link, entry.title) : null,
+          ),
           Plays(h, entry.plays),
           remindersEnabled
             ? ReminderAction(h, {
@@ -119,6 +134,7 @@ export const FeedEntry = Room.fragment((h, row: FeedRow) => {
             : title,
           h.span.children(row.artist),
           h.span.class("play-album").children(row.album),
+          RecordingLink(h, row.href, row.title),
         ),
       h.span
         .class("play-meta")
