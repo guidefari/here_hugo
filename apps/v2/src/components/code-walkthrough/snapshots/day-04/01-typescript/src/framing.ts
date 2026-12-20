@@ -16,7 +16,12 @@ export async function showReads(
   delay = 1400,
   display?: (step: FramingStep) => void,
 ) {
-  const source = scriptedResponse("success", signal, () => {}, delay);
+  const source = scriptedResponse(
+    "success",
+    signal,
+    () => {},
+    Math.min(delay, 250),
+  );
   if (!source.body) throw new Error("Missing response body");
   const decoder = new TextDecoder();
   let pending = "";

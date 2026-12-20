@@ -18,7 +18,7 @@ export async function runDemo(
     case "framing": {
       const { showReads } = await import("./snapshots/day-04/01-typescript/src/framing");
       if (!signal.aborted) {
-        await showReads(emit, signal, undefined, display);
+        await showReads(emit, signal, 3500, display);
       }
       return;
     }
