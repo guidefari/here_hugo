@@ -16,6 +16,8 @@ export const exampleHoverSymbols = [
   "groupedWithin",
   "runForEach",
   "deltas",
+  "savePartial",
+  "ReplyStore",
   "drop",
   "paginate",
   "take",
@@ -54,7 +56,7 @@ const examples: ReadonlyArray<Example> = [
     explanation:
       "When you reconnect, you can only see what the server has saved. In blah.chat, Bhekani saves the answer so far to Convex. Each time text arrives, the loop checks whether 50 ms have passed since the last write. If the model pauses, the newest words can sit in memory until more text arrives.",
     implication:
-      "Here `Stream.groupedWithin` collects three pieces or waits one second, whichever comes first. The timer runs even while the model pauses. `Stream.scan` builds the answer so far and `Stream.drop` skips the empty starting value. When the stream ends, the last batch goes through immediately.",
+      "Here `Stream.groupedWithin` sends a batch after three pieces or one second, even if the model pauses. `Stream.scan` builds the answer so far and `Stream.drop` skips the empty starting value. `Stream.runForEach` saves each version in memory. A clean finish flushes the last batch. If the provider fails, the browser can recover only the last saved version.",
     links: [
       {
         text: "saves the answer so far",

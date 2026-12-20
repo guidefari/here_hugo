@@ -1,4 +1,20 @@
-import { Effect, Stream } from "effect";
+import { Effect, Layer, Ref, Stream } from "effect";
+import { ReplyStore } from "./batch.ts";
+
+export const memory = (emit: (line: string) => void) =>
+  Layer.effect(
+    ReplyStore,
+    Effect.gen(function* () {
+      const reply = yield* Ref.make("");
+      return ReplyStore.of({
+        latest: Ref.get(reply),
+        savePartial: (answer) =>
+          Ref.set(reply, answer).pipe(
+            Effect.tap(() => Effect.sync(() => emit(`saved: ${answer}`))),
+          ),
+      });
+    }),
+  );
 
 export const deltas = (emit: (line: string) => void) =>
   Stream.fromIterable([

@@ -1,4 +1,6 @@
-import { Effect } from "effect";
+import { Effect, Stream } from "effect";
+import { ReplyStore, saveReply } from "./day-04/04-batching/src/batch";
+import { memory } from "./day-04/04-batching/src/simulation";
 import { describe, expect, it } from "vitest";
 import { exampleFrames, exampleHoverSymbols } from "../day-04-examples";
 import { computeHovers } from "../hover-types";
@@ -41,8 +43,27 @@ describe("Day 4 closing examples under Node", () => {
     expect(lines).not.toContain("response effect");
   }, 15_000);
 
+  it("keeps the last saved version if the model fails with a pending batch", async () => {
+    const program = Effect.gen(function* () {
+      const store = yield* ReplyStore;
+      yield* store.savePartial("Saved");
+      const input = Stream.concat(
+        Stream.make("Pending"),
+        Stream.fail("offline"),
+      );
+      expect(yield* Effect.flip(saveReply(input))).toBe("offline");
+      return yield* store.latest;
+    });
+    expect(
+      await Effect.runPromise(program.pipe(Effect.provide(memory(() => {})))),
+    ).toBe("Saved");
+  });
+
   it.concurrent("saves cumulative answers on size, timeout and completion", async () => {
     const lines = messages(await output("day-04/04-batching"));
+    expect(lines.at(-1)).toBe(
+      "Reconnected: On weekdays, the café closes at 6 pm.",
+    );
     expect(lines.filter((line) => line.startsWith("saved:"))).toEqual([
       "saved: On weekdays,",
       "saved: On weekdays, the café closes",
