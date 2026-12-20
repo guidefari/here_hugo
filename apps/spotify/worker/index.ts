@@ -32,6 +32,21 @@ interface Environment extends ListenerEnv {
 }
 
 const key = "playback";
+async function observeRequest(
+  operation: "listening.timeline" | "listening.recording",
+  ctx: { waitUntil(task: Promise<boolean>): void } | undefined,
+  run: () => Promise<Response>,
+) {
+  const job = musicJob(operation, "request");
+  let ok = false;
+  try {
+    const response = await run();
+    ok = response.status < 500;
+    return response;
+  } finally {
+    ctx?.waitUntil(job.finish(ok));
+  }
+}
 const idle = { state: "idle", track: null };
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(NowPlaying));
 const snapshot = Schema.decodeUnknownOption(
@@ -69,9 +84,11 @@ export default {
       return atlasResponse(request, env.CURRENT, env.HISTORY);
     }
     if (pathname === "/api/listening/timeline") {
-      return listeningTimeline(request, env.HISTORY, env.CURRENT, Date.now(), {
-        fetch: (input, init) => fetch(input, init),
-      });
+      return observeRequest("listening.timeline", ctx, () =>
+        listeningTimeline(request, env.HISTORY, env.CURRENT, Date.now(), {
+          fetch: (input, init) => fetch(input, init),
+        }),
+      );
     }
     if (pathname === "/api/listening/archive") {
       return listeningArchive(request, env.HISTORY, env.CURRENT, Date.now(), {

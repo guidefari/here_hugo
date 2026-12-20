@@ -7,12 +7,16 @@ type Job =
   | "spotify.sync"
   | "spotify.connect"
   | "spotify.history"
+  | "spotify.likes"
   | "spotify.health"
   | "apple.recent"
   | "apple.library"
   | "listening.evidence"
+  | "listening.timeline"
+  | "listening.recording"
   | "apple.renewal";
 type Stage =
+  | "request"
   | "grant"
   | "refresh"
   | "playback"
@@ -35,6 +39,7 @@ type Segment = {
   timestamp: number;
 };
 export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
+  const namespace = job.slice(0, job.indexOf("."));
   const started = Date.now();
   const trace_id = id();
   const span_id = id().slice(0, 16);
@@ -47,7 +52,7 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
       trace_id,
       parent_span_id: span_id,
       span_id: id().slice(0, 16),
-      op: `spotify.${stage}`,
+      op: `${namespace}.${stage}`,
       description: stage,
       start_timestamp: since / 1000,
       timestamp: end / 1000,

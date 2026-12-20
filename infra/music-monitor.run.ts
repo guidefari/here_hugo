@@ -20,7 +20,11 @@ export default Stack(
       workersDev: false,
       compatibility: { date: "2026-07-11" },
       crons: stage === "prod" ? ["* * * * *"] : [],
-      observability: { enabled: true, redactQueryString: true },
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        traces: { enabled: true, headSamplingRate: 1, persist: true },
+      },
       env: { STATE: state, MAIL: mail, RECIPIENT: recipient },
     });
     return { state: state.namespaceId };

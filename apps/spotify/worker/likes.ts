@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { musicJob } from "@here/telemetry/music";
 import { makeSpotifyLayer, SpotifyRequest } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
 import { historySession } from "../../../packages/spotify-api/token-store";
@@ -9,6 +10,27 @@ import type { Report } from "./monitor/collectors";
 import { reportScan } from "./monitor/collectors";
 
 export async function collectLikes(store: Store, db: D1Database, now: number, report: Report) {
+  const job = musicJob("spotify.likes", "grant");
+  try {
+    const action = await scanLikes(store, db, now, job);
+    if (!action) {
+      return;
+    }
+    await report("likes");
+    await reportScan(report, "spotify", action);
+  } catch {
+    await job.finish(false);
+    throw new Error("Liked songs unavailable");
+  }
+  await job.finish(true);
+}
+
+async function scanLikes(
+  store: Store,
+  db: D1Database,
+  now: number,
+  job: ReturnType<typeof musicJob>,
+) {
   const connection = await historySession(store);
   if (!connection?.library) {
     return;
@@ -19,6 +41,7 @@ export async function collectLikes(store: Store, db: D1Database, now: number, re
   if (owner !== connection.accountId) {
     throw new Error("Spotify library owner mismatch");
   }
+  job.mark("snapshot");
   const seed = async () => {
     const rows = await db
       .prepare(
@@ -28,7 +51,7 @@ export async function collectLikes(store: Store, db: D1Database, now: number, re
       .all();
     return Schema.decodeUnknownSync(Schema.Array(SavedTrack))(rows.results);
   };
-  const action = await Effect.gen(function* () {
+  return Effect.gen(function* () {
     const client = yield* SpotifyRequest;
     return yield* Effect.tryPromise({
       try: (signal) =>
@@ -49,9 +72,4 @@ export async function collectLikes(store: Store, db: D1Database, now: number, re
     Effect.timeout("45 seconds"),
     Effect.runPromise,
   );
-  if (!action) {
-    return;
-  }
-  await report("likes");
-  await reportScan(report, "spotify", action);
 }

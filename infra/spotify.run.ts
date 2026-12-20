@@ -87,7 +87,7 @@ export default Stack(
       observability: {
         enabled: true,
         redactQueryString: true,
-        traces: { enabled: true, headSamplingRate: 0.1, persist: true },
+        traces: { enabled: true, headSamplingRate: 1, persist: true },
       },
       env: production
         ? {
