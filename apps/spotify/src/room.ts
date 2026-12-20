@@ -11,7 +11,8 @@ import {
 import { SavedFilter, SavedPage } from "../../../packages/spotify-api/saved-library";
 import { readSavedPage } from "./saved-client";
 import { readListeningPage } from "./listening-client";
-import { View, parseRoute } from "./route";
+import { View, parseRoute, timelineDay } from "./route";
+import { TimelinePage } from "../shared/timeline";
 import { readEntityPage } from "./entities-client";
 import {
   Archive,
@@ -27,6 +28,9 @@ import {
 export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offset: 0 };
 export const Model = Schema.Struct({
   view: View,
+  day: Schema.String,
+  timeline: Schema.NullOr(TimelinePage),
+  timelineStatus: Schema.Literals(["loading", "ready", "failed"]),
   month: Schema.String,
   entities: Schema.NullOr(EntityPage),
   entitiesEarliest: Schema.NullOr(Schema.Int),
@@ -58,7 +62,11 @@ export const Model = Schema.Struct({
   list: Schema.Boolean,
 });
 export const Message = UiSchema.TaggedEnum({
-  Navigated: { view: View, month: Schema.String },
+  Navigated: { view: View, month: Schema.String, day: Schema.String },
+  SelectedDay: { day: Schema.String },
+  LoadedTimeline: { page: TimelinePage, cursor: Schema.NullOr(Schema.String) },
+  TimelineFailed: { day: Schema.String },
+  MoreTimeline: {},
   LoadedEntities: { page: EntityPage, append: Schema.Boolean },
   EntitiesFailed: { kind: EntityKind, month: Schema.String },
   SelectedMonth: { view: EntityKind, month: Schema.String },
@@ -96,6 +104,35 @@ export const Message = UiSchema.TaggedEnum({
   ToggledList: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadTimeline = Command.make(
+  "room/LoadTimeline",
+  { args: { day: Schema.String, cursor: Schema.NullOr(Schema.String) }, mode: "switch" },
+  ({ day, cursor }) =>
+    Effect.tryPromise(async (signal) => {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const params = new URLSearchParams({ day, zone });
+      if (cursor) {
+        params.set("cursor", cursor);
+      }
+      const response = await fetch(`/api/listening/timeline?${params}`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw Error("Timeline unavailable");
+      }
+      const page = Schema.decodeUnknownSync(TimelinePage)(await response.json());
+      if (page.day !== day || page.zone !== zone) {
+        throw Error("Unexpected timeline day");
+      }
+      return page;
+    }).pipe(
+      Effect.match({
+        onSuccess: (page) => Message.LoadedTimeline({ page, cursor }),
+        onFailure: () => Message.TimelineFailed({ day }),
+      }),
+    ),
+);
 export const LoadListening = Command.make(
   "room/LoadListening",
   {
@@ -155,7 +192,11 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
     const changed = () => {
       cleanup();
       const route = parseRoute(location.hash, new Date());
-      resume(Effect.succeed(Message.Navigated(route)));
+      resume(
+        Effect.succeed(
+          Message.Navigated({ ...route, day: timelineDay(location.hash, new Date()) }),
+        ),
+      );
     };
     function cleanup() {
       window.removeEventListener("hashchange", changed);

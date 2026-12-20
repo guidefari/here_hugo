@@ -367,8 +367,10 @@ button.empty {
 }
 .room-navigation {
   flex-shrink: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
 }
-@media (max-width: 1220px) {
+@media (max-width: 1320px) {
   header {
     height: auto;
     flex-wrap: wrap;

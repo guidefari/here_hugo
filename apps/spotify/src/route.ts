@@ -1,7 +1,9 @@
 import { Schema } from "effect";
+import { validDay } from "../shared/timeline";
 
 export const View = Schema.Literals([
   "recent",
+  "timeline",
   "history",
   "artists",
   "albums",
@@ -18,6 +20,15 @@ export const isEntityView = (view: typeof View.Type): view is (typeof entityView
 
 export const monthOf = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+export const localDay = (date: Date) =>
+  `${monthOf(date)}-${String(date.getDate()).padStart(2, "0")}`;
+
+export function timelineDay(hash: string, now: Date) {
+  const day = new URLSearchParams(hash.split("?")[1]).get("day") ?? "";
+  const today = localDay(now);
+  return validDay(day) && day >= "1970-01-01" && day <= today ? day : today;
+}
 
 export function parseRoute(hash: string, now: Date) {
   const [path = "", query = ""] = hash.replace(/^#\/?/, "").split("?");

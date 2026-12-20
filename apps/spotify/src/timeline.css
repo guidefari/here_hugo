@@ -1,0 +1,37 @@
+.timeline-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-block: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.timeline-days a {
+  color: var(--accent);
+  padding-block: 14px;
+}
+.timeline-days a:hover {
+  text-decoration: underline;
+}
+.timeline-days input {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0 10px;
+  min-height: 44px;
+  font: inherit;
+}
+.timeline-note {
+  max-width: 68ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin-block: 12px;
+}
+.timeline .play-meta {
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  text-align: right;
+}

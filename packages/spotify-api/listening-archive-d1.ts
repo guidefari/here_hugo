@@ -16,13 +16,14 @@ export function readListeningArchive(
     readonly now: number;
     readonly hidden: typeof ListeningVisibility.Type;
     readonly since?: number;
+    readonly limit?: number;
   },
 ) {
   return Effect.tryPromise({
     try: async () => {
       const db = drizzle(binding);
       const { cursor, hidden, now } = input;
-      const pageSize = input.since === undefined ? 30 : 1000;
+      const pageSize = input.limit ?? (input.since === undefined ? 30 : 1000);
       const until = cursor?.until ?? now;
       const owner = db
         .select({ accountId: historySync.accountId })

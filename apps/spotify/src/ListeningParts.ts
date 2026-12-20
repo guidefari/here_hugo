@@ -98,7 +98,9 @@ const FeedHeading = Room.fragment((h, row: RecentHeading) =>
     .children(h.span.children(row.label), row.note ? h.small.children(row.note) : null),
 );
 
-const FeedEntry = Room.fragment((h, row: RecentEntry) => {
+type FeedRow = Omit<RecentEntry, "type"> & { readonly clock?: Intl.DateTimeFormat };
+
+export const FeedEntry = Room.fragment((h, row: FeedRow) => {
   const title = h.strong.children(row.title);
   return h.li
     .class(`feed-play from-${row.source}`)
@@ -125,7 +127,7 @@ const FeedEntry = Room.fragment((h, row: RecentEntry) => {
             ? null
             : h.time
                 .attr("datetime", new Date(row.playedAt).toISOString())
-                .children(clock.format(row.playedAt)),
+                .children((row.clock ?? clock).format(row.playedAt)),
           SourceMark(h, row.source),
         ),
       remindersEnabled

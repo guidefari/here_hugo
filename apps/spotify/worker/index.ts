@@ -14,6 +14,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { Effect } from "effect";
 import { listening } from "./listening";
 import { listeningArchive } from "./listening-archive";
+import { listeningTimeline } from "./listening-timeline";
 import { savedLibrary } from "./saved-library";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
@@ -66,6 +67,11 @@ export default {
     }
     if (pathname === "/api/listening/history") {
       return atlasResponse(request, env.CURRENT, env.HISTORY);
+    }
+    if (pathname === "/api/listening/timeline") {
+      return listeningTimeline(request, env.HISTORY, env.CURRENT, Date.now(), {
+        fetch: (input, init) => fetch(input, init),
+      });
     }
     if (pathname === "/api/listening/archive") {
       return listeningArchive(request, env.HISTORY, env.CURRENT, Date.now(), {

@@ -6,6 +6,7 @@ import {
   Message,
   LoadNow,
   LoadListening,
+  LoadTimeline,
   LoadSaved,
   LoadEntities,
   WatchRoute,
@@ -25,10 +26,12 @@ import { featured, PublicShelf } from "./PublicShelf";
 import { publicInitial } from "./playlists";
 import { icons } from "./icons";
 import { RecentView } from "./ListeningDashboard";
+import { TimelineView } from "./TimelineView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
 import { Navigation } from "./Navigation";
-import { isEntityView, parseRoute, routeHref } from "./route";
+import { isEntityView, parseRoute, routeHref, timelineDay } from "./route";
+import { validDay } from "../shared/timeline";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
@@ -150,8 +153,12 @@ const sameSavedFilter = (a: typeof SavedFilter.Type, b: typeof SavedFilter.Type)
 export const App = Room.make({
   init: ($) => {
     const route = parseRoute(location.hash, new Date());
+    const day = timelineDay(location.hash, new Date());
     const start = $.set({
       view: visibleView(route.view),
+      day,
+      timeline: null,
+      timelineStatus: "loading",
       month: route.month,
       entities: null,
       entitiesEarliest: null,
@@ -196,11 +203,18 @@ export const App = Room.make({
       route.view === "saved"
         ? routed.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false }))
         : routed;
-    return broadcast ? loaded : loaded.run(LoadArchive.make({}));
+    const ready =
+      route.view === "timeline" ? loaded.run(LoadTimeline.make({ day, cursor: null })) : loaded;
+    return broadcast ? ready : ready.run(LoadArchive.make({}));
   },
   update: {
-    Navigated: ($, { view, month }) => {
+    Navigated: ($, { view, month, day }) => {
       const step = $.evolve({ view: visibleView(view), month }).run(WatchRoute.make({}));
+      if (view === "timeline") {
+        return step
+          .evolve({ day, timeline: null, timelineStatus: "loading" })
+          .run(LoadTimeline.make({ day, cursor: null }));
+      }
       const { saved, savedFilter, savedLoading, savedError } = $.model;
       if (
         view === "saved" &&
@@ -220,6 +234,36 @@ export const App = Room.make({
       return step
         .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
         .run(LoadEntities.make({ kind: view, month, cursor: null, append: false }));
+    },
+    SelectedDay: ($, { day }) =>
+      validDay(day)
+        ? $.run(OpenMonth.make({ href: `#/timeline?day=${day}` }).pipe(Command.asNoop))
+        : $,
+    LoadedTimeline: ($, { page, cursor }) => {
+      const { view, day, timeline } = $.model;
+      if (view !== "timeline" || page.day !== day || (cursor && cursor !== timeline?.nextCursor)) {
+        return $;
+      }
+      const combined =
+        cursor && timeline
+          ? {
+              ...page,
+              entries: [...timeline.entries, ...page.entries],
+              artwork: { ...timeline.artwork, ...page.artwork },
+            }
+          : page;
+      return $.evolve({ timeline: combined, timelineStatus: "ready" });
+    },
+    TimelineFailed: ($, { day }) =>
+      $.model.day === day ? $.evolve({ timelineStatus: "failed" }) : $,
+    MoreTimeline: ($) => {
+      const { timeline, day, timelineStatus } = $.model;
+      if (timelineStatus === "loading" || (timeline && !timeline.nextCursor)) {
+        return $;
+      }
+      return $.evolve({ timelineStatus: "loading" }).run(
+        LoadTimeline.make({ day, cursor: timeline?.nextCursor ?? null }),
+      );
     },
     SelectedMonth: ($, { view, month }) =>
       $.run(OpenMonth.make({ href: routeHref(view, month) }).pipe(Command.asNoop)),
@@ -471,7 +515,13 @@ export const App = Room.make({
             .evolve({ entitiesLoading: true, entitiesError: false })
             .run(LoadEntities.make({ kind: view, month, cursor: null, append: false }))
         : step;
-      return broadcast ? refreshed : refreshed.run(LoadArchive.make({}));
+      const ready =
+        view === "timeline"
+          ? refreshed
+              .evolve({ timeline: null, timelineStatus: "loading" })
+              .run(LoadTimeline.make({ day: $.model.day, cursor: null }))
+          : refreshed;
+      return broadcast ? ready : ready.run(LoadArchive.make({}));
     },
     ArchivePrivate: ($) => $.evolve({ archive: null, access: "private", page: empty }),
     ArchiveFailed: ($) => $.evolve({ archive: null, access: "failed", page: empty }),
@@ -517,6 +567,7 @@ export const App = Room.make({
         : null,
       m.access === "private" && !broadcast ? Broadcast(h, m) : null,
       m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
+      m.access === "private" && m.view === "timeline" ? TimelineView(h, m) : null,
       m.access === "private" && m.view === "history"
         ? h.main.key("history").class("listening-home atlas").attr("id", "listening-history")
         : null,
