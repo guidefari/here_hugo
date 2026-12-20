@@ -4,6 +4,7 @@ import { NowPlaying } from "../src/data";
 import { poll } from "./poll";
 import { collectLikes } from "./likes";
 import { pollApple, recentAppleTrack } from "./apple";
+import { pollAppleLibrary } from "./apple-sync";
 import { atlasResponse } from "./atlas";
 import { connect } from "./connect";
 import type { Store } from "./poll";
@@ -65,6 +66,9 @@ export default {
       }
       await pollApple(env.CURRENT, event.scheduledTime, env.HISTORY).catch(() =>
         Effect.runPromise(Effect.logWarning("Apple recent poll failed")),
+      );
+      await pollAppleLibrary(env.CURRENT, event.scheduledTime).catch(() =>
+        Effect.runPromise(Effect.logWarning("Apple library sync failed")),
       );
       if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
         const history = musicJob("spotify.history", "history");

@@ -14,6 +14,7 @@ import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
 import { appleLibrary } from "./apple-library";
+import { liveApple } from "./apple-snapshot";
 import type { Store } from "./poll";
 
 const decodeCursor = Schema.decodeUnknownOption(Schema.fromJsonString(SavedCursor));
@@ -64,6 +65,24 @@ export function savedLibrary(
   return listeningVisibility(current).pipe(
     Effect.flatMap((hidden) => {
       const archive = readSavedLibrary(binding, { filter, cursor: cursor.value, hidden });
+      if (filter.service === "apple_music") {
+        return Effect.tryPromise({
+          try: () => liveApple(current, filter, cursor.value, hidden),
+          catch: () => new ListeningUnavailable(),
+        }).pipe(
+          Effect.flatMap((page) =>
+            page
+              ? Effect.succeed(page)
+              : archive.pipe(
+                  Effect.flatMap((imported) =>
+                    Effect.promise(() =>
+                      appleLibrary(current, imported, filter.kind).catch(() => imported),
+                    ),
+                  ),
+                ),
+          ),
+        );
+      }
       if (!spotifyTrack) {
         return archive;
       }
@@ -73,9 +92,6 @@ export function savedLibrary(
       }).pipe(Effect.flatMap((page) => (page ? Effect.succeed(page) : archive)));
     }),
     Effect.flatMap((page) => {
-      if (filter.service === "apple_music") {
-        return Effect.promise(() => appleLibrary(current, page, filter.kind).catch(() => page));
-      }
       if (!artwork || filter.service !== "spotify") {
         return Effect.succeed(page);
       }

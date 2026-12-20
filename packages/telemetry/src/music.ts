@@ -9,6 +9,7 @@ type Job =
   | "spotify.history"
   | "spotify.health"
   | "apple.recent"
+  | "apple.library"
   | "apple.renewal";
 type Stage =
   | "grant"
