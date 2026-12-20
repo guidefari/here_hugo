@@ -2,6 +2,7 @@ import { appleAlbums, appleSongs, catalog, musicBrainzLabel, spotifyAlbums } fro
 import { indexKey, library, readIndex, spotifyAlbum } from "./record-labels";
 import type { Credit } from "./record-labels";
 import type { Store } from "./poll";
+import { spotifyCooling } from "../../../packages/spotify-api/cooldown";
 
 const interval = 300_000;
 const refresh = 30 * 86_400_000;
@@ -45,7 +46,7 @@ export async function collectLabels(store: Store, now: number, send: typeof fetc
   const providers: ReadonlyArray<Provider> = ["apple", "spotify", "musicbrainz"];
   const pendingByProvider: Record<Provider, boolean> = {
     apple: Boolean(songs.length || apple.length),
-    spotify: spotify.length > 0,
+    spotify: spotify.length > 0 && !(await spotifyCooling(store, now)),
     musicbrainz: Boolean(barcode),
   };
   const jobs: Record<Provider, () => Promise<void>> = {
@@ -124,6 +125,10 @@ export async function collectLabels(store: Store, now: number, send: typeof fetc
       await jobs[provider]();
     }
   } catch (error) {
+    if (provider === "spotify" && (await spotifyCooling(store, now))) {
+      await store.put(indexKey, JSON.stringify({ ...state, next: now + interval, turn }));
+      return;
+    }
     const retry =
       typeof error === "object" && error && "retry" in error && typeof error.retry === "string"
         ? error.retry

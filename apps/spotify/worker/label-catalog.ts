@@ -2,6 +2,7 @@ import { Effect, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { Store } from "./poll";
 import { SpotifyId } from "./recording-archive";
+import { spotifyBackgroundFetch } from "../../../packages/spotify-api/cooldown";
 
 const text = Schema.optionalKey(Schema.NullOr(Schema.String));
 export const spotifyAlbums = Schema.decodeUnknownSync(
@@ -109,7 +110,7 @@ export function catalog(store: Store, url: string, send: typeof fetch) {
     ),
     Effect.provide(FetchHttpClient.layer),
     Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
-    Effect.provideService(FetchHttpClient.Fetch, send),
+    Effect.provideService(FetchHttpClient.Fetch, spotifyBackgroundFetch(store, send)),
     Effect.scoped,
     Effect.timeout("8 seconds"),
     Effect.runPromise,

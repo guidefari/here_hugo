@@ -8,8 +8,13 @@ import { SavedTrack } from "../../../packages/spotify-api/saved-library";
 import type { Store } from "./poll";
 import type { Report } from "./monitor/collectors";
 import { reportScan } from "./monitor/collectors";
+import { spotifyCooling } from "../../../packages/spotify-api/cooldown";
+import { spotifyBackgroundClient } from "../../../packages/spotify-api/background-client";
 
 export async function collectLikes(store: Store, db: D1Database, now: number, report: Report) {
+  if (await spotifyCooling(store, now)) {
+    return;
+  }
   const job = musicJob("spotify.likes", "grant");
   try {
     const action = await scanLikes(store, db, now, job);
@@ -68,7 +73,13 @@ async function scanLikes(
       catch: () => new Error("Liked songs unavailable"),
     });
   }).pipe(
-    Effect.provide(makeSpotifyLayer({ ...connection.session, retry: { maxRetries: 0 } })),
+    Effect.provide(
+      makeSpotifyLayer({
+        ...connection.session,
+        httpClientLayer: spotifyBackgroundClient(store),
+        retry: { maxRetries: 0 },
+      }),
+    ),
     Effect.timeout("45 seconds"),
     Effect.runPromise,
   );

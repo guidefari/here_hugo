@@ -14,6 +14,7 @@ import type { ListenerEnv } from "./listener/config";
 import { reporter } from "./monitor/collectors";
 import { poll } from "./poll";
 import type { Store } from "./poll";
+import { spotifyCooling } from "../../../packages/spotify-api/cooldown";
 
 interface Collectors extends ListenerEnv {
   readonly CURRENT: Store;
@@ -24,6 +25,9 @@ interface Collectors extends ListenerEnv {
 const warn = (message: string) => () => Effect.runPromise(Effect.logWarning(message));
 
 async function pollHistory(store: Store, db: D1Database) {
+  if (await spotifyCooling(store, Date.now())) {
+    return;
+  }
   const history = musicJob("spotify.history", "history");
   const result = await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
     Effect.provide(Layer.merge(historyStore(db), spotifyHistory(store))),

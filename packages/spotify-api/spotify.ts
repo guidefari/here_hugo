@@ -156,7 +156,10 @@ export function recentPlays(
       }).pipe(
         Effect.provide(
           makeSpotifyLayer(
-            { ...settings, retry: { maxRetries: 2, baseDelayMs: 400, maxDelayMs: 3000 } },
+            {
+              ...settings,
+              retry: settings.retry ?? { maxRetries: 2, baseDelayMs: 400, maxDelayMs: 3000 },
+            },
             credentials,
           ),
         ),

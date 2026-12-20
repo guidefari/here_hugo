@@ -3,6 +3,7 @@ import { HistoryBatch, HistoryFailure, HistorySource } from "./history";
 import { historySession } from "./token-store";
 import type { Store } from "./token-store";
 import { recentPlays } from "./spotify";
+import { spotifyBackgroundClient } from "./background-client";
 
 export function spotifyHistory(store: Store) {
   return Layer.succeed(
@@ -18,7 +19,16 @@ export function spotifyHistory(store: Store) {
             return yield* Effect.fail(new HistoryFailure({ kind: "consent-required" }));
           }
           const plays = yield* Effect.tryPromise({
-            try: (signal) => recentPlays(connection.session, after, { signal }),
+            try: (signal) =>
+              recentPlays(
+                {
+                  ...connection.session,
+                  httpClientLayer: spotifyBackgroundClient(store),
+                  retry: { maxRetries: 0 },
+                },
+                after,
+                { signal },
+              ),
             catch: () => new HistoryFailure({ kind: "provider" }),
           });
           return yield* Schema.decodeUnknownEffect(HistoryBatch)({

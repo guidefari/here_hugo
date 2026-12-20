@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import { collectLabels } from "./label-sync";
-import { labelLibrary, releaseMetadata, indexKey } from "./record-labels";
+import { labelLibrary, releaseMetadata, indexKey, readIndex } from "./record-labels";
 import { musicBrainzLabel } from "./label-catalog";
 import { spotifyEdition } from "./recording-directory";
 import { visibleListening } from "../../../packages/spotify-api/listening";
+import { cooldownKey } from "../../../packages/spotify-api/cooldown";
 
 const albumId = "a".repeat(22);
 const barcode = "123456789012";
@@ -113,15 +114,48 @@ it("uses the bundled Apple release once for saved albums and songs", async () =>
     items: [{ label: "Original", url }, { label: "Original" }],
   });
 });
-it("backs off across invocations and rejects ambiguous MusicBrainz releases", async () => {
+it("persists a shared Spotify pause without blocking other catalog jobs", async () => {
   const { store, entries } = fixture();
   const send = Object.assign(
     async () => new Response(null, { status: 429, headers: { "Retry-After": "7200" } }),
     { preconnect: fetch.preconnect },
   );
-  await expect(collectLabels(store, 0, send)).rejects.toThrow("paused");
-  expect(JSON.parse(entries.get(indexKey) ?? "")).toMatchObject({ next: 7_200_000 });
-  await collectLabels(store, 7_199_999, send);
+  await collectLabels(store, 0, send);
+  expect(JSON.parse(entries.get(indexKey) ?? "")).toMatchObject({ next: 300_000 });
+  expect(Number(entries.get(cooldownKey))).toBeGreaterThan(Date.now());
+  entries.set(
+    "apple:library:v1:album",
+    JSON.stringify({
+      checked: 0,
+      items: [
+        {
+          url: "https://music.apple.com/za/album/45",
+          title: "Album",
+          artist: "Artist",
+          album: "Album",
+          image: null,
+          isrc: null,
+          durationMs: null,
+          savedAt: null,
+        },
+      ],
+    }),
+  );
+  const urls: Array<string> = [];
+  const apple = Object.assign(
+    async (input: RequestInfo | URL) => {
+      urls.push(typeof input === "object" && "url" in input ? input.url : String(input));
+      return Response.json({
+        data: [{ id: "45", type: "albums", attributes: { recordLabel: "Apple imprint" } }],
+      });
+    },
+    { preconnect: fetch.preconnect },
+  );
+  await collectLabels(store, 300_000, apple);
+  expect(urls).toEqual(["https://api.music.apple.com/v1/catalog/za/albums?ids=45"]);
+  expect((await readIndex(store)).releases["https://music.apple.com/za/album/45"]?.label).toBe(
+    "Apple imprint",
+  );
   expect(musicBrainzLabel({ ...result, count: 2 }, barcode)).toBeNull();
   expect(musicBrainzLabel(result, "987654321012")).toBeNull();
 });
