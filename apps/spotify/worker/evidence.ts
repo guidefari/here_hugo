@@ -1,6 +1,8 @@
 import { qualifiesForScrobble, recordingMatch } from "@planetaryescape/opensound";
 import type { Recording } from "@planetaryescape/opensound";
-import { Effect, Schema } from "effect";
+import { Effect, Match, Schema } from "effect";
+import { musicJob } from "@here/telemetry/music";
+import type { Report } from "./monitor/collectors";
 import { completedLikes } from "../../../packages/spotify-api/liked-songs";
 import { atlasYears } from "../shared/atlas";
 import type { Atlas } from "../shared/atlas";
@@ -140,5 +142,21 @@ export async function deriveEvidence(store: Store, now: number) {
     `${base}:state`,
     JSON.stringify({ ...state, remaining: state.remaining.slice(0, -1) }),
   );
-  return "counted";
+  return state.remaining.length === 1 ? "completed" : "counted";
+}
+
+export async function pollEvidence(store: Store, now: number, report: Report) {
+  const job = musicJob("listening.evidence", "history");
+  const action = await deriveEvidence(store, now).catch((): "failed" => "failed");
+  const record = async (marker: "complete" | "progress") => {
+    await report("evidence", marker);
+    await job.finish(true);
+  };
+  await Match.value(action).pipe(
+    Match.whenOr("waiting", "current", () => undefined),
+    Match.whenOr("indexed", "counted", () => record("progress")),
+    Match.when("completed", () => record("complete")),
+    Match.when("failed", () => job.finish(false, "storage")),
+    Match.exhaustive,
+  );
 }

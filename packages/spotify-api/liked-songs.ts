@@ -102,7 +102,7 @@ export async function syncLikes(
   now: number,
   read: (offset: number) => Promise<typeof likedPage.Type>,
   seed: () => Promise<ReadonlyArray<Song>>,
-) {
+): Promise<"staged" | "published" | "polled" | undefined> {
   const current = await store.get(key);
   const live = current ? snapshot(current) : { checked: 0, completed: 0, tracks: await seed() };
   if (now <= live.checked) {
@@ -121,7 +121,7 @@ export async function syncLikes(
     }
     tracks = [...merged.values()].sort(order);
     await store.put(key, JSON.stringify({ checked: now, completed, tracks }));
-    return;
+    return "polled";
   }
   const raw = await store.get(staging);
   if (
@@ -159,12 +159,15 @@ export async function syncLikes(
       await store.put(staging, JSON.stringify({ tracks: batch, total: first.total }), {
         expirationTtl: 21_600,
       });
+      return "staged";
     }
   }
   if (completed === now) {
     await store.put(key, JSON.stringify({ checked: now, completed, tracks }));
     await store.delete?.(staging);
+    return "published";
   }
+  return "polled";
 }
 
 export async function liveLikes(

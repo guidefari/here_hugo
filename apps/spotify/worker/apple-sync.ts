@@ -6,6 +6,8 @@ import { appleFetch, grant, listener } from "./apple-client";
 import { kinds, project, Row, Snapshot, snapshotKey } from "./apple-snapshot";
 import type { Kind } from "./apple-snapshot";
 import type { Store } from "./poll";
+import type { Report } from "./monitor/collectors";
+import { reportScan } from "./monitor/collectors";
 
 const stage = Schema.decodeUnknownSync(
   Schema.fromJsonString(
@@ -115,11 +117,8 @@ export async function syncApple(
   return "published";
 }
 
-export async function pollAppleLibrary(store: Store, now: number) {
+export async function pollAppleLibrary(store: Store, now: number, report: Report) {
   const minute = Math.floor(now / 60_000);
-  if (minute % 5 !== 1) {
-    return;
-  }
   const auth = grant(await store.get("apple:grant"));
   if (Option.isNone(auth) || auth.value.expiry * 1000 <= now) {
     return;
@@ -135,10 +134,10 @@ export async function pollAppleLibrary(store: Store, now: number) {
     ) {
       continue;
     }
-    const success = await Effect.gen(function* () {
+    const result = await Effect.gen(function* () {
       const client = yield* AppleListener;
       const region = yield* client.storefront();
-      yield* Effect.tryPromise((signal) =>
+      return yield* Effect.tryPromise((signal) =>
         syncApple(store, kind, region, now, (offset) =>
           Effect.runPromise(client.libraryPage(kinds[kind], offset).pipe(appleFetch(fetch)), {
             signal,
@@ -149,10 +148,15 @@ export async function pollAppleLibrary(store: Store, now: number) {
       Effect.provide(listener(auth.value)),
       appleFetch(fetch),
       Effect.timeout("45 seconds"),
-      Effect.isSuccess,
+      Effect.option,
       Effect.runPromise,
     );
-    await job.finish(success, success ? undefined : "provider");
+    if (Option.isNone(result)) {
+      await job.finish(false, "provider");
+      return;
+    }
+    await job.finish(true);
+    await reportScan(report, kind, result.value);
     return;
   }
 }

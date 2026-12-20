@@ -55,7 +55,7 @@ export const collectHistory = Effect.fn("History.collect")(function* (run: {
   const source = yield* HistorySource;
   const acquired = yield* store.acquire(run.id, run.now());
   if (Option.isNone(acquired)) {
-    return { status: "busy" satisfies "busy" };
+    return { status: "busy" } satisfies { status: "busy" };
   }
   const lease = acquired.value;
   const work = Effect.gen(function* () {
@@ -76,7 +76,10 @@ export const collectHistory = Effect.fn("History.collect")(function* (run: {
     if (!committed) {
       return yield* Effect.fail(new HistoryFailure({ kind: "storage" }));
     }
-    return { status: "collected" satisfies "collected", received: batch.plays.length };
+    return { status: "collected", received: batch.plays.length } satisfies {
+      status: "collected";
+      received: number;
+    };
   });
   return yield* work.pipe(
     Effect.catchTag("HistoryFailure", (failure) =>

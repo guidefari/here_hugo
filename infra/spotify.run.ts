@@ -67,6 +67,8 @@ export default Stack(
       name: `here-spotify-history-${stage}`,
       migrations: "./packages/spotify-api/history-migrations",
     });
+    const storage = { CURRENT: snapshot, HISTORY: history };
+    const bindings = listener ? { ...storage, LISTENER_STATE: listener, ...connection } : storage;
     const site = yield* Worker("NowPlaying", {
       name: `here-spotify-${stage}`,
       main: "apps/spotify/worker/index.ts",
@@ -87,9 +89,14 @@ export default Stack(
         redactQueryString: true,
         traces: { enabled: true, headSamplingRate: 0.1, persist: true },
       },
-      env: listener
-        ? { CURRENT: snapshot, HISTORY: history, LISTENER_STATE: listener, ...connection }
-        : { CURRENT: snapshot, HISTORY: history },
+      env: production
+        ? {
+            ...bindings,
+            MONITOR: KV.Namespace.lookup({
+              title: "here-music-monitor-Incidents-prod-vxk5h5xbja5twizc",
+            }),
+          }
+        : bindings,
     });
     return { url: site.url };
   }),

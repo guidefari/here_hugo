@@ -5,8 +5,10 @@ import { historySession } from "../../../packages/spotify-api/token-store";
 import { likedPage, syncLikes } from "../../../packages/spotify-api/liked-songs";
 import { SavedTrack } from "../../../packages/spotify-api/saved-library";
 import type { Store } from "./poll";
+import type { Report } from "./monitor/collectors";
+import { reportScan } from "./monitor/collectors";
 
-export async function collectLikes(store: Store, db: D1Database, now: number) {
+export async function collectLikes(store: Store, db: D1Database, now: number, report: Report) {
   const connection = await historySession(store);
   if (!connection?.library) {
     return;
@@ -26,9 +28,9 @@ export async function collectLikes(store: Store, db: D1Database, now: number) {
       .all();
     return Schema.decodeUnknownSync(Schema.Array(SavedTrack))(rows.results);
   };
-  await Effect.gen(function* () {
+  const action = await Effect.gen(function* () {
     const client = yield* SpotifyRequest;
-    yield* Effect.tryPromise({
+    return yield* Effect.tryPromise({
       try: (signal) =>
         syncLikes(
           store,
@@ -47,4 +49,9 @@ export async function collectLikes(store: Store, db: D1Database, now: number) {
     Effect.timeout("45 seconds"),
     Effect.runPromise,
   );
+  if (!action) {
+    return;
+  }
+  await report("likes");
+  await reportScan(report, "spotify", action);
 }

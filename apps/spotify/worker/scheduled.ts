@@ -1,0 +1,83 @@
+import { Effect, Layer, Match } from "effect";
+import { musicJob } from "@here/telemetry/music";
+import type { D1Database } from "@cloudflare/workers-types";
+import { collectHistory } from "../../../packages/spotify-api/history";
+import { historyStore } from "../../../packages/spotify-api/history-d1";
+import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
+import { pollApple } from "./apple";
+import { pollAppleLibrary } from "./apple-sync";
+import { pollEvidence } from "./evidence";
+import { collectLikes } from "./likes";
+import { cleanupListener } from "./listener";
+import type { ListenerEnv } from "./listener/config";
+import { reporter } from "./monitor/collectors";
+import { poll } from "./poll";
+import type { Store } from "./poll";
+
+interface Collectors extends ListenerEnv {
+  readonly CURRENT: Store;
+  readonly MONITOR?: Pick<Store, "put">;
+  readonly HISTORY?: D1Database;
+}
+
+const warn = (message: string) => () => Effect.runPromise(Effect.logWarning(message));
+
+async function pollHistory(store: Store, db: D1Database) {
+  const history = musicJob("spotify.history", "history");
+  const result = await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
+    Effect.provide(Layer.merge(historyStore(db), spotifyHistory(store))),
+    Effect.catchTag("HistoryFailure", (failure) =>
+      Effect.logWarning("Spotify history collection needs attention").pipe(
+        Effect.annotateLogs({ kind: failure.kind }),
+        Effect.as({ status: "failed", reason: failure.kind } satisfies {
+          status: "failed";
+          reason: typeof failure.kind;
+        }),
+      ),
+    ),
+    Effect.runPromise,
+  );
+  const sent = await Match.value(result).pipe(
+    Match.discriminatorsExhaustive("status")({
+      busy: () => true,
+      collected: () => history.finish(true),
+      failed: ({ reason }) => history.finish(false, reason),
+    }),
+  );
+  if (!sent) {
+    await Effect.runPromise(Effect.logWarning("History telemetry delivery failed"));
+  }
+}
+
+export async function scheduled(
+  { scheduledTime: now }: { readonly scheduledTime: number },
+  env: Collectors,
+) {
+  const { CURRENT: store, HISTORY: db } = env;
+  const report = reporter(env.MONITOR, now);
+  const minute = Math.floor(now / 60_000);
+  const everyFiveMinutes = new Map<number, () => Promise<void>>([
+    [1, () => pollAppleLibrary(store, now, report).catch(warn("Apple library sync failed"))],
+    [4, () => pollEvidence(store, now, report).catch(warn("Listening evidence unavailable"))],
+  ]);
+  if (db) {
+    everyFiveMinutes.set(0, () => pollHistory(store, db));
+    everyFiveMinutes.set(3, () =>
+      collectLikes(store, db, now, report).catch(warn("Spotify Liked Songs sync failed")),
+    );
+  }
+  const job = musicJob("spotify.poll", "grant");
+  let playbackOk = false;
+  try {
+    await poll(store, undefined, job);
+    playbackOk = true;
+    await report("playback");
+  } finally {
+    await job.finish(playbackOk);
+    await pollApple(store, now, db, report).catch(warn("Apple recent poll failed"));
+    await everyFiveMinutes.get(minute % 5)?.();
+    if (env.LISTENER_STATE && minute % 60 === 17) {
+      await cleanupListener(env).catch(warn("Listener session cleanup failed"));
+    }
+  }
+}

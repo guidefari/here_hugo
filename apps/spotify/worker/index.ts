@@ -1,11 +1,8 @@
 import { Option, Schema } from "effect";
 import { musicJob } from "@here/telemetry/music";
 import { NowPlaying } from "../src/data";
-import { poll } from "./poll";
-import { collectLikes } from "./likes";
-import { pollApple, recentAppleTrack } from "./apple";
-import { pollAppleLibrary } from "./apple-sync";
-import { deriveEvidence } from "./evidence";
+import { recentAppleTrack } from "./apple";
+import { scheduled } from "./scheduled";
 import { atlasResponse } from "./atlas";
 import { connect } from "./connect";
 import type { Store } from "./poll";
@@ -14,10 +11,7 @@ import { cataloguePage } from "../../../packages/spotify-api/catalogue-page";
 import { Enrichment } from "../../../packages/spotify-api/playlist-enrichment";
 import { applyEnrichment } from "../../../packages/spotify-api/apply-enrichment";
 import type { D1Database } from "@cloudflare/workers-types";
-import { Effect, Layer } from "effect";
-import { collectHistory } from "../../../packages/spotify-api/history";
-import { historyStore } from "../../../packages/spotify-api/history-d1";
-import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
+import { Effect } from "effect";
 import { listening } from "./listening";
 import { listeningArchive } from "./listening-archive";
 import { savedLibrary } from "./saved-library";
@@ -25,11 +19,12 @@ import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
-import { cleanupListener, handleListener } from "./listener";
+import { handleListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
 
 interface Environment extends ListenerEnv {
   readonly CURRENT: Store;
+  readonly MONITOR?: Pick<Store, "put">;
   readonly PUBLISH_KEY?: string;
   readonly HISTORY?: D1Database;
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
@@ -43,71 +38,7 @@ const snapshot = Schema.decodeUnknownOption(
 );
 
 export default {
-  async scheduled(event: { readonly scheduledTime: number }, env: Environment) {
-    const job = musicJob("spotify.poll", "grant");
-    let playbackOk = false;
-    try {
-      await poll(env.CURRENT, undefined, job);
-      playbackOk = true;
-    } finally {
-      await job.finish(playbackOk);
-      if (env.LISTENER_STATE && Math.floor(event.scheduledTime / 60_000) % 60 === 17) {
-        try {
-          await cleanupListener(env);
-        } catch {
-          await Effect.runPromise(Effect.logWarning("Listener session cleanup failed"));
-        }
-      }
-      if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 3) {
-        try {
-          await collectLikes(env.CURRENT, env.HISTORY, event.scheduledTime);
-        } catch {
-          await Effect.runPromise(Effect.logWarning("Spotify Liked Songs sync failed"));
-        }
-      }
-      await pollApple(env.CURRENT, event.scheduledTime, env.HISTORY).catch(() =>
-        Effect.runPromise(Effect.logWarning("Apple recent poll failed")),
-      );
-      await pollAppleLibrary(env.CURRENT, event.scheduledTime).catch(() =>
-        Effect.runPromise(Effect.logWarning("Apple library sync failed")),
-      );
-      if (Math.floor(event.scheduledTime / 60_000) % 5 === 4) {
-        const evidence = musicJob("listening.evidence", "history");
-        try {
-          const action = await deriveEvidence(env.CURRENT, event.scheduledTime);
-          if (action === "indexed" || action === "counted") {
-            await evidence.finish(true);
-          }
-        } catch {
-          await evidence
-            .finish(false, "storage")
-            .catch(() => Effect.runPromise(Effect.logWarning("Listening evidence unavailable")));
-        }
-      }
-      if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
-        const history = musicJob("spotify.history", "history");
-        const result = await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
-          Effect.provide(Layer.merge(historyStore(env.HISTORY), spotifyHistory(env.CURRENT))),
-          Effect.catchTag("HistoryFailure", (failure) =>
-            Effect.logWarning("Spotify history collection needs attention").pipe(
-              Effect.annotateLogs({ kind: failure.kind }),
-              Effect.as({ status: "failed", reason: failure.kind }),
-            ),
-          ),
-          Effect.runPromise,
-        );
-        if (result.status !== "busy") {
-          const sent = await history.finish(
-            result.status === "collected",
-            "reason" in result ? result.reason : undefined,
-          );
-          if (!sent) {
-            await Effect.runPromise(Effect.logWarning("History telemetry delivery failed"));
-          }
-        }
-      }
-    }
-  },
+  scheduled,
   async fetch(
     request: Request,
     env: Environment,

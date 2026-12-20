@@ -2,6 +2,8 @@ import { EmailMessage } from "cloudflare:email";
 import { Effect } from "effect";
 import type { KVNamespace, SendEmail } from "@cloudflare/workers-types";
 import { check, probe } from "./check";
+import type { Monitor } from "./check";
+import { checkCollectors } from "./collectors";
 
 const from = "uptime@guidefari.com";
 const subjects = {
@@ -22,37 +24,37 @@ export default {
         scheduledTime: event.scheduledTime,
       }),
     );
-    await check(
-      {
-        read: () => env.STATE.get("status", { cacheTtl: 30 }),
-        save: (value) => env.STATE.put("status", value),
-        async notify(alert, reason, at) {
-          const raw = [
-            `From: Listening room <${from}>`,
-            `To: ${env.RECIPIENT}`,
-            `Subject: ${subjects[alert]}`,
-            `Date: ${new Date(at).toUTCString()}`,
-            `Message-ID: <music-${alert}-${at}@guidefari.com>`,
-            "MIME-Version: 1.0",
-            "Content-Type: text/plain; charset=UTF-8",
-            "",
-            reason,
-            "",
-            `Checked at ${new Date(at).toUTCString()}.`,
-            "https://music.guidefari.com/",
-            "",
-          ].join("\r\n");
-          try {
-            await env.MAIL.send(new EmailMessage(from, env.RECIPIENT, raw));
-          } catch {
-            throw new Error("Cloudflare rejected the uptime notification");
-          }
-          await Effect.runPromise(Effect.logInfo("Notification accepted", { alert }));
-        },
+    const monitor: Monitor = {
+      read: () => env.STATE.get("status", { cacheTtl: 30 }),
+      save: (value) => env.STATE.put("status", value),
+      async notify(alert, reason, at, collector) {
+        const tag = collector?.toLowerCase().replaceAll(" ", "-") ?? "site";
+        const raw = [
+          `From: Listening room <${from}>`,
+          `To: ${env.RECIPIENT}`,
+          `Subject: ${collector ? `${collector}: ` : ""}${subjects[alert]}`,
+          `Date: ${new Date(at).toUTCString()}`,
+          `Message-ID: <music-${tag}-${alert}-${at}@guidefari.com>`,
+          "MIME-Version: 1.0",
+          "Content-Type: text/plain; charset=UTF-8",
+          "",
+          reason,
+          "",
+          `Checked at ${new Date(at).toUTCString()}.`,
+          "https://music.guidefari.com/",
+          "",
+        ].join("\r\n");
+        try {
+          await env.MAIL.send(new EmailMessage(from, env.RECIPIENT, raw));
+        } catch {
+          throw new Error("Cloudflare rejected the uptime notification");
+        }
+        await Effect.runPromise(Effect.logInfo("Notification accepted", { alert }));
       },
-      event.scheduledTime,
-      site,
-      history,
-    );
+    };
+    await Promise.all([
+      check(monitor, event.scheduledTime, site, history),
+      checkCollectors(env.STATE, event.scheduledTime, monitor.notify),
+    ]);
   },
 };

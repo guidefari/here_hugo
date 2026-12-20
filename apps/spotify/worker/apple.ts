@@ -1,4 +1,5 @@
-import { Effect, Option, Schema } from "effect";
+import { Effect, Match, Option, Schema } from "effect";
+import type { Report } from "./monitor/collectors";
 import { musicJob } from "@here/telemetry/music";
 import { AppleRecent } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
@@ -57,7 +58,7 @@ export async function collectApple(
     Effect.provide(listener(auth.value)),
     appleFetch(send),
     Effect.match({
-      onFailure: (error) =>
+      onFailure: (error): "consent-required" | "provider" =>
         error._tag === "AppleHttpError" && [401, 403].includes(error.status)
           ? "consent-required"
           : "provider",
@@ -91,11 +92,12 @@ export async function collectApple(
     return "provider";
   }
   const page = AppleRecent.make({ checkedAt: now, songs });
-  if (observations) {
-    await recordAppleWindow(observations, page).catch(() =>
-      Effect.runPromise(Effect.logWarning("Apple observation storage failed")),
-    );
-  }
+  const stored = observations
+    ? await recordAppleWindow(observations, page).catch(async () => {
+        await Effect.runPromise(Effect.logWarning("Apple observation storage failed"));
+        return null;
+      })
+    : null;
   const previous = Option.getOrUndefined(recent(await store.get(snapshot)));
   if (previous && previous.checkedAt >= now) {
     return "ok";
@@ -104,25 +106,43 @@ export async function collectApple(
   await store.put(snapshot, JSON.stringify({ ...page, changedAt }), {
     expirationTtl: 3600,
   });
+  if (observations && stored === null) {
+    return "storage";
+  }
   return auth.value.expiry * 1000 - now <= 14 * 86_400_000 ? "renew" : "ok";
 }
 
-export async function pollApple(store: Store, now: number, observations?: D1Database) {
+export async function pollApple(
+  store: Store,
+  now: number,
+  observations: D1Database | undefined,
+  report: Report,
+) {
   const job = musicJob("apple.recent", "history");
   const result = await collectApple(store, now, fetch, observations).catch(
     () => "provider" as const,
   );
-  if (result === "disabled") {
-    return;
-  }
-  if (result === "renew" && Math.floor(now / 60_000) % 1440 === 602) {
-    await musicJob("apple.renewal", "authorization").finish(false, "consent-required");
-  }
-  if (result === "ok" || result === "renew") {
+  const success = async () => {
+    await report("recent");
     await job.finish(true);
-  } else {
-    await job.finish(false, result);
-  }
+  };
+  await Match.value(result).pipe(
+    Match.when("ok", success),
+    Match.when("renew", async () => {
+      await report("renewal");
+      await success();
+      if (Math.floor(now / 60_000) % 1440 === 602) {
+        await musicJob("apple.renewal", "authorization").finish(false, "consent-required");
+      }
+    }),
+    Match.when("disabled", () => report("renewal")),
+    Match.when("consent-required", async (reason) => {
+      await report("renewal");
+      await job.finish(false, reason);
+    }),
+    Match.whenOr("storage", "provider", (reason) => job.finish(false, reason)),
+    Match.exhaustive,
+  );
 }
 
 function visible(
