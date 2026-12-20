@@ -30,6 +30,7 @@ interface Environment extends ListenerEnv {
   readonly CURRENT: Store;
   readonly PUBLISH_KEY?: string;
   readonly HISTORY?: D1Database;
+  readonly OBSERVATIONS?: D1Database;
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -63,7 +64,7 @@ export default {
           await Effect.runPromise(Effect.logWarning("Spotify Liked Songs sync failed"));
         }
       }
-      await pollApple(env.CURRENT, event.scheduledTime).catch(() =>
+      await pollApple(env.CURRENT, event.scheduledTime, env.OBSERVATIONS).catch(() =>
         Effect.runPromise(Effect.logWarning("Apple recent poll failed")),
       );
       if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {

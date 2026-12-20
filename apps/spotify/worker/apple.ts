@@ -3,6 +3,8 @@ import { musicJob } from "@here/telemetry/music";
 import { AppleRecent } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
+import type { D1Database } from "@cloudflare/workers-types";
+import { recordAppleWindow, reconcileWindow } from "../../../packages/spotify-api/observations";
 
 const grant = Schema.decodeUnknownOption(
   Schema.fromJsonString(
@@ -29,19 +31,11 @@ function activity(
     return undefined;
   }
   const before = previous.songs;
-  if (
-    songs[0]?.id === before[0]?.id &&
-    songs.every((song, i) => !before[i] || song.id === before[i].id)
-  ) {
+  const added = reconcileWindow(before, songs);
+  if (added === 0) {
     return previous.changedAt;
   }
-  const advanced = songs.some(
-    (song, i) =>
-      i > 0 &&
-      song.id === before[0]?.id &&
-      songs.slice(i).every((entry, j) => !before[j] || entry.id === before[j].id),
-  );
-  if (advanced || !before.some((song) => song.id === songs[0]?.id)) {
+  if (added !== null || !before.some((song) => song.id === songs[0]?.id)) {
     return now;
   }
   return songs[0]?.id === before[0]?.id ? previous.changedAt : undefined;
@@ -72,6 +66,7 @@ export async function collectApple(
   store: Store,
   now: number,
   send: (url: string, init: RequestInit) => Promise<Response> = fetch,
+  observations?: D1Database,
 ) {
   const raw = await store.get("apple:grant");
   if (raw === null) {
@@ -125,24 +120,28 @@ export async function collectApple(
   if (!songs.length && payload.value.data.length) {
     return "provider";
   }
+  const page = AppleRecent.make({ checkedAt: now, songs });
+  if (observations) {
+    await recordAppleWindow(observations, page).catch(() =>
+      Effect.runPromise(Effect.logWarning("Apple observation storage failed")),
+    );
+  }
   const previous = Option.getOrUndefined(recent(await store.get(snapshot)));
   if (previous && previous.checkedAt >= now) {
     return "ok";
   }
   const changedAt = activity(previous, songs, now);
-  await store.put(
-    snapshot,
-    JSON.stringify({ ...AppleRecent.make({ checkedAt: now, songs }), changedAt }),
-    {
-      expirationTtl: 3600,
-    },
-  );
+  await store.put(snapshot, JSON.stringify({ ...page, changedAt }), {
+    expirationTtl: 3600,
+  });
   return auth.value.expiry * 1000 - now <= 14 * 86_400_000 ? "renew" : "ok";
 }
 
-export async function pollApple(store: Store, now: number) {
+export async function pollApple(store: Store, now: number, observations?: D1Database) {
   const job = musicJob("apple.recent", "history");
-  const result = await collectApple(store, now).catch(() => "provider" as const);
+  const result = await collectApple(store, now, fetch, observations).catch(
+    () => "provider" as const,
+  );
   if (result === "disabled") {
     return;
   }
