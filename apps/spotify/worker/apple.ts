@@ -13,7 +13,39 @@ const grant = Schema.decodeUnknownOption(
     }),
   ),
 );
-const recent = Schema.decodeUnknownOption(Schema.fromJsonString(AppleRecent));
+const Snapshot = Schema.Struct({
+  ...AppleRecent.fields,
+  changedAt: Schema.optionalKey(Schema.Int),
+});
+const recent = Schema.decodeUnknownOption(Schema.fromJsonString(Snapshot));
+const activityWindow = 300_000;
+
+function activity(
+  previous: typeof Snapshot.Type | undefined,
+  songs: (typeof AppleRecent.Type)["songs"],
+  now: number,
+) {
+  if (!previous?.songs.length || !songs.length || now - previous.checkedAt > activityWindow) {
+    return undefined;
+  }
+  const before = previous.songs;
+  if (
+    songs[0]?.id === before[0]?.id &&
+    songs.every((song, i) => !before[i] || song.id === before[i].id)
+  ) {
+    return previous.changedAt;
+  }
+  const advanced = songs.some(
+    (song, i) =>
+      i > 0 &&
+      song.id === before[0]?.id &&
+      songs.slice(i).every((entry, j) => !before[j] || entry.id === before[j].id),
+  );
+  if (advanced || !before.some((song) => song.id === songs[0]?.id)) {
+    return now;
+  }
+  return songs[0]?.id === before[0]?.id ? previous.changedAt : undefined;
+}
 const provider = Schema.decodeUnknownOption(
   Schema.Struct({
     data: Schema.Array(
@@ -93,9 +125,18 @@ export async function collectApple(
   if (!songs.length && payload.value.data.length) {
     return "provider";
   }
-  await store.put(snapshot, JSON.stringify(AppleRecent.make({ checkedAt: now, songs })), {
-    expirationTtl: 3600,
-  });
+  const previous = Option.getOrUndefined(recent(await store.get(snapshot)));
+  if (previous && previous.checkedAt >= now) {
+    return "ok";
+  }
+  const changedAt = activity(previous, songs, now);
+  await store.put(
+    snapshot,
+    JSON.stringify({ ...AppleRecent.make({ checkedAt: now, songs }), changedAt }),
+    {
+      expirationTtl: 3600,
+    },
+  );
   return auth.value.expiry * 1000 - now <= 14 * 86_400_000 ? "renew" : "ok";
 }
 
@@ -115,6 +156,38 @@ export async function pollApple(store: Store, now: number) {
   }
 }
 
+function visible(
+  song: (typeof AppleRecent.Type)["songs"][number],
+  hidden: typeof ListeningVisibility.Type,
+) {
+  return (
+    !hidden.artists.includes(song.artist) &&
+    !hidden.tracks.includes(`apple:song:${song.id}`) &&
+    !hidden.tracks.includes(song.url) &&
+    !hidden.albums.some((a) => a.artist === song.artist && a.album === song.album)
+  );
+}
+
+export async function recentAppleTrack(
+  store: Store,
+  hidden: typeof ListeningVisibility.Type,
+  now: number,
+) {
+  const page = Option.getOrUndefined(recent(await store.get(snapshot).catch(() => null)));
+  const song = page?.songs[0];
+  if (
+    !song ||
+    !page?.changedAt ||
+    page.changedAt > now ||
+    now - page.changedAt >= activityWindow ||
+    !visible(song, hidden)
+  ) {
+    return null;
+  }
+  const { title, artist, album, artwork, url } = song;
+  return { title, artist, album, artwork, url };
+}
+
 export function visibleApple(store: Store, hidden: typeof ListeningVisibility.Type) {
   return Effect.tryPromise(() => store.get(snapshot)).pipe(
     Effect.map((raw) => {
@@ -124,13 +197,7 @@ export function visibleApple(store: Store, hidden: typeof ListeningVisibility.Ty
       }
       return {
         checkedAt: page.value.checkedAt,
-        songs: page.value.songs.filter(
-          (song) =>
-            !hidden.artists.includes(song.artist) &&
-            !hidden.tracks.includes(`apple:song:${song.id}`) &&
-            !hidden.tracks.includes(song.url) &&
-            !hidden.albums.some((a) => a.artist === song.artist && a.album === song.album),
-        ),
+        songs: page.value.songs.filter((song) => visible(song, hidden)),
       };
     }),
     Effect.catch(() => Effect.succeed(undefined)),

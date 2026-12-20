@@ -1,6 +1,7 @@
 import "./icons.css";
 
 export const icons = {
+  recent: "M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 7v5l3 2",
   stats: "M4 20h16M7 16v-5M12 16V6M17 16V9",
   records: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   open: "M7 17 17 7M8 7h9v9",

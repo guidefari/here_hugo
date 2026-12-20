@@ -23,6 +23,7 @@ export const Track = Schema.Struct({
 });
 
 export const NowPlaying = Schema.Struct({
+  recentApple: Schema.optionalKey(Track),
   service: Schema.optionalKey(Schema.Literals(["Spotify", "Apple Music"])),
   state: Schema.Literals(["playing", "paused", "idle", "disconnected"]),
   track: Schema.NullOr(Track),
@@ -90,7 +91,7 @@ export const Archive = Schema.Struct({
 });
 
 export const readNowPlaying = async () => {
-  const response = await fetch("/api/now-playing", {
+  const response = await fetch("/api/now-playing?recent=apple", {
     signal: AbortSignal.timeout(10_000),
     credentials: "same-origin",
     cache: "no-store",

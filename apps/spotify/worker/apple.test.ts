@@ -1,6 +1,8 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import { NowPlaying } from "../src/data";
 import { expect, it } from "vitest";
-import { collectApple, visibleApple } from "./apple";
+import { collectApple, visibleApple, recentAppleTrack } from "./apple";
+import worker from "./index";
 import { visibleListening } from "../../../packages/spotify-api/listening";
 
 const now = Date.parse("2026-12-20T00:00:00Z");
@@ -33,6 +35,52 @@ const song = {
     artwork: { url: "https://is1-ssl.mzstatic.com/image/thumb/a/{w}x{h}bb.jpg" },
   },
 };
+it("shows a changed Apple head briefly without exposing hidden tracks or overriding live playback", async () => {
+  const { store, entries } = fixture(100);
+  const start = Date.now() - 120_000;
+  const collect = (time: number, ids: ReadonlyArray<string>) =>
+    collectApple(store, time, async () =>
+      Response.json({ data: ids.map((id) => ({ ...song, id })) }),
+    );
+  await collect(start, ["123", "124"]);
+  expect(await recentAppleTrack(store, visibleListening, start)).toBeNull();
+  await collect(start + 60_000, ["125", "123", "124"]);
+  await collect(start + 120_000, ["125", "123", "124"]);
+  const env = { CURRENT: store, ASSETS: { fetch: async () => new Response() } };
+  const read = async (query: string) => {
+    const response = await worker.fetch(
+      new Request(`https://music.guidefari.com/api/now-playing${query}`),
+      env,
+    );
+    return Schema.decodeUnknownSync(NowPlaying)(await response.json());
+  };
+  expect(await read("")).toEqual({ state: "idle", track: null });
+  expect(await read("?recent=apple")).toMatchObject({
+    state: "idle",
+    track: null,
+    recentApple: { url: "https://music.apple.com/za/song/125" },
+  });
+  expect(
+    await recentAppleTrack(
+      store,
+      { ...visibleListening, tracks: ["apple:song:125"] },
+      start + 120_000,
+    ),
+  ).toBeNull();
+  expect(await recentAppleTrack(store, visibleListening, start + 360_000)).toBeNull();
+  entries.set(
+    "playback",
+    JSON.stringify({
+      observed: Date.now(),
+      state: "playing",
+      service: "Spotify",
+      track: { title: "Live", artist: "Artist", album: "Album", artwork: null, url: null },
+    }),
+  );
+  expect(await read("?recent=apple")).not.toHaveProperty("recentApple");
+  await collect(start + 600_000, ["126", "125"]);
+  expect(await recentAppleTrack(store, visibleListening, start + 600_000)).toBeNull();
+});
 it("keeps Apple's order and repeats without inventing timestamps or exposing private fields", async () => {
   const { store, entries } = fixture(100);
   expect(

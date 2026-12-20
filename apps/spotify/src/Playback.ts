@@ -5,14 +5,15 @@ import type { Model } from "./room";
 import { icons } from "./icons";
 
 export const Playback = Room.fragment((h, m: typeof Model.Type) => {
-  const track = m.now?.track;
+  const recent = m.now?.state === "idle" ? m.now.recentApple : undefined;
+  const track = m.now?.track ?? recent;
   const link = safeLink(track?.url ?? null);
   const state = m.now?.state ?? "disconnected";
   const label =
     m.checking && !m.now
       ? "Checking playback…"
       : {
-          idle: "Nothing playing",
+          idle: recent ? "Recently played on Apple Music" : "Nothing playing",
           playing: "Now playing",
           paused: "Paused",
           disconnected: "Playback unavailable",
@@ -23,7 +24,7 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
       h.span
         .class(`state ${state}`)
         .children(
-          Icon(h, icons[state]),
+          Icon(h, recent ? icons.recent : icons[state]),
           track && m.now?.service ? `${label} on ${m.now.service}` : label,
         ),
       track ? h.strong.children(`${track.title} · ${track.artist}`) : null,
@@ -33,7 +34,7 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
           .attr("href", link)
           .attr("target", "_blank")
           .attr("rel", "noreferrer")
-          .attr("aria-label", "Open current track")
+          .attr("aria-label", recent ? "Open recent track on Apple Music" : "Open current track")
           .children(Icon(h, icons.open))
       : null,
     track && remindersEnabled

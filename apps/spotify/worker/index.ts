@@ -3,7 +3,7 @@ import { musicJob } from "@here/telemetry/music";
 import { NowPlaying } from "../src/data";
 import { poll } from "./poll";
 import { collectLikes } from "./likes";
-import { pollApple } from "./apple";
+import { pollApple, recentAppleTrack } from "./apple";
 import { atlasResponse } from "./atlas";
 import { connect } from "./connect";
 import type { Store } from "./poll";
@@ -63,9 +63,9 @@ export default {
           await Effect.runPromise(Effect.logWarning("Spotify Liked Songs sync failed"));
         }
       }
-      if (Math.floor(event.scheduledTime / 60_000) % 5 === 2) {
-        await pollApple(env.CURRENT, event.scheduledTime);
-      }
+      await pollApple(env.CURRENT, event.scheduledTime).catch(() =>
+        Effect.runPromise(Effect.logWarning("Apple recent poll failed")),
+      );
       if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 0) {
         const history = musicJob("spotify.history", "history");
         const result = await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
@@ -180,6 +180,15 @@ export default {
       }
       if (state.track && hiddenListeningTrack(state.track, visibility.value)) {
         return Response.json(idle, { headers: { "Cache-Control": "no-store" } });
+      }
+      if (!state.track && url.searchParams.get("recent") === "apple") {
+        const recentApple = await recentAppleTrack(env.CURRENT, visibility.value, Date.now());
+        if (recentApple) {
+          return Response.json(
+            { ...idle, recentApple },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+        }
       }
       return Response.json(state, { headers: { "Cache-Control": "no-store" } });
     }
