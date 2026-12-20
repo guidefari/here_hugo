@@ -6,6 +6,9 @@ import { BandcampEvidence, BandcampUrl } from "../../apps/spotify/shared/bandcam
 import { LibraryItem } from "../../packages/spotify-api/saved-library";
 
 const root = join(homedir(), ".local/share/music-label-research");
+const cooldownMs = Schema.decodeUnknownSync(
+  Schema.Int.check(Schema.isBetween({ minimum: 120_000, maximum: 300_000 })),
+)(Number(process.env.BANDCAMP_BATCH_COOLDOWN_MS ?? "300000"));
 await mkdir(root, { recursive: true, mode: 0o700 });
 const page = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -114,8 +117,8 @@ if (!batch.length) {
   process.exit(0);
 }
 const last = seen.reduce((at, row) => Math.max(at, row.checked), 0);
-if (Date.now() - last < 300_000) {
-  throw Error("Browser collection cooling down; wait five minutes between batches");
+if (Date.now() - last < cooldownMs) {
+  throw Error(`Browser collection cooling down; minimum ${cooldownMs / 1000}s between batches`);
 }
 const script = `
 const out=[];
