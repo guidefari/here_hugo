@@ -5,6 +5,12 @@ export function spotifyArtwork(value: string | null | undefined) {
   return value && value === value.trim() && spotifyImage.test(value) ? value : null;
 }
 
+export function appleArtwork(value: string | null | undefined) {
+  return value && /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/image\/[a-zA-Z0-9_.%/-]+$/.test(value)
+    ? value
+    : null;
+}
+
 export function reminderArtwork(value: string | null) {
   const art = value && URL.parse(value);
   return art &&
@@ -13,5 +19,5 @@ export function reminderArtwork(value: string | null) {
     !art.password &&
     /^\/user-content\/(?:public|music)\/[a-z0-9_.~/-]+$/i.test(art.pathname)
     ? `${art.origin}${art.pathname}`
-    : spotifyArtwork(value);
+    : (spotifyArtwork(value) ?? appleArtwork(value));
 }

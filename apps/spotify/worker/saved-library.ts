@@ -11,6 +11,7 @@ import {
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
+import { appleLibrary } from "./apple-library";
 import type { Store } from "./poll";
 
 const decodeCursor = Schema.decodeUnknownOption(Schema.fromJsonString(SavedCursor));
@@ -61,8 +62,21 @@ export function savedLibrary(
   return listeningVisibility(current).pipe(
     Effect.flatMap((hidden) => readSavedLibrary(binding, { filter, cursor: cursor.value, hidden })),
     Effect.flatMap((page) => {
-      if (!artwork || !spotifyTrack) {
+      if (filter.service === "apple_music") {
+        return Effect.promise(() => appleLibrary(current, page, filter.kind).catch(() => page));
+      }
+      if (!artwork || filter.service !== "spotify") {
         return Effect.succeed(page);
+      }
+      if (!spotifyTrack) {
+        const groups = page.items.flatMap(({ url }) =>
+          url && /^https:\/\/open\.spotify\.com\/(album|artist)\/[a-zA-Z0-9]{22}$/.test(url)
+            ? [[url.replace("https://open.spotify.com/", "spotify:").replace("/", ":"), url]]
+            : [],
+        );
+        return artworkFor(groups, artwork).pipe(
+          Effect.map((found) => ({ ...page, artwork: found })),
+        );
       }
       const tracks = page.items.flatMap((track) => {
         const uri = savedTrackUri(track.url);

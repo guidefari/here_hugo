@@ -9,6 +9,7 @@ import type { MusicTarget } from "../shared/reminders";
 import { spotifyArtwork } from "../shared/reminder-artwork";
 import { Playlist } from "../src/playlists";
 import { listeningVisibility } from "./listening-visibility";
+import { appleTarget } from "./apple-library";
 import type { Store } from "./poll";
 import {
   gbfmOrigin,
@@ -185,6 +186,15 @@ export async function resolveMusicTarget(
   url: string,
   env: MusicTargetEnv,
 ): Promise<MusicTarget | null> {
+  if (url.startsWith("https://music.apple.com/")) {
+    try {
+      const hidden = await Effect.runPromise(listeningVisibility(env.CURRENT));
+      const apple = await appleTarget(url, env.CURRENT, hidden, AbortSignal.timeout(durationMs));
+      return validDisplay(apple) ? apple : null;
+    } catch {
+      return null;
+    }
+  }
   const target = parseMusicUrl(url);
   if (!target) {
     return null;

@@ -41,6 +41,21 @@ const kinds = ["track", "album", "artist", "playlist"] as const;
 export const MusicTarget = Schema.Union([
   Schema.Struct({
     ...display,
+    source: Schema.Literal("apple_music"),
+    kind: Schema.Literals(["artist", "album", "track"]),
+    providerId: Schema.String.check(Schema.isPattern(/^\d+$/)),
+    url: WebLink,
+  }).check(
+    Schema.makeFilter((target) => {
+      const path = target.kind === "track" ? "song" : target.kind;
+      const parts = /^https:\/\/music\.apple\.com\/[a-z]{2}\/(song|artist|album)\/(\d+)$/.exec(
+        target.url,
+      );
+      return parts?.[1] === path && parts[2] === target.providerId;
+    }),
+  ),
+  Schema.Struct({
+    ...display,
     source: Schema.Literal("spotify"),
     kind: Schema.Literals(kinds),
     providerId: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9]{22}$/)),

@@ -32,10 +32,10 @@ export function albumGroups(
   return [...groups.values()];
 }
 
-async function resolve(id: string, source: ArtworkLookup, signal: AbortSignal) {
+async function resolve(uri: string, source: ArtworkLookup, signal: AbortSignal) {
   try {
     const response = await source.fetch(
-      `https://open.spotify.com/oembed?url=${encodeURIComponent(`spotify:track:${id}`)}`,
+      `https://open.spotify.com/oembed?url=${encodeURIComponent(uri)}`,
       { signal, cf },
     );
     const embed = decodeEmbed(response.ok ? await response.json() : null);
@@ -53,7 +53,9 @@ export function artworkFor(groups: ReadonlyArray<ReadonlyArray<string>>, source:
   const targets = groups
     .flatMap((uris) => {
       const link = uris.map(listeningLink).find((value) => value !== null);
-      const id = link?.slice(link.lastIndexOf("/") + 1);
+      const id =
+        link?.replace("https://open.spotify.com/track/", "spotify:track:") ??
+        uris.find((value) => /^spotify:(album|artist):[a-zA-Z0-9]{22}$/.test(value));
       if (!id || seen.has(id)) {
         return [];
       }
