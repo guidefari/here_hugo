@@ -1,6 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { Effect, Option, Schema } from "effect";
 import { readSavedLibrary } from "../../../packages/spotify-api/saved-library-d1";
+import { liveLikes } from "../../../packages/spotify-api/liked-songs";
+import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1";
 import {
   SavedCursor,
   SavedFilter,
@@ -60,7 +62,16 @@ export function savedLibrary(
     return new Response(null, { status: 503, headers });
   }
   return listeningVisibility(current).pipe(
-    Effect.flatMap((hidden) => readSavedLibrary(binding, { filter, cursor: cursor.value, hidden })),
+    Effect.flatMap((hidden) => {
+      const archive = readSavedLibrary(binding, { filter, cursor: cursor.value, hidden });
+      if (!spotifyTrack) {
+        return archive;
+      }
+      return Effect.tryPromise({
+        try: () => liveLikes(current, filter, cursor.value, hidden),
+        catch: () => new ListeningUnavailable(),
+      }).pipe(Effect.flatMap((page) => (page ? Effect.succeed(page) : archive)));
+    }),
     Effect.flatMap((page) => {
       if (filter.service === "apple_music") {
         return Effect.promise(() => appleLibrary(current, page, filter.kind).catch(() => page));

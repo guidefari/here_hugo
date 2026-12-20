@@ -2,6 +2,7 @@ import { Option, Schema } from "effect";
 import { musicJob } from "@here/telemetry/music";
 import { NowPlaying } from "../src/data";
 import { poll } from "./poll";
+import { collectLikes } from "./likes";
 import { pollApple } from "./apple";
 import { atlasResponse } from "./atlas";
 import { connect } from "./connect";
@@ -53,6 +54,13 @@ export default {
           await cleanupListener(env);
         } catch {
           await Effect.runPromise(Effect.logWarning("Listener session cleanup failed"));
+        }
+      }
+      if (env.HISTORY && Math.floor(event.scheduledTime / 60_000) % 5 === 3) {
+        try {
+          await collectLikes(env.CURRENT, env.HISTORY, event.scheduledTime);
+        } catch {
+          await Effect.runPromise(Effect.logWarning("Spotify Liked Songs sync failed"));
         }
       }
       if (Math.floor(event.scheduledTime / 60_000) % 5 === 2) {

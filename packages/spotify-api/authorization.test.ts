@@ -34,6 +34,8 @@ it.each(["owner", "other-account"])(
           });
         } else if (request.url.endsWith("/me")) {
           response = Response.json({ id: accountId });
+        } else if (request.url.endsWith("/me/tracks")) {
+          response = Response.json({ items: [], total: 0 });
         } else if (request.url.endsWith("/me/player/recently-played")) {
           response = Response.json({ items: [], next: null });
         }

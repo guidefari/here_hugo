@@ -9,7 +9,10 @@ export interface Store {
 
 export const playbackScope = "user-read-playback-state";
 export const historyScope = "user-read-recently-played";
-export const collectionScopes = `${playbackScope} ${historyScope}`;
+const recentScopes = `${playbackScope} ${historyScope}`;
+export const collectionScopes = `${recentScopes} user-library-read`;
+const includesHistory = (scope: string) =>
+  sameScopes(scope, recentScopes) || sameScopes(scope, collectionScopes);
 export function sameScopes(actual: string, expected: string) {
   return (
     [...new Set(actual.split(/\s+/).filter(Boolean))].sort().join(" ") ===
@@ -81,7 +84,7 @@ export async function playbackSession(store: Store) {
   }
   const { clientId } = grant.value;
   const scope = grant.value.scope ?? playbackScope;
-  if (!sameScopes(scope, playbackScope) && !sameScopes(scope, collectionScopes)) {
+  if (!sameScopes(scope, playbackScope) && !includesHistory(scope)) {
     throw new Error("Unexpected Spotify grant");
   }
   return { clientId, tokenStoreLayer: grantStore(store, clientId, grant.value) };
@@ -92,12 +95,13 @@ export async function historySession(store: Store) {
   if (
     Option.isNone(grant) ||
     !grant.value.accountId ||
-    !sameScopes(grant.value.scope ?? playbackScope, collectionScopes)
+    !includesHistory(grant.value.scope ?? playbackScope)
   ) {
     return null;
   }
   return {
     accountId: grant.value.accountId,
+    library: sameScopes(grant.value.scope ?? "", collectionScopes),
     session: {
       clientId: grant.value.clientId,
       tokenStoreLayer: grantStore(store, grant.value.clientId, grant.value),

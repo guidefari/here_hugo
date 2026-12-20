@@ -80,6 +80,11 @@ export function exchangePlaybackCode(
       yield* client.getJsonWithSchema("/me/player/recently-played", Recent, {
         query: { limit: 1 },
       });
+      yield* client.getJsonWithSchema(
+        "/me/tracks",
+        Schema.Struct({ total: Schema.Int, items: Schema.Array(Schema.Unknown) }),
+        { query: { limit: 1 } },
+      );
     }
     yield* session.setRefreshableUserTokens(tokens);
   }).pipe(
