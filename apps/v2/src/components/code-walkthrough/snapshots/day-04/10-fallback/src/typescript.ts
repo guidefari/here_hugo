@@ -19,5 +19,10 @@ export async function* reply(
     if (started || !(error instanceof Unavailable)) throw error;
   }
   signal.throwIfAborted();
-  yield* backup(signal);
+  for await (const text of backup(signal)) {
+    if (!text) continue;
+    started = true;
+    yield text;
+  }
+  if (!started) throw new Unavailable("Provider returned no text");
 }

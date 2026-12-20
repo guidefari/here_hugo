@@ -1,19 +1,22 @@
-import { Effect, Sink, Stream } from "effect";
-import { Unavailable } from "../providers.ts";
+import { Context, Effect, type Scope, Stream } from "effect";
+import type { ReplyFailed, Unavailable } from "./errors.ts";
 
-export const withFallback = <E>(
-  primary: Stream.Stream<string, E>,
-  backup: Stream.Stream<string, E>,
-) =>
-  primary.pipe(
-    Stream.filter((text) => text.length > 0),
-    Stream.peel(Sink.take<string>(1)),
-    Effect.map(([first, rest]) =>
-      first.length === 0 ? backup : Stream.prepend(rest, first),
-    ),
-    Effect.catchIf(
-      (error) => error instanceof Unavailable,
-      () => Effect.succeed(backup),
-    ),
-    Stream.unwrap,
-  );
+export interface ProviderService {
+  readonly openReply: (
+    model: "primary" | "backup",
+  ) => Effect.Effect<
+    Stream.Stream<string, ReplyFailed>,
+    Unavailable | ReplyFailed,
+    Scope.Scope
+  >;
+}
+
+export class Providers extends Context.Service<Providers, ProviderService>()(
+  "chat/Providers",
+) {}
+
+export const reply = Providers.use(({ openReply }) =>
+  openReply("primary").pipe(
+    Effect.catchTag("Unavailable", () => openReply("backup")),
+  ),
+).pipe(Stream.unwrap);

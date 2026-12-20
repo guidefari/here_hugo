@@ -1,7 +1,8 @@
 import { Effect, Stream } from "effect";
 import { providers, Unavailable } from "./providers.ts";
 import { reply as plain } from "./typescript.ts";
-import { reply as effect } from "./effect.ts";
+import { providersLayer } from "./effect.ts";
+import { reply } from "./reply/fallback.ts";
 
 export async function demo(
   implementation: "typescript" | "effect",
@@ -36,8 +37,14 @@ async function attempt(
     for await (const text of plain(primary, backup, signal)) append(text);
   } else {
     await Effect.runPromise(
-      effect(primary, backup, signal).pipe(
+      reply.pipe(
         Stream.runForEach((text) => Effect.sync(() => append(text))),
+        Effect.catchTag("ReplyFailed", (error) =>
+          answer
+            ? Effect.sync(() => emit("Interrupted. Keep the partial answer."))
+            : Effect.fail(error),
+        ),
+        Effect.provide(providersLayer({ primary, backup }, signal)),
       ),
       { signal },
     );

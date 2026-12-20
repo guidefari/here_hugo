@@ -244,9 +244,19 @@ export const computeHovers = Effect.fn("Walkthrough.computeHovers")(function* (
                   checker.getDeclaredTypeOfSymbol(declarationSymbol),
                 );
               }
-              return yield* compilerCall("identifier type", () =>
+              const identifierType = yield* compilerCall("identifier type", () =>
                 checker.getTypeAtLocation(target.identifier),
               );
+              if (
+                (!identifierType || identifierType.isErrorType()) &&
+                declarationSymbol &&
+                declarationSymbol.flags & SymbolFlags.Class
+              ) {
+                return yield* compilerCall("declared class type", () =>
+                  checker.getDeclaredTypeOfSymbol(declarationSymbol),
+                );
+              }
+              return identifierType;
             });
             if (!type || type.isErrorType()) {
               return yield* new CompilerFailure({
