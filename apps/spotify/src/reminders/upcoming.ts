@@ -497,6 +497,7 @@ export function createUpcoming(
           refresh(cursor);
         });
         more.dataset.reminderMore = "";
+        more.dataset.autoLoad = "true";
         nodes.push(more);
       }
     }

@@ -12,7 +12,11 @@ import { watchPlaylistScroll } from "./playlist-scroll";
 const root = document.getElementById("app");
 if (root) {
   const stopWatching = watchPlaylistScroll(root);
-  window.addEventListener("pagehide", stopWatching, { once: true });
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) {
+      stopWatching();
+    }
+  });
   root.addEventListener(
     "error",
     (event) => {
@@ -27,7 +31,7 @@ if (root) {
   Layer.launch(BrowserHost.mount(App, {}, root)).pipe(Effect.runFork);
   let historyRoot: HTMLElement | null = null;
   let historyRequest: AbortController | undefined;
-  const historyObserver = new MutationObserver(() => {
+  function syncHistory() {
     const next = document.getElementById("listening-history");
     if (next === historyRoot) {
       return;
@@ -49,8 +53,10 @@ if (root) {
       .catch(() => {
         next.textContent = "History could not load. Refresh to try again.";
       });
-  });
+  }
+  const historyObserver = new MutationObserver(syncHistory);
   historyObserver.observe(root, { childList: true, subtree: true });
+  syncHistory();
   if (remindersEnabled) {
     const dispose = mountReminders(root);
     window.addEventListener("pagehide", (event) => {

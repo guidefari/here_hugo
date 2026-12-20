@@ -24,6 +24,7 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
             page.nextCursor
               ? h.button
                   .class("more-listening")
+                  .attr("data-auto-load", "true")
                   .disabled(m.listeningLoading || m.listeningError)
                   .on("click", Message.MoreListening())
                   .children(m.listeningLoading ? "Loading…" : "Load earlier plays")

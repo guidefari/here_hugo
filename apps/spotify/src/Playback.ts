@@ -1,4 +1,5 @@
-import { safeLink } from "./data";
+import { safeLink, remindersEnabled } from "./data";
+import { ReminderAction } from "./ReminderAction";
 import { Room, Message, Cover, Icon } from "./room";
 import type { Model } from "./room";
 import { icons } from "./icons";
@@ -34,6 +35,9 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
           .attr("rel", "noreferrer")
           .attr("aria-label", "Open current track")
           .children(Icon(h, icons.open))
+      : null,
+    track && remindersEnabled
+      ? ReminderAction(h, { kind: "track", title: track.title, url: link })
       : null,
     h.button
       .class(m.checking ? "refreshing" : "")

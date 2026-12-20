@@ -192,8 +192,8 @@ export function createComposer(context: ReminderContext) {
     input.maxLength = 2048;
     input.value = source.url;
     const detail = source.kind
-      ? `Use the link to this ${source.kind} on Spotify or goosebumps.fm.`
-      : "Paste a Spotify or goosebumps.fm music link.";
+      ? `Use the link to this ${source.kind} on Spotify, Apple Music or goosebumps.fm.`
+      : "Paste a Spotify, Apple Music or goosebumps.fm music link.";
     const feedback = status();
     const next = element("button", "reminder-button reminder-primary", "Check link");
     const fields = element("fieldset", "reminder-form", label("Music link", input), feedback, next);

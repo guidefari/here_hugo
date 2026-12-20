@@ -4,6 +4,7 @@ import { loadHistory, summarize } from "./events";
 import type { Play } from "./events";
 import template from "./browser.html?raw";
 import "./history.css";
+import { remindersEnabled } from "../data";
 
 const numbers = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 const number = (n: number) => numbers.format(n);
@@ -32,6 +33,7 @@ function paginate<T>(
     return;
   }
   const more = node("button", "Show more");
+  more.dataset.autoLoad = "true";
   let start = 0;
   function append() {
     more.remove();
@@ -45,6 +47,15 @@ function paginate<T>(
   }
   more.onclick = append;
   append();
+}
+function remind(title: string, kind: string, url: string | null) {
+  const action = node("button", "Remind me");
+  action.dataset.remind = url ?? "";
+  action.dataset.kind = kind;
+  action.dataset.title = title;
+  action.setAttribute("aria-label", `Remind me to listen to ${title}`);
+  action.setAttribute("aria-haspopup", "dialog");
+  return action;
 }
 function eventRow({ at, track, ms, flags }: Play) {
   const row = node("article");
@@ -62,6 +73,9 @@ function eventRow({ at, track, ms, flags }: Play) {
   }
   if (flags & 4) {
     details.push("Offline");
+  }
+  if (remindersEnabled) {
+    row.append(remind(track.title, "track", url));
   }
   row.append(node("small", details.join(" · ")));
   if (url) {
@@ -101,13 +115,14 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
     }
     const hours = value("#measure") === "Hours";
     const unit = (n: number) => (hours ? `${number(n / 3_600_000)} h` : number(n));
-    const { selected, months, artists, skips, duration, ranks, measured } = summarize(
+    const group = value("#breakdown");
+    const { selected, months, artists, skips, duration, ranks, measured, targets } = summarize(
       events,
       input.value,
       Number(value("#event-filter")),
       period,
       hours,
-      value("#breakdown"),
+      group,
     );
     get("#history-total").textContent =
       hours && !measured ? "No timed plays" : unit(hours ? duration : selected.length);
@@ -138,6 +153,11 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
         const row = node("div");
         row.style.setProperty("--share", `${(100 * n) / (ranks[0]?.[1] || 1)}%`);
         row.append(node("span", key), node("strong", unit(n)));
+        if (remindersEnabled) {
+          row.append(
+            remind(key, group.slice(0, -1).toLowerCase(), listeningLink(targets.get(key) ?? null)),
+          );
+        }
         return row;
       },
       hours ? "No measured listening time. Choose Events to count plays." : "No matching plays.",

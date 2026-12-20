@@ -48,6 +48,20 @@ header {
 .room-navigation + .playback {
   margin-left: auto;
 }
+.playback:has(.remind-action) {
+  grid-template-columns: 40px minmax(0, 1fr) 40px 40px 40px;
+  gap: 6px;
+}
+.playback .remind-action span {
+  display: none;
+}
+.playback .remind-action + button {
+  grid-column: 5;
+}
+.auto-scroll button[data-auto-load="true"]:enabled:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
 .listening-home {
   width: var(--width);
   margin: 32px auto 72px;

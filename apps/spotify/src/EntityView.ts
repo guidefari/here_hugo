@@ -59,6 +59,7 @@ export const EntityView = Room.fragment((h, m: typeof Model.Type) => {
             items.nextCursor
               ? h.button
                   .class("more-listening")
+                  .attr("data-auto-load", m.entitiesError ? "false" : "true")
                   .disabled(m.entitiesLoading)
                   .on("click", Message.MoreEntities())
                   .children(

@@ -7,7 +7,9 @@ import {
   savedTrackUri,
 } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
-import { safeLink } from "./data";
+import { safeLink, remindersEnabled } from "./data";
+import { ReminderAction } from "./ReminderAction";
+import { appleArtwork } from "../shared/reminder-artwork";
 import { artFor } from "./listening-art";
 import { Cover, Message, Room, date } from "./room";
 import type { Model } from "./room";
@@ -113,7 +115,12 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
                 const link = safeLink(item.url);
                 const savedAt = item.savedAt === null ? null : new Date(item.savedAt).toISOString();
                 return h.li.key(String(index)).children(
-                  Cover(h, artFor(page.artwork, savedTrackUri(item.url)), item.album || item.title),
+                  Cover(
+                    h,
+                    appleArtwork(page.artwork[item.url ?? ""]) ??
+                      artFor(page.artwork, savedTrackUri(item.url) ?? item.url),
+                    item.album || item.title,
+                  ),
                   h.div
                     .class("play-info")
                     .children(
@@ -137,12 +144,23 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
                         .attr("aria-label", `Saved ${date(savedAt)}`)
                         .children(date(savedAt))
                     : null,
+                  remindersEnabled
+                    ? ReminderAction(h, {
+                        kind: filter.kind,
+                        title: item.title,
+                        url:
+                          filter.service === "spotify" || filter.service === "apple_music"
+                            ? link
+                            : null,
+                      })
+                    : null,
                 );
               }),
             ),
             page.nextCursor
               ? h.button
                   .class("more-listening")
+                  .attr("data-auto-load", "true")
                   .disabled(m.savedLoading || m.savedError)
                   .on("click", Message.MoreSaved())
                   .children(m.savedLoading ? "Loading…" : "Load more")

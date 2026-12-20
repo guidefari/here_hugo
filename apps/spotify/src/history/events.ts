@@ -71,6 +71,7 @@ export function summarize(
 ) {
   const months = new Map<number, number>();
   const ranks = new Map<string, number>();
+  const targets = new Map<string, string | null>();
   const selected: Array<Play> = [];
   const artists = new Set<string>();
   let duration = 0,
@@ -109,11 +110,13 @@ export function summarize(
     }
     if (group === "Tracks") {
       key = `${track.title} · ${track.artist}`;
+      targets.set(key, targets.has(key) && targets.get(key) !== track.uri ? null : track.uri);
     }
     ranks.set(key, (ranks.get(key) ?? 0) + value);
   }
   return {
     months,
+    targets,
     selected,
     artists: artists.size,
     measured,

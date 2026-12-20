@@ -128,7 +128,7 @@ const FeedEntry = Room.fragment((h, row: RecentEntry) => {
                 .children(clock.format(row.playedAt)),
           SourceMark(h, row.source),
         ),
-      remindersEnabled && row.source === "spotify"
+      remindersEnabled
         ? ReminderAction(h, { kind: "track", title: row.title, url: row.href })
         : null,
     );
