@@ -23,7 +23,7 @@ it("introduces the reader once and links each Effect solution from the recap", a
     frames.slice(1, -1).map((frame) => frame.execution?.mode ?? frame.execution?.demo),
   ).toEqual([
     "framing",
-    "success",
+    "reply",
     "disconnect",
     "fallback",
     "reconnect",

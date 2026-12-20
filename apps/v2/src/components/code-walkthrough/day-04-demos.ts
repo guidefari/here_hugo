@@ -1,5 +1,7 @@
 import type { FramingStep, InlineExecution } from "./execution-state";
 
+const readingTime = 3500;
+
 export async function runDemo(
   execution: InlineExecution,
   emit: (line: string) => void,
@@ -18,7 +20,14 @@ export async function runDemo(
     case "framing": {
       const { showReads } = await import("./snapshots/day-04/01-typescript/src/framing");
       if (!signal.aborted) {
-        await showReads(emit, signal, 3500, display);
+        await showReads(emit, signal, readingTime, display);
+      }
+      return;
+    }
+    case "reply": {
+      const { showEvents } = await import("./snapshots/day-04/01-typescript/src/show-events");
+      if (!signal.aborted) {
+        await showEvents(emit, signal, readingTime, display);
       }
       return;
     }

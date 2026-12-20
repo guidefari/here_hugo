@@ -12,7 +12,7 @@ export function executionOutput<Msg>(h: Html.H<Msg>, execution: ExecutionState) 
         h.div
           .class("execution-output-heading")
           .children(
-            h.span.children(`Read ${step.read}`),
+            h.span.children(step.label),
             h.span.class("execution-output-status").children(step.status),
           ),
         h.div

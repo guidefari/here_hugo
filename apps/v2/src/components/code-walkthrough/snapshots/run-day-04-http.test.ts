@@ -9,7 +9,32 @@ import { demo as typescriptDemo } from "./day-04/01-typescript/src/demo";
 import { demo as effectDemo } from "./day-04/02-effect/src/demo";
 import { readReply } from "./day-04/02-effect/src/reply/read";
 import { showReads } from "./day-04/01-typescript/src/framing";
-import type { FramingStep } from "./day-04/01-typescript/src/framing";
+import type { FramingStep } from "./day-04/01-typescript/src/playback";
+import { showEvents } from "./day-04/01-typescript/src/show-events";
+
+it("keeps the previous words until each decoded delta is appended", async () => {
+  const steps: Array<FramingStep> = [];
+  await showEvents(
+    () => {},
+    new AbortController().signal,
+    10,
+    (step) => steps.push(step),
+  );
+  expect(steps.map((step) => step.answer)).toEqual([
+    "",
+    "On weekdays,",
+    "On weekdays,",
+    "On weekdays, the café closes",
+    "On weekdays, the café closes",
+    "On weekdays, the café closes at 6 pm.",
+    "On weekdays, the café closes at 6 pm.",
+    "On weekdays, the café closes at 6 pm.",
+  ]);
+  expect(steps.at(-1)).toMatchObject({
+    label: "Event 4",
+    status: "Reply complete",
+  });
+});
 
 it("waits for a complete event and reads two events from the last chunk", async () => {
   const lines: Array<string> = [];

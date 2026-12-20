@@ -1,12 +1,17 @@
 import { consume } from "./consume.ts";
 import { showReads } from "./framing.ts";
+import { showEvents } from "./show-events.ts";
 import { pressStop, result, scenarios } from "./demo.ts";
 import { serve } from "./server.ts";
 import type { Mode } from "./script.ts";
 
 const modes: readonly Mode[] = ["success", "stop", "disconnect"];
 console.log("Streaming chat: when should the app show an error?");
-await showReads(console.log, new AbortController().signal, 100);
+const preview = new AbortController();
+console.log("HTTP reads → complete events");
+await showReads(console.log, preview.signal, 100);
+console.log("Complete events → chat");
+await showEvents(console.log, preview.signal, 100);
 for (const mode of modes) {
   if (mode !== modes[0]) {
     await new Promise((resolve) => setTimeout(resolve, 2000));

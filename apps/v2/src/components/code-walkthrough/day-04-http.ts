@@ -165,13 +165,18 @@ export const httpFrames: ReadonlyArray<SourceFrame> = [
   {
     ...plainFrame,
     execution: {
-      demo: "typescript",
-      mode: "success",
+      demo: "reply",
       line: find(plain, "append(event.text)")[0] ?? "",
     },
     title: "Show the answer as it arrives",
     explanation:
-      "How does the server know which words to send next? `reader.read` waits for an SSE event. `decode` checks the JSON inside it. Each delta carries just the new words. The server passes them to `append` so the browser can add them to the reply.",
+      "The browser already shows “On weekdays,”. The next event contains just “ the café closes”. If the browser replaces the answer with that text, the first two words disappear.",
+    prose: [
+      {
+        id: "append-delta",
+        text: "`reader.read` now gives the server one complete event. `decode` checks the JSON inside it. A delta contains only the new words, so `append` adds them to the end of the reply.",
+      },
+    ],
     implication:
       "When the provider sends `completed`, the loop returns immediately. The app can show the full answer even if the provider leaves the connection open.",
     focus: find(

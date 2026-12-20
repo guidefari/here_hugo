@@ -3,6 +3,7 @@ import { Match, Schema } from "effect";
 export const InlineExecution = Schema.Struct({
   demo: Schema.Literals([
     "framing",
+    "reply",
     "typescript",
     "effect",
     "search",
@@ -21,7 +22,7 @@ export const InlineExecution = Schema.Struct({
 export type InlineExecution = typeof InlineExecution.Type;
 
 const FramingStep = Schema.Struct({
-  read: Schema.Number,
+  label: Schema.String,
   previous: Schema.String,
   incoming: Schema.String,
   answer: Schema.String,

@@ -1,14 +1,8 @@
 import { events, parseTooSoon } from "./protocol.ts";
 import { scriptedResponse } from "./script.ts";
 import { readReply } from "./reply/read.ts";
-
-export interface FramingStep {
-  readonly read: number;
-  readonly previous: string;
-  readonly incoming: string;
-  readonly answer: string;
-  readonly status: string;
-}
+import { pause } from "./playback.ts";
+import type { FramingStep } from "./playback.ts";
 
 export async function showReads(
   emit: (line: string) => void,
@@ -28,20 +22,13 @@ export async function showReads(
   let answer = "";
   let read = 0;
   const update = (status: string, incoming = "") =>
-    display?.({ read, previous: pending, incoming, answer, status });
-  const pause = async () => {
-    signal.throwIfAborted();
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(finish, delay);
-      function finish() {
-        clearTimeout(timer);
-        signal.removeEventListener("abort", finish);
-        resolve();
-      }
-      signal.addEventListener("abort", finish, { once: true });
+    display?.({
+      label: `Read ${read}`,
+      previous: pending,
+      incoming,
+      answer,
+      status,
     });
-    signal.throwIfAborted();
-  };
   const body = source.body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       async transform(bytes, controller) {
@@ -55,7 +42,7 @@ export async function showReads(
             if (!(error instanceof SyntaxError)) throw error;
             emit(`JSON.parse(${JSON.stringify(text.slice(6))}) → SyntaxError`);
             update("JSON.parse → SyntaxError: incomplete JSON", text.slice(6));
-            await pause();
+            await pause(signal, delay);
           }
         }
         const combined = pending + text;
@@ -67,10 +54,10 @@ export async function showReads(
           end < 0 ? text : text.slice(0, end - pending.length),
         );
         emit(`Read ${read}: ${text.replaceAll("\r\n\r\n", " ↵↵ ").trimEnd()}`);
-        await pause();
+        await pause(signal, delay);
         pending = combined.split("\r\n\r\n").at(-1) ?? "";
         controller.enqueue(bytes);
-        if (end >= 0) await pause();
+        if (end >= 0) await pause(signal, delay);
       },
     }),
   );
