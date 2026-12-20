@@ -86,7 +86,7 @@ export default {
       return atlasResponse(request, env.CURRENT, env.HISTORY);
     }
     if (pathname === "/api/listening/labels") {
-      return labelLibrary(request, env.CURRENT);
+      return labelLibrary(request, env.CURRENT, env.HISTORY);
     }
     if (pathname === "/api/listening/recording") {
       return observeRequest("listening.recording", ctx, () =>

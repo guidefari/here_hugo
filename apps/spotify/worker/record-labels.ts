@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import type { D1Database } from "@cloudflare/workers-types";
 import { SavedTrack } from "../../../packages/spotify-api/saved-library";
 import { Snapshot, snapshotKey } from "./apple-snapshot";
 import { appleEdition, spotifyEdition, visible } from "./recording-directory";
@@ -7,6 +8,7 @@ import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 import { LabelLibrary } from "../shared/labels";
 import { reminderArtwork } from "../shared/reminder-artwork";
+import { bandcampLabels } from "./bandcamp-labels";
 
 export const indexKey = "labels:v1";
 const Credit = Schema.Struct({
@@ -99,17 +101,18 @@ export async function library(store: Store) {
   }
   return { entries, links, pending: !songs || !albums || !saved };
 }
-export async function labelLibrary(request: Request, store: Store) {
+export async function labelLibrary(request: Request, store: Store, db?: D1Database) {
   const headers = { "Cache-Control": "no-store" };
   if (request.method !== "GET") {
     return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
   }
   try {
-    const [state, { entries, links, pending }] = await Promise.all([
+    const [state, { entries, links, pending }, bandcamp] = await Promise.all([
       readIndex(store),
       library(store),
+      bandcampLabels(store, db),
     ]);
-    const items = [];
+    const items = [...bandcamp];
     let indexing = pending;
     for (const { title, artist, album, url, image } of entries.values()) {
       const release = links.get(url) ?? state.links[url];

@@ -1,4 +1,22 @@
 import { Schema } from "effect";
+import { BandcampUrl } from "./bandcamp-labels";
+
+export const CreditSource = Schema.String.check(
+  Schema.makeFilter((value) => {
+    try {
+      const url = new URL(value);
+      return (
+        value.startsWith("https://") &&
+        url.protocol === "https:" &&
+        !url.username &&
+        !url.password &&
+        !/\s/.test(value)
+      );
+    } catch {
+      return false;
+    }
+  }),
+);
 
 export const labelKey = (name: string) =>
   name.normalize("NFC").trim().replaceAll(/\s+/g, " ").toLowerCase();
@@ -17,12 +35,13 @@ export const LabelLibrary = Schema.Struct({
   items: Schema.Array(
     Schema.Struct({
       label: Schema.NonEmptyString,
-      release: album,
+      release: Schema.Union([album, BandcampUrl]),
       artist: Schema.String,
       album: Schema.String,
       title: Schema.String,
-      url: link,
+      url: Schema.Union([link, BandcampUrl]),
       image: Schema.NullOr(Schema.String),
+      source: Schema.optionalKey(CreditSource),
     }),
   ),
 });
