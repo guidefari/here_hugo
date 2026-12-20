@@ -4,6 +4,9 @@ import type { ListeningVisibility } from "./listening";
 import { SavedTrack, savedPageSize } from "./saved-library";
 import type { SavedCursor, SavedFilter } from "./saved-library";
 import type { Store } from "./token-store";
+import { LikedTrack } from "./liked-metadata";
+
+export { syncLikes } from "./liked-discovery";
 
 export const likedPage = Schema.Struct({
   total: Schema.Int,
@@ -32,12 +35,7 @@ export const likedPage = Schema.Struct({
     }),
   ),
 });
-const PrivateSong = Schema.Struct({
-  ...SavedTrack.fields,
-  albumId: Schema.optionalKey(Schema.NullOr(SavedTrack.fields.trackId)),
-  durationMs: Schema.optionalKey(Schema.NullOr(Schema.Int)),
-  isrc: Schema.optionalKey(Schema.NullOr(Schema.String)),
-});
+const PrivateSong = LikedTrack;
 type Song = typeof PrivateSong.Type;
 const snapshot = Schema.decodeUnknownSync(
   Schema.fromJsonString(
@@ -102,7 +100,7 @@ function songs(page: typeof likedPage.Type, offset: number, total: number) {
 function sameHead(a: ReadonlyArray<Song>, b: ReadonlyArray<Song>) {
   return a.every((song, i) => song.trackId === b[i]?.trackId && song.savedAt === b[i]?.savedAt);
 }
-export async function syncLikes(
+export async function repairLikes(
   store: Store,
   now: number,
   read: (offset: number) => Promise<typeof likedPage.Type>,
@@ -144,9 +142,11 @@ export async function syncLikes(
       sameHead(head, pending.tracks)
         ? [...pending.tracks]
         : [...head];
-    for (let i = 0; i < 15 && batch.length < first.total; i++) {
+    await store.put(staging, JSON.stringify({ tracks: batch, total: first.total }));
+    for (let i = 0; i < 2 && batch.length < first.total; i++) {
       const offset = batch.length;
       batch.push(...songs(await read(offset), offset, first.total));
+      await store.put(staging, JSON.stringify({ tracks: batch, total: first.total }));
     }
     if (batch.length === first.total) {
       const last = await read(0);
@@ -161,9 +161,6 @@ export async function syncLikes(
       tracks = batch.sort(order);
       completed = now;
     } else {
-      await store.put(staging, JSON.stringify({ tracks: batch, total: first.total }), {
-        expirationTtl: 21_600,
-      });
       return "staged";
     }
   }

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { Schema } from "effect";
 import type { likedPage } from "./liked-songs";
-import { completedLikes, liveLikes, syncLikes } from "./liked-songs";
+import { completedLikes, liveLikes, repairLikes } from "./liked-songs";
 import { visibleListening } from "./listening";
 import { SavedCursor, savedInitial } from "./saved-library";
 import { historySession, playbackSession } from "./token-store";
@@ -22,9 +22,9 @@ const id = (i: number) => String(i).padStart(22, "0");
 async function read(offset: number): Promise<typeof likedPage.Type> {
   return {
     offset,
-    total: 805,
-    next: offset < 800 ? "more" : null,
-    items: Array.from({ length: Math.min(50, 805 - offset) }, (_, i) => ({
+    total: 205,
+    next: offset < 200 ? "more" : null,
+    items: Array.from({ length: Math.min(50, 205 - offset) }, (_, i) => ({
       added_at: new Date(1_000_000 - offset - i).toISOString(),
       track: {
         id: id(i + offset),
@@ -43,11 +43,11 @@ const seed = async () => [
 it("keeps unlikes visible until a complete scan, survives a short page and applies visibility before paging", async () => {
   const store = memory();
   const old = () => liveLikes(store, { ...savedInitial, q: "Old" }, null, visibleListening);
-  await syncLikes(store, 1, read, seed);
+  await repairLikes(store, 1, read, seed);
   expect((await old())?.items).toHaveLength(1);
-  await syncLikes(store, 2, read, seed);
+  await repairLikes(store, 2, read, seed);
   await expect(
-    syncLikes(
+    repairLikes(
       store,
       3,
       async (offset) => (offset ? { ...(await read(offset)), items: [] } : read(offset)),
@@ -55,7 +55,7 @@ it("keeps unlikes visible until a complete scan, survives a short page and appli
     ),
   ).rejects.toThrow();
   expect((await old())?.items).toHaveLength(1);
-  await syncLikes(store, 4, read, seed);
+  await repairLikes(store, 4, read, seed);
   expect((await old())?.items).toHaveLength(0);
   const hidden = { ...visibleListening, tracks: [`spotify:track:${id(0)}`] };
   const page = await liveLikes(store, savedInitial, null, hidden);
@@ -67,6 +67,45 @@ it("keeps unlikes visible until a complete scan, survives a short page and appli
   expect(JSON.stringify(page)).not.toMatch(/durationMs|isrc|USQE92100257/);
   const cursor = Schema.decodeUnknownSync(Schema.fromJsonString(SavedCursor))(page?.nextCursor);
   expect((await liveLikes(store, savedInitial, cursor, hidden))?.items[0]?.title).toBe("Song 21");
+});
+it("checkpoints each repair page so an interruption does not replay validated pages", async () => {
+  const store = memory();
+  await repairLikes(store, 1, read, seed);
+  await expect(
+    repairLikes(
+      store,
+      2,
+      async (offset) => {
+        if (offset === 100) {
+          throw new Error("Provider unavailable");
+        }
+        return read(offset);
+      },
+      seed,
+    ),
+  ).rejects.toThrow("Provider unavailable");
+  const pending = Schema.decodeUnknownSync(
+    Schema.fromJsonString(
+      Schema.Struct({
+        total: Schema.Int,
+        tracks: Schema.Array(Schema.Struct({ trackId: Schema.String })),
+      }),
+    ),
+  )(await store.get("spotify:likes:v1:scan"));
+  expect(pending.tracks).toHaveLength(100);
+  const offsets: Array<number> = [];
+  await repairLikes(
+    store,
+    3,
+    (offset) => {
+      offsets.push(offset);
+      return read(offset);
+    },
+    seed,
+  );
+  expect(offsets).toEqual([0, 100, 150]);
+  const visible = await liveLikes(store, { ...savedInitial, q: "Old" }, null, visibleListening);
+  expect(visible?.items).toHaveLength(1);
 });
 it("keeps the previous history and playback connection usable before library consent", async () => {
   const store = memory();

@@ -18,7 +18,7 @@ const checks = {
   playback: { name: "Spotify playback", limit: 5 * minute },
   recent: { name: "Apple recent collection", limit: 5 * minute },
   likes: { name: "Spotify Liked Songs polling", limit: 15 * minute },
-  spotify: { name: "Spotify full library scan", limit: 30 * hour, progress: 30 * minute },
+  spotify: { name: "Spotify rolling library checks", limit: 6 * 24 * hour, progress: 45 * minute },
   playlist: { name: "Apple public playlists", limit: hour, progress: 45 * minute },
   track: { name: "Apple songs", limit: 16 * hour, progress: 45 * minute },
   album: { name: "Apple albums", limit: 16 * hour, progress: 45 * minute },

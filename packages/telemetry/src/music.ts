@@ -21,6 +21,7 @@ type Stage =
   | "refresh"
   | "playback"
   | "snapshot"
+  | "membership"
   | "history"
   | "authorization"
   | "rate_limit";

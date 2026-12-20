@@ -44,14 +44,14 @@ it("detects a stuck batch independently of successful polls and prior publicatio
   await check(0);
   await reportScan(report(1), "spotify", "published");
   await reportScan(report(2), "spotify", "staged");
-  await reportScan(report(32), "spotify", "polled");
-  await healthy(32);
-  await check(32);
-  await check(33);
-  expect(alerts).toEqual(["Spotify full library scan:down"]);
-  await reportScan(report(34), "spotify", "published");
-  await check(34);
-  expect(alerts.at(-1)).toBe("Spotify full library scan:recovered");
+  await reportScan(report(47), "spotify", "polled");
+  await healthy(47);
+  await check(47);
+  await check(48);
+  expect(alerts).toEqual(["Spotify rolling library checks:down"]);
+  await reportScan(report(49), "spotify", "published");
+  await check(49);
+  expect(alerts.at(-1)).toBe("Spotify rolling library checks:recovered");
 });
 
 it("requires a full publication even if batches keep advancing", async () => {
