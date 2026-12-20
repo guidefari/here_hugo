@@ -116,6 +116,20 @@ it("links local timeline days while labelling UTC counts and partial listening t
   }
 });
 
+it("shows credits only for editions with a confirmed label", async () => {
+  const html = await render(
+    Response.json({
+      ...page,
+      editions: [
+        { ...song, label: "10k" },
+        { ...song, url: "https://music.apple.com/za/song/123" },
+      ],
+    }),
+  );
+  expect(html.match(/Record label:/g)).toHaveLength(1);
+  expect(html).toContain("10k");
+});
+
 it("distinguishes missing measurements and playlists from known zeroes", async () => {
   const html = await render(
     Response.json({

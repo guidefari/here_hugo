@@ -95,6 +95,9 @@ const Editions = Room.fragment((h, page: Page) =>
                 h.div.children(
                   h.strong.children(title),
                   h.p.children([artist, album].filter(Boolean).join(" · ")),
+                  edition.label
+                    ? h.p.children("Record label: ", h.strong.children(edition.label))
+                    : null,
                 ),
                 link
                   ? h.a

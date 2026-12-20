@@ -4,6 +4,7 @@ const Edition = Schema.Struct({
   title: Schema.String,
   artist: Schema.String,
   album: Schema.String,
+  label: Schema.optionalKey(Schema.NonEmptyString),
   url: Schema.String.check(
     Schema.isPattern(
       /^https:\/\/(?:open\.spotify\.com\/track\/[a-zA-Z0-9]{22}|music\.apple\.com\/[a-z]{2}\/song\/[1-9]\d*)$/,
