@@ -2,6 +2,7 @@ import { Effect, Stream } from "effect";
 import { expect, it } from "vitest";
 import { runDemo } from "../day-04-demos";
 import { makeHandler } from "./day-04/11-recovery/src/requests";
+import { reconnect } from "./day-04/11-recovery/src/client";
 import { answer } from "./day-04/11-recovery/src/retry";
 import { snapshotRunner } from "./run-snapshot";
 
@@ -20,7 +21,10 @@ it.concurrent("shares one generation across duplicate starts and late subscriber
         const first = yield* Effect.promise(watch);
         const late = yield* Effect.promise(watch);
         expect(first.trim().split("\n")).toHaveLength(3);
-        expect(late).toBe('"On weekdays, the café closes at 6 pm."\n');
+        expect(JSON.parse(late)).toEqual({
+          text: "On weekdays, the café closes at 6 pm.",
+          done: true,
+        });
       }),
     ),
   );
@@ -28,6 +32,23 @@ it.concurrent("shares one generation across duplicate starts and late subscriber
     lines.filter((line) => line === "Server: started generation"),
   ).toHaveLength(1);
 }, 10_000);
+
+it("rejects a truncated subscription after displaying its last saved text", async () => {
+  const lines: Array<string> = [];
+  const result = await Effect.runPromise(
+    Effect.flip(
+      reconnect(
+        async (method) =>
+          method === "POST"
+            ? new Response(null, { status: 202 })
+            : new Response('{"text":"Partial","done":false}\n'),
+        (line) => lines.push(line),
+      ),
+    ),
+  );
+  expect(lines.at(-1)).toBe("Screen: Partial");
+  expect(result.message).toBe("Reply ended before completion");
+});
 
 it.concurrent("resubscribes to the same reply and saves a manual retry separately", async () => {
   const lines = await run("day-04/11-recovery");

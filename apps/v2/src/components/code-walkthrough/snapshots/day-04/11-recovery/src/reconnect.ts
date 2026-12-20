@@ -1,21 +1,22 @@
-import { Effect, Stream, SubscriptionRef } from "effect";
-import { generate } from "./provider.ts";
+import { Context, Effect, Stream } from "effect";
+import type { ReplyFailed } from "./failure.ts";
 
-export const makeReply = Effect.fnUntraced(function* (
+export const Replies = Context.Service<{
+  readonly start: Effect.Effect<void, ReplyFailed>;
+  readonly watch: Stream.Stream<string, ReplyFailed>;
+}>("chat/Replies");
+
+export const reconnect = Effect.fn("reconnect")(function* (
   log: (line: string) => void,
 ) {
-  const serverScope = yield* Effect.scope;
-  const reply = yield* SubscriptionRef.make({ text: "", done: false });
-
-  const start = yield* Effect.cached(
-    generate(reply, log).pipe(Effect.forkIn(serverScope), Effect.asVoid),
+  const { start, watch } = yield* Replies;
+  const show = Stream.runForEach((text: string) =>
+    Effect.sync(() => log(`Screen: ${text}`)),
   );
-
-  const watch = SubscriptionRef.changes(reply).pipe(
-    Stream.filter((state) => state.text !== "" || state.done),
-    Stream.takeUntil((state) => state.done),
-    Stream.map((state) => state.text),
-  );
-
-  return { start, watch };
+  yield* start;
+  yield* watch.pipe(Stream.take(1), show);
+  log("Browser offline");
+  yield* Effect.sleep("2 seconds");
+  log("Reconnected to the same reply");
+  yield* watch.pipe(show);
 });

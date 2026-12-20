@@ -1,5 +1,5 @@
 import { Effect, Stream } from "effect";
-import { makeReply } from "./reconnect.ts";
+import { makeReply } from "./generation.ts";
 
 export const makeHandler = Effect.fnUntraced(function* (
   log: (line: string) => void,
@@ -13,7 +13,7 @@ export const makeHandler = Effect.fnUntraced(function* (
     }
     if (method !== "GET") return new Response(null, { status: 405 });
     const body = reply.watch.pipe(
-      Stream.map((text) => `${JSON.stringify(text)}\n`),
+      Stream.map((state) => `${JSON.stringify(state)}\n`),
       Stream.encodeText,
       Stream.toReadableStream,
     );
