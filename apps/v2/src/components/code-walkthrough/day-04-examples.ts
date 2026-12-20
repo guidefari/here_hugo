@@ -35,7 +35,8 @@ export const exampleHoverSymbols = [
   "callback",
   "acquireRelease",
   "offerUnsafe",
-  "subscribePrices",
+  "Prices",
+  "subscribe",
 ];
 
 interface Example {
@@ -116,7 +117,7 @@ const examples: ReadonlyArray<Example> = [
     source: subscription,
     title: "What if prices arrive faster than the screen can update?",
     explanation:
-      "Prices arrive faster than the panel can display them. `Stream.callback` keeps two waiting prices. When a third arrives, it drops the oldest. That works for a live quote. It would lose trades in a ledger.",
+      "The feed sends a price every 100 ms. The panel takes 500 ms to draw one. `Stream.callback` keeps the two newest prices waiting for the panel. When a third arrives, it drops the oldest. That works for a live quote. It would lose trades in a ledger.",
     implication:
       "`Stream.take` ends the stream after four prices. `Effect.acquireRelease` calls the unsubscribe function when the stream ends, even if you interrupt it early.",
     symbols: ["callback", "acquireRelease", "take"],
