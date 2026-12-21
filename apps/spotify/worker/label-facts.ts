@@ -1,13 +1,17 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { LabelFacts, labelKey } from "../shared/labels";
-import { catalog } from "./label-catalog";
+import {
+  CatalogUnavailable,
+  MetadataCatalog,
+  metadataCatalogLayer,
+} from "../../../packages/spotify-api/catalog-client";
+import { WikidataLabels, wikidataFacts, wikidataQuery } from "./label-wikidata";
 import type { Store } from "./poll";
 
 export const factsKey = "labels:facts:v1";
 const found = 180 * 86_400_000;
 const missing = 45 * 86_400_000;
 const perRun = 2;
-const spacing = 1100;
 const generic = new Set([
   "independent",
   "self-released",
@@ -19,6 +23,7 @@ const generic = new Set([
 const FactsIndex = Schema.Struct({
   labels: Schema.Record(Schema.String, Schema.NullOr(LabelFacts)),
   checked: Schema.Record(Schema.String, Schema.Int),
+  retry: Schema.optionalKey(Schema.Record(Schema.String, Schema.Int)),
 });
 type FactsIndex = typeof FactsIndex.Type;
 const decodeIndex = Schema.decodeUnknownOption(Schema.fromJsonString(FactsIndex));
@@ -119,10 +124,6 @@ export function labelFacts(raw: unknown): LabelFacts | null {
 }
 
 const quote = (value: string) => `"${value.replaceAll(/["\\]/g, " ").trim()}"`;
-const pause = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export type LabelCandidate = { readonly name: string; readonly artists: ReadonlyArray<string> };
 
@@ -133,6 +134,9 @@ export function dueLabels(
 ) {
   return candidates.filter(({ name }) => {
     const key = labelKey(name);
+    if ((index.retry?.[key] ?? 0) > now) {
+      return false;
+    }
     if (generic.has(key) || /\(pty\)|\bltd\b|\blimited\b|\binc\b/.test(key)) {
       return false;
     }
@@ -144,53 +148,96 @@ export function dueLabels(
   });
 }
 
-export async function enrichLabels(
+export const enrichLabelFacts = Effect.fn("Labels.enrichFacts")(function* (
   store: Store,
   candidates: ReadonlyArray<LabelCandidate>,
   now: number,
-  send: typeof fetch = fetch,
 ) {
-  const index = await readFacts(store);
+  const client = yield* MetadataCatalog;
+  const index = yield* Effect.tryPromise(() => readFacts(store));
   const due = dueLabels(candidates, index, now).slice(0, perRun);
   if (!due.length) {
     return;
   }
   const labels = { ...index.labels };
   const checked = { ...index.checked };
-  try {
-    for (const { name, artists } of due) {
-      const key = labelKey(name);
-      let id: string | null = null;
-      for (const artist of artists.slice(0, 2)) {
-        await pause(spacing);
-        const query = `label:${quote(name)} AND artist:${quote(artist)}`;
-        id = matchLabel(
-          await catalog(
-            store,
-            `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(query)}&fmt=json&limit=10`,
-            send,
-          ),
-          name,
-        );
-        if (id) {
-          break;
-        }
-      }
+  const retry = { ...index.retry };
+  const readMusicBrainz = Effect.fn("Labels.musicBrainz")(function* ({
+    name,
+    artists,
+  }: LabelCandidate) {
+    let id: string | null = null;
+    for (const artist of artists.slice(0, 2)) {
+      const query = `label:${quote(name)} AND artist:${quote(artist)}`;
+      const releases = yield* client
+        .get(
+          `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(query)}&fmt=json&limit=10`,
+        )
+        .pipe(Effect.flatMap(Schema.decodeUnknownEffect(ReleaseSearch)));
+      id = matchLabel(releases, name);
       if (id) {
-        await pause(spacing);
-        labels[key] = labelFacts(
-          await catalog(
-            store,
-            `https://musicbrainz.org/ws/2/label/${id}?inc=url-rels&fmt=json`,
-            send,
-          ),
-        );
-      } else {
-        labels[key] = null;
+        break;
       }
-      checked[key] = now;
     }
-  } finally {
-    await store.put(factsKey, JSON.stringify({ labels, checked }));
+    if (!id) {
+      return null;
+    }
+    const raw = yield* client
+      .get(`https://musicbrainz.org/ws/2/label/${id}?inc=url-rels&fmt=json`)
+      .pipe(Effect.flatMap(Schema.decodeUnknownEffect(LabelLookup)));
+    if (raw.id !== id || labelKey(raw.name) !== labelKey(name)) {
+      return null;
+    }
+    return labelFacts(raw);
+  });
+  const readWikidata = Effect.fn("Labels.wikidata")(function* (candidate: LabelCandidate) {
+    const raw = yield* client
+      .get(wikidataQuery(candidate))
+      .pipe(Effect.flatMap(Schema.decodeUnknownEffect(WikidataLabels)));
+    return wikidataFacts(raw, candidate);
+  });
+  const resultOf = Effect.fn("Labels.providerOutcome")(function* <E>(
+    operation: Effect.Effect<LabelFacts | null, E>,
+  ) {
+    return yield* operation.pipe(
+      Effect.match({
+        onSuccess: (facts) => ({ facts, retry: 0 }),
+        onFailure: (failure) => ({
+          facts: null,
+          retry: Schema.is(CatalogUnavailable)(failure)
+            ? (failure.until ?? now + 1_800_000)
+            : now + 1_800_000,
+        }),
+      }),
+    );
+  });
+  for (const candidate of due) {
+    const key = labelKey(candidate.name);
+    const primary = yield* resultOf(readMusicBrainz(candidate));
+    const fallback = primary.facts ? primary : yield* resultOf(readWikidata(candidate));
+    const facts = primary.facts ?? fallback.facts;
+    if (facts) {
+      labels[key] = facts;
+    }
+    const deadline = Math.max(primary.retry, fallback.retry);
+    if (!facts && deadline > 0) {
+      retry[key] = deadline;
+      continue;
+    }
+    checked[key] = now;
+    retry[key] = 0;
   }
+  yield* Effect.tryPromise(() => store.put(factsKey, JSON.stringify({ labels, checked, retry })));
+});
+
+export function enrichLabels(
+  store: Store,
+  candidates: ReadonlyArray<LabelCandidate>,
+  now: number,
+  send: typeof fetch = fetch,
+) {
+  return enrichLabelFacts(store, candidates, now).pipe(
+    Effect.provide(metadataCatalogLayer(store, send)),
+    Effect.runPromise,
+  );
 }

@@ -3,6 +3,11 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } fr
 import type { Store } from "./poll";
 import { SpotifyId } from "./recording-archive";
 import { spotifyBackgroundFetch } from "../../../packages/spotify-api/cooldown";
+import {
+  CatalogUnavailable,
+  MetadataCatalog,
+  metadataCatalogLayer,
+} from "../../../packages/spotify-api/catalog-client";
 
 const text = Schema.optionalKey(Schema.NullOr(Schema.String));
 export const spotifyAlbums = Schema.decodeUnknownSync(
@@ -80,32 +85,44 @@ const requestFor = Effect.fn("Labels.request")(function* (store: Store, url: str
       const auth = yield* Schema.decodeUnknownEffect(spotify)(yield* read("grant"));
       return HttpClientRequest.bearerToken(request, Redacted.make(auth.access));
     }
-    case "https://musicbrainz.org":
-      return HttpClientRequest.setHeader(
-        request,
-        "User-Agent",
-        "GuidefariListeningRoom/0.2.0 (https://music.guidefari.com)",
-      );
     default:
-      return yield* Effect.fail("Invalid catalog");
+      return yield* Effect.fail(
+        new CatalogUnavailable({
+          scope: "unknown",
+          reason: "unsupported",
+          status: null,
+          until: null,
+        }),
+      );
   }
 });
-export class CatalogStatus extends Error {
-  constructor(
-    readonly status: number,
-    readonly retry: string | undefined,
-  ) {
-    super("Label catalog unavailable");
+export class CatalogStatus extends Schema.TaggedError<CatalogStatus>()("CatalogStatus", {
+  status: Schema.Int,
+  retry: Schema.UndefinedOr(Schema.String),
+}) {}
+export const catalogRequest = Effect.fn("Labels.catalog")(function* (
+  store: Store,
+  url: string,
+  send: typeof fetch,
+) {
+  const origin = new URL(url).origin;
+  if (origin === "https://musicbrainz.org" || origin === "https://query.wikidata.org") {
+    return yield* MetadataCatalog.use((client) => client.get(url)).pipe(
+      Effect.provide(metadataCatalogLayer(store, send)),
+    );
   }
-}
-export function catalog(store: Store, url: string, send: typeof fetch) {
-  return requestFor(store, url).pipe(
+  return yield* requestFor(store, url).pipe(
     Effect.flatMap((request) => HttpClient.HttpClient.use((client) => client.execute(request))),
     Effect.flatMap(
       HttpClientResponse.matchStatus({
         200: (response) => response.json,
         orElse: (response) =>
-          Effect.fail(new CatalogStatus(response.status, response.headers["retry-after"])),
+          Effect.fail(
+            new CatalogStatus({
+              status: response.status,
+              retry: response.headers["retry-after"],
+            }),
+          ),
       }),
     ),
     Effect.provide(FetchHttpClient.layer),
@@ -113,6 +130,8 @@ export function catalog(store: Store, url: string, send: typeof fetch) {
     Effect.provideService(FetchHttpClient.Fetch, spotifyBackgroundFetch(store, send)),
     Effect.scoped,
     Effect.timeout("8 seconds"),
-    Effect.runPromise,
   );
+});
+export function catalog(store: Store, url: string, send: typeof fetch) {
+  return Effect.runPromise(catalogRequest(store, url, send));
 }

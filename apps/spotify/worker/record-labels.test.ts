@@ -36,6 +36,64 @@ const result = {
   count: 1,
   releases: [{ barcode, "label-info": [{ label: { name: "Imprint" } }] }],
 };
+it("skips a cooled MusicBrainz endpoint while continuing other catalog work", async () => {
+  const { entries, store } = fixture();
+  entries.set(
+    indexKey,
+    JSON.stringify({
+      releases: {
+        [`https://open.spotify.com/album/${albumId}`]: {
+          label: null,
+          barcode,
+          image: null,
+          checked: 0,
+        },
+      },
+      links: {},
+      fallback: {},
+      next: 0,
+      turn: 1,
+    }),
+  );
+  entries.set(
+    "catalog:limits:v1:musicbrainz",
+    JSON.stringify({
+      until: 7_200_000,
+      next: 0,
+      failures: 1,
+    }),
+  );
+  entries.set(
+    "apple:library:v1:track",
+    JSON.stringify({
+      checked: 1,
+      items: [
+        {
+          url,
+          title: "Track",
+          artist: "Artist",
+          album: "Album",
+          image: null,
+          isrc: null,
+          durationMs: null,
+          savedAt: null,
+        },
+      ],
+    }),
+  );
+  const requests: Array<string> = [];
+  const send = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      requests.push(request.url);
+      return Response.json({ data: [] });
+    },
+    { preconnect: fetch.preconnect },
+  );
+  await collectLabels(store, 300_000, send);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toContain("api.music.apple.com");
+});
 it("shares one album lookup, resolves a missing label by barcode and filters current visibility", async () => {
   const { entries, store, page } = fixture();
   const requests: Array<Request> = [];

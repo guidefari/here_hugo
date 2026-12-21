@@ -8,6 +8,7 @@ import { Room } from "./room";
 import type { Model } from "./room";
 import { labelHref } from "./route";
 import type { LabelLibrary } from "../shared/labels";
+import { labelKey } from "../shared/labels";
 
 const id = "0123456789ABCDEFGHIJKL";
 const track = {
@@ -107,6 +108,37 @@ it("deep links to complete release groups with artwork, credits and recording li
   expect(html).not.toContain("Other");
   expect(html).toContain("All labels");
   expect(html).not.toContain("Credit source");
+});
+
+it("renders the actual label-facts provider and accepts both sourced formats", async () => {
+  for (const [source, provider] of [
+    ["https://www.wikidata.org/entity/Q123", "Wikidata"],
+    ["https://musicbrainz.org/label/0a1b2c3d-1111-2222-3333-444455556666", "MusicBrainz"],
+  ]) {
+    const labels = await Effect.runPromise(
+      readLabels(async () =>
+        Response.json({
+          indexing: false,
+          items,
+          facts: {
+            [labelKey(track.label)]: {
+              name: track.label,
+              type: "Record label",
+              area: "Germany",
+              begin: "2007",
+              end: null,
+              links: [],
+              source,
+            },
+          },
+        }),
+      ),
+    );
+    const html = await render(labelHref(track.label), "", "count", false, items, { labels });
+    expect(html).toContain(`Facts from ${provider}`);
+    expect(html).toContain(`href="${source}"`);
+  }
+  expect(await render(labelHref(track.label))).toContain("No sourced label facts yet.");
 });
 
 it("distinguishes an incomplete index from missing credits and rejects malformed data", async () => {

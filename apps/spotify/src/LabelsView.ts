@@ -299,7 +299,7 @@ const heardDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
 const Facts = Room.fragment((h, facts: LabelFacts | undefined) => {
   if (!facts) {
-    return h.p.class("label-sourced is-empty").children("No MusicBrainz match yet.");
+    return h.p.class("label-sourced is-empty").children("No sourced label facts yet.");
   }
   const years = facts.begin
     ? facts.end
@@ -307,29 +307,29 @@ const Facts = Room.fragment((h, facts: LabelFacts | undefined) => {
       : `since ${facts.begin.slice(0, 4)}`
     : "";
   const line = [facts.type, facts.area, years].filter(Boolean).join(" · ");
-  return h.div
-    .class("label-sourced")
-    .children(
-      line ? h.p.children(line) : null,
-      h.p
-        .class("label-links")
+  return h.div.class("label-sourced").children(
+    line ? h.p.children(line) : null,
+    h.p.class("label-links").children(
+      ...facts.links.map((link) =>
+        h.a
+          .key(link.url)
+          .attr("href", link.url)
+          .attr("target", "_blank")
+          .attr("rel", "noreferrer")
+          .children(link.kind),
+      ),
+      h.a
+        .class("label-source")
+        .attr("href", facts.source)
+        .attr("target", "_blank")
+        .attr("rel", "noreferrer")
         .children(
-          ...facts.links.map((link) =>
-            h.a
-              .key(link.url)
-              .attr("href", link.url)
-              .attr("target", "_blank")
-              .attr("rel", "noreferrer")
-              .children(link.kind),
-          ),
-          h.a
-            .class("label-source")
-            .attr("href", facts.source)
-            .attr("target", "_blank")
-            .attr("rel", "noreferrer")
-            .children("Facts from MusicBrainz"),
+          facts.source.startsWith("https://www.wikidata.org/")
+            ? "Facts from Wikidata"
+            : "Facts from MusicBrainz",
         ),
-    );
+    ),
+  );
 });
 
 const LabelHead = Room.fragment((h, input: { label: Label; m: typeof Model.Type }) => {

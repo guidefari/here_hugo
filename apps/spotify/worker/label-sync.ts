@@ -3,6 +3,11 @@ import { indexKey, library, readIndex, spotifyAlbum } from "./record-labels";
 import type { Credit } from "./record-labels";
 import type { Store } from "./poll";
 import { spotifyCooling } from "../../../packages/spotify-api/cooldown";
+import { Effect } from "effect";
+import {
+  MetadataCatalog,
+  metadataCatalogLayer,
+} from "../../../packages/spotify-api/catalog-client";
 
 const interval = 300_000;
 const refresh = 30 * 86_400_000;
@@ -10,6 +15,11 @@ const last = (url: string) => url.slice(url.lastIndexOf("/") + 1);
 const ids = (urls: Array<string>) => urls.map(last).join(",");
 const code = (value: string | null | undefined) =>
   value && /^(?:\d{12,14}|\d{8})$/.test(value) ? value : null;
+const musicBrainzReady = Effect.fn("Labels.musicBrainzReady")(function* (now: number) {
+  const client = yield* MetadataCatalog;
+  const state = yield* client.limit("https://musicbrainz.org/ws/2/release/");
+  return state.until <= now;
+});
 
 export async function collectLabels(store: Store, now: number, send: typeof fetch = fetch) {
   const state = await readIndex(store);
@@ -47,7 +57,12 @@ export async function collectLabels(store: Store, now: number, send: typeof fetc
   const pendingByProvider: Record<Provider, boolean> = {
     apple: Boolean(songs.length || apple.length),
     spotify: spotify.length > 0 && !(await spotifyCooling(store, now)),
-    musicbrainz: Boolean(barcode),
+    musicbrainz:
+      Boolean(barcode) &&
+      (await musicBrainzReady(now).pipe(
+        Effect.provide(metadataCatalogLayer(store, send)),
+        Effect.runPromise,
+      )),
   };
   const jobs: Record<Provider, () => Promise<void>> = {
     apple: async () => {
