@@ -69,7 +69,7 @@
   aspect-ratio: 1;
   background: var(--surface-2);
   overflow: hidden;
-  border-radius: 0;
+  border-radius: 3px;
   font: 800 3rem var(--display);
 }
 .sleeve img {
@@ -197,7 +197,7 @@
 .layout,
 .pager button,
 .empty button {
-  border-radius: 0;
+  border-radius: var(--radius);
   border: 1px solid var(--line-strong);
 }
 .actions button:hover,
@@ -211,7 +211,7 @@
   height: 46px;
   background: var(--accent);
   color: var(--accent-ink);
-  border-radius: 0;
+  border-radius: var(--radius);
   padding: 0 6px;
   gap: 12px;
   font-size: var(--t-small);
@@ -251,7 +251,7 @@
   height: 46px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -274,7 +274,7 @@
 .collection-switch button {
   min-height: 44px;
   padding: 8px 16px;
-  border-radius: 0;
+  border-radius: var(--radius);
   color: var(--muted);
 }
 .collection-switch [aria-pressed="true"] {
@@ -307,7 +307,7 @@
   min-height: 42px;
   padding: 8px 14px;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -332,7 +332,7 @@
   padding: 4px 12px;
   margin-top: 10px;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius);
   font-size: var(--t-small);
   text-align: center;
   color: var(--muted);
@@ -361,7 +361,7 @@
   min-height: 44px;
   padding: 10px 18px;
   border: 1px solid var(--accent);
-  border-radius: 0;
+  border-radius: var(--radius);
   color: var(--accent);
 }
 .catalogue-error {
@@ -405,7 +405,7 @@
   min-height: 46px;
   padding: 10px 24px;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius);
   margin: 36px auto;
 }
 .picks-footnote {
@@ -445,7 +445,7 @@
 .search {
   margin-left: auto;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius);
   padding: 0 16px;
   gap: 10px;
   color: var(--muted);
@@ -474,7 +474,7 @@
 .years button {
   line-height: 20px;
   padding: 8px 13px;
-  border-radius: 0;
+  border-radius: var(--radius);
 }
 .years [aria-pressed="true"] {
   background: var(--ink);
@@ -724,10 +724,9 @@
 }
 .notes h1,
 .stats h2 {
-  font: 800 var(--t-heading) / 1 var(--display);
-  font-stretch: 78%;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font: 800 var(--t-heading) / 1.05 var(--display);
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .notes h1 {
