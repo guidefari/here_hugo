@@ -9,6 +9,7 @@ import type { Model } from "./room";
 import { labelHref } from "./route";
 import type { LabelLibrary } from "../shared/labels";
 import { labelKey } from "../shared/labels";
+import type { LabelEnrichment } from "../shared/label-enrichment";
 
 const id = "0123456789ABCDEFGHIJKL";
 const track = {
@@ -86,6 +87,72 @@ it("ranks distinct releases, sorts by name and filters normalized labels", async
   expect(filtered).toContain(alpha);
   expect(filtered).not.toContain(href);
   expect(await render("#/labels", "missing")).toContain("No labels match");
+});
+
+it("keeps enrichment diagnostics collapsed and separates misses, retry backlogs and provider availability", async () => {
+  const now = Date.UTC(2026, 11, 21, 12);
+  const enrichment: LabelEnrichment = {
+    observedAt: now,
+    eligible: 1250,
+    processed: 24,
+    sourced: 4,
+    noMatch: 12,
+    retrying: 8,
+    pending: 1226,
+    nextRetryAt: now + 60_000,
+    providers: {
+      musicbrainz: { status: "cooldown", retryAt: now + 7_200_000, failures: 2 },
+      wikidata: { status: "ready", failures: 0 },
+    },
+  };
+  const labels = { indexing: false, items, enrichment };
+  const html = await render("#/labels", "", "count", false, items, { labels });
+  expect(html).toContain('<details class="label-enrichment">');
+  expect(html).toContain("Enrichment status");
+  expect(html).toContain("4 of 1,250 labels sourced");
+  expect(html).toContain("No confident match");
+  expect(html).toContain("Awaiting retry");
+  expect(html).toContain("Paused until");
+  expect(html).toContain("2 consecutive failures");
+  expect(html).toContain("Ready for requests");
+  expect(html).toContain("Next label retry:");
+  expect(html).toContain("Processed includes deferred checks");
+  expect(html.indexOf("Enrichment status")).toBeLessThan(
+    html.indexOf('aria-label="Search labels"'),
+  );
+  expect(await render(labelHref(track.label), "", "count", false, items, { labels })).not.toContain(
+    "Enrichment status",
+  );
+});
+
+it("shows unknown diagnostics without implying healthy providers or a complete enrichment backlog", async () => {
+  const now = Date.UTC(2026, 11, 21, 12);
+  const enrichment: LabelEnrichment = {
+    observedAt: now,
+    eligible: 1,
+    processed: 1,
+    sourced: 0,
+    noMatch: 0,
+    retrying: 1,
+    pending: 0,
+    nextRetryAt: now - 1,
+    providers: {
+      musicbrainz: { status: "unknown" },
+      wikidata: { status: "ready", failures: 3 },
+    },
+  };
+  const html = await render("#/labels", "", "count", false, items, {
+    labels: { indexing: false, items, enrichment },
+  });
+  expect(html).toContain("Status unavailable");
+  expect(html).toContain("Ready to retry");
+  expect(html).toContain("3 consecutive failures");
+  expect(html).toContain("Retry due:");
+  expect(
+    await render("#/labels", "", "count", false, items, {
+      labels: { indexing: false, items, enrichment: null },
+    }),
+  ).toContain("Enrichment status unavailable");
 });
 
 it("deep links to complete release groups with artwork, credits and recording links", async () => {

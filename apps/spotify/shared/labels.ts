@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { BandcampUrl } from "./bandcamp-labels";
+import { LabelEnrichment } from "./label-enrichment";
 
 export const CreditSource = Schema.String.check(
   Schema.makeFilter((value) => {
@@ -50,6 +51,7 @@ export const LabelLibrary = Schema.Struct({
   indexing: Schema.Boolean,
   facts: Schema.optionalKey(Schema.Record(Schema.String, LabelFacts)),
   plays: Schema.optionalKey(Schema.Record(Schema.String, LabelPlays)),
+  enrichment: Schema.optionalKey(Schema.NullOr(LabelEnrichment)),
   items: Schema.Array(
     Schema.Struct({
       label: Schema.NonEmptyString,

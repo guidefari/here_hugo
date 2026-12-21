@@ -7,6 +7,7 @@ import { ReminderAction } from "./ReminderAction";
 import { Cover, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { labelHref } from "./route";
+import { LabelEnrichmentStatus } from "./LabelEnrichmentStatus";
 import "./labels.css";
 
 type Library = typeof LabelLibrary.Type;
@@ -445,6 +446,7 @@ export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
       labelsStatus === "failed" || (indexing && labelName)
         ? LabelsStatus(h, { failed: labelsStatus === "failed", indexing })
         : null,
+      labelsStatus === "ready" && !labelName ? LabelEnrichmentStatus(h, labels?.enrichment) : null,
       index && !labelName && index.size ? Directory(h, { labels: index, m, indexing }) : null,
       label ? h.div.children(...[...label.releases.values()].map((r) => ReleaseGroup(h, r))) : null,
       labelsStatus === "ready" && !indexing && (!index?.size || (labelName && !label))

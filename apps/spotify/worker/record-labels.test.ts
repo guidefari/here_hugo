@@ -5,6 +5,9 @@ import { musicBrainzLabel } from "./label-catalog";
 import { spotifyEdition } from "./recording-directory";
 import { visibleListening } from "../../../packages/spotify-api/listening";
 import { cooldownKey } from "../../../packages/spotify-api/cooldown";
+import { factsKey } from "./label-facts";
+import { LabelLibrary } from "../shared/labels";
+import { Schema } from "effect";
 
 const albumId = "a".repeat(22);
 const barcode = "123456789012";
@@ -36,6 +39,95 @@ const result = {
   count: 1,
   releases: [{ barcode, "label-info": [{ label: { name: "Imprint" } }] }],
 };
+it("serves read-only enrichment diagnostics without exposing cached labels outside the visible library", async () => {
+  const { entries, store } = fixture();
+  const now = Date.UTC(2026, 11, 21, 12);
+  entries.set(
+    indexKey,
+    JSON.stringify({
+      releases: {
+        [`https://open.spotify.com/album/${albumId}`]: {
+          label: "Imprint",
+          barcode,
+          image: null,
+          checked: now,
+        },
+      },
+      links: {},
+      fallback: {},
+      next: now,
+      turn: 0,
+    }),
+  );
+  entries.set(
+    factsKey,
+    JSON.stringify({
+      labels: {},
+      checked: { imprint: now - 1, "not in library": now },
+      retry: {},
+    }),
+  );
+  entries.set(
+    "catalog:limits:v1:musicbrainz",
+    JSON.stringify({
+      until: now + 1000,
+      next: 0,
+      failures: 1,
+    }),
+  );
+  const response = await labelLibrary(
+    new Request("https://music.test/api/listening/labels"),
+    {
+      get: store.get,
+      put: async () => {
+        throw new Error("Read-only status cannot write");
+      },
+    },
+    undefined,
+    now,
+  );
+  expect(response.status).toBe(200);
+  const body = Schema.decodeUnknownSync(LabelLibrary)(await response.json());
+  expect(body.enrichment).toMatchObject({
+    eligible: 1,
+    processed: 1,
+    sourced: 0,
+    noMatch: 1,
+    retrying: 0,
+    pending: 0,
+    providers: {
+      musicbrainz: { status: "cooldown", retryAt: now + 1000, failures: 1 },
+      wikidata: { status: "ready", failures: 0 },
+    },
+  });
+});
+it("keeps the labels response available when enrichment storage cannot be read", async () => {
+  const { store } = fixture();
+  const response = await labelLibrary(new Request("https://music.test/api/listening/labels"), {
+    get: async (key) => {
+      if (key === factsKey) {
+        throw new Error("Unavailable");
+      }
+      return store.get(key);
+    },
+    put: store.put,
+  });
+  expect(response.status).toBe(200);
+  const body = Schema.decodeUnknownSync(LabelLibrary)(await response.json());
+  expect(body.enrichment).toBeNull();
+});
+it("does not report malformed enrichment state as an empty or completed backlog", async () => {
+  const { store, entries } = fixture();
+  entries.set(factsKey, "malformed");
+  const response = await labelLibrary(
+    new Request("https://music.test/api/listening/labels"),
+    store,
+  );
+  expect(response.status).toBe(200);
+  const body = Schema.decodeUnknownSync(LabelLibrary)(await response.json());
+  expect(body.enrichment).toBeNull();
+  expect(entries.get(factsKey)).toBe("malformed");
+});
 it("skips a cooled MusicBrainz endpoint while continuing other catalog work", async () => {
   const { entries, store } = fixture();
   entries.set(

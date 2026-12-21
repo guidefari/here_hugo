@@ -170,7 +170,24 @@ it("preserves the existing endpoint when evidence is absent and requires D1 when
   const request = new Request("https://music.test/api/listening/labels");
   expect((await labelLibrary(request, store)).status).toBe(503);
   entries.delete(bandcampLabelsKey);
-  const response = await labelLibrary(request, store);
+  const response = await labelLibrary(request, store, undefined, 1000);
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ indexing: false, items: [] });
+  expect(await response.json()).toEqual({
+    indexing: false,
+    items: [],
+    enrichment: {
+      observedAt: 1000,
+      eligible: 0,
+      processed: 0,
+      sourced: 0,
+      noMatch: 0,
+      retrying: 0,
+      pending: 0,
+      nextRetryAt: null,
+      providers: {
+        musicbrainz: { status: "ready", failures: 0 },
+        wikidata: { status: "ready", failures: 0 },
+      },
+    },
+  });
 });

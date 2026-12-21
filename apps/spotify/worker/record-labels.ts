@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { metadataCatalogLayer } from "../../../packages/spotify-api/catalog-client";
 import type { D1Database } from "@cloudflare/workers-types";
 import { SavedTrack } from "../../../packages/spotify-api/saved-library";
 import { Snapshot, snapshotKey } from "./apple-snapshot";
@@ -11,6 +12,7 @@ import { readFacts } from "./label-facts";
 import { readLabelPlays } from "./label-plays";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { bandcampLabels } from "./bandcamp-labels";
+import { enrichmentStatus } from "./label-enrichment";
 
 export const indexKey = "labels:v1";
 const Credit = Schema.Struct({
@@ -164,7 +166,12 @@ export function labelCandidates(
     }));
 }
 
-export async function labelLibrary(request: Request, store: Store, db?: D1Database) {
+export async function labelLibrary(
+  request: Request,
+  store: Store,
+  db?: D1Database,
+  now = Date.now(),
+) {
   const headers = { "Cache-Control": "no-store" };
   if (request.method !== "GET") {
     return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
@@ -179,10 +186,17 @@ export async function labelLibrary(request: Request, store: Store, db?: D1Databa
       Object.entries(facts?.labels ?? {}).flatMap(([key, value]) => (value ? [[key, value]] : [])),
     );
     const body: typeof LabelLibrary.Type = LabelLibrary.make({ items, indexing });
+    const enrichment = facts
+      ? await enrichmentStatus(items, facts, now).pipe(
+          Effect.provide(metadataCatalogLayer(store)),
+          Effect.runPromise,
+        )
+      : null;
     const enriched = {
       ...body,
       facts: Object.keys(known).length ? known : undefined,
       plays: plays?.labels,
+      enrichment,
     };
     return Response.json(enriched, { headers });
   } catch {

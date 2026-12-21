@@ -1,0 +1,58 @@
+.label-enrichment {
+  margin-top: var(--space-4);
+  border-block: 1px solid var(--line);
+  font-size: var(--t-small);
+}
+.label-enrichment summary {
+  min-height: var(--space-11);
+  padding-block: var(--space-3);
+  cursor: pointer;
+  font-weight: 650;
+}
+.label-enrichment summary:hover {
+  color: var(--accent);
+}
+.label-enrichment summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-1);
+}
+.label-enrichment summary > span {
+  margin-left: var(--space-3);
+  color: var(--muted);
+  font-weight: 400;
+}
+.enrichment-body {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-4);
+}
+.enrichment-body dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+.enrichment-body dt,
+.enrichment-body p,
+.enrichment-providers li > div > span {
+  color: var(--muted);
+}
+.enrichment-body dd {
+  margin: 0;
+  font-weight: 650;
+}
+.labels .enrichment-providers {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.enrichment-providers li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.enrichment-providers li[data-status="cooldown"] > p {
+  color: var(--stamp);
+}

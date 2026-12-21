@@ -25,13 +25,25 @@ const FactsIndex = Schema.Struct({
   checked: Schema.Record(Schema.String, Schema.Int),
   retry: Schema.optionalKey(Schema.Record(Schema.String, Schema.Int)),
 });
-type FactsIndex = typeof FactsIndex.Type;
-const decodeIndex = Schema.decodeUnknownOption(Schema.fromJsonString(FactsIndex));
+export type FactsIndex = typeof FactsIndex.Type;
+export class FactsUnavailable extends Schema.TaggedError<FactsUnavailable>()("FactsUnavailable", {
+  reason: Schema.Literals(["storage", "decode"]),
+}) {}
+export const readFactsEffect = Effect.fn("Labels.readFacts")(function* (store: Pick<Store, "get">) {
+  const raw = yield* Effect.tryPromise({
+    try: () => store.get(factsKey),
+    catch: () => new FactsUnavailable({ reason: "storage" }),
+  });
+  if (raw === null) {
+    return { labels: {}, checked: {} } satisfies FactsIndex;
+  }
+  return yield* Schema.decodeUnknownEffect(Schema.fromJsonString(FactsIndex))(raw).pipe(
+    Effect.mapError(() => new FactsUnavailable({ reason: "decode" })),
+  );
+});
 
-export async function readFacts(store: Pick<Store, "get">): Promise<FactsIndex> {
-  const raw = await store.get(factsKey);
-  const decoded = raw ? decodeIndex(raw) : null;
-  return decoded?._tag === "Some" ? decoded.value : { labels: {}, checked: {} };
+export function readFacts(store: Pick<Store, "get">): Promise<FactsIndex> {
+  return Effect.runPromise(readFactsEffect(store));
 }
 
 const ReleaseSearch = Schema.Struct({
@@ -127,6 +139,11 @@ const quote = (value: string) => `"${value.replaceAll(/["\\]/g, " ").trim()}"`;
 
 export type LabelCandidate = { readonly name: string; readonly artists: ReadonlyArray<string> };
 
+export function canEnrichLabel(name: string) {
+  const key = labelKey(name);
+  return !generic.has(key) && !/\(pty\)|\bltd\b|\blimited\b|\binc\b/.test(key);
+}
+
 export function dueLabels(
   candidates: ReadonlyArray<LabelCandidate>,
   index: FactsIndex,
@@ -137,7 +154,7 @@ export function dueLabels(
     if ((index.retry?.[key] ?? 0) > now) {
       return false;
     }
-    if (generic.has(key) || /\(pty\)|\bltd\b|\blimited\b|\binc\b/.test(key)) {
+    if (!canEnrichLabel(name)) {
       return false;
     }
     const checked = index.checked[key];
@@ -154,7 +171,7 @@ export const enrichLabelFacts = Effect.fn("Labels.enrichFacts")(function* (
   now: number,
 ) {
   const client = yield* MetadataCatalog;
-  const index = yield* Effect.tryPromise(() => readFacts(store));
+  const index = yield* readFactsEffect(store);
   const due = dueLabels(candidates, index, now).slice(0, perRun);
   if (!due.length) {
     return;
