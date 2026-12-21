@@ -11,11 +11,15 @@ const workspaceRoot = fileURLToPath(new URL("../..", import.meta.url));
 const markdownPassthroughLayout = fileURLToPath(
   new URL("./src/layouts/MarkdownPassthrough.astro", import.meta.url),
 );
-const { ASTRO_ALLOWED_HOST: allowedHost } = loadEnv(
-  process.env.NODE_ENV ?? "development",
-  workspaceRoot,
-  "",
-);
+const { ASTRO_ALLOWED_HOST: allowedHost, ASTRO_ALLOWED_HOSTS: additionalAllowedHosts = "" } =
+  loadEnv(process.env.NODE_ENV ?? "development", workspaceRoot, "");
+const allowedHosts = [
+  ...(allowedHost ? [allowedHost] : []),
+  ...additionalAllowedHosts
+    .split(",")
+    .map((host) => host.trim())
+    .filter((host) => host.length > 0),
+];
 
 const playgroundIsolation = {
   name: "playground-cross-origin-isolation",
@@ -72,7 +76,7 @@ export default defineConfig({
     build: { sourcemap: true },
     plugins: [tailwindcss(), playgroundIsolation],
     server: {
-      ...(allowedHost ? { allowedHosts: [allowedHost] } : {}),
+      allowedHosts,
       fs: {
         allow: [workspaceRoot],
       },
@@ -88,7 +92,7 @@ export default defineConfig({
         "effect.solutions",
         "effect.institute",
       ].map((layout) => ({
-        find: new RegExp(`^${layout.replaceAll(".", "\\.")}$`),
+        find: new RegExp(`^${layout.replaceAll(".", String.raw`\.`)}$`),
         replacement: markdownPassthroughLayout,
       })),
     },

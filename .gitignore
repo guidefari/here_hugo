@@ -24,6 +24,7 @@ apps/research/dist
 apps/research/.generated
 apps/research/public/rss.xml
 .env
+.env.development.local
 apps/research/public/wheels/
 /.cache/music-*
 /.cache/history-*
