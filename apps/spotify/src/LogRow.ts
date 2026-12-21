@@ -1,0 +1,162 @@
+import { safeLink } from "./data";
+import { icons } from "./icons";
+import { providerName } from "./provider";
+import { sourceLabel } from "./recent-feed";
+import type { RecentSource } from "./recent-feed";
+import { RowActions } from "./RowActions";
+import { recordingHref } from "./route";
+import { Cover, Icon, Room, number } from "./room";
+import { Unlogged } from "./Unlogged";
+
+export type RowTime =
+  | { readonly kind: "at"; readonly at: number; readonly clock: Intl.DateTimeFormat }
+  | { readonly kind: "saved"; readonly iso: string; readonly text: string }
+  | {
+      readonly kind: "seen";
+      readonly after: number;
+      readonly at: number;
+      readonly clock: Intl.DateTimeFormat;
+    }
+  | { readonly kind: "unknown"; readonly reason: string }
+  | null;
+
+export type LogRowInput = {
+  readonly id: string;
+  readonly key: string;
+  readonly kind: "track" | "artist" | "album" | "playlist";
+  readonly title: string;
+  readonly href: string | null;
+  readonly art: string | null;
+  readonly credit: string;
+  readonly release: string;
+  readonly source: RecentSource | null;
+  readonly time: RowTime;
+  readonly lead: number | null;
+  readonly plays: { readonly count: number; readonly share: number } | null;
+  readonly reminderUrl?: string | null;
+  readonly tag?: string | null;
+};
+
+const SourceMark = Room.fragment((h, source: RecentSource) =>
+  h.span.class(`source-mark source-${source}`).children(sourceLabel[source]),
+);
+
+const Time = Room.fragment((h, time: NonNullable<RowTime>) => {
+  switch (time.kind) {
+    case "at":
+      return h.time
+        .attr("datetime", new Date(time.at).toISOString())
+        .children(time.clock.format(time.at));
+    case "saved":
+      return h.time
+        .attr("datetime", time.iso)
+        .attr("aria-label", `Saved ${time.text}`)
+        .children(time.text);
+    case "seen":
+      return h.time
+        .class("seen")
+        .attr("datetime", new Date(time.at).toISOString())
+        .attr(
+          "title",
+          `First seen in Apple Music’s recent list between ${time.clock.format(time.after)} and ${time.clock.format(time.at)}. Apple doesn’t share play times.`,
+        )
+        .children(`seen ${time.clock.format(time.at)}`);
+    case "unknown":
+      return Unlogged(h, time.reason);
+  }
+});
+
+const Plays = Room.fragment((h, plays: NonNullable<LogRowInput["plays"]>) =>
+  h.span
+    .class("log-count")
+    .attr("aria-label", `${plays.count} plays`)
+    .children(
+      h.span.class("log-count-number").children(number(plays.count)),
+      h.span
+        .class("log-count-track")
+        .attr("aria-hidden", "true")
+        .children(
+          h.span.class("log-count-bar").style({ width: `${Math.max(2, plays.share * 100)}%` }),
+        ),
+    ),
+);
+
+const Title = Room.fragment(
+  (
+    h,
+    input: {
+      row: LogRowInput;
+      recording: string | null;
+      external: string | null;
+      provider: string | null;
+    },
+  ) => {
+    const { row, recording, external, provider } = input;
+    if (recording) {
+      return h.a.class("log-title").attr("href", recording).children(row.title);
+    }
+    if (external) {
+      return h.a
+        .class("log-title is-external")
+        .attr("href", external)
+        .attr("target", "_blank")
+        .attr("rel", "noreferrer")
+        .children(
+          row.title,
+          Icon(h, icons.open),
+          h.span.class("visually-hidden").children(`Opens ${provider ?? "provider"} in a new tab`),
+        );
+    }
+    return h.strong.class("log-title").children(row.title);
+  },
+);
+
+export const LogRow = Room.fragment((h, row: LogRowInput) => {
+  const external = safeLink(row.href);
+  const recording = recordingHref(row.href);
+  const provider = providerName(external);
+  const title = Title(h, { row, recording, external, provider });
+  return h.li
+    .key(row.key)
+    .class(
+      `log-row${row.source ? ` from-${row.source}` : ""}${row.plays ? " has-count" : ""}${row.tag ? ` ${row.tag}` : ""}`,
+    )
+    .children(
+      row.lead === null ? null : h.span.class("log-lead").children(String(row.lead)),
+      Cover(h, row.art, row.release || row.title),
+      h.div
+        .class("log-name")
+        .children(
+          title,
+          row.credit || row.release
+            ? h.span
+                .class("log-credit")
+                .children(
+                  row.credit,
+                  row.release && row.release !== row.title
+                    ? h.span.class("log-release").children(row.release)
+                    : null,
+                )
+            : null,
+        ),
+      row.time || row.source
+        ? h.span
+            .class("log-time")
+            .children(
+              row.time ? Time(h, row.time) : null,
+              row.source ? SourceMark(h, row.source) : null,
+            )
+        : null,
+      row.plays ? Plays(h, row.plays) : null,
+      RowActions(h, {
+        id: row.id,
+        title: row.title,
+        external: recording ? external : null,
+        remind: {
+          kind: row.kind,
+          title: row.title,
+          url: row.reminderUrl === undefined ? external : row.reminderUrl,
+        },
+      }),
+    );
+});

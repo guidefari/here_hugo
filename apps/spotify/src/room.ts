@@ -7,15 +7,16 @@ import {
   EntityKind,
   EntityPage,
   ListeningArchivePage,
+  ListeningPage,
 } from "../../../packages/spotify-api/listening";
 import { SavedFilter, SavedPage } from "../../../packages/spotify-api/saved-library";
 import { readSavedPage } from "./saved-client";
 import { readListeningPage } from "./listening-client";
-import { View, labelName, parseRoute, recordingId, timelineDay } from "./route";
+import { View, knownRoute, labelName, parseRoute, recordingId, timelineDay } from "./route";
 import { LabelLibrary } from "../shared/labels";
 import { readLabels } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
-import { TimelinePage } from "../shared/timeline";
+import { Observation, TimelinePage } from "../shared/timeline";
 import { readEntityPage } from "./entities-client";
 import {
   Archive,
@@ -32,8 +33,11 @@ export const initial: typeof Filter.Type = { q: "", year: "", sort: "top", offse
 const LabelSort = Schema.Literals(["count", "name"]);
 export const Model = Schema.Struct({
   view: View,
+  notFound: Schema.Boolean,
   labelName: Schema.NullOr(Schema.String),
   labelQuery: Schema.String,
+  labelLetter: Schema.String,
+  labelPage: Schema.Int,
   labelSort: LabelSort,
   labels: Schema.NullOr(LabelLibrary),
   labelsStatus: Schema.Literals(["idle", "loading", "ready", "failed"]),
@@ -42,12 +46,14 @@ export const Model = Schema.Struct({
   day: Schema.String,
   timeline: Schema.NullOr(TimelinePage),
   timelineStatus: Schema.Literals(["loading", "ready", "failed"]),
+  appleSeen: Schema.Record(Schema.String, Schema.Array(Observation)),
   month: Schema.String,
   entities: Schema.NullOr(EntityPage),
   entitiesEarliest: Schema.NullOr(Schema.Int),
   entitiesLoading: Schema.Boolean,
   entitiesError: Schema.Boolean,
   listening: Schema.NullOr(ListeningArchivePage),
+  rotation: Schema.NullOr(ListeningPage),
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
@@ -75,6 +81,7 @@ export const Model = Schema.Struct({
 export const Message = UiSchema.TaggedEnum({
   Navigated: {
     view: View,
+    notFound: Schema.Boolean,
     month: Schema.String,
     day: Schema.String,
     id: Schema.NullOr(Schema.String),
@@ -84,6 +91,8 @@ export const Message = UiSchema.TaggedEnum({
   LabelsFailed: {},
   RetryLabels: {},
   SearchedLabels: { query: Schema.String },
+  LetteredLabels: { letter: Schema.String },
+  PagedLabels: { page: Schema.Int },
   SortedLabels: { sort: LabelSort },
   ReceivedRecording: { id: Schema.String, recording: RecordingState },
   RetryRecording: {},
@@ -91,6 +100,8 @@ export const Message = UiSchema.TaggedEnum({
   LoadedTimeline: { page: TimelinePage, cursor: Schema.NullOr(Schema.String) },
   TimelineFailed: { day: Schema.String },
   MoreTimeline: {},
+  LoadedRotation: { page: Schema.NullOr(ListeningPage) },
+  LoadedAppleDay: { day: Schema.String, observations: Schema.Array(Observation) },
   LoadedEntities: { page: EntityPage, append: Schema.Boolean },
   EntitiesFailed: { kind: EntityKind, month: Schema.String },
   SelectedMonth: { view: EntityKind, month: Schema.String },
@@ -126,6 +137,8 @@ export const Message = UiSchema.TaggedEnum({
   SteppedRecord: { index: Schema.Int },
   ToggledStats: {},
   ToggledList: {},
+  SkippedToContent: {},
+  JumpedToApple: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
 export const LoadLabels = Command.make("room/LoadLabels", { args: {}, mode: "switch" }, () =>
@@ -144,6 +157,109 @@ export const LoadRecording = Command.make(
       Effect.match({
         onSuccess: (recording) => Message.ReceivedRecording({ id, recording }),
         onFailure: () => Message.ReceivedRecording({ id, recording: { status: "failed" } }),
+      }),
+    ),
+);
+const RecordingImage = Schema.Struct({ image: Schema.NullOr(Schema.String) });
+export const LoadRotation = Command.make("room/LoadRotation", { args: {}, mode: "switch" }, () =>
+  Effect.tryPromise(async (signal) => {
+    const options = { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) };
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const [response, albums] = await Promise.all([
+      fetch("/api/listening?days=7", options),
+      fetch(`/api/listening/entities?kind=albums&month=${month}`, options).catch(() => null),
+    ]);
+    if (!response.ok) {
+      throw Error("Rotation unavailable");
+    }
+    const page = Schema.decodeUnknownSync(ListeningPage)(await response.json());
+    const shelf = albums?.ok
+      ? Schema.decodeUnknownOption(EntityPage)(await albums.json()).pipe((option) =>
+          option._tag === "Some" ? option.value : null,
+        )
+      : null;
+    if (!shelf) {
+      return page;
+    }
+    const artwork = { ...page.artwork };
+    for (const album of page.albums) {
+      const named = shelf.items.filter((item) => item.title === album.title && item.sample);
+      const match = named.find((item) => item.detail === album.detail) ?? named[0];
+      const art = match?.sample ? shelf.artwork[match.sample] : undefined;
+      if (album.sample && !artwork[album.sample] && art) {
+        artwork[album.sample] = art;
+      }
+    }
+    const missing = page.albums
+      .slice(0, 8)
+      .flatMap((album) =>
+        album.sample && !artwork[album.sample] && album.sample.startsWith("spotify:track:")
+          ? [album.sample]
+          : [],
+      );
+    const found = await Promise.all(
+      missing.map(async (sample): Promise<readonly [string, string | null]> => {
+        const response = await fetch(
+          `/api/listening/recording?id=${sample.slice("spotify:track:".length)}`,
+          options,
+        ).catch(() => null);
+        const decoded = response?.ok
+          ? Schema.decodeUnknownOption(RecordingImage)(await response.json())
+          : null;
+        const image = decoded?._tag === "Some" ? decoded.value.image : null;
+        return [sample, image?.replace("ab67616d00004851", "ab67616d00001e02") ?? null];
+      }),
+    );
+    for (const [sample, image] of found) {
+      if (image) {
+        artwork[sample] = image;
+      }
+    }
+    return { ...page, artwork };
+  }).pipe(
+    Effect.match({
+      onSuccess: (page) => Message.LoadedRotation({ page }),
+      onFailure: () => Message.LoadedRotation({ page: null }),
+    }),
+  ),
+);
+export const LoadAppleDay = Command.make(
+  "room/LoadAppleDay",
+  { args: { day: Schema.String } },
+  ({ day }) =>
+    Effect.tryPromise(async (signal) => {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const observations: Array<typeof Observation.Type> = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 4; page++) {
+        const params = new URLSearchParams({ day, zone });
+        if (cursor) {
+          params.set("cursor", cursor);
+        }
+        const response = await fetch(`/api/listening/timeline?${params}`, {
+          signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          throw Error("Timeline unavailable");
+        }
+        const result = Schema.decodeUnknownSync(TimelinePage)(await response.json());
+        for (const entry of result.entries) {
+          if (entry.kind === "observation") {
+            observations.push(entry);
+          }
+        }
+        cursor = result.nextCursor;
+        if (!cursor) {
+          break;
+        }
+      }
+      return observations;
+    }).pipe(
+      Effect.match({
+        onSuccess: (observations) => Message.LoadedAppleDay({ day, observations }),
+        onFailure: () => Message.LoadedAppleDay({ day, observations: [] }),
       }),
     ),
 );
@@ -239,6 +355,7 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
         Effect.succeed(
           Message.Navigated({
             ...route,
+            notFound: !knownRoute(location.hash),
             day: timelineDay(location.hash, new Date()),
             id: recordingId(location.hash),
             labelName: labelName(location.hash),

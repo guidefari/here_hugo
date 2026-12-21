@@ -2,32 +2,23 @@
 version: 1
 slug: "src-app-ts"
 primary_target: "src/App.ts"
-related_targets: ["src/ListeningDashboard.ts","src/EntityView.ts","src/ListeningParts.ts","src/Navigation.ts","src/MonthNav.ts","src/listening.css","src/tokens.css"]
----
-
----
-version: 1
-slug: "src-app-ts"
-primary_target: "src/App.ts"
-related_targets: ["src/ListeningDashboard.ts", "src/EntityView.ts", "src/ListeningParts.ts", "src/Navigation.ts", "src/MonthNav.ts", "src/listening.css", "src/tokens.css"]
+related_targets: ["src/ListeningDashboard.ts","src/ListeningParts.ts","src/LogRow.ts","src/Navigation.ts","src/LabelsView.ts","src/history/browser.ts","src/tokens.css","src/shell.css","src/listening.css"]
 ---
 
 # Listening site
 
-Mode: Operate. Replacement visual world proposed locally and awaiting the owner's approval. The earlier warm charcoal, orange and Fraunces look was rejected, as were the hero, stats strip, disclaimer footer and theme picker.
+Mode: Operate. Local preview only. Production rollout waits for owner review. The Station Log direction (2026-12) read as a spreadsheet in critique and is superseded by the owner's choice of a warmer, music-first world. The warm charcoal Fraunces look stays rejected.
 
 ## Direction contract
 
-THESIS: Listening leads, and real cover art leads the listening. A cassette J-card read as a working screen: ruled tracklists, a heavy wide grotesque for view titles, one ink colour, artwork as the only decoration. No marketing copy.
+THESIS: Listening room is a record shop kept by one listener. Artwork leads every view, the log is the just-played bin, and days, letters and labels are crate dividers you flip through. It refuses both the dark streaming dashboard and the spreadsheet log.
 
-OWN-WORLD: Cool paper and tape-shell dark from one light-dark() token set in tokens.css, following the system preference only (no picker, no stored override; stale overrides are cleared). Ultramarine is the single accent. Archivo Variable, wide and heavy for titles, normal width for data. Green and amber are status only.
+OWN-WORLD: Shop wall ground (pale stone grey, never cream) with white sleeve stock; warm near-black ink. One price-sticker orange carries actions and current state. Crate-divider card stock in a fixed set of saturated colours (ochre, teal, cobalt, plum, orange) appears only on divider tabs. Dark is the shop after hours: vinyl black ground, warm white ink, same divider colours lifted. Archivo only: wide heavy cuts for shop signage headings, normal width for entries, tabular figures. Square sleeves with a soft shelf shadow. Familiar web controls throughout.
 
-STORY: Visitors move between Recent, Artists, Albums, Tracks and Playlists via real hash links. Entity views browse every recorded entry for one calendar month, 20 per page, with month chips. Status UI appears only when collection is delayed, interrupted or failing.
+STORY: A visitor sees what is spinning now, what has been on rotation, then one just-played bin where Spotify and Apple Music sit together (Apple by first-seen time, never as play time). Any title opens its recording page; labels are crates with a cover mosaic, play counts and sourced facts.
 
-FIRST VIEWPORT: Header with brand, five-link navigation and playback. A plain view title with a factual count line, month chips, then covers: an album grid or ruled rank lists with thumbnails. Recent is plays grouped by day. A future Planned/Upcoming view fits as one more navigation link; none is built.
+FIRST VIEWPORT: 1440x900: header row (brand, four section tabs, on-air state, utilities). Listening opens with the now-spinning stand (large sleeve, vinyl sliding out, title, artist, release, last entry) beside an on-rotation rack of top sleeves for the stated period, then the just-played bin under a Today divider tab. 390x844: one-line top bar, compact stand, rack scrolls sideways, bin starts in the first viewport, bottom tab bar.
 
-FORM: seed: seed:7dd16363689d3f5a, assigned candidate 7, cassette J-card tracklist.
+FORM: Record shop wall, Impeccable's pick, rank 1 of 7; seed:c03de684f2728d63. Signature move: crate-divider tabs heading every group; the vinyl slides out of the sleeve while something plays.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
-
-Artwork provenance: Spotify oEmbed thumbnails for tracks already in the public listening data, resolved per request by the Worker within a fixed budget. No generated or fabricated imagery.

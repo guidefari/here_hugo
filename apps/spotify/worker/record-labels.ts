@@ -6,7 +6,9 @@ import { appleEdition, spotifyEdition, visible } from "./recording-directory";
 import type { Edition } from "./recording-directory";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
-import { LabelLibrary } from "../shared/labels";
+import { LabelLibrary, labelKey } from "../shared/labels";
+import { readFacts } from "./label-facts";
+import { readLabelPlays } from "./label-plays";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { bandcampLabels } from "./bandcamp-labels";
 
@@ -101,42 +103,88 @@ export async function library(store: Store) {
   }
   return { entries, links, pending: !songs || !albums || !saved };
 }
+export async function labelItems(store: Store, db?: D1Database) {
+  const [state, { entries, links, pending }, bandcamp] = await Promise.all([
+    readIndex(store),
+    library(store),
+    bandcampLabels(store, db),
+  ]);
+  const items = [...bandcamp];
+  let indexing = pending;
+  for (const { title, artist, album, url, image } of entries.values()) {
+    const release = links.get(url) ?? state.links[url];
+    if (release === undefined || !state.releases[release]) {
+      indexing ||= release !== "";
+      continue;
+    }
+    const row = state.releases[release];
+    const label = credit(state, release);
+    if (label) {
+      items.push({
+        title,
+        artist,
+        album,
+        url,
+        release,
+        label,
+        image: reminderArtwork(image ?? row.image),
+      });
+    } else {
+      indexing ||= !!row.barcode && state.fallback[row.barcode] === undefined;
+    }
+  }
+  return { items, indexing };
+}
+
+export function labelCandidates(
+  items: ReadonlyArray<{
+    readonly label: string;
+    readonly artist: string;
+    readonly release: string;
+  }>,
+) {
+  const labels = new Map<
+    string,
+    { name: string; releases: Set<string>; artists: Map<string, number> }
+  >();
+  for (const item of items) {
+    const key = labelKey(item.label);
+    const row = labels.get(key) ?? { name: item.label, releases: new Set(), artists: new Map() };
+    row.releases.add(item.release);
+    if (item.artist) {
+      row.artists.set(item.artist, (row.artists.get(item.artist) ?? 0) + 1);
+    }
+    labels.set(key, row);
+  }
+  return [...labels.values()]
+    .sort((a, b) => b.releases.size - a.releases.size)
+    .map(({ name, artists }) => ({
+      name,
+      artists: [...artists].sort((a, b) => b[1] - a[1]).map(([artist]) => artist),
+    }));
+}
+
 export async function labelLibrary(request: Request, store: Store, db?: D1Database) {
   const headers = { "Cache-Control": "no-store" };
   if (request.method !== "GET") {
     return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
   }
   try {
-    const [state, { entries, links, pending }, bandcamp] = await Promise.all([
-      readIndex(store),
-      library(store),
-      bandcampLabels(store, db),
+    const [{ items, indexing }, facts, plays] = await Promise.all([
+      labelItems(store, db),
+      readFacts(store).catch(() => null),
+      readLabelPlays(store).catch(() => null),
     ]);
-    const items = [...bandcamp];
-    let indexing = pending;
-    for (const { title, artist, album, url, image } of entries.values()) {
-      const release = links.get(url) ?? state.links[url];
-      if (release === undefined || !state.releases[release]) {
-        indexing ||= release !== "";
-        continue;
-      }
-      const row = state.releases[release];
-      const label = credit(state, release);
-      if (label) {
-        items.push({
-          title,
-          artist,
-          album,
-          url,
-          release,
-          label,
-          image: reminderArtwork(image ?? row.image),
-        });
-      } else {
-        indexing ||= !!row.barcode && state.fallback[row.barcode] === undefined;
-      }
-    }
-    return Response.json(LabelLibrary.make({ items, indexing }), { headers });
+    const known = Object.fromEntries(
+      Object.entries(facts?.labels ?? {}).flatMap(([key, value]) => (value ? [[key, value]] : [])),
+    );
+    const body: typeof LabelLibrary.Type = LabelLibrary.make({ items, indexing });
+    const enriched = {
+      ...body,
+      facts: Object.keys(known).length ? known : undefined,
+      plays: plays?.labels,
+    };
+    return Response.json(enriched, { headers });
   } catch {
     return new Response(null, { status: 503, headers });
   }

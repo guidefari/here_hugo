@@ -5,6 +5,7 @@ export const icons = {
   stats: "M4 20h16M7 16v-5M12 16V6M17 16V9",
   records: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   open: "M7 17 17 7M8 7h9v9",
+  bell: "M6 10a6 6 0 0 1 12 0c0 4 2 5 2 7H4c0-2 2-3 2-7M10 20a2.5 2.5 0 0 0 4 0M12 2v2",
   refresh: "M20 11a8 8 0 1 0-2 6M20 5v6h-6",
   playing: "M5 15v4M9.67 9v10M14.33 12v7M19 6v13",
   paused: "M9 6v12M15 6v12",

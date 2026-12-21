@@ -1,6 +1,6 @@
 import { safeLink, remindersEnabled } from "./data";
-import { ReminderAction } from "./ReminderAction";
-import { Room, Message, Cover, Icon } from "./room";
+import { RowActions } from "./RowActions";
+import { Room, Message, Icon } from "./room";
 import type { Model } from "./room";
 import { icons } from "./icons";
 
@@ -11,37 +11,35 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
   const state = m.now?.state ?? "disconnected";
   const label =
     m.checking && !m.now
-      ? "Checking playback…"
+      ? "Checking"
       : {
-          idle: recent ? "Recently played on Apple Music" : "Nothing playing",
-          playing: "Now playing",
+          idle: recent ? "Recent on Apple Music" : "Off air",
+          playing: "On air",
           paused: "Paused",
           disconnected: "Playback unavailable",
         }[state];
-  return h.div.class("playback").children(
-    track ? Cover(h, track.artwork, track.title) : null,
-    h.div.children(
-      h.span
-        .class(`state ${state}`)
-        .children(
-          Icon(h, recent ? icons.recent : icons[state]),
-          track && m.now?.service ? `${label} on ${m.now.service}` : label,
-        ),
-      track ? h.strong.children(`${track.title} · ${track.artist}`) : null,
-    ),
-    link
-      ? h.a
-          .attr("href", link)
-          .attr("target", "_blank")
-          .attr("rel", "noreferrer")
-          .attr("aria-label", recent ? "Open recent track on Apple Music" : "Open current track")
-          .children(Icon(h, icons.open))
-      : null,
-    track && remindersEnabled
-      ? ReminderAction(h, { kind: "track", title: track.title, url: link })
+  const line = track ? `${track.title} · ${track.artist}` : "";
+  return h.div.class("onair").children(
+    h.span
+      .class(`onair-state ${state}`)
+      .children(
+        Icon(h, recent ? icons.recent : icons[state]),
+        label,
+        track && m.now?.service
+          ? h.span.class("onair-service").children(` · ${m.now.service}`)
+          : null,
+      ),
+    track ? h.span.class("onair-track").attr("title", line).children(line) : null,
+    track
+      ? RowActions(h, {
+          id: "menu-onair",
+          title: track.title,
+          external: link,
+          remind: remindersEnabled ? { kind: "track", title: track.title, url: link } : null,
+        })
       : null,
     h.button
-      .class(m.checking ? "refreshing" : "")
+      .class(m.checking ? "onair-refresh refreshing" : "onair-refresh")
       .attr(
         "aria-label",
         m.archive ? "Refresh playback and archive" : "Refresh playback and listening history",

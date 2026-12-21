@@ -6,7 +6,8 @@ import { RecordingView } from "./RecordingView";
 import { Room } from "./room";
 import { readRecording } from "./recording-client";
 import { recordingHref, recordingId } from "./route";
-import { RankList, FeedEntry } from "./ListeningParts";
+import { RankList, feedRow } from "./ListeningParts";
+import { LogRow } from "./LogRow";
 import { SavedView } from "./SavedView";
 
 const id = "0123456789ABCDEFGHIJKL";
@@ -88,7 +89,22 @@ it("preserves provider links beside details in Tracks, Recent and Saved", async 
             },
           ],
         }),
-        FeedEntry(h, { ...song, source: "spotify", href: url, art: null, playedAt: at, key: id }),
+        LogRow(
+          h,
+          feedRow(
+            {
+              ...song,
+              source: "spotify",
+              href: url,
+              art: null,
+              playedAt: at,
+              key: id,
+              seen: null,
+              batch: null,
+            },
+            "recent-0",
+          ),
+        ),
         SavedView(h, m),
       ),
   });
@@ -98,19 +114,27 @@ it("preserves provider links beside details in Tracks, Recent and Saved", async 
 });
 
 it("links local timeline days while labelling UTC counts and partial listening time", async () => {
-  const html = await render(Response.json(page));
+  const html = await render(
+    Response.json({
+      ...page,
+      months: [
+        { month: "2026-02", plays: 1 },
+        { month: "2026-03", plays: 2 },
+      ],
+    }),
+  );
   for (const text of [
     page.image,
     url,
     "Rotation",
-    "3 recorded plays",
+    "3 plays",
     "#/timeline?day=2026-03-08",
     "#/timeline?day=2026-03-09",
-    "March 2026",
-    "(UTC)",
+    "Mar 2026",
+    "Months in UTC",
     "1 of 3 plays",
     "1 min 1 sec",
-    "Known qualifying scrobbles: 0",
+    "0 qualifying scrobbles",
   ]) {
     expect(html).toContain(text);
   }
@@ -126,7 +150,7 @@ it("shows credits only for editions with a confirmed label", async () => {
       ],
     }),
   );
-  expect(html.match(/Record label:/g)).toHaveLength(1);
+  expect(html.match(/<p>Label </g)).toHaveLength(1);
   expect(html).toContain('href="#/labels?name=10k"');
 });
 
@@ -145,9 +169,11 @@ it("distinguishes missing measurements and playlists from known zeroes", async (
       playlists: null,
     }),
   );
+  expect(html).toContain("No timed plays yet");
+  expect(html).not.toContain("0 plays");
+  expect(html).not.toContain("measured over");
   expect(html).toContain("Playlist membership is unavailable");
-  expect(html).toContain("Scrobble count unavailable");
-  expect(html).toContain("listening time unavailable");
+  expect(html).not.toContain("qualifying scrobbles");
   expect(html).not.toContain("#/timeline?day=");
   expect(await render(Response.json({ ...page, playlists: [] }))).toContain(
     "No matching public playlists",

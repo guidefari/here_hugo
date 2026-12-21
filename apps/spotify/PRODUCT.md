@@ -19,7 +19,9 @@ administrative operations are never public.
 
 Preserve playlist visibility, tags, playback and the local archive workflow.
 Existing historical archives remain on the Mac until a separate migration is
-approved. Apple Music and Bandcamp collection are deferred.
+approved. Apple Music recent songs (shared without play times), saved libraries
+from Spotify, TIDAL, Apple Music and Bandcamp, cross-provider recording pages
+and release-backed label credits are live.
 
 ## Evidence
 

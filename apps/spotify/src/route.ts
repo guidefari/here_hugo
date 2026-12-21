@@ -61,6 +61,11 @@ export function parseRoute(hash: string, now: Date) {
   };
 }
 
+export function knownRoute(hash: string) {
+  const [path = ""] = hash.replace(/^#\/?/, "").split("?");
+  return path === "" || Schema.decodeUnknownOption(View)(path)._tag === "Some";
+}
+
 export function routeHref(view: typeof View.Type, month: string) {
   return isEntityView(view) ? `#/${view}?month=${month}` : `#/${view}`;
 }
@@ -70,8 +75,26 @@ export function monthOffset(month: string) {
   return match ? -new Date(Number(match[1]), Number(match[2]) - 1, 1).getTimezoneOffset() : 0;
 }
 
+const shortMonths = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 export function monthLabel(month: string, length: "short" | "long" = "long") {
   const match = monthPattern.exec(month);
+  if (match && length === "short") {
+    return shortMonths[Number(match[2]) - 1] ?? month;
+  }
   return match
     ? new Date(Number(match[1]), Number(match[2]) - 1, 1).toLocaleDateString("en-GB", {
         month: length,

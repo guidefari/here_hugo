@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { monthLabel, monthsSince, parseRoute, routeHref } from "./route";
+import { knownRoute, monthLabel, monthsSince, parseRoute, routeHref } from "./route";
 
 const now = new Date(2026, 11, 18, 12);
 
@@ -36,4 +36,13 @@ it("reaches imported history more than 60 months back", () => {
   expect(months).toHaveLength(177);
   expect(months.at(-1)).toBe("2012-04");
   expect(routeHref("albums", months.at(-1) ?? "")).toBe("#/albums?month=2012-04");
+});
+
+it("tells known routes from unknown ones and keeps short month names three letters", () => {
+  expect(knownRoute("")).toBe(true);
+  expect(knownRoute("#/")).toBe(true);
+  expect(knownRoute("#/labels?name=Warp")).toBe(true);
+  expect(knownRoute("#/nonsense")).toBe(false);
+  expect(monthLabel("2026-09", "short")).toBe("Sep");
+  expect(monthLabel("2026-06", "short")).toBe("Jun");
 });

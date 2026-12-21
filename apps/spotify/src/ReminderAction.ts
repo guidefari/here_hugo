@@ -1,3 +1,4 @@
+import { icons } from "./icons";
 import { Icon, Room } from "./room";
 
 type Selection = {
@@ -6,9 +7,9 @@ type Selection = {
   readonly url?: string | null;
 };
 
-export const ReminderAction = Room.fragment((h, selection: Selection) =>
+export const ReminderAction = Room.fragment((h, selection: Selection, compact = false) =>
   h.button
-    .class("remind-action")
+    .class(compact ? "remind-action remind-icon" : "remind-action")
     .attr("type", "button")
     .attr("data-remind", selection.url ?? "")
     .attr("data-kind", selection.kind)
@@ -16,8 +17,5 @@ export const ReminderAction = Room.fragment((h, selection: Selection) =>
     .attr("aria-label", `Remind me to listen to ${selection.title}`)
     .attr("aria-haspopup", "dialog")
     .attr("title", "Remind me")
-    .children(
-      Icon(h, "M6 10a6 6 0 0 1 12 0c0 4 2 5 2 7H4c0-2 2-3 2-7M10 20a2.5 2.5 0 0 0 4 0M12 2v2"),
-      h.span.children("Remind me"),
-    ),
+    .children(Icon(h, icons.bell), compact ? null : h.span.children("Remind me")),
 );

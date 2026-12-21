@@ -1,27 +1,16 @@
 import { Room, Cover, number } from "./room";
 import { listeningLink } from "../../../packages/spotify-api/listening";
-import type { ListeningArchivePage, ListeningRank } from "../../../packages/spotify-api/listening";
+import type { ListeningRank } from "../../../packages/spotify-api/listening";
 import { artFor } from "./listening-art";
-import { recentFeed, sourceLabel } from "./recent-feed";
-import type { RecentEntry, RecentHeading, RecentSource } from "./recent-feed";
+import type { RecentEntry, RecentHeading, RecentRow } from "./recent-feed";
 import { ReminderAction } from "./ReminderAction";
 import { remindersEnabled } from "./data";
-import { recordingHref } from "./route";
+import { LogRow } from "./LogRow";
+import type { LogRowInput } from "./LogRow";
 
-export const RecordingLink = Room.fragment((h, url: string | null, title: string) => {
-  const href = recordingHref(url);
-  return href
-    ? h.a
-        .class("recording-link")
-        .attr("href", href)
-        .attr("aria-label", `Recording details for ${title}`)
-        .children("Recording details")
-    : null;
-});
+export const noPlayTimes = "Apple Music doesn’t share play times";
 
 const clock = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
   hour: "2-digit",
   minute: "2-digit",
 });
@@ -29,135 +18,167 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 type Rank = typeof ListeningRank.Type;
 type Artwork = Readonly<Record<string, string>>;
 
-const Plays = Room.fragment((h, plays: number) =>
-  h.span.class("rank-count").attr("aria-label", `${plays} plays`).children(number(plays)),
+export const feedRow = (
+  row: Omit<RecentEntry, "type">,
+  id: string,
+  format: Intl.DateTimeFormat = clock,
+): LogRowInput => ({
+  id,
+  key: row.key,
+  kind: "track",
+  title: row.title,
+  href: row.href,
+  art: row.art,
+  credit: row.artist,
+  release: row.album,
+  source: row.source,
+  tag: row.batch ? "in-batch" : null,
+  time: row.batch
+    ? null
+    : row.playedAt !== null
+      ? { kind: "at", at: row.playedAt, clock: format }
+      : row.seen
+        ? { kind: "seen", after: row.seen.after, at: row.seen.at, clock: format }
+        : { kind: "unknown", reason: noPlayTimes },
+  lead: null,
+  plays: null,
+});
+
+export const Captions = Room.fragment((h, labels: ReadonlyArray<string>) =>
+  h.div
+    .class("log-captions")
+    .attr("aria-hidden", "true")
+    .children(...labels.map((label) => h.span.children(label))),
+);
+
+export const feedCaptions = ["Title and artist", "Time"];
+
+export const BlockCaption = Room.fragment((h, input: { title: string; note: string | null }) =>
+  h.div
+    .class("block-caption")
+    .children(h.h2.children(input.title), input.note ? h.p.children(input.note) : null),
+);
+
+const dayTones = ["1", "2", "3", "4"];
+
+export const Divider = Room.fragment(
+  (h, input: { label: string; note: string | null; tone: string; level?: "h2" | "h3" }) =>
+    h.div
+      .class("divider")
+      .attr("data-tone", input.tone)
+      .children(
+        (input.level === "h3" ? h.h3 : h.h2).children(input.label),
+        input.note ? h.span.children(input.note) : null,
+      ),
+);
+
+const Heading = Room.fragment((h, input: { row: RecentHeading; tone: string }) =>
+  input.row.group
+    ? h.li
+        .class("log-group")
+        .key(input.row.key)
+        .children(
+          h.h3.children(input.row.label),
+          input.row.note ? h.p.children(input.row.note) : null,
+        )
+    : h.li
+        .class("log-day")
+        .key(input.row.key)
+        .children(Divider(h, { label: input.row.label, note: input.row.note, tone: input.tone })),
+);
+
+export const LogList = Room.fragment(
+  (h, input: { rows: ReadonlyArray<RecentRow>; scope: string; format?: Intl.DateTimeFormat }) => {
+    let day = -1;
+    return h.ol.class("log-list").children(
+      ...input.rows.map((row, i) => {
+        if (row.type === "heading") {
+          if (!row.group) {
+            day += 1;
+          }
+          const tone = row.label === "Today" ? "5" : (dayTones[day % dayTones.length] ?? "1");
+          return Heading(h, { row, tone });
+        }
+        return LogRow(h, feedRow(row, `${input.scope}-${i}`, input.format));
+      }),
+    );
+  },
+);
+
+export const RecentList = Room.fragment((h, rows: ReadonlyArray<RecentRow>) =>
+  h.section
+    .class("log-block just-played")
+    .attr("aria-labelledby", "just-played")
+    .children(
+      h.h2.id("just-played").class("visually-hidden").children("Just played"),
+      LogList(h, { rows, scope: "recent" }),
+    ),
 );
 
 export const AlbumGrid = Room.fragment(
   (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork }) =>
-    h.ol
-      .class("album-grid")
-      .children(
-        ...input.items.map((entry, index) =>
-          h.li
-            .key(`${entry.sample}:${entry.title}:${entry.detail}`)
-            .children(
-              Cover(h, artFor(input.artwork, entry.sample), entry.title || "Untitled", index < 6),
-              h.span
-                .class("album-caption")
-                .children(
-                  h.span.class("rank-position").children(String(index + 1)),
-                  h.span
-                    .class("rank-label")
-                    .children(
-                      h.strong.children(entry.title || "Untitled"),
-                      h.span.children(entry.detail),
-                    ),
-                  Plays(h, entry.plays),
-                ),
-              remindersEnabled ? ReminderAction(h, { kind: "album", title: entry.title }) : null,
+    h.ol.class("album-grid").children(
+      ...input.items.map((entry, index) =>
+        h.li
+          .key(`${entry.sample}:${entry.title}:${entry.detail}`)
+          .class("album-tile")
+          .children(
+            Cover(h, artFor(input.artwork, entry.sample), entry.title || "Untitled", index < 6),
+            h.div.class("album-caption").children(
+              h.strong.children(entry.title || "Untitled"),
+              h.span.children(entry.detail),
+              h.span.class("album-stats").children(
+                h.span
+                  .class("album-rank")
+                  .attr("aria-hidden", "true")
+                  .children(`No. ${index + 1}`),
+                h.span
+                  .class("album-plays")
+                  .children(`${number(entry.plays)} ${entry.plays === 1 ? "play" : "plays"}`),
+              ),
             ),
-        ),
+            remindersEnabled
+              ? ReminderAction(h, { kind: "album", title: entry.title }, true)
+              : null,
+          ),
       ),
+    ),
 );
+
+export const rankRows = (
+  items: ReadonlyArray<Rank>,
+  artwork: Artwork,
+  kind: "artist" | "track",
+): ReadonlyArray<LogRowInput> =>
+  items.map((entry, index) => {
+    const link = listeningLink(entry.uri);
+    return {
+      id: `${kind}-${index}`,
+      key: `${entry.sample}:${entry.title}:${entry.detail}`,
+      kind,
+      title: entry.title || "Untitled",
+      href: link,
+      art: artFor(artwork, entry.sample),
+      credit: entry.detail,
+      release: "",
+      source: null,
+      time: null,
+      lead: index + 1,
+      plays: { count: entry.plays, share: entry.plays / Math.max(1, items[0]?.plays ?? 1) },
+      reminderUrl: kind === "track" ? link : null,
+    };
+  });
 
 export const RankList = Room.fragment(
   (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork; kind: "artist" | "track" }) =>
-    h.ol.class("rank-list").children(
-      ...input.items.map((entry, index) => {
-        const link = listeningLink(entry.uri);
-        const label = h.span
-          .class("rank-label")
+    h.div
+      .class("log-block rank-block")
+      .children(
+        Captions(h, ["#", input.kind === "track" ? "Title and artist" : "Artist credit", "Plays"]),
+        h.ol
+          .class("log-list")
           .children(
-            h.strong.children(entry.title || "Untitled"),
-            entry.detail ? h.span.children(entry.detail) : null,
-          );
-        return h.li.key(`${entry.sample}:${entry.title}:${entry.detail}`).children(
-          h.span.class("rank-position").children(String(index + 1)),
-          Cover(h, artFor(input.artwork, entry.sample), entry.title || "Untitled"),
-          h.div.children(
-            link
-              ? h.a
-                  .attr("href", link)
-                  .attr("target", "_blank")
-                  .attr("rel", "noreferrer")
-                  .children(label)
-              : label,
-            input.kind === "track" ? RecordingLink(h, link, entry.title) : null,
+            ...rankRows(input.items, input.artwork, input.kind).map((row) => LogRow(h, row)),
           ),
-          Plays(h, entry.plays),
-          remindersEnabled
-            ? ReminderAction(h, {
-                kind: input.kind,
-                title: entry.title,
-                url: input.kind === "track" ? link : null,
-              })
-            : null,
-          h.span
-            .class("rank-bar")
-            .attr("aria-hidden", "true")
-            .style({ width: `${(entry.plays / Math.max(1, input.items[0]?.plays ?? 1)) * 100}%` }),
-        );
-      }),
-    ),
-);
-
-const SourceMark = Room.fragment((h, source: RecentSource) =>
-  h.span.class(`source-mark source-${source}`).children(sourceLabel[source]),
-);
-
-const FeedHeading = Room.fragment((h, row: RecentHeading) =>
-  h.li
-    .class(row.note ? "day-heading source-heading" : "day-heading")
-    .key(row.key)
-    .children(h.span.children(row.label), row.note ? h.small.children(row.note) : null),
-);
-
-type FeedRow = Omit<RecentEntry, "type"> & { readonly clock?: Intl.DateTimeFormat };
-
-export const FeedEntry = Room.fragment((h, row: FeedRow) => {
-  const title = h.strong.children(row.title);
-  return h.li
-    .class(`feed-play from-${row.source}`)
-    .key(row.key)
-    .children(
-      Cover(h, row.art, row.album || row.title),
-      h.div
-        .class("play-info")
-        .children(
-          row.href
-            ? h.a
-                .attr("href", row.href)
-                .attr("target", "_blank")
-                .attr("rel", "noreferrer")
-                .children(title)
-            : title,
-          h.span.children(row.artist),
-          h.span.class("play-album").children(row.album),
-          RecordingLink(h, row.href, row.title),
-        ),
-      h.span
-        .class("play-meta")
-        .children(
-          row.playedAt === null
-            ? null
-            : h.time
-                .attr("datetime", new Date(row.playedAt).toISOString())
-                .children((row.clock ?? clock).format(row.playedAt)),
-          SourceMark(h, row.source),
-        ),
-      remindersEnabled
-        ? ReminderAction(h, { kind: "track", title: row.title, url: row.href })
-        : null,
-    );
-});
-
-export const RecentList = Room.fragment((h, page: typeof ListeningArchivePage.Type) =>
-  h.ol
-    .class("recent-list recent-feed")
-    .children(
-      ...recentFeed(page).map((row) =>
-        row.type === "heading" ? FeedHeading(h, row) : FeedEntry(h, row),
       ),
-    ),
 );

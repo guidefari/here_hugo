@@ -1,4 +1,5 @@
 import { Match } from "effect";
+import { providerName } from "./provider";
 import type { RecordingPage } from "../shared/recording";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { remindersEnabled, safeLink } from "./data";
@@ -15,10 +16,8 @@ const TimelineLink = Room.fragment((h, label: string, timestamp: number) => {
   return h.a
     .attr("href", `#/timeline?day=${localDay(date)}`)
     .children(
-      `${label}: `,
-      h.time
-        .attr("datetime", date.toISOString())
-        .children(date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })),
+      h.span.children(label),
+      h.time.attr("datetime", date.toISOString()).children(when(timestamp)),
     );
 });
 
@@ -29,66 +28,63 @@ function duration(ms: number) {
     : `${Math.floor(seconds / 60)} min ${seconds % 60} sec`;
 }
 
+const when = (timestamp: number) =>
+  new Date(timestamp).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+
 const History = Room.fragment((h, page: Page) => {
   const { plays, measured, measuredMs, qualified, first, last, months } = page;
   const peak = Math.max(1, ...months.map((row) => row.plays));
-  return h.section.children(
-    h.h2.children(`${number(plays)} recorded ${plays === 1 ? "play" : "plays"}`),
-    h.p.children(
-      "History may have gaps. Apple Music snapshots have no play times and don’t count toward plays.",
-    ),
-    h.div
-      .class("recording-days")
-      .children(
-        first !== null ? TimelineLink(h, "First recorded", first) : null,
-        last !== null ? TimelineLink(h, "Last recorded", last) : null,
-      ),
-    h.p.children(
-      measured === null
-        ? null
-        : `Listening time known for ${number(measured)} of ${number(plays)} plays.`,
-      measuredMs === null
-        ? " Total listening time unavailable."
-        : ` Measured listening time: ${duration(measuredMs)}.`,
-      qualified === null
-        ? " Scrobble count unavailable."
-        : ` Known qualifying scrobbles: ${number(qualified)}.`,
-    ),
-    months.length
-      ? h.section.children(
-          h.h2.children("Plays by month (UTC)"),
-          h.ol
-            .class("recording-months")
-            .children(
-              ...months.map(({ month, plays }) =>
-                h.li
-                  .key(month)
-                  .children(
-                    h.time.attr("datetime", month).children(monthLabel(month)),
-                    h.span.attr("aria-hidden", "true").style({ width: `${(100 * plays) / peak}%` }),
-                    h.strong.children(number(plays)),
-                  ),
-              ),
-            ),
+  const facts = [
+    first !== null ? TimelineLink(h, "First played", first) : null,
+    last !== null && last !== first ? TimelineLink(h, "Last played", last) : null,
+    measured !== null && measuredMs !== null && measured > 0
+      ? h.span.children(
+          `${duration(measuredMs)} measured over ${number(measured)} of ${number(plays)} ${plays === 1 ? "play" : "plays"}`,
         )
       : null,
+    qualified !== null ? h.span.children(`${number(qualified)} qualifying scrobbles`) : null,
+  ].filter((fact) => fact !== null);
+  return h.section.class("recording-plays").children(
+    h.div
+      .class("divider")
+      .attr("data-tone", "5")
+      .children(
+        h.h2.children(
+          plays === 0 ? "No timed plays yet" : `${number(plays)} ${plays === 1 ? "play" : "plays"}`,
+        ),
+        h.span.children("Timed Spotify plays. Apple Music doesn’t share play times."),
+      ),
+    facts.length ? h.p.class("recording-days").children(...facts) : null,
+    months.length > 1
+      ? h.ol
+          .class("recording-months")
+          .attr("aria-label", "Plays by month, UTC")
+          .children(
+            ...months.map(({ month, plays }) =>
+              h.li.key(month).children(
+                h.time.attr("datetime", month).children(monthLabel(month)),
+                h.span
+                  .class("recording-bar")
+                  .attr("aria-hidden", "true")
+                  .children(h.span.style({ width: `${(100 * plays) / peak}%` })),
+                h.strong.children(number(plays)),
+              ),
+            ),
+          )
+      : null,
+    months.length > 1 ? h.p.class("recording-note").children("Months in UTC, on one scale.") : null,
   );
 });
 
 const Editions = Room.fragment((h, page: Page) =>
   h.section.children(
-    h.h2.children("Editions"),
+    h.div.class("divider").attr("data-tone", "2").children(h.h2.children("Editions")),
     page.editions.length
       ? h.ol.children(
           ...page.editions.map((edition) => {
             const { title, artist, album, url } = edition;
             const link = safeLink(url);
-            const provider = Match.value(link && new URL(link).hostname).pipe(
-              Match.when("open.spotify.com", () => "Spotify"),
-              Match.when("music.apple.com", () => "Apple Music"),
-              Match.whenOr("tidal.com", "listen.tidal.com", () => "TIDAL"),
-              Match.orElse((host) => host ?? ""),
-            );
+            const provider = providerName(link) ?? "";
             return h.li
               .class("recording-edition")
               .children(
@@ -97,7 +93,7 @@ const Editions = Room.fragment((h, page: Page) =>
                   h.p.children([artist, album].filter(Boolean).join(" · ")),
                   edition.label
                     ? h.p.children(
-                        "Record label: ",
+                        "Label ",
                         h.a.attr("href", labelHref(edition.label)).children(edition.label),
                       )
                     : null,
@@ -107,11 +103,12 @@ const Editions = Room.fragment((h, page: Page) =>
                       .attr("href", link)
                       .attr("target", "_blank")
                       .attr("rel", "noreferrer")
+                      .class("button")
                       .attr("aria-label", `Open ${title} on ${provider}`)
-                      .children(provider)
+                      .children(`Open in ${provider}`)
                   : null,
                 remindersEnabled && recordingHref(link)
-                  ? ReminderAction(h, { kind: "track", title, url: link })
+                  ? ReminderAction(h, { kind: "track", title, url: link }, true)
                   : null,
               );
           }),
@@ -122,8 +119,13 @@ const Editions = Room.fragment((h, page: Page) =>
 
 const Playlists = Room.fragment((h, playlists: Page["playlists"]) =>
   h.section.children(
-    h.h2.children("Playlists"),
-    playlists ? h.p.children("Public Spotify playlists in the 16 December 2026 snapshot.") : null,
+    h.div
+      .class("divider")
+      .attr("data-tone", "3")
+      .children(
+        h.h2.children("On playlists"),
+        playlists ? h.span.children("Public Spotify playlists, 16 Dec 2026 snapshot") : null,
+      ),
     Match.value(playlists).pipe(
       Match.when(null, () => h.p.children("Playlist membership is unavailable.")),
       Match.orElse((items) =>
@@ -150,6 +152,8 @@ const Playlists = Room.fragment((h, playlists: Page["playlists"]) =>
 
 export const RecordingView = Room.fragment((h, m: typeof Model.Type) =>
   h.main
+    .id("main")
+    .attr("tabindex", "-1")
     .class("listening-home recording")
     .attr("aria-live", "polite")
     .children(
@@ -159,10 +163,21 @@ export const RecordingView = Room.fragment((h, m: typeof Model.Type) =>
             h.div
               .class("recording-heading")
               .children(
-                Cover(h, reminderArtwork(page.image), page.title, true),
+                h.div
+                  .class("deck")
+                  .children(
+                    h.div.class("disc").attr("aria-hidden", "true"),
+                    Cover(h, reminderArtwork(page.image), page.title, true),
+                  ),
                 h.div
                   .class("view-heading")
-                  .children(h.h1.children(page.title), h.p.children(page.artist)),
+                  .children(
+                    h.h1.children(page.title),
+                    h.p.class("recording-artist").children(page.artist),
+                    page.editions[0]?.album && page.editions[0].album !== page.title
+                      ? h.p.children(page.editions[0].album)
+                      : null,
+                  ),
               ),
             History(h, page),
             Editions(h, page),

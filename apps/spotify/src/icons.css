@@ -1,32 +1,13 @@
-.brand .mark {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border-radius: 9px;
-}
-.history,
-.state {
+.state,
+.onair-state {
   display: inline-flex;
   align-items: center;
 }
-.history {
-  gap: 8px;
-}
-.history svg {
-  width: 18px;
-  height: 18px;
-}
-.state {
-  gap: 6px;
-  justify-content: flex-end;
-}
-.state svg {
+.state svg,
+.onair-state svg {
   width: 14px;
   height: 14px;
   stroke-width: 2;
-}
-.state.playing svg {
-  color: var(--accent);
 }
 .stats h2 {
   display: flex;

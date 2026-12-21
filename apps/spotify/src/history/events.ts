@@ -20,11 +20,13 @@ export function unpack(data: Atlas) {
 }
 export type Play = ReturnType<typeof unpack>[number];
 
-export async function loadHistory(parent: AbortSignal, progress: (n: number) => void) {
+export async function loadHistory(
+  parent: AbortSignal,
+  progress: (complete: number, chunk: ReadonlyArray<Play>, year: string) => void,
+) {
   const controller = new AbortController();
   const signal = AbortSignal.any([parent, controller.signal]);
   const years = [...atlasYears, "live"];
-  const events: Array<Play> = [];
   let complete = 0;
   async function load() {
     while (years.length) {
@@ -41,16 +43,16 @@ export async function loadHistory(parent: AbortSignal, progress: (n: number) => 
           throw Error("History unavailable");
         }
         const data = decodeAtlas(await response.json());
-        for (const event of unpack(data)) {
-          events.push(event);
-        }
+        const chunk = unpack(data);
+        signal.throwIfAborted();
+        progress(complete, chunk, year);
         if (!data.next) {
           break;
         }
         params.set("cursor", data.next);
       } while (!signal.aborted);
       signal.throwIfAborted();
-      progress(++complete);
+      progress(++complete, [], year);
     }
   }
   try {
@@ -58,7 +60,6 @@ export async function loadHistory(parent: AbortSignal, progress: (n: number) => 
   } finally {
     controller.abort();
   }
-  return events.sort((a, b) => b.at - a.at);
 }
 
 export function summarize(

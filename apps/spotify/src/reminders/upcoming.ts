@@ -516,7 +516,7 @@ export function createUpcoming(
     if (session) {
       nodes.push(connectionControls(session));
     }
-    content.replaceChildren(title, ...nodes);
+    content.replaceChildren(title, feedback, ...nodes);
     view.setAttribute("aria-busy", String(busy));
     if (busy) {
       for (const control of view.querySelectorAll("button, fieldset")) {
@@ -545,7 +545,8 @@ export function createUpcoming(
         feedback = status();
         feedback.dataset.reminderFeedback = "";
         content = element("div");
-        view = element("main", "listening-home reminder-upcoming", feedback, content);
+        view = element("main", "listening-home reminder-upcoming", content);
+        view.tabIndex = -1;
         host.replaceChildren(view);
       }
       if (!session && !busy) {

@@ -12,7 +12,7 @@
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: 0;
   box-shadow: 0 12px 36px var(--shadow);
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
@@ -48,7 +48,7 @@
   min-height: 44px;
   padding: 7px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: 0;
   color: var(--ink);
   font-size: 0.875rem;
   font-weight: 650;
@@ -151,7 +151,7 @@
   padding: 8px;
   background: var(--bg);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: 0;
   color: var(--ink);
   font: 400 1rem/1.25 var(--display);
 }
@@ -177,7 +177,7 @@
   width: 44px;
   aspect-ratio: 1;
   background: var(--surface-2);
-  border-radius: 3px;
+  border-radius: 0;
   overflow: hidden;
 }
 

@@ -5,7 +5,24 @@ import type { Play } from "./events";
 import template from "./browser.html?raw";
 import "./history.css";
 import { remindersEnabled } from "../data";
+import { icons } from "../icons";
 import { historyPages } from "./virtual-pages";
+import { HistorySummary } from "../../shared/history-summary";
+import { Schema } from "effect";
+
+const decodeSummary = Schema.decodeUnknownOption(HistorySummary);
+
+async function loadSummary(signal: AbortSignal) {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const response = await fetch(`/api/listening/history/summary?${new URLSearchParams({ zone })}`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+  }).catch(() => null);
+  if (!response?.ok) {
+    return null;
+  }
+  const decoded = decodeSummary(await response.json().catch(() => null));
+  return decoded._tag === "Some" ? decoded.value : null;
+}
 
 const numbers = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 const number = (n: number) => numbers.format(n);
@@ -23,7 +40,17 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
   return el;
 }
 function remind(title: string, kind: string, url: string | null) {
-  const action = node("button", "Remind me");
+  const action = node("button");
+  action.type = "button";
+  action.className = "remind-action remind-icon";
+  action.title = "Remind me";
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", icons.bell);
+  icon.append(path);
+  action.append(icon);
   action.dataset.remind = url ?? "";
   action.dataset.kind = kind;
   action.dataset.title = title;
@@ -79,14 +106,20 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
   const status = get("#history-status");
   const input = get<HTMLInputElement>("input");
   const grid = get(".atlas-grid");
+  const results = get("#history-results");
   const cells = new Map<number, HTMLButtonElement>();
   let period = 0;
   let events: Array<Play> = [];
   let timer = 0;
   let lists = new AbortController();
+  let dirty = false;
+  let summary: HistorySummary | null = null;
+  let live: Array<Play> = [];
+  let loaded = false;
   function render() {
-    if (!status.hidden) {
-      return;
+    if (dirty) {
+      events.sort((a, b) => b.at - a.at);
+      dirty = false;
     }
     const hours = value("#measure") === "Hours";
     const unit = (n: number) => (hours ? `${number(n / 3_600_000)} h` : number(n));
@@ -99,21 +132,49 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
       hours,
       group,
     );
+    const early =
+      !loaded && summary !== null && !input.value.trim() && value("#event-filter") === "0";
+    if (early && summary) {
+      const recent = summarize(live, "", 0, period, hours, group);
+      for (const [key, plays, ms] of summary.months) {
+        months.set(key, (recent.months.get(key) ?? 0) + (hours ? ms : plays));
+      }
+    }
+    const shown =
+      early && summary && period === 0
+        ? {
+            plays: summary.plays + live.length,
+            duration: summary.ms + live.reduce((sum, play) => sum + (play.ms ?? 0), 0),
+            measured: summary.measured + live.filter((play) => play.ms !== null).length,
+            skips: summary.skips + live.reduce((sum, play) => sum + (play.flags & 1), 0),
+            artists: `${number(summary.artists)}+`,
+          }
+        : {
+            plays: selected.length,
+            duration,
+            measured,
+            skips,
+            artists: number(artists),
+          };
     get("#history-total").textContent =
-      hours && !measured ? "No timed plays" : unit(hours ? duration : selected.length);
+      root.classList.contains("is-loading") && !events.length && !early
+        ? "Counting…"
+        : hours && !shown.measured
+          ? "No timed plays"
+          : unit(hours ? shown.duration : shown.plays);
     get("#history-summary").textContent = [
       label(period),
-      `${number(selected.length)} events`,
-      `${number(Math.round(duration / 60_000))} measured minutes`,
-      `${number(artists)} artists`,
-      `${number(skips)} marked skipped`,
+      `${number(shown.plays)} plays`,
+      `${number(Math.round(shown.duration / 60_000))} measured minutes`,
+      `${shown.artists} artists`,
+      `${number(shown.skips)} marked skipped`,
     ].join(" · ");
-    get("#matrix-hint").textContent =
-      `Stronger blue means more ${hours ? "hours" : "events"}. Select a year or month.`;
     const max = Math.max(1, ...Array.from(months, ([key, n]) => (key > 9999 ? n : 0)));
+    get("#matrix-hint").textContent =
+      `Darker means more ${hours ? "hours" : "plays"}. Busiest month: ${unit(max)}. Select a year or month to filter.`;
     for (const [key, button] of cells) {
       const n = months.get(key) ?? 0;
-      const text = `${label(key)}: ${unit(n)}${hours ? "" : " events"}`;
+      const text = `${label(key)}: ${unit(n)}${hours ? "" : " plays"}`;
       button.title = text;
       button.setAttribute("aria-label", text);
       button.setAttribute("aria-pressed", String(key === period));
@@ -137,8 +198,9 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
         }
         return row;
       },
-      hours ? "No measured listening time. Choose Events to count plays." : "No matching plays.",
+      hours ? "No measured listening time. Switch to Plays to count them." : "No matching plays.",
       lists.signal,
+      false,
     );
     historyPages(
       get("#history-events"),
@@ -157,22 +219,27 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
     cells.set(key, button);
     grid.append(button);
   }
-  function setup(rows: Array<Play>) {
-    if (signal.aborted) {
-      return;
-    }
-    events = rows;
+  function setup() {
     grid.append(node("span"), ..."JFMAMJJASOND".split("").map((s) => node("small", s)));
-    const last = Math.floor((events[0]?.month ?? 0) / 100);
+    const last = new Date().getFullYear();
     for (let year = Number(atlasYears[0]); year <= last; year++) {
       addCell(year, String(year));
       for (let i = 1; i <= 12; i++) {
         addCell(year * 100 + i);
       }
     }
-    status.hidden = true;
-    get("#history-results").hidden = false;
-    render();
+  }
+  let frame = 0;
+  function scheduleRender() {
+    if (frame) {
+      return;
+    }
+    frame = window.setTimeout(() => {
+      frame = 0;
+      if (!signal.aborted) {
+        render();
+      }
+    }, 450);
   }
   input.oninput = () => {
     window.clearTimeout(timer);
@@ -182,6 +249,7 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
     "abort",
     () => {
       window.clearTimeout(timer);
+      window.clearTimeout(frame);
       lists.abort();
     },
     { once: true },
@@ -198,19 +266,56 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
     render();
   };
   function start() {
-    status.textContent = "Loading history…";
-    void loadHistory(signal, (n) => {
-      status.textContent = `Loading history · ${n} of ${atlasYears.length + 1}`;
+    events = [];
+    live = [];
+    loaded = false;
+    dirty = false;
+    void loadSummary(signal).then((result) => {
+      if (result && !signal.aborted) {
+        summary = result;
+        render();
+      }
+    });
+    results.hidden = false;
+    root.classList.add("is-loading");
+    status.hidden = false;
+    status.textContent = `Loading history · 0 of ${atlasYears.length + 1} years`;
+    render();
+    void loadHistory(signal, (complete, chunk, year) => {
+      if (chunk.length) {
+        for (const event of chunk) {
+          events.push(event);
+          if (year === "live") {
+            live.push(event);
+          }
+        }
+        dirty = true;
+        scheduleRender();
+      }
+      status.textContent = `Loading history · ${complete} of ${atlasYears.length + 1} years. Totals will grow until it finishes.`;
     })
-      .then(setup)
+      .then(() => {
+        if (signal.aborted) {
+          return;
+        }
+        window.clearTimeout(frame);
+        frame = 0;
+        loaded = true;
+        status.textContent = "";
+        status.hidden = true;
+        root.classList.remove("is-loading");
+        render();
+      })
       .catch(() => {
         if (signal.aborted) {
           return;
         }
         const retry = node("button", "Try again");
         retry.onclick = start;
-        status.replaceChildren("Couldn’t load the full history. ", retry);
+        status.replaceChildren("Couldn’t load the full history. Totals cover what loaded. ", retry);
+        root.classList.remove("is-loading");
       });
   }
+  setup();
   start();
 }

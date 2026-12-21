@@ -178,8 +178,15 @@ export function mountReminders(
       return;
     }
     event.preventDefault();
+    const menu = from.closest<HTMLElement>("[popover]");
+    const opener = menu?.id
+      ? root.querySelector<HTMLElement>(`[popovertarget="${CSS.escape(menu.id)}"]`)
+      : null;
+    if (menu && typeof menu.hidePopover === "function" && menu.matches(":popover-open")) {
+      menu.hidePopover();
+    }
     if (!alias) {
-      composer.open(source, from);
+      composer.open(source, opener ?? from);
     } else if (!aliasDialog.open) {
       const heading = element("h2", "", "Remind me");
       heading.id = "reminder-alias-title";

@@ -1,17 +1,21 @@
+import "@fontsource-variable/archivo/wdth.css";
+import "./tokens.css";
+import "./style.css";
+import "./listening.css";
+import "./shell.css";
+import "./playlists.css";
 import { BrowserHost } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 import { App } from "./App";
 import { production, remindersEnabled } from "./data";
 import { mountReminders } from "./reminders";
-import "@fontsource-variable/archivo/wdth.css";
-import "./tokens.css";
-import "./style.css";
-import "./listening.css";
 import { watchPlaylistScroll } from "./playlist-scroll";
+import { watchDayKeys } from "./day-keys";
 
 const root = document.getElementById("app");
 if (root) {
   const stopWatching = watchPlaylistScroll(root);
+  watchDayKeys(document);
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) {
       stopWatching();

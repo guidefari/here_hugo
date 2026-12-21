@@ -12,28 +12,33 @@ function soundLabels(p: typeof Playlist.Type) {
     ? p.sounds.slice(0, 3).map((s) => s.label)
     : [tagName("genre", p.genre ?? "")];
 }
-const SoundEvidence = Room.fragment((h, sounds: ReadonlyArray<typeof Sound.Type>) => {
-  const recording = sounds.find((s) => s.basis === "recording-associated");
-  const release = sounds.find((s) => s.basis === "release-group");
-  const artist = sounds.find((s) => s.basis === "artist-associated");
-  let label = "Curator-declared sounds";
-  if (recording) {
-    label = "Recording-associated sounds";
-  } else if (release) {
-    label = "Release-associated sounds";
-  } else if (artist) {
-    label = "Artist-associated sounds";
-  }
-  const url = (recording ?? release ?? artist)?.sources[0];
-  return url
-    ? h.a
-        .class("sound-evidence")
-        .attr("href", url)
-        .attr("target", "_blank")
-        .attr("rel", "noreferrer")
-        .children(label)
-    : h.span.class("sound-evidence").children(label);
-});
+const SoundEvidence = Room.fragment(
+  (h, input: { sounds: ReadonlyArray<typeof Sound.Type>; title: string }) => {
+    const { sounds } = input;
+    const recording = sounds.find((s) => s.basis === "recording-associated");
+    const release = sounds.find((s) => s.basis === "release-group");
+    const artist = sounds.find((s) => s.basis === "artist-associated");
+    let label = "Curator-declared sounds";
+    if (recording) {
+      label = "Recording-associated sounds";
+    } else if (release) {
+      label = "Release-associated sounds";
+    } else if (artist) {
+      label = "Artist-associated sounds";
+    }
+    const url = (recording ?? release ?? artist)?.sources[0];
+    return url
+      ? h.a
+          .class("sound-evidence")
+          .attr("href", url)
+          .attr("target", "_blank")
+          .attr("rel", "noreferrer")
+          .attr("title", label)
+          .attr("aria-label", `${label}: source for ${input.title}`)
+          .children("Source")
+      : h.span.class("sound-evidence").children(label);
+  },
+);
 
 export { featured } from "./playlists";
 export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
@@ -41,11 +46,12 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
   const playlists = c?.playlists ?? [];
   const local = c?.editable;
   const visible = new Set(c?.hidden ?? []);
-  return h.section
-    .class("shelf picks")
-    .attr("aria-label", "Playlist catalogue")
+  return h.main
+    .id("main")
+    .attr("tabindex", "-1")
+    .class("listening-home picks")
     .children(
-      h.h2.children("Playlists"),
+      h.div.class("view-heading").children(h.h1.children("Playlists")),
       h.p
         .class("picks-intro")
         .children("My playlists and the ones I keep coming back to. Find a sound, or pick a mood."),
@@ -98,6 +104,9 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
                       .children(
                         h.strong.attr("title", p.title).children(p.title),
                         h.span
+                          .class(p.own ? "playlist-source is-mine" : "playlist-source")
+                          .children(p.own ? "Mine" : "Following"),
+                        h.span
                           .attr("title", p.owner)
                           .children(
                             `${p.own ? "Guidefari" : p.owner} · ${number(p.tracks)} ${p.tracks === 1 ? "track" : "tracks"}`,
@@ -112,9 +121,11 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
                           ),
                       ),
                   ),
-                p.sounds?.length ? SoundEvidence(h, p.sounds.slice(0, 3)) : null,
+                p.sounds?.length
+                  ? SoundEvidence(h, { sounds: p.sounds.slice(0, 3), title: p.title })
+                  : null,
                 remindersEnabled
-                  ? ReminderAction(h, { kind: "playlist", title: p.title, url: p.url })
+                  ? ReminderAction(h, { kind: "playlist", title: p.title, url: p.url }, true)
                   : null,
                 local
                   ? h.button

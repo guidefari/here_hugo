@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="darkreader-lock" />
-    <meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)" />
     <script>
       try {
         localStorage.removeItem("listening-room-theme");
@@ -19,24 +19,71 @@
       }
       body {
         margin: 0;
-        background: light-dark(#f3f4f1, #0d0f12);
-        color: light-dark(#14171c, #eceef2);
+        background: light-dark(#e9e9e6, #121110);
+        color: light-dark(#1c1915, #f2eee8);
       }
       #app:has(header) + #startup {
         display: none;
       }
       #startup {
-        width: min(86%, 40rem);
-        margin: 12vh auto;
+        --w: min(100% - 2 * clamp(16px, 4vw, 32px), 1160px);
         font:
           1rem/1.5 system-ui,
           sans-serif;
       }
+      #startup .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 68px;
+        padding-inline: calc((100% - var(--w)) / 2);
+        background: light-dark(#ffffff, #1b1a18);
+        border-bottom: 2px solid light-dark(#1c1915, #f2eee8);
+        font-weight: 800;
+        font-size: 1.25rem;
+      }
+      #startup .bar img {
+        border-radius: 50%;
+      }
+      #startup .stand {
+        display: grid;
+        grid-template-columns: clamp(112px, 20vw, 260px) 1fr;
+        gap: 28px;
+        width: var(--w);
+        margin: 28px auto 0;
+        padding: 24px;
+        box-sizing: border-box;
+        border-radius: 14px;
+        background: light-dark(#ffffff, #1b1a18);
+      }
+      #startup .sleeve {
+        aspect-ratio: 1;
+        border-radius: 3px;
+        background: light-dark(#e4e1db, #252321);
+      }
+      #startup .lines {
+        display: grid;
+        align-content: center;
+        gap: 12px;
+      }
+      #startup .lines span {
+        height: 14px;
+        width: 40%;
+        border-radius: 3px;
+        background: light-dark(#e4e1db, #252321);
+      }
+      #startup .lines span:nth-child(2) {
+        height: 30px;
+        width: 70%;
+      }
+      #startup p {
+        margin: 0;
+        color: light-dark(#5c554d, #aaa298);
+        font-size: 0.875rem;
+      }
       #startup a {
-        color: light-dark(#2d3fe0, #9aa8ff);
+        color: inherit;
         text-decoration: underline;
-        display: inline-block;
-        margin-top: 1rem;
         animation: reveal 0s 6s backwards;
       }
       @keyframes reveal {
@@ -50,14 +97,10 @@
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        #startup img,
-        .checking .mark,
+        #startup .bar img,
         .refreshing svg {
           animation: spin 1.6s linear infinite;
         }
-      }
-      #startup img {
-        border-radius: 50%;
       }
     </style>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -68,11 +111,18 @@
   <body>
     <div id="app"></div>
     <main id="startup">
-      <img src="/favicon.svg" width="64" height="64" alt="" />
-      <h1>Guidefari’s listening room</h1>
-      <p role="status">Checking playback…</p>
-      <noscript>Live playback requires JavaScript.</noscript>
-      <a href="/">Try again</a>
+      <div class="bar">
+        <img src="/favicon.svg" width="34" height="34" alt="" />
+        <span>Listening room</span>
+      </div>
+      <div class="stand">
+        <div class="sleeve"></div>
+        <div class="lines">
+          <span></span><span></span><span></span>
+          <p role="status">Checking what’s on the deck… <a href="/">Reload</a></p>
+          <noscript>Live playback requires JavaScript.</noscript>
+        </div>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

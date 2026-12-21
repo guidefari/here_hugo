@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { recentFeed } from "./recent-feed";
-import type { RecentEntry } from "./recent-feed";
+import { mergeLog, recentFeed } from "./recent-feed";
+import type { RecentEntry, RecentRow } from "./recent-feed";
 
 const until = new Date(2026, 11, 18, 20).getTime();
-const at = (hour: number, day = 18) => new Date(2026, 11, day, hour).getTime();
+const at = (hour: number, day = 18, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const play = (playedAt: number, id: string) => ({
   playedAt,
   uri: `spotify:track:${id}`,
@@ -19,6 +19,14 @@ const song = (id: string) => ({
   artwork: null,
   url: `https://music.apple.com/za/song/${id}`,
 });
+const seen = (
+  observedAt: number,
+  checkedAt: number,
+  reason: "baseline" | "advanced" | "gap" | "uncertain",
+  songs: Array<ReturnType<typeof song>>,
+) => ({ kind: "observation" as const, observedAt, checkedAt, reason, songs });
+const outline = (rows: ReadonlyArray<RecentRow>) =>
+  rows.map((row) => (row.type === "heading" ? `# ${row.label}` : row.title));
 const base = (recent: Array<ReturnType<typeof play>>) => ({
   until,
   recent,
@@ -26,51 +34,101 @@ const base = (recent: Array<ReturnType<typeof play>>) => ({
   health: { lastSuccessAt: until, coverageWarningAt: null },
   artwork: {},
 });
-const page = (input: {
-  apple?: Array<ReturnType<typeof song>>;
-  recent: Array<ReturnType<typeof play>>;
-}) =>
-  input.apple
-    ? { ...base(input.recent), apple: { checkedAt: until, songs: input.apple } }
-    : base(input.recent);
 
-it("pairs plays by position while keeping each service in order without dating Apple songs", () => {
-  const rows = recentFeed(
-    page({
-      apple: [song("2"), song("1"), song("2")],
-      recent: [play(at(19), "a"), play(at(9, 17), "b")],
-    }),
+it("places newly seen Apple songs among timed plays without giving them a play time", () => {
+  const rows = mergeLog({
+    plays: [play(at(19), "a"), play(at(15), "b")],
+    artwork: {},
+    observations: [
+      seen(at(17, 18, 1), at(17, 18, 3), "advanced", [song("1")]),
+      seen(at(16), at(17), "advanced", [song("0")]),
+    ],
+    now: until,
+    from: null,
+  });
+  expect(outline(rows)).toEqual(["# Today", "Track a", "Song 1", "Song 0", "Track b"]);
+  const apple = rows.find(
+    (row): row is RecentEntry => row.type === "play" && row.title === "Song 1",
   );
-  expect(rows.map((row) => (row.type === "heading" ? `# ${row.label}` : row.title))).toEqual([
-    "# Recent mix",
+  expect(apple?.playedAt).toBeNull();
+  expect(apple?.seen).toEqual({ after: at(17), at: at(17, 18, 1) });
+});
+
+it("groups a large Apple batch under one note instead of timing each song", () => {
+  const rows = mergeLog({
+    plays: [play(at(19), "a")],
+    artwork: {},
+    observations: [seen(at(3), at(3), "advanced", [song("1"), song("2"), song("3")])],
+    now: until,
+    from: null,
+  });
+  expect(outline(rows)).toEqual([
+    "# Today",
     "Track a",
-    "Song 2",
-    "Track b",
+    "# Showed up together on Apple Music",
     "Song 1",
     "Song 2",
+    "Song 3",
   ]);
-  const apple = rows.filter(
-    (row): row is RecentEntry => row.type === "play" && row.source === "apple",
-  );
-  expect(apple.every((row) => row.playedAt === null)).toBe(true);
-  expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
+  const batch = rows.filter((row): row is RecentEntry => row.type === "play" && row.batch !== null);
+  expect(batch).toHaveLength(3);
 });
 
-it("resumes day headings after the mix and preserves Last.fm attribution", () => {
-  const rows = recentFeed(
-    page({
-      apple: [song("1")],
-      recent: [play(at(19), "a"), { ...play(at(17), "b"), uri: "lastfm:test" }],
-    }),
-  );
-  expect(rows[3]).toMatchObject({ type: "heading", label: "Today" });
-  expect(rows[4]).toMatchObject({ source: "lastfm", href: null });
+it("lists songs from uncertain snapshots once, after the day, minus songs already placed", () => {
+  const rows = mergeLog({
+    plays: [play(at(19), "a")],
+    artwork: {},
+    observations: [
+      seen(at(12), at(12), "gap", [song("1"), song("2"), song("2")]),
+      seen(at(13), at(13), "advanced", [song("1")]),
+    ],
+    now: until,
+    from: null,
+  });
+  expect(outline(rows)).toEqual([
+    "# Today",
+    "Track a",
+    "Song 1",
+    "# Also on Apple Music",
+    "Song 2",
+  ]);
+  const loose = rows.at(-1);
+  expect(loose).toMatchObject({ source: "apple", playedAt: null, seen: null });
 });
 
-it("drops repeated Spotify plays after pages are merged", () => {
+it("ignores Apple snapshots older than the loaded plays while more pages exist", () => {
+  const rows = mergeLog({
+    plays: [play(at(19), "a")],
+    artwork: {},
+    observations: [seen(at(9), at(9), "advanced", [song("1")])],
+    now: until,
+    from: at(18),
+  });
+  expect(outline(rows)).toEqual(["# Today", "Track a"]);
+});
+
+it("groups timed plays by day, drops repeats and preserves Last.fm attribution", () => {
   const rows = recentFeed(
-    page({ recent: [play(at(19), "a"), play(at(19), "a"), play(at(18), "b")] }),
+    base([
+      play(at(19), "a"),
+      play(at(19), "a"),
+      { ...play(at(17), "b"), uri: "lastfm:test" },
+      play(at(9, 17), "c"),
+    ]),
   );
-  expect(rows.filter((row) => row.type === "play")).toHaveLength(2);
-  expect(rows[0]).toMatchObject({ type: "heading", label: "Today" });
+  expect(outline(rows)).toEqual(["# Today", "Track a", "Track b", "# Yesterday", "Track c"]);
+  expect(rows[2]).toMatchObject({ source: "lastfm", href: null });
+});
+
+it("reuses album artwork for plays from the same release", () => {
+  const rows = mergeLog({
+    plays: [play(at(19), "a"), play(at(18), "b")],
+    artwork: { "spotify:track:b": "https://i.scdn.co/image/" + "a".repeat(40) },
+    observations: [],
+    now: until,
+    from: null,
+  });
+  const art = rows.filter((row): row is RecentEntry => row.type === "play").map((row) => row.art);
+  expect(art[0]).toBe(art[1]);
+  expect(art[0]).not.toBeNull();
 });

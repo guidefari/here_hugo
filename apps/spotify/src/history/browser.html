@@ -1,27 +1,28 @@
 <h1>Listening history</h1>
-<p>
-  Local time · Hours and skips come from Spotify exports. Events include plays without duration.
+<p class="view-note">
+  Every Spotify play since 2018, in local time. Hours and skips come from Spotify’s exports; Apple
+  Music isn’t included.
 </p>
 <div class="atlas-filters">
   <input type="search" placeholder="Artist, track or album" aria-label="Search listening history" />
   <select aria-label="Event filter" id="event-filter">
-    <option value="0">All events</option>
+    <option value="0">All plays</option>
     <option value="1">Skipped</option>
     <option value="2">Shuffle</option>
     <option value="4">Offline</option>
   </select>
   <button id="clear-history">Clear filters</button>
 </div>
-<p role="status" id="history-status">Loading history…</p>
 <div id="history-results" hidden>
   <div class="atlas-line">
     <strong id="history-total"></strong>
     <select aria-label="Measure" id="measure">
       <option>Hours</option>
-      <option>Events</option>
+      <option>Plays</option>
     </select>
   </div>
   <p aria-live="polite" id="history-summary"></p>
+  <p role="status" id="history-status">Loading history…</p>
   <div class="atlas-line">
     <h2>By month</h2>
     <p id="matrix-hint"></p>
@@ -29,12 +30,12 @@
   <div class="atlas-grid" role="group" aria-label="Filter by year or month"></div>
   <select class="atlas-mode" aria-label="History results">
     <option>Breakdown</option>
-    <option>Event history</option>
+    <option>Every play</option>
   </select>
   <div class="atlas-columns">
     <section>
       <div class="atlas-line">
-        <h2>Breakdown</h2>
+        <h2>Top</h2>
         <select id="breakdown" aria-label="Group by">
           <option>Artists</option>
           <option>Albums</option>
@@ -44,7 +45,7 @@
       <div id="history-ranks"></div>
     </section>
     <section>
-      <div class="atlas-line"><h2>Event history</h2></div>
+      <div class="atlas-line"><h2>Every play</h2></div>
       <div id="history-events"></div>
     </section>
   </div>

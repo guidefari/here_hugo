@@ -7,6 +7,8 @@ import {
   LoadNow,
   LoadListening,
   LoadTimeline,
+  LoadAppleDay,
+  LoadRotation,
   LoadRecording,
   LoadLabels,
   LoadSaved,
@@ -33,8 +35,19 @@ import { RecordingView } from "./RecordingView";
 import { LabelsView } from "./LabelsView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
-import { Navigation } from "./Navigation";
-import { isEntityView, labelName, parseRoute, recordingId, routeHref, timelineDay } from "./route";
+import { SectionTabs, SubTabs, TabBar, Utilities } from "./Navigation";
+import { About } from "./About";
+import { LogClock } from "./LogClock";
+import {
+  isEntityView,
+  knownRoute,
+  localDay,
+  labelName,
+  parseRoute,
+  recordingId,
+  routeHref,
+  timelineDay,
+} from "./route";
 import { validDay } from "../shared/timeline";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
@@ -46,6 +59,20 @@ const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
       top: 0,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
+  }),
+);
+
+const FocusMain = Command.make("room/FocusMain", { args: {} }, () =>
+  Effect.sync(() => {
+    document.querySelector<HTMLElement>("#app main")?.focus();
+  }),
+);
+
+const FocusApple = Command.make("room/FocusApple", { args: {} }, () =>
+  Effect.sync(() => {
+    const block = document.querySelector<HTMLElement>("#apple-block");
+    block?.scrollIntoView({ block: "start" });
+    block?.focus();
   }),
 );
 
@@ -150,6 +177,20 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   );
 });
 const empty = { items: [], more: false };
+const listeningDays = (oldest: number, until: number) => {
+  const days: Array<string> = [];
+  const cursor = new Date(until);
+  const stop = localDay(new Date(oldest));
+  while (days.length < 10) {
+    const day = localDay(cursor);
+    days.push(day);
+    if (day <= stop) {
+      break;
+    }
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return days;
+};
 const visibleView = (view: typeof Model.Type.view) =>
   view === "upcoming" && !remindersEnabled ? "recent" : view;
 const sameSavedFilter = (a: typeof SavedFilter.Type, b: typeof SavedFilter.Type) =>
@@ -161,8 +202,11 @@ export const App = Room.make({
     const id = route.view === "recording" ? recordingId(location.hash) : null;
     const start = $.set({
       view: visibleView(route.view),
+      notFound: !knownRoute(location.hash),
       labelName: labelName(location.hash),
       labelQuery: "",
+      labelLetter: "",
+      labelPage: 0,
       labelSort: "count",
       labels: null,
       labelsStatus: route.view === "labels" ? "loading" : "idle",
@@ -171,12 +215,14 @@ export const App = Room.make({
       day,
       timeline: null,
       timelineStatus: "loading",
+      appleSeen: {},
       month: route.month,
       entities: null,
       entitiesEarliest: null,
       entitiesLoading: isEntityView(route.view),
       entitiesError: false,
       listening: null,
+      rotation: null,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
@@ -185,7 +231,7 @@ export const App = Room.make({
       savedLoading: route.view === "saved",
       savedError: false,
       catalogue: null,
-      catalogueLoading: true,
+      catalogueLoading: route.view !== "history",
       catalogueBusy: false,
       catalogueError: null,
       catalogueAppend: false,
@@ -203,28 +249,33 @@ export const App = Room.make({
     })
       .run(LoadNow.make({}))
       .run(LoadListening.make({ cursor: null, append: false }))
+      .run(LoadRotation.make({}))
       .run(WatchRoute.make({}))
-      .run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }))
       .run(Clock.make({}));
+    const shelved =
+      route.view === "history"
+        ? start
+        : start.run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }));
     const ready = Match.value(route.view).pipe(
-      Match.when("labels", () => start.run(LoadLabels.make({}))),
-      Match.when("recording", () => (id ? start.run(LoadRecording.make({ id })) : start)),
-      Match.when("timeline", () => start.run(LoadTimeline.make({ day, cursor: null }))),
+      Match.when("labels", () => shelved.run(LoadLabels.make({}))),
+      Match.when("recording", () => (id ? shelved.run(LoadRecording.make({ id })) : shelved)),
+      Match.when("timeline", () => shelved.run(LoadTimeline.make({ day, cursor: null }))),
       Match.when("saved", () =>
-        start.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false })),
+        shelved.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false })),
       ),
       Match.whenOr("artists", "albums", "tracks", (kind) =>
-        start.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
+        shelved.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
       ),
-      Match.whenOr("recent", "history", "playlists", "upcoming", () => start),
+      Match.whenOr("recent", "history", "playlists", "upcoming", () => shelved),
       Match.exhaustive,
     );
     return broadcast ? ready : ready.run(LoadArchive.make({}));
   },
   update: {
-    Navigated: ($, { view, month, day, id, labelName }) => {
+    Navigated: ($, { view, notFound, month, day, id, labelName }) => {
       const step = $.evolve({
         view: visibleView(view),
+        notFound,
         month: view === "recording" ? $.model.month : month,
       }).run(WatchRoute.make({}));
       const { saved, savedFilter, savedLoading, savedError, entities } = $.model;
@@ -260,15 +311,26 @@ export const App = Room.make({
                 .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
                 .run(LoadEntities.make({ kind, month, cursor: null, append: false })),
         ),
-        Match.whenOr("recent", "history", "playlists", "upcoming", () => step),
+        Match.whenOr("recent", "history", "playlists", "upcoming", () =>
+          $.model.catalogue || $.model.catalogueLoading || view === "history"
+            ? step
+            : step
+                .evolve({ catalogueLoading: true })
+                .run(
+                  LoadCatalogue.make({ filter: $.model.publicFilter, cursor: null, append: false }),
+                ),
+        ),
         Match.exhaustive,
       );
     },
     LoadedLabels: ($, { labels }) => $.evolve({ labels, labelsStatus: "ready" }),
     LabelsFailed: ($) => $.evolve({ labelsStatus: "failed" }),
     RetryLabels: ($) => $.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({})),
-    SearchedLabels: ($, { query }) => $.evolve({ labelQuery: query }),
-    SortedLabels: ($, { sort }) => $.evolve({ labelSort: sort }),
+    SearchedLabels: ($, { query }) => $.evolve({ labelQuery: query, labelPage: 0 }),
+    LetteredLabels: ($, { letter }) => $.evolve({ labelLetter: letter, labelPage: 0 }),
+    PagedLabels: ($, { page }) =>
+      $.evolve({ labelPage: Math.max(0, page) }).run(ShowRecord.make({}).pipe(Command.asNoop)),
+    SortedLabels: ($, { sort }) => $.evolve({ labelSort: sort, labelPage: 0 }),
     ReceivedRecording: ($, { id, recording }) =>
       $.model.view === "recording" && $.model.recordingId === id ? $.evolve({ recording }) : $,
     RetryRecording: ($) => {
@@ -374,16 +436,31 @@ export const App = Room.make({
               ).values(),
             ]
           : page.recent;
-      return $.evolve({
-        listening: {
-          ...page,
-          recent,
-          artwork: append ? { ...previous?.artwork, ...page.artwork } : page.artwork,
-        },
-        listeningLoading: false,
-        listeningError: false,
-      });
+      const oldest = recent.reduce((low, play) => Math.min(low, play.playedAt), page.until);
+      const today = localDay(new Date(page.until));
+      const wanted = listeningDays(oldest, page.until).filter(
+        (day) => day === today || !(day in $.model.appleSeen),
+      );
+      return wanted.reduce(
+        (step, day) => step.run(LoadAppleDay.make({ day })),
+        $.evolve({
+          listening: {
+            ...page,
+            recent,
+            artwork: append ? { ...previous?.artwork, ...page.artwork } : page.artwork,
+          },
+          listeningLoading: false,
+          listeningError: false,
+          appleSeen: (seen) => ({
+            ...Object.fromEntries(wanted.map((day) => [day, seen[day] ?? []])),
+            ...seen,
+          }),
+        }),
+      );
     },
+    LoadedRotation: ($, { page }) => (page ? $.evolve({ rotation: page }) : $),
+    LoadedAppleDay: ($, { day, observations }) =>
+      $.evolve({ appleSeen: (seen) => ({ ...seen, [day]: observations }) }),
     ListeningFailed: ($) => $.evolve({ listeningLoading: false, listeningError: true }),
     MoreListening: ($) => {
       if ($.model.listeningLoading || !$.model.listening?.nextCursor) {
@@ -586,22 +663,41 @@ export const App = Room.make({
     SelectedRecord: ($, { index }) =>
       $.evolve({ index }).run(ShowRecord.make({}).pipe(Command.asNoop)),
     SteppedRecord: ($, { index }) => $.evolve({ index }),
+    SkippedToContent: ($) => $.run(FocusMain.make({}).pipe(Command.asNoop)),
+    JumpedToApple: ($) => $.run(FocusApple.make({}).pipe(Command.asNoop)),
     ToggledStats: ($) => $.evolve({ stats: (v) => !v }),
     ToggledList: ($) => $.evolve({ list: (v) => !v }),
   },
   view: (h, m) =>
     h.div.children(
-      h.header.children(
+      h.button
+        .class("skip-link")
+        .attr("type", "button")
+        .on("click", Message.SkippedToContent())
+        .children("Skip to content"),
+      h.header.class("station").children(
         h.a
           .class(m.checking ? "brand checking" : "brand")
           .attr("href", "/")
           .children(
             h.img.class("mark").attr("src", "/favicon.svg").attr("alt", ""),
-            "Listening room",
+            h.span.children("Listening room"),
           ),
-        Navigation(h, m),
+        SectionTabs(h, m),
         Playback(h, m),
+        Utilities(h, { m, class: "utilities-header" }),
       ),
+      h.div
+        .class("station-sub")
+        .children(SubTabs(h, m), Utilities(h, { m, class: "utilities-sub" }), LogClock(h, m)),
+      TabBar(h, m),
+      About(h),
+      m.notFound
+        ? h.p
+            .class("route-notice")
+            .attr("role", "status")
+            .children("That page doesn’t exist. Showing Listening.")
+        : null,
       (m.access === "ready" || m.access === "loading") && !m.stats ? Shelf(h, m) : null,
       m.archive && m.stats ? Stats(h, m) : null,
       m.access === "failed"
@@ -616,7 +712,11 @@ export const App = Room.make({
       m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
       m.access === "private" && m.view === "labels" ? LabelsView(h, m) : null,
       m.access === "private" && m.view === "history"
-        ? h.main.key("history").class("listening-home atlas").attr("id", "listening-history")
+        ? h.main
+            .key("history")
+            .class("listening-home atlas")
+            .attr("id", "listening-history")
+            .attr("tabindex", "-1")
         : null,
       m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
       m.access === "private" && m.view === "saved" ? SavedView(h, m) : null,

@@ -20,7 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("renders Apple repeats under an observation label without adding plays or assigning times", async () => {
+it("lists Apple songs once after the day's plays without adding plays or assigning times", async () => {
   const timeline = TimelinePage.make({
     day,
     zone: "UTC",
@@ -47,7 +47,7 @@ it("renders Apple repeats under an observation label without adding plays or ass
   });
   vi.stubGlobal("location", new URL(`https://example.org/#/timeline?day=${day}`));
   const { model, html: initial } = await Effect.runPromise(HtmlServer.renderToHtml(App, {}));
-  expect(initial).toContain("Loading timeline");
+  expect(initial).toContain("Loading the day");
   if (!model) {
     throw Error("Missing initial model");
   }
@@ -57,14 +57,17 @@ it("renders Apple repeats under an observation label without adding plays or ass
     view: (h, m) => TimelineView(h, m),
   });
   const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Fixture, {}));
-  expect(html).toContain("1 timestamped play shown");
-  expect(html).toContain("Observed 09:00");
-  expect(html).toContain("after a gap");
-  expect(html.match(/>Repeat</g)).toHaveLength(2);
-  expect(html.match(/href="#\/recording\?id=apple:123"/g)).toHaveLength(2);
+  expect(html).toContain(">Sunday, 8 March 2026</h1>");
+  expect(html).toContain("1 play · 2 seen on Apple Music");
+  expect(html).toContain("Also on Apple Music");
+  expect(html.match(/>Repeat</g)).toHaveLength(1);
+  expect(html.match(/href="#\/recording\?id=apple:123"/g)).toHaveLength(1);
   expect(html).toContain(`href="${song.url}"`);
   expect(html.match(/<time /g)).toHaveLength(1);
   expect(html).toContain("Last.fm");
-  expect(html).toContain("Load earlier entries");
+  expect(html.indexOf(">Earlier<")).toBeLessThan(html.indexOf("Also on Apple Music"));
+  expect(html).toContain("Apple Music doesn’t share play times");
+  expect(html).toContain("Some Spotify plays may be missing");
+  expect(html).toContain("Load earlier plays");
   expect(html).toContain("#/timeline?day=2026-03-07");
 });

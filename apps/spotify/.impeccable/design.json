@@ -1,318 +1,903 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T00:00:00Z",
+  "generatedAt": "2026-12-21T06:32:55Z",
   "title": "Design System: Listening room",
   "extensions": {
     "colorMeta": {
-      "background": {
+      "bg": {
         "role": "neutral",
-        "displayName": "Warm charcoal",
+        "displayName": "Shop Wall Stone",
+        "canonical": "oklch(93.3% 0.004 106)",
         "tonalRamp": [
-          "oklch(15% 0.004 75)",
-          "oklch(26% 0.008 75)",
-          "oklch(38% 0.01 75)",
-          "oklch(49% 0.012 75)",
-          "oklch(61% 0.012 75)",
-          "oklch(72% 0.01 75)",
-          "oklch(84% 0.006 75)",
-          "oklch(95% 0.003 75)"
+          "oklch(15% 0.001 106)",
+          "oklch(26% 0.002 106)",
+          "oklch(38% 0.003 106)",
+          "oklch(49% 0.004 106)",
+          "oklch(61% 0.004 106)",
+          "oklch(72% 0.003 106)",
+          "oklch(84% 0.002 106)",
+          "oklch(95% 0.001 106)"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "Shop Wall Stone (after hours)",
+        "canonical": "oklch(17.8% 0.003 68)",
+        "tonalRamp": [
+          "oklch(15% 0.000 68)",
+          "oklch(26% 0.001 68)",
+          "oklch(38% 0.002 68)",
+          "oklch(49% 0.003 68)",
+          "oklch(61% 0.003 68)",
+          "oklch(72% 0.002 68)",
+          "oklch(84% 0.001 68)",
+          "oklch(95% 0.000 68)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Sleeve Stock",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Sleeve Stock (after hours)",
+        "canonical": "oklch(21.8% 0.004 85)",
+        "tonalRamp": [
+          "oklch(15% 0.001 85)",
+          "oklch(26% 0.002 85)",
+          "oklch(38% 0.003 85)",
+          "oklch(49% 0.004 85)",
+          "oklch(61% 0.004 85)",
+          "oklch(72% 0.003 85)",
+          "oklch(84% 0.002 85)",
+          "oklch(95% 0.001 85)"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Back Room",
+        "canonical": "oklch(91.0% 0.009 85)",
+        "tonalRamp": [
+          "oklch(15% 0.001 85)",
+          "oklch(26% 0.004 85)",
+          "oklch(38% 0.006 85)",
+          "oklch(49% 0.009 85)",
+          "oklch(61% 0.009 85)",
+          "oklch(72% 0.006 85)",
+          "oklch(84% 0.004 85)",
+          "oklch(95% 0.001 85)"
+        ]
+      },
+      "surface-2-dark": {
+        "role": "neutral",
+        "displayName": "Back Room (after hours)",
+        "canonical": "oklch(25.8% 0.005 68)",
+        "tonalRamp": [
+          "oklch(15% 0.001 68)",
+          "oklch(26% 0.002 68)",
+          "oklch(38% 0.003 68)",
+          "oklch(49% 0.005 68)",
+          "oklch(61% 0.005 68)",
+          "oklch(72% 0.003 68)",
+          "oklch(84% 0.002 68)",
+          "oklch(95% 0.001 68)"
         ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Warm cream",
+        "displayName": "Warm Ink",
+        "canonical": "oklch(21.5% 0.009 75)",
         "tonalRamp": [
-          "oklch(15% 0.005 85)",
-          "oklch(26% 0.012 85)",
-          "oklch(38% 0.02 85)",
-          "oklch(49% 0.025 85)",
-          "oklch(61% 0.025 85)",
-          "oklch(72% 0.02 85)",
-          "oklch(84% 0.015 85)",
-          "oklch(95% 0.008 85)"
+          "oklch(15% 0.001 75)",
+          "oklch(26% 0.004 75)",
+          "oklch(38% 0.006 75)",
+          "oklch(49% 0.009 75)",
+          "oklch(61% 0.009 75)",
+          "oklch(72% 0.006 75)",
+          "oklch(84% 0.004 75)",
+          "oklch(95% 0.001 75)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Warm Ink (after hours)",
+        "canonical": "oklch(95.1% 0.009 78)",
+        "tonalRamp": [
+          "oklch(15% 0.001 78)",
+          "oklch(26% 0.004 78)",
+          "oklch(38% 0.006 78)",
+          "oklch(49% 0.009 78)",
+          "oklch(61% 0.009 78)",
+          "oklch(72% 0.006 78)",
+          "oklch(84% 0.004 78)",
+          "oklch(95% 0.001 78)"
         ]
       },
       "muted": {
         "role": "neutral",
-        "displayName": "Warm stone",
+        "displayName": "Pencil",
+        "canonical": "oklch(45.4% 0.016 71)",
         "tonalRamp": [
-          "oklch(15% 0.004 80)",
-          "oklch(26% 0.01 80)",
-          "oklch(38% 0.016 80)",
-          "oklch(49% 0.02 80)",
-          "oklch(61% 0.02 80)",
-          "oklch(72% 0.016 80)",
-          "oklch(84% 0.01 80)",
-          "oklch(95% 0.004 80)"
+          "oklch(15% 0.002 71)",
+          "oklch(26% 0.006 71)",
+          "oklch(38% 0.011 71)",
+          "oklch(49% 0.015 71)",
+          "oklch(61% 0.015 71)",
+          "oklch(72% 0.011 71)",
+          "oklch(84% 0.006 71)",
+          "oklch(95% 0.002 71)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Pencil (after hours)",
+        "canonical": "oklch(71.6% 0.017 74)",
+        "tonalRamp": [
+          "oklch(15% 0.003 74)",
+          "oklch(26% 0.007 74)",
+          "oklch(38% 0.012 74)",
+          "oklch(49% 0.017 74)",
+          "oklch(61% 0.017 74)",
+          "oklch(72% 0.012 74)",
+          "oklch(84% 0.007 74)",
+          "oklch(95% 0.003 74)"
         ]
       },
       "line": {
         "role": "neutral",
-        "displayName": "Charcoal divider",
+        "displayName": "Shelf Line",
+        "canonical": "oklch(86.5% 0.012 85)",
         "tonalRamp": [
-          "oklch(15% 0.004 85)",
-          "oklch(26% 0.008 85)",
-          "oklch(38% 0.012 85)",
-          "oklch(49% 0.014 85)",
-          "oklch(61% 0.014 85)",
-          "oklch(72% 0.012 85)",
-          "oklch(84% 0.008 85)",
-          "oklch(95% 0.003 85)"
+          "oklch(15% 0.002 85)",
+          "oklch(26% 0.005 85)",
+          "oklch(38% 0.008 85)",
+          "oklch(49% 0.012 85)",
+          "oklch(61% 0.012 85)",
+          "oklch(72% 0.008 85)",
+          "oklch(84% 0.005 85)",
+          "oklch(95% 0.002 85)"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Shelf Line (after hours)",
+        "canonical": "oklch(30.3% 0.008 75)",
+        "tonalRamp": [
+          "oklch(15% 0.001 75)",
+          "oklch(26% 0.003 75)",
+          "oklch(38% 0.006 75)",
+          "oklch(49% 0.008 75)",
+          "oklch(61% 0.008 75)",
+          "oklch(72% 0.006 75)",
+          "oklch(84% 0.003 75)",
+          "oklch(95% 0.001 75)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Shelf Edge",
+        "canonical": "oklch(61.3% 0.018 79)",
+        "tonalRamp": [
+          "oklch(15% 0.003 79)",
+          "oklch(26% 0.008 79)",
+          "oklch(38% 0.013 79)",
+          "oklch(49% 0.018 79)",
+          "oklch(61% 0.018 79)",
+          "oklch(72% 0.013 79)",
+          "oklch(84% 0.008 79)",
+          "oklch(95% 0.003 79)"
+        ]
+      },
+      "line-strong-dark": {
+        "role": "neutral",
+        "displayName": "Shelf Edge (after hours)",
+        "canonical": "oklch(47.8% 0.016 78)",
+        "tonalRamp": [
+          "oklch(15% 0.002 78)",
+          "oklch(26% 0.007 78)",
+          "oklch(38% 0.011 78)",
+          "oklch(49% 0.016 78)",
+          "oklch(61% 0.016 78)",
+          "oklch(72% 0.011 78)",
+          "oklch(84% 0.007 78)",
+          "oklch(95% 0.002 78)"
         ]
       },
       "accent": {
         "role": "primary",
-        "displayName": "Apricot orange",
+        "displayName": "Price-Sticker Orange",
+        "canonical": "oklch(52.8% 0.169 34)",
         "tonalRamp": [
-          "oklch(15% 0.025 60)",
-          "oklch(26% 0.055 60)",
-          "oklch(38% 0.09 60)",
-          "oklch(49% 0.12 60)",
-          "oklch(61% 0.14 60)",
-          "oklch(72% 0.13 60)",
-          "oklch(84% 0.085 60)",
-          "oklch(95% 0.025 60)"
+          "oklch(15% 0.025 34)",
+          "oklch(26% 0.069 34)",
+          "oklch(38% 0.117 34)",
+          "oklch(49% 0.166 34)",
+          "oklch(61% 0.166 34)",
+          "oklch(72% 0.117 34)",
+          "oklch(84% 0.069 34)",
+          "oklch(95% 0.025 34)"
         ]
       },
-      "synced": {
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Price-Sticker Orange (after hours)",
+        "canonical": "oklch(73.7% 0.166 40)",
+        "tonalRamp": [
+          "oklch(15% 0.025 40)",
+          "oklch(26% 0.068 40)",
+          "oklch(38% 0.116 40)",
+          "oklch(49% 0.164 40)",
+          "oklch(61% 0.164 40)",
+          "oklch(72% 0.116 40)",
+          "oklch(84% 0.068 40)",
+          "oklch(95% 0.025 40)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Accent Ink",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "accent-ink-dark": {
+        "role": "primary",
+        "displayName": "Accent Ink (after hours)",
+        "canonical": "oklch(17.0% 0.018 45)",
+        "tonalRamp": [
+          "oklch(15% 0.003 45)",
+          "oklch(26% 0.007 45)",
+          "oklch(38% 0.012 45)",
+          "oklch(49% 0.017 45)",
+          "oklch(61% 0.017 45)",
+          "oklch(72% 0.012 45)",
+          "oklch(84% 0.007 45)",
+          "oklch(95% 0.003 45)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Sticker Wash",
+        "canonical": "oklch(92.7% 0.027 47)",
+        "tonalRamp": [
+          "oklch(15% 0.004 47)",
+          "oklch(26% 0.011 47)",
+          "oklch(38% 0.019 47)",
+          "oklch(49% 0.026 47)",
+          "oklch(61% 0.026 47)",
+          "oklch(72% 0.019 47)",
+          "oklch(84% 0.011 47)",
+          "oklch(95% 0.004 47)"
+        ]
+      },
+      "accent-soft-dark": {
+        "role": "primary",
+        "displayName": "Sticker Wash (after hours)",
+        "canonical": "oklch(28.2% 0.042 41)",
+        "tonalRamp": [
+          "oklch(15% 0.006 41)",
+          "oklch(26% 0.017 41)",
+          "oklch(38% 0.029 41)",
+          "oklch(49% 0.041 41)",
+          "oklch(61% 0.041 41)",
+          "oklch(72% 0.029 41)",
+          "oklch(84% 0.017 41)",
+          "oklch(95% 0.006 41)"
+        ]
+      },
+      "stamp": {
         "role": "secondary",
-        "displayName": "Soft sage",
+        "displayName": "Stamp Red",
+        "canonical": "oklch(52.3% 0.196 28)",
         "tonalRamp": [
-          "oklch(15% 0.015 130)",
-          "oklch(26% 0.03 130)",
-          "oklch(38% 0.05 130)",
-          "oklch(49% 0.065 130)",
-          "oklch(61% 0.075 130)",
-          "oklch(72% 0.065 130)",
-          "oklch(84% 0.045 130)",
-          "oklch(95% 0.015 130)"
+          "oklch(15% 0.029 28)",
+          "oklch(26% 0.080 28)",
+          "oklch(38% 0.136 28)",
+          "oklch(49% 0.192 28)",
+          "oklch(61% 0.192 28)",
+          "oklch(72% 0.136 28)",
+          "oklch(84% 0.080 28)",
+          "oklch(95% 0.029 28)"
         ]
       },
-      "rank-bar": {
-        "role": "primary",
-        "displayName": "Translucent apricot fill",
+      "stamp-dark": {
+        "role": "secondary",
+        "displayName": "Stamp Red (after hours)",
+        "canonical": "oklch(70.8% 0.185 28)",
         "tonalRamp": [
-          "oklch(15% 0.025 60)",
-          "oklch(26% 0.055 60)",
-          "oklch(38% 0.09 60)",
-          "oklch(49% 0.12 60)",
-          "oklch(61% 0.14 60)",
-          "oklch(72% 0.13 60)",
-          "oklch(84% 0.085 60)",
-          "oklch(95% 0.025 60)"
+          "oklch(15% 0.028 28)",
+          "oklch(26% 0.076 28)",
+          "oklch(38% 0.129 28)",
+          "oklch(49% 0.181 28)",
+          "oklch(61% 0.181 28)",
+          "oklch(72% 0.129 28)",
+          "oklch(84% 0.076 28)",
+          "oklch(95% 0.028 28)"
         ]
       },
-      "field": {
+      "ok": {
+        "role": "tertiary",
+        "displayName": "Shelf Teal",
+        "canonical": "oklch(47.9% 0.075 184)",
+        "tonalRamp": [
+          "oklch(15% 0.011 184)",
+          "oklch(26% 0.031 184)",
+          "oklch(38% 0.052 184)",
+          "oklch(49% 0.074 184)",
+          "oklch(61% 0.074 184)",
+          "oklch(72% 0.052 184)",
+          "oklch(84% 0.031 184)",
+          "oklch(95% 0.011 184)"
+        ]
+      },
+      "ok-dark": {
+        "role": "tertiary",
+        "displayName": "Shelf Teal (after hours)",
+        "canonical": "oklch(74.9% 0.098 183)",
+        "tonalRamp": [
+          "oklch(15% 0.015 183)",
+          "oklch(26% 0.040 183)",
+          "oklch(38% 0.068 183)",
+          "oklch(49% 0.096 183)",
+          "oklch(61% 0.096 183)",
+          "oklch(72% 0.068 183)",
+          "oklch(84% 0.040 183)",
+          "oklch(95% 0.015 183)"
+        ]
+      },
+      "vinyl-edge": {
         "role": "neutral",
-        "displayName": "Inset charcoal",
+        "displayName": "Vinyl Edge",
+        "canonical": "oklch(15.5% 0.003 68)",
         "tonalRamp": [
-          "oklch(15% 0.006 70)",
-          "oklch(26% 0.012 70)",
-          "oklch(38% 0.018 70)",
-          "oklch(49% 0.022 70)",
-          "oklch(61% 0.022 70)",
-          "oklch(72% 0.018 70)",
-          "oklch(84% 0.012 70)",
-          "oklch(95% 0.004 70)"
+          "oklch(15% 0.000 68)",
+          "oklch(26% 0.001 68)",
+          "oklch(38% 0.002 68)",
+          "oklch(49% 0.003 68)",
+          "oklch(61% 0.003 68)",
+          "oklch(72% 0.002 68)",
+          "oklch(84% 0.001 68)",
+          "oklch(95% 0.000 68)"
         ]
       },
-      "collection-selected": {
-        "role": "neutral",
-        "displayName": "Selected warm charcoal",
+      "divider-1": {
+        "role": "tertiary",
+        "displayName": "Divider Ochre",
+        "canonical": "oklch(74.9% 0.147 78)",
         "tonalRamp": [
-          "oklch(15% 0.008 70)",
-          "oklch(26% 0.018 70)",
-          "oklch(38% 0.028 70)",
-          "oklch(49% 0.035 70)",
-          "oklch(61% 0.035 70)",
-          "oklch(72% 0.028 70)",
-          "oklch(84% 0.018 70)",
-          "oklch(95% 0.006 70)"
+          "oklch(15% 0.022 78)",
+          "oklch(26% 0.060 78)",
+          "oklch(38% 0.102 78)",
+          "oklch(49% 0.144 78)",
+          "oklch(61% 0.144 78)",
+          "oklch(72% 0.102 78)",
+          "oklch(84% 0.060 78)",
+          "oklch(95% 0.022 78)"
         ]
       },
-      "chip-selected": {
-        "role": "primary",
-        "displayName": "Selected copper surface",
+      "divider-1-dark": {
+        "role": "tertiary",
+        "displayName": "Divider Ochre (after hours)",
+        "canonical": "oklch(79.9% 0.139 83)",
         "tonalRamp": [
-          "oklch(15% 0.012 55)",
-          "oklch(26% 0.03 55)",
-          "oklch(38% 0.045 55)",
-          "oklch(49% 0.06 55)",
-          "oklch(61% 0.06 55)",
-          "oklch(72% 0.045 55)",
-          "oklch(84% 0.03 55)",
-          "oklch(95% 0.01 55)"
+          "oklch(15% 0.021 83)",
+          "oklch(26% 0.057 83)",
+          "oklch(38% 0.097 83)",
+          "oklch(49% 0.136 83)",
+          "oklch(61% 0.136 83)",
+          "oklch(72% 0.097 83)",
+          "oklch(84% 0.057 83)",
+          "oklch(95% 0.021 83)"
         ]
       },
-      "chip-ink": {
-        "role": "neutral",
-        "displayName": "Peach cream",
+      "divider-1-ink": {
+        "role": "tertiary",
+        "displayName": "Divider Ochre Ink",
+        "canonical": "oklch(22.4% 0.036 85)",
         "tonalRamp": [
-          "oklch(15% 0.012 70)",
-          "oklch(26% 0.025 70)",
-          "oklch(38% 0.04 70)",
-          "oklch(49% 0.055 70)",
-          "oklch(61% 0.055 70)",
-          "oklch(72% 0.045 70)",
-          "oklch(84% 0.035 70)",
-          "oklch(95% 0.015 70)"
+          "oklch(15% 0.005 85)",
+          "oklch(26% 0.015 85)",
+          "oklch(38% 0.025 85)",
+          "oklch(49% 0.035 85)",
+          "oklch(61% 0.035 85)",
+          "oklch(72% 0.025 85)",
+          "oklch(84% 0.015 85)",
+          "oklch(95% 0.005 85)"
         ]
       },
-      "action-ink": {
-        "role": "neutral",
-        "displayName": "Deep orange ink",
+      "divider-2": {
+        "role": "tertiary",
+        "displayName": "Divider Teal",
+        "canonical": "oklch(47.9% 0.075 184)",
         "tonalRamp": [
-          "oklch(15% 0.015 65)",
-          "oklch(26% 0.035 65)",
-          "oklch(38% 0.055 65)",
-          "oklch(49% 0.07 65)",
-          "oklch(61% 0.07 65)",
-          "oklch(72% 0.055 65)",
-          "oklch(84% 0.035 65)",
-          "oklch(95% 0.012 65)"
+          "oklch(15% 0.011 184)",
+          "oklch(26% 0.031 184)",
+          "oklch(38% 0.052 184)",
+          "oklch(49% 0.074 184)",
+          "oklch(61% 0.074 184)",
+          "oklch(72% 0.052 184)",
+          "oklch(84% 0.031 184)",
+          "oklch(95% 0.011 184)"
+        ]
+      },
+      "divider-2-dark": {
+        "role": "tertiary",
+        "displayName": "Divider Teal (after hours)",
+        "canonical": "oklch(70.2% 0.098 184)",
+        "tonalRamp": [
+          "oklch(15% 0.015 184)",
+          "oklch(26% 0.040 184)",
+          "oklch(38% 0.068 184)",
+          "oklch(49% 0.096 184)",
+          "oklch(61% 0.096 184)",
+          "oklch(72% 0.068 184)",
+          "oklch(84% 0.040 184)",
+          "oklch(95% 0.015 184)"
+        ]
+      },
+      "divider-2-ink": {
+        "role": "tertiary",
+        "displayName": "Divider Teal Ink",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "divider-2-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Divider Teal Ink (after hours)",
+        "canonical": "oklch(18.8% 0.024 181)",
+        "tonalRamp": [
+          "oklch(15% 0.004 181)",
+          "oklch(26% 0.010 181)",
+          "oklch(38% 0.017 181)",
+          "oklch(49% 0.024 181)",
+          "oklch(61% 0.024 181)",
+          "oklch(72% 0.017 181)",
+          "oklch(84% 0.010 181)",
+          "oklch(95% 0.004 181)"
+        ]
+      },
+      "divider-3": {
+        "role": "tertiary",
+        "displayName": "Divider Cobalt",
+        "canonical": "oklch(46.0% 0.156 266)",
+        "tonalRamp": [
+          "oklch(15% 0.023 266)",
+          "oklch(26% 0.064 266)",
+          "oklch(38% 0.109 266)",
+          "oklch(49% 0.154 266)",
+          "oklch(61% 0.154 266)",
+          "oklch(72% 0.109 266)",
+          "oklch(84% 0.064 266)",
+          "oklch(95% 0.023 266)"
+        ]
+      },
+      "divider-3-dark": {
+        "role": "tertiary",
+        "displayName": "Divider Cobalt (after hours)",
+        "canonical": "oklch(72.6% 0.120 270)",
+        "tonalRamp": [
+          "oklch(15% 0.018 270)",
+          "oklch(26% 0.049 270)",
+          "oklch(38% 0.083 270)",
+          "oklch(49% 0.118 270)",
+          "oklch(61% 0.118 270)",
+          "oklch(72% 0.083 270)",
+          "oklch(84% 0.049 270)",
+          "oklch(95% 0.018 270)"
+        ]
+      },
+      "divider-3-ink": {
+        "role": "tertiary",
+        "displayName": "Divider Cobalt Ink",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "divider-3-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Divider Cobalt Ink (after hours)",
+        "canonical": "oklch(19.6% 0.060 270)",
+        "tonalRamp": [
+          "oklch(15% 0.009 270)",
+          "oklch(26% 0.025 270)",
+          "oklch(38% 0.042 270)",
+          "oklch(49% 0.059 270)",
+          "oklch(61% 0.059 270)",
+          "oklch(72% 0.042 270)",
+          "oklch(84% 0.025 270)",
+          "oklch(95% 0.009 270)"
+        ]
+      },
+      "divider-4": {
+        "role": "tertiary",
+        "displayName": "Divider Plum",
+        "canonical": "oklch(47.5% 0.126 344)",
+        "tonalRamp": [
+          "oklch(15% 0.019 344)",
+          "oklch(26% 0.052 344)",
+          "oklch(38% 0.088 344)",
+          "oklch(49% 0.124 344)",
+          "oklch(61% 0.124 344)",
+          "oklch(72% 0.088 344)",
+          "oklch(84% 0.052 344)",
+          "oklch(95% 0.019 344)"
+        ]
+      },
+      "divider-4-dark": {
+        "role": "tertiary",
+        "displayName": "Divider Plum (after hours)",
+        "canonical": "oklch(74.4% 0.113 341)",
+        "tonalRamp": [
+          "oklch(15% 0.017 341)",
+          "oklch(26% 0.047 341)",
+          "oklch(38% 0.079 341)",
+          "oklch(49% 0.111 341)",
+          "oklch(61% 0.111 341)",
+          "oklch(72% 0.079 341)",
+          "oklch(84% 0.047 341)",
+          "oklch(95% 0.017 341)"
+        ]
+      },
+      "divider-4-ink": {
+        "role": "tertiary",
+        "displayName": "Divider Plum Ink",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "divider-4-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Divider Plum Ink (after hours)",
+        "canonical": "oklch(21.2% 0.057 344)",
+        "tonalRamp": [
+          "oklch(15% 0.009 344)",
+          "oklch(26% 0.023 344)",
+          "oklch(38% 0.040 344)",
+          "oklch(49% 0.056 344)",
+          "oklch(61% 0.056 344)",
+          "oklch(72% 0.040 344)",
+          "oklch(84% 0.023 344)",
+          "oklch(95% 0.009 344)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "Archive display",
-        "purpose": "Preserved broadcast and archive headings."
+        "displayName": "Display",
+        "purpose": "View headings, the Just played bin title, label and recording page titles. Wide 115% cut."
       },
       "headline": {
-        "displayName": "Listening headline",
-        "purpose": "Balanced listening-page headline, maximum 20ch."
+        "displayName": "Headline",
+        "purpose": "The now-spinning title only."
       },
       "title": {
-        "displayName": "Section title",
-        "purpose": "Recent listening and ranking headings."
+        "displayName": "Title",
+        "purpose": "Block captions, rotation head, dialog heads, release headings, the brand."
+      },
+      "tab": {
+        "displayName": "Tab",
+        "purpose": "Section tabs in the header and the phone tab bar."
+      },
+      "divider": {
+        "displayName": "Divider",
+        "purpose": "Text on crate-divider tabs and letter-jump buttons."
       },
       "body": {
-        "displayName": "Reading and data",
-        "purpose": "Body copy with tabular numerals; line-height varies by context."
+        "displayName": "Body",
+        "purpose": "Prose and notes, max 70ch, tabular figures."
+      },
+      "entry": {
+        "displayName": "Entry",
+        "purpose": "Track titles in log rows, album and rack captions."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Credits, meta, controls, captions."
       },
       "label": {
-        "displayName": "Control and ranking label",
-        "purpose": "Navigation, controls and ranking rows."
-      },
-      "detail": {
-        "displayName": "Supporting detail",
-        "purpose": "Counts, timestamps and album details."
+        "displayName": "Label",
+        "purpose": "Column captions, source marks, the on-air pill."
       }
     },
     "shadows": [
       {
-        "name": "featured-record",
-        "value": "0 14px 28px #100d0966, 0 3px 6px #100d0933",
-        "purpose": "Featured sleeve and disc only; listening lists have no shadow."
+        "name": "shelf",
+        "value": "0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px light-dark(#1c191526, #000000b3)",
+        "purpose": "Resting sleeves, crates, the stand, hovered log rows, label link chips."
+      },
+      {
+        "name": "sleeve-edge",
+        "value": "inset 0 0 0 1px light-dark(#1c19151a, #ffffff1a)",
+        "purpose": "Inner rim on every sleeve so white artwork does not melt into white stock."
+      },
+      {
+        "name": "lifted",
+        "value": "0 1px 1px var(--sleeve-edge), 0 14px 24px -10px var(--shadow)",
+        "purpose": "Hovered album tiles and crates (rack uses 0 16px 24px -12px)."
+      },
+      {
+        "name": "deck",
+        "value": "0 1px 2px var(--sleeve-edge), 0 18px 30px -14px var(--shadow)",
+        "purpose": "The large now-spinning sleeve."
+      },
+      {
+        "name": "menu",
+        "value": "0 16px 32px -10px var(--shadow)",
+        "purpose": "Row action menu."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 48px -12px var(--shadow)",
+        "purpose": "About dialog."
       }
     ],
     "motion": [
       {
-        "name": "record-hover",
-        "value": "transform 0.45s cubic-bezier(0.2, 0.75, 0.15, 1)",
-        "purpose": "Only with prefers-reduced-motion: no-preference. Shelf image scale(1.06); featured disc translateX(6%) rotate(18deg)."
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Expo ease-out used by every state transition, the arrive animation and the disc slide."
+      },
+      {
+        "name": "quick",
+        "value": "160ms",
+        "purpose": "Duration for colour, background, border, shadow and transform changes."
+      },
+      {
+        "name": "arrive",
+        "value": "320ms var(--ease): opacity 0 to 1, translate 0 6px to 0",
+        "purpose": "A view arriving."
+      },
+      {
+        "name": "vinyl-slide",
+        "value": "translate 900ms var(--ease); 38% playing or paused, 14% last played",
+        "purpose": "The disc sliding out of the sleeve on the stand."
+      },
+      {
+        "name": "vinyl-turn",
+        "value": "rotate 1turn, 4s linear infinite",
+        "purpose": "The disc turning while something plays."
+      },
+      {
+        "name": "mark-spin",
+        "value": "rotate 1turn, 1.8s linear infinite",
+        "purpose": "Brand mark while the app is checking."
+      },
+      {
+        "name": "lamp",
+        "value": "opacity 0.35 at 50%, 1.6s ease-in-out infinite",
+        "purpose": "Stamp-red live lamp beside the title."
+      },
+      {
+        "name": "breathe",
+        "value": "opacity 0.6 at 50%, 1.4s ease-in-out infinite",
+        "purpose": "Loading sleeve on the stand."
+      },
+      {
+        "name": "press",
+        "value": "translateY(1px)",
+        "purpose": "Active state for buttons and links."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition-duration and animation-duration 1ms, iteration-count 1",
+        "purpose": "prefers-reduced-motion: reduce; the disc lands in place without turning and nothing loops."
       }
     ],
     "breakpoints": [
-      { "name": "record-grid-intermediate", "value": "1130px" },
-      { "name": "archive-sort", "value": "940px" },
-      { "name": "listening-header-stack", "value": "900px" },
-      { "name": "shared-mobile", "value": "780px" },
-      { "name": "listening-section-switch", "value": "650px" },
-      { "name": "legacy-compact", "value": "360px" }
+      {
+        "name": "phone",
+        "value": "650px"
+      },
+      {
+        "name": "album-grid",
+        "value": "850px"
+      },
+      {
+        "name": "header-wrap",
+        "value": "900px"
+      },
+      {
+        "name": "counter-stack",
+        "value": "1020px"
+      },
+      {
+        "name": "page-width",
+        "value": "1160px"
+      }
     ]
   },
   "components": [
     {
-      "name": "Playlist primary action",
+      "name": "Button",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Preserved pill action with cream hover and the shared focus outline.",
-      "html": "<button class=\"ds-primary\">Open in Spotify</button>",
-      "css": ".ds-primary{display:flex;align-items:center;justify-content:center;white-space:nowrap;height:46px;padding:0 6px;border:0;border-radius:40px;background:var(--accent);color:#211408;font:700 15px 'DM Sans Variable',sans-serif;cursor:pointer}.ds-primary:hover{background:var(--ink);color:#211408}.ds-primary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+      "refersTo": "button",
+      "description": "Default action button; secondary provider links such as Open in Spotify use it.",
+      "html": "<button class=\"ds-button\">Load more</button>",
+      "css": ".ds-button{font-family:'Archivo Variable',system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line-strong,#8a8378);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#1c1915);font-size:.875rem;font-weight:650;cursor:pointer;transition:border-color 160ms cubic-bezier(.16,1,.3,1),transform 160ms cubic-bezier(.16,1,.3,1)}.ds-button:hover{border-color:var(--ink,#1c1915)}.ds-button:focus-visible{outline:2px solid var(--accent,#b8391a);outline-offset:3px}.ds-button:active{transform:translateY(1px)}"
     },
     {
-      "name": "Listening action",
-      "kind": "button",
-      "refersTo": "button-listening",
-      "description": "Load-earlier and retry action; disabled state preserves the outline.",
-      "html": "<button class=\"ds-listening\">Load earlier plays</button>",
-      "css": ".ds-listening{min-height:44px;padding:12px 20px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);font:16px 'DM Sans Variable',sans-serif;cursor:pointer}.ds-listening:hover{color:var(--accent)}.ds-listening:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.ds-listening:disabled{opacity:.6;cursor:default}"
-    },
-    {
-      "name": "Music navigation",
+      "name": "Section Tabs",
       "kind": "nav",
-      "description": "Pressed-state text buttons also used for the mobile listening-view switch.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Music\"><button aria-pressed=\"true\">Listening</button><button aria-pressed=\"false\">Playlists</button></nav>",
-      "css": ".ds-nav{display:flex;gap:24px;align-items:center;color:var(--muted);font:14px 'DM Sans Variable',sans-serif}.ds-nav button{min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:inherit;font:inherit;cursor:pointer}.ds-nav button:hover{color:var(--accent)}.ds-nav [aria-pressed=true]{color:var(--ink);border-color:var(--accent)}.ds-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+      "refersTo": "section-tab",
+      "description": "Header navigation: wide tabs sitting on the 2px ink header rule; the current section is a solid ink tab.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Listening</a><a href=\"#\">Labels</a><a href=\"#\">Playlists</a><a href=\"#\">History</a></nav>",
+      "css": ".ds-tabs{display:flex;gap:2px;border-bottom:2px solid var(--ink,#1c1915);background:var(--surface,#fff);padding:12px 12px 0}.ds-tabs a{font-family:'Archivo Variable',system-ui,sans-serif;display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:10px 10px 0 0;color:var(--muted,#5c554d);font-weight:700;font-size:1rem;font-stretch:115%;text-decoration:none;transition:background-color 160ms cubic-bezier(.16,1,.3,1),color 160ms cubic-bezier(.16,1,.3,1)}.ds-tabs a:hover{color:var(--ink,#1c1915);background:var(--surface-2,#e4e1db)}.ds-tabs a[aria-current=page]{background:var(--ink,#1c1915);color:var(--surface,#fff)}.ds-tabs a:focus-visible{outline:2px solid var(--accent,#b8391a);outline-offset:3px}"
     },
     {
-      "name": "Listening period",
+      "name": "Crate-Divider Tab",
       "kind": "custom",
-      "refersTo": "period-selected",
-      "description": "Bordered group with compact orange selected segment.",
-      "html": "<div class=\"ds-period\" role=\"group\" aria-label=\"Listening period\"><button aria-pressed=\"false\">7 days</button><button aria-pressed=\"true\">30 days</button><button aria-pressed=\"false\">90 days</button></div>",
-      "css": ".ds-period{display:inline-flex;gap:4px;border:1px solid var(--line);padding:4px;border-radius:6px;font:16px 'DM Sans Variable',sans-serif}.ds-period button{min-height:44px;padding:10px 16px;border:0;border-radius:3px;background:none;color:var(--muted);font:inherit;cursor:pointer}.ds-period button:hover{color:var(--accent)}.ds-period [aria-pressed=true]{color:#171614;background:var(--accent)}.ds-period button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+      "refersTo": "divider-tab-ochre",
+      "description": "Signature group heading: a coloured card tab on a rule of the same colour, with muted supporting text.",
+      "html": "<div class=\"ds-divider\"><h2>Today</h2><span>14 plays</span></div><div class=\"ds-divider ds-divider-teal\"><h2>Yesterday</h2><span>22 plays</span></div><div class=\"ds-divider ds-divider-cobalt\"><h2>M</h2><span>8 labels</span></div>",
+      "css": ".ds-divider{--tone:var(--divider-1,#e0a024);--tone-ink:var(--divider-1-ink,#231a06);display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;border-bottom:2px solid var(--tone)}.ds-divider h2{font-family:'Archivo Variable',system-ui,sans-serif;margin:0;display:inline-flex;align-items:center;min-height:30px;padding:4px 14px 3px;border-radius:10px 10px 0 0;background:var(--tone);color:var(--tone-ink);font-size:.875rem;font-weight:750;font-stretch:115%;line-height:1.2;letter-spacing:.01em}.ds-divider span{font-family:'Archivo Variable',system-ui,sans-serif;padding-bottom:5px;color:var(--muted,#5c554d);font-size:.875rem}.ds-divider-teal{--tone:var(--divider-2,#1d6b62);--tone-ink:var(--divider-2-ink,#fff)}.ds-divider-cobalt{--tone:var(--divider-3,#2f4fae);--tone-ink:var(--divider-3-ink,#fff)}"
     },
     {
-      "name": "Playlist search",
-      "kind": "input",
-      "refersTo": "playlist-search",
-      "description": "Filled pill search field, distinct from the archive's outlined wrapper.",
-      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search playlists\" placeholder=\"Search playlists\">",
-      "css": ".ds-search{width:100%;min-width:0;height:46px;padding:0 20px;border:1px solid var(--line);border-radius:40px;background:#211e1a;color:var(--ink);font:15px 'DM Sans Variable',sans-serif;caret-color:var(--accent)}.ds-search::placeholder{color:var(--muted)}.ds-search:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+      "name": "Log Row",
+      "kind": "custom",
+      "refersTo": "log-row",
+      "description": "Just-played entry: sleeve, linked title with credit, right-aligned time with source mark, 44px menu. Lifts onto sleeve stock on hover.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-row-sleeve\">B</span><span class=\"ds-row-name\"><a href=\"#\">Blue in Green</a><small>Miles Davis · Kind of Blue</small></span><span class=\"ds-row-time\">14:02<small>Spotify</small></span><button class=\"ds-row-more\" aria-label=\"More\">···</button></div><div class=\"ds-row\"><span class=\"ds-row-sleeve\">S</span><span class=\"ds-row-name\"><a href=\"#\">So What</a><small>Miles Davis · Kind of Blue</small></span><span class=\"ds-row-time\"><abbr class=\"ds-seen\" title=\"First seen in Apple Music's recent list. Apple doesn't share play times.\">seen 13:40</abbr><small>Apple Music</small></span><button class=\"ds-row-more\" aria-label=\"More\">···</button></div>",
+      "css": ".ds-row{font-family:'Archivo Variable',system-ui,sans-serif;display:grid;grid-template-columns:52px minmax(0,1fr) minmax(5.5rem,auto) 44px;column-gap:16px;align-items:center;padding:8px 6px 8px 8px;border-radius:8px;border-top:1px solid var(--line,#d6d2ca);color:var(--ink,#1c1915);transition:background-color 160ms cubic-bezier(.16,1,.3,1),box-shadow 160ms cubic-bezier(.16,1,.3,1)}.ds-row:hover,.ds-row:focus-within{border-top-color:transparent;background:var(--surface,#fff);box-shadow:0 1px 1px #1c19151f,0 6px 14px -6px #1c191526}.ds-row-sleeve{display:grid;place-items:center;width:52px;aspect-ratio:1;border-radius:3px;background:var(--surface-2,#e4e1db);color:var(--muted,#5c554d);box-shadow:inset 0 0 0 1px #1c19151a,0 1px 1px #1c19151f,0 6px 14px -6px #1c191526;font-weight:800;font-size:1.25rem;font-stretch:115%}.ds-row-name{display:grid;min-width:0}.ds-row-name a{color:inherit;font-weight:650;text-decoration:none}.ds-row-name a:hover{text-decoration:underline}.ds-row-name small,.ds-row-time small{color:var(--muted,#5c554d);font-size:.875rem;font-weight:500}.ds-row-time small{font-size:.75rem}.ds-row-time{display:grid;justify-items:end;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}.ds-seen{color:var(--muted,#5c554d);text-decoration:underline dotted;text-underline-offset:4px;cursor:help}.ds-row-more{width:44px;height:44px;border:0;background:none;color:var(--muted,#5c554d);cursor:pointer}.ds-row-more:hover{color:var(--accent,#b8391a)}.ds-row a:focus-visible,.ds-row-more:focus-visible{outline:2px solid var(--accent,#b8391a);outline-offset:3px}"
     },
     {
-      "name": "Playlist filter chip",
-      "kind": "chip",
-      "refersTo": "filter-chip",
-      "description": "Selected filter with supporting count; no invented animation.",
-      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Tag <span>3</span></button>",
-      "css": ".ds-chip{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 14px;border:1px solid var(--line);border-radius:40px;background:none;color:var(--ink);font:14px 'DM Sans Variable',sans-serif;white-space:nowrap;cursor:pointer}.ds-chip span{min-width:3ch;text-align:right;font-size:12px;opacity:.7}.ds-chip:hover{color:var(--accent)}.ds-chip[aria-pressed=true]{border-color:var(--accent);background:#493223;color:#ffe3c5}.ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
-    },
-    {
-      "name": "Unboxed sleeve",
+      "name": "Now-Spinning Stand",
       "kind": "card",
-      "description": "Existing square fallback pattern, without external imagery or a raised card shell.",
-      "html": "<div class=\"ds-sleeve\" role=\"img\" aria-label=\"Artwork unavailable\"></div>",
-      "css": ".ds-sleeve{width:100%;aspect-ratio:1;overflow:hidden;border-radius:3px;background:repeating-radial-gradient(circle at 80% 85%,#50443e 0 2px,#372f2b 2px 6px)}"
+      "refersTo": "stand",
+      "description": "Sleeve-stock card with the deck: the vinyl slides out 38% and turns while playing; stamp-red lamp and state word.",
+      "html": "<div class=\"ds-stand\"><div class=\"ds-deck\"><span class=\"ds-disc\"></span><span class=\"ds-deck-sleeve\">K</span></div><div class=\"ds-stand-notes\"><h3><span class=\"ds-lamp\"></span>Blue in Green</h3><p class=\"ds-artist\">Miles Davis</p><p class=\"ds-meta\"><strong>Now spinning</strong> at 14:02 on Spotify</p></div></div>",
+      "css": ".ds-stand{font-family:'Archivo Variable',system-ui,sans-serif;display:grid;grid-template-columns:160px minmax(0,1fr);gap:28px;align-items:center;padding:24px 28px 24px 24px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#1c1915);box-shadow:0 1px 1px #1c19151f,0 6px 14px -6px #1c191526}.ds-deck{position:relative;aspect-ratio:1}.ds-deck-sleeve{position:relative;z-index:1;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:3px;background:var(--surface-2,#e4e1db);color:var(--muted,#5c554d);box-shadow:0 1px 2px #1c19151a,0 18px 30px -14px #1c191526;font-size:3rem;font-weight:800;font-stretch:115%}.ds-disc{position:absolute;z-index:0;top:3%;left:3%;width:94%;aspect-ratio:1;border-radius:50%;border:3px solid #0d0c0b;background:radial-gradient(circle,var(--surface-2,#e4e1db) 0 13%,transparent 13.5%),repeating-radial-gradient(circle,#ffffff14 0 .7px,transparent .85px 3px),#141312;translate:38% 0;animation:ds-turn 4s linear infinite}@keyframes ds-turn{to{rotate:1turn}}.ds-stand-notes h3{display:flex;align-items:center;gap:10px;margin:0;font-size:1.75rem;font-weight:800;font-stretch:115%;line-height:1.08;letter-spacing:-.02em}.ds-lamp{width:9px;height:9px;flex:none;border-radius:50%;background:var(--stamp,#c1201b);animation:ds-lamp 1.6s ease-in-out infinite}@keyframes ds-lamp{50%{opacity:.35}}.ds-artist{margin:4px 0 0;font-size:1.25rem;font-weight:600}.ds-meta{margin:10px 0 0;color:var(--muted,#5c554d);font-size:.875rem}.ds-meta strong{color:var(--stamp,#c1201b);font-weight:650}@media (prefers-reduced-motion:reduce){.ds-disc,.ds-lamp{animation:none}}"
     },
     {
-      "name": "Proportional ranking row",
+      "name": "Label Crate",
+      "kind": "card",
+      "refersTo": "sleeve",
+      "description": "A label as a crate: square cover mosaic (1 to 4 real covers, or a wide initial), name and counts below; lifts on hover.",
+      "html": "<a class=\"ds-crate-card\" href=\"#\"><span class=\"ds-crate ds-crate-3\"><span style=\"background:#5a6b7d\"></span><span style=\"background:#c89b5a\"></span><span style=\"background:#2d2a26\"></span></span><strong>Blue Note</strong><span>12 releases · 84 plays</span></a>",
+      "css": ".ds-crate-card{font-family:'Archivo Variable',system-ui,sans-serif;display:grid;gap:2px;width:168px;color:var(--ink,#1c1915);text-decoration:none}.ds-crate{display:grid;aspect-ratio:1;overflow:hidden;border-radius:4px;background:var(--surface-2,#e4e1db);box-shadow:0 1px 1px #1c19151f,0 6px 14px -6px #1c191526;transition:transform 160ms cubic-bezier(.16,1,.3,1),box-shadow 160ms cubic-bezier(.16,1,.3,1)}.ds-crate-3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.ds-crate-3>:first-child{grid-row:1/-1}.ds-crate-card strong{margin-top:10px;font-weight:650}.ds-crate-card>span:last-child{color:var(--muted,#5c554d);font-size:.875rem}.ds-crate-card:hover .ds-crate{transform:translateY(-3px);box-shadow:0 1px 1px #1c19151a,0 14px 24px -10px #1c191526}.ds-crate-card:focus-visible{outline:2px solid var(--accent,#b8391a);outline-offset:3px}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-option",
+      "description": "Period and month choices; the selected option is a solid ink segment.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button aria-pressed=\"true\">7 days</button><button aria-pressed=\"false\">30 days</button><button aria-pressed=\"false\">Year</button></div>",
+      "css": ".ds-seg{display:flex;gap:8px}.ds-seg button{font-family:'Archivo Variable',system-ui,sans-serif;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--muted,#5c554d);font-size:.875rem;font-weight:650;cursor:pointer;transition:background-color 160ms cubic-bezier(.16,1,.3,1),color 160ms cubic-bezier(.16,1,.3,1)}.ds-seg button:hover{color:var(--ink,#1c1915);background:var(--surface-2,#e4e1db)}.ds-seg button[aria-pressed=true]{color:var(--surface,#fff);background:var(--ink,#1c1915)}.ds-seg button:focus-visible{outline:2px solid var(--accent,#b8391a);outline-offset:3px}"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Native select with a custom stroked chevron; same field shell as text inputs.",
+      "html": "<select class=\"ds-select\" aria-label=\"Month\"><option>December 2026</option><option>November 2026</option></select>",
+      "css": ".ds-select{font-family:'Archivo Variable',system-ui,sans-serif;appearance:none;min-height:44px;padding:0 34px 0 12px;border:1px solid var(--line-strong,#8a8378);border-radius:6px;color:var(--ink,#1c1915);background:var(--surface,#fff) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23857e74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E\") no-repeat right 10px center/16px;font-size:.875rem;font-weight:600}.ds-select:hover{border-color:var(--ink,#1c1915)}.ds-select:focus-visible{outline:2px solid var(--accent,#b8391a);outline-offset:3px}"
+    },
+    {
+      "name": "On-Air State",
+      "kind": "chip",
+      "refersTo": "onair-playing",
+      "description": "The only pill: idle on back room, solid stamp red while playing, red wash while paused.",
+      "html": "<span class=\"ds-onair ds-onair-playing\">On air</span> <span class=\"ds-onair ds-onair-paused\">Paused</span> <span class=\"ds-onair\">Off air</span>",
+      "css": ".ds-onair{font-family:'Archivo Variable',system-ui,sans-serif;display:inline-flex;align-items:center;min-height:28px;padding:2px 10px 2px 8px;border-radius:999px;background:var(--surface-2,#e4e1db);color:var(--muted,#5c554d);font-size:.75rem;font-weight:700}.ds-onair-playing{background:var(--stamp,#c1201b);color:#fff}.ds-onair-paused{background:color-mix(in srgb,var(--stamp,#c1201b) 14%,transparent);color:var(--stamp,#c1201b)}"
+    },
+    {
+      "name": "Apple Batch Group",
       "kind": "custom",
-      "refersTo": "ranking-row",
-      "description": "Illustrative label and count; a full-width bar represents the leading row.",
-      "html": "<ol class=\"ds-ranking\"><li><span class=\"ds-position\" aria-hidden=\"true\">1</span><span class=\"ds-label\"><strong>Artist credit</strong></span><span class=\"ds-count\" aria-label=\"3 plays\">3</span><span class=\"ds-bar\" aria-hidden=\"true\"></span></li></ol>",
-      "css": ".ds-ranking{padding:0;list-style:none;margin:16px 0 0;font:14px 'DM Sans Variable',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.ds-ranking li{position:relative;isolation:isolate;display:grid;grid-template-columns:22px minmax(0,1fr) 34px;gap:12px;align-items:start;padding:12px 8px;margin-bottom:4px}.ds-position,.ds-count{padding-top:2px;color:var(--muted);font-size:12px}.ds-count{text-align:right}.ds-label{min-width:0;overflow-wrap:anywhere}.ds-label strong{display:block;font-weight:500}.ds-bar{position:absolute;inset:0 auto 0 0;width:100%;z-index:-1;background:#ffab6710}"
+      "refersTo": "batch-group",
+      "description": "Apple Music songs that arrived together: a back-room box stating the group, with its rows joined beneath and no play times.",
+      "html": "<div class=\"ds-batch\"><div class=\"ds-batch-head\"><strong>6 Apple Music songs</strong><small>Seen together between 09:10 and 13:40. Apple doesn't share play times.</small></div><div class=\"ds-batch-row\">Naima<small>John Coltrane</small></div><div class=\"ds-batch-row\">Peace Piece<small>Bill Evans</small></div></div>",
+      "css": ".ds-batch{font-family:'Archivo Variable',system-ui,sans-serif;color:var(--ink,#1c1915)}.ds-batch-head{display:grid;gap:2px;padding:10px 14px;border-radius:8px 8px 0 0;background:var(--surface-2,#e4e1db)}.ds-batch-head strong{font-size:.875rem;font-weight:750}.ds-batch-head small,.ds-batch-row small{color:var(--muted,#5c554d);font-size:.75rem}.ds-batch-row{display:grid;padding:8px 14px;background:color-mix(in srgb,var(--surface-2,#e4e1db) 55%,transparent);font-weight:650;transition:background-color 160ms cubic-bezier(.16,1,.3,1)}.ds-batch-row:last-child{border-radius:0 0 8px 8px}.ds-batch-row:hover{background:var(--surface,#fff)}"
     }
   ],
   "narrative": {
-    "northStar": "Listening room",
-    "overview": "The existing system pairs a warm charcoal canvas with cream text, orange selection accents and editorial serif headings. DM Sans carries music metadata, counts and controls. This is a record of the implemented visual identity, not a new direction.\n\nThe listening journal is flat and row-led. The preserved playlist and archive surfaces add square artwork, pill controls and a record-sleeve presentation. Artwork belongs to actual music content; observations must not imply fabricated history, minutes or completeness.",
+    "northStar": "The Record Shop Wall",
+    "overview": "Listening room is a record shop kept by one listener. Artwork leads every view: sleeves sit on a pale stone wall with a soft shelf shadow, the listening log is the just-played bin, and days, letters and labels are crate dividers you flip through. The shop has one sign painter (Archivo, wide and heavy for signage, normal width for the entries) and one price-sticker orange for whatever you can act on or whatever is current. The coloured card stock of the crate dividers is the only loud colour in the room, and it lives only on the divider tabs.\n\nDensity is a working shop, not a gallery: rows are tight, captions are short, figures are tabular, and every control is a familiar web control (tabs, segmented buttons, selects, buttons, menus). The world supplies material, type and one signature move; it never reinvents a control. Dark mode is the shop after hours: a vinyl-black ground, warm white ink, the same divider colours lifted so they still read as card stock.\n\nThe world refuses both the dark streaming dashboard and the spreadsheet log. It also replaced an earlier \"Station Log\" system (cool form paper, form green, square corners, condensed uppercase); none of that vocabulary carries forward.",
     "keyCharacteristics": [
-      "Warm dark surfaces with restrained orange emphasis.",
-      "Fraunces headings paired with DM Sans data.",
-      "Divided listening rows and proportional ranking bars.",
-      "Compact controls with explicit selected and loading states."
+      "Stone grey ground, white sleeve stock, warm near-black ink.",
+      "One price-sticker orange for actions and current state; stamp red only for live, paused and error.",
+      "Crate-divider tabs in ochre, teal, cobalt, plum and orange head every group.",
+      "Archivo only: wide (115%) heavy signage headings, normal-width entries, tabular figures.",
+      "Square sleeves with a 3px corner and a soft shelf shadow; real artwork only.",
+      "The vinyl slides out of the sleeve while something plays, and turns."
     ],
     "rules": [
       {
-        "name": "The Evidence Rule",
-        "body": "Bars encode observed play counts; do not substitute minutes or invent activity.",
+        "name": "The One Sticker Rule",
+        "body": "Price-sticker orange marks what you can act on or what is current. It is never a background field, never decoration, and never a second meaning.",
         "section": "colors"
+      },
+      {
+        "name": "The Card Stock Rule",
+        "body": "Divider colours appear only on crate-divider tabs (and the A to Z jump that is built from them). Never on rows, badges, charts, buttons or backgrounds.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stamp Rule",
+        "body": "Stamp red means live, paused, delayed or failed. If the thing is not one of those, it is not red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signage Rule",
+        "body": "Wide (115%) heavy cuts are for headings, tabs and placeholder initials only. Entries, credits and prose stay at normal width.",
+        "section": "typography"
+      },
+      {
+        "name": "The Counted Figures Rule",
+        "body": "Every number is tabular. Counts are plays observed, never minutes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Shelf Rule",
+        "body": "Shadows describe objects sitting on a shelf. They fall down, never sideways, never glow, and never sit on flat text containers.",
+        "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** preserve warm dark surfaces, serif headings and sans-serif metadata.",
-      "**Do** retain visible focus, textual status and semantic pressed states.",
-      "**Do** use real observed plays and preserve coverage explanations.",
-      "**Do** keep the listening rows flat and playlist artwork square."
+      "Do count recorded plays, never minutes; a known zero is written as 0 and an unknown time says \"No time\".",
+      "Do show Apple Music songs as \"seen\" at their first-seen time, or as a grouped batch, with the reason in the title text.",
+      "Do keep every caveat beside the value or block it qualifies.",
+      "Do keep recording-page month counts in UTC months and say so.",
+      "Do link every title to its recording page; keep provider links secondary and marked external.",
+      "Do use real artwork only; when a cover is missing, show the back-room square with a wide initial.",
+      "Do keep tap targets at 44px and the 2px orange focus outline visible.",
+      "Do head every group with a crate-divider tab sitting on its own coloured rule.",
+      "Do use the shelf shadow for objects (sleeves, crates, the stand, a hovered row) and nothing else.",
+      "Do keep wide 115% cuts for headings and tabs, normal width for entries."
     ],
     "donts": [
-      "**Don't** invent artwork, lifetime coverage or listening-minute metrics.",
-      "**Don't** turn ranking bars into decorative or unrelated values.",
-      "**Don't** replace the distinct listening rectangles and playlist pills with one shape.",
-      "**Don't** add artwork motion outside the existing reduced-motion opt-in."
+      "Don't fabricate listening, artwork, historical coverage or library completeness.",
+      "Don't give Apple Music songs a play time, or read their missing times as zero plays.",
+      "Don't convert UTC month counts into local months.",
+      "Don't put a kicker or eyebrow line above a heading.",
+      "Don't add a coloured side bar or left border to a rounded box.",
+      "Don't use divider colours anywhere except crate-divider tabs.",
+      "Don't use a cream or beige ground; the wall is stone grey.",
+      "Don't use stamp red for anything except live, paused, delayed or error.",
+      "Don't colour rows by provider; the source is a text mark under the time.",
+      "Don't bring back the Station Log vocabulary: form green, square 0px corners, condensed uppercase headings."
     ]
   }
 }

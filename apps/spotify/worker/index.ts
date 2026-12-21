@@ -4,6 +4,7 @@ import { NowPlaying } from "../src/data";
 import { recentAppleTrack } from "./apple";
 import { scheduled } from "./scheduled";
 import { atlasResponse } from "./atlas";
+import { historySummary } from "./history-summary";
 import { connect } from "./connect";
 import type { Store } from "./poll";
 import { Catalogue } from "../src/playlists";
@@ -81,6 +82,9 @@ export default {
         { kind: "unavailable" },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
+    }
+    if (pathname === "/api/listening/history/summary") {
+      return historySummary(request, env.CURRENT);
     }
     if (pathname === "/api/listening/history") {
       return atlasResponse(request, env.CURRENT, env.HISTORY);

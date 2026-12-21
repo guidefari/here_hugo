@@ -30,8 +30,24 @@ const link = Schema.String.check(
     /^https:\/\/(?:open\.spotify\.com\/track\/[a-zA-Z0-9]{22}|music\.apple\.com\/[a-z]{2}\/(?:song|album)\/[1-9]\d*)$/,
   ),
 );
+const MusicBrainzUrl = Schema.String.check(
+  Schema.isPattern(/^https:\/\/musicbrainz\.org\/label\/[0-9a-f-]{36}$/),
+);
+export const LabelFacts = Schema.Struct({
+  name: Schema.NonEmptyString,
+  type: Schema.NullOr(Schema.String),
+  area: Schema.NullOr(Schema.String),
+  begin: Schema.NullOr(Schema.String),
+  end: Schema.NullOr(Schema.String),
+  links: Schema.Array(Schema.Struct({ kind: Schema.String, url: CreditSource })),
+  source: MusicBrainzUrl,
+});
+export type LabelFacts = typeof LabelFacts.Type;
+export const LabelPlays = Schema.Struct({ plays: Schema.Int, last: Schema.NullOr(Schema.Int) });
 export const LabelLibrary = Schema.Struct({
   indexing: Schema.Boolean,
+  facts: Schema.optionalKey(Schema.Record(Schema.String, LabelFacts)),
+  plays: Schema.optionalKey(Schema.Record(Schema.String, LabelPlays)),
   items: Schema.Array(
     Schema.Struct({
       label: Schema.NonEmptyString,

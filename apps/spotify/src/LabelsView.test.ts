@@ -5,6 +5,7 @@ import { App } from "./App";
 import { LabelsView } from "./LabelsView";
 import { readLabels } from "./labels-client";
 import { Room } from "./room";
+import type { Model } from "./room";
 import { labelHref } from "./route";
 import type { LabelLibrary } from "../shared/labels";
 
@@ -40,6 +41,7 @@ async function render(
   sort: "count" | "name" = "count",
   indexing = false,
   libraryItems: (typeof LabelLibrary.Type)["items"] = items,
+  extra: Partial<typeof Model.Type> = {},
 ) {
   vi.stubGlobal("location", new URL(`https://example.org/${hash}`));
   const { model, html } = await Effect.runPromise(HtmlServer.renderToHtml(App, {}));
@@ -55,7 +57,14 @@ async function render(
     }),
   );
   const fixture = Room.make({
-    init: () => ({ ...model, labels, labelsStatus: "ready", labelQuery: query, labelSort: sort }),
+    init: () => ({
+      ...model,
+      labels,
+      labelsStatus: "ready",
+      labelQuery: query,
+      labelSort: sort,
+      ...extra,
+    }),
     update: ($) => $.model,
     view: (h, m) => LabelsView(h, m),
   });
@@ -139,5 +148,30 @@ it("shows verified Bandcamp album and track releases in the label directory and 
   }
   expect(detail).not.toContain("#/recording");
   expect(detail).toContain('href="https://credits.example/release"');
-  expect(detail.match(/Credit source/g)).toHaveLength(2);
+  expect(detail.match(/Label credit from Bandcamp/g)).toHaveLength(2);
+});
+
+const many = Array.from({ length: 95 }, (_, index) => ({
+  ...track,
+  label: `${index < 50 ? "Alpha" : "Beta"} ${String(index).padStart(3, "0")}`,
+  release: `https://open.spotify.com/album/${String(index).padStart(22, "A")}`,
+  url: `https://open.spotify.com/track/${String(index).padStart(22, "B")}`,
+}));
+
+it("bounds the directory to a page and offers letter and page controls", async () => {
+  const first = await render("#/labels", "", "name", true, many);
+  expect(first.match(/class="label-card"/g)).toHaveLength(40);
+  expect(first).toContain('class="label-letter"');
+  expect(first).toContain("95 labels · showing 1 to 40");
+  expect(first).toContain("Page 1 of 3");
+  expect(first).toContain('aria-label="Jump to labels starting with"');
+  expect(first).toContain(">All letters<");
+  expect(first).toContain("Still indexing labels. Results may be incomplete.");
+  const last = await render("#/labels", "", "name", false, many, { labelPage: 2 });
+  expect(last).toContain("showing 81 to 95");
+  expect(last).toContain("Page 3 of 3");
+  const beta = await render("#/labels", "", "name", false, many, { labelLetter: "B" });
+  expect(beta).toContain("45 labels · showing 1 to 40");
+  expect(beta).toContain('aria-pressed="true">B<');
+  expect(beta).not.toContain("Alpha 001");
 });

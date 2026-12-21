@@ -1,213 +1,380 @@
 ---
 name: Listening room
-description: A warm, charcoal listening journal with editorial headings and precise music data.
+description: One listener's record shop wall, with artwork first, a just-played bin and crate-divider tabs you flip through.
 colors:
-  background: "#171614"
-  ink: "#fff8ec"
-  muted: "#b9b3a9"
-  line: "#3b3934"
-  accent: "#ffab67"
-  synced: "#b9cea4"
-  rank-bar: "#ffab6710"
-  field: "#211e1a"
-  collection-selected: "#373028"
-  chip-selected: "#493223"
-  chip-ink: "#ffe3c5"
-  action-ink: "#211408"
+  bg: "#e9e9e6"
+  bg-dark: "#121110"
+  surface: "#ffffff"
+  surface-dark: "#1b1a18"
+  surface-2: "#e4e1db"
+  surface-2-dark: "#252321"
+  ink: "#1c1915"
+  ink-dark: "#f2eee8"
+  muted: "#5c554d"
+  muted-dark: "#aaa298"
+  line: "#d6d2ca"
+  line-dark: "#312e2a"
+  line-strong: "#8a8378"
+  line-strong-dark: "#625c53"
+  accent: "#b8391a"
+  accent-dark: "#ff8052"
+  accent-ink: "#ffffff"
+  accent-ink-dark: "#160d09"
+  accent-soft: "#f7e2d8"
+  accent-soft-dark: "#3b2219"
+  stamp: "#c1201b"
+  stamp-dark: "#ff6a5c"
+  ok: "#1d6b62"
+  ok-dark: "#5cc2b4"
+  vinyl-edge: "#0d0c0b"
+  divider-1: "#e0a024"
+  divider-1-dark: "#e9b445"
+  divider-1-ink: "#231a06"
+  divider-2: "#1d6b62"
+  divider-2-dark: "#4bb3a6"
+  divider-2-ink: "#ffffff"
+  divider-2-ink-dark: "#061714"
+  divider-3: "#2f4fae"
+  divider-3-dark: "#8aa2f2"
+  divider-3-ink: "#ffffff"
+  divider-3-ink-dark: "#0b1230"
+  divider-4: "#8b3a6d"
+  divider-4-dark: "#dd8fc1"
+  divider-4-ink: "#ffffff"
+  divider-4-ink-dark: "#2a0c1f"
 typography:
   display:
-    fontFamily: '"Fraunces Variable", Georgia, serif'
-    fontSize: "clamp(48px, 5.6vw, 88px)"
-    fontWeight: 550
-    lineHeight: 1
-    letterSpacing: "-0.04em"
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "clamp(1.875rem, 3.4vw, 2.75rem)"
+    fontWeight: 800
+    lineHeight: 1.05
+    letterSpacing: "-0.02em"
+    fontVariation: "'wdth' 115"
   headline:
-    fontFamily: '"Fraunces Variable", Georgia, serif'
-    fontSize: "clamp(2rem, 3.2vw, 3rem)"
-    fontWeight: 500
-    lineHeight: 1.12
-    letterSpacing: "-0.035em"
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "clamp(1.5rem, 2.4vw, 2.125rem)"
+    fontWeight: 800
+    lineHeight: 1.08
+    letterSpacing: "-0.02em"
+    fontVariation: "'wdth' 115"
   title:
-    fontFamily: '"Fraunces Variable", Georgia, serif'
-    fontSize: "25px"
-    fontWeight: 500
-    letterSpacing: "-0.025em"
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "1.25rem"
+    fontWeight: 800
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+    fontVariation: "'wdth' 115"
+  tab:
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "1rem"
+    fontWeight: 700
+    lineHeight: 1
+    fontVariation: "'wdth' 115"
+  divider:
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "0.875rem"
+    fontWeight: 750
+    lineHeight: 1.2
+    letterSpacing: "0.01em"
+    fontVariation: "'wdth' 115"
   body:
-    fontFamily: '"DM Sans Variable", sans-serif'
-    fontSize: "16px"
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "1rem"
     fontWeight: 400
+    lineHeight: 1.5
+    fontFeature: "'tnum'"
+  entry:
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "1rem"
+    fontWeight: 650
+    lineHeight: 1.5
+    fontFeature: "'tnum'"
+  small:
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+    fontFeature: "'tnum'"
   label:
-    fontFamily: '"DM Sans Variable", sans-serif'
-    fontSize: "14px"
-  detail:
-    fontFamily: '"DM Sans Variable", sans-serif'
-    fontSize: "12px"
+    fontFamily: '"Archivo Variable", system-ui, sans-serif'
+    fontSize: "0.75rem"
+    fontWeight: 650
+    lineHeight: 1.4
+    fontFeature: "'tnum'"
 rounded:
   sleeve: "3px"
-  listening-action: "4px"
-  period: "6px"
-  mark: "9px"
-  archive-search: "24px"
-  pill: "40px"
+  crate: "4px"
+  control: "6px"
+  row: "8px"
+  menu: "10px"
+  tab: "10px 10px 0 0"
+  dialog: "12px"
+  card: "14px"
+  pill: "999px"
 spacing:
-  compact: "4px"
-  small: "8px"
-  row-gap: "12px"
-  control: "16px"
-  medium: "20px"
-  section: "24px"
-  large: "32px"
-  major: "48px"
+  hair: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "28px"
+  xl: "44px"
+  gutter: "clamp(16px, 4vw, 32px)"
+  page-width: "1160px"
+  target: "44px"
 components:
-  button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.action-ink}"
-    rounded: "{rounded.pill}"
-    height: "46px"
-    padding: "0 6px"
-  button-primary-hover:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.action-ink}"
-  button-listening:
-    rounded: "{rounded.listening-action}"
-    padding: "12px 20px"
-  period-selected:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.background}"
-    rounded: "{rounded.sleeve}"
-    padding: "10px 16px"
-  playlist-search:
-    backgroundColor: "{colors.field}"
+  button:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
+    typography: "{typography.small}"
+    rounded: "{rounded.control}"
+    padding: "0 18px"
+    height: "44px"
+  section-tab:
+    textColor: "{colors.muted}"
+    typography: "{typography.tab}"
+    rounded: "{rounded.tab}"
+    padding: "0 18px"
     height: "46px"
-    padding: "0 20px"
-  filter-chip:
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
-  filter-chip-selected:
-    backgroundColor: "{colors.chip-selected}"
-    textColor: "{colors.chip-ink}"
-  ranking-row:
+  section-tab-hover:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink}"
+  section-tab-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+  divider-tab-ochre:
+    backgroundColor: "{colors.divider-1}"
+    textColor: "{colors.divider-1-ink}"
+    typography: "{typography.divider}"
+    rounded: "{rounded.tab}"
+    padding: "4px 14px 3px"
+    height: "30px"
+  divider-tab-teal:
+    backgroundColor: "{colors.divider-2}"
+    textColor: "{colors.divider-2-ink}"
+  divider-tab-cobalt:
+    backgroundColor: "{colors.divider-3}"
+    textColor: "{colors.divider-3-ink}"
+  divider-tab-plum:
+    backgroundColor: "{colors.divider-4}"
+    textColor: "{colors.divider-4-ink}"
+  divider-tab-orange:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+  segmented-option:
+    textColor: "{colors.muted}"
+    typography: "{typography.small}"
+    rounded: "{rounded.control}"
+    padding: "0 14px"
+    height: "40px"
+  segmented-option-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+  select:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.small}"
+    rounded: "{rounded.control}"
+    padding: "0 34px 0 12px"
+    height: "44px"
+  log-row:
+    rounded: "{rounded.row}"
+    padding: "8px 6px 8px 8px"
+  log-row-hover:
+    backgroundColor: "{colors.surface}"
+  sleeve:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.sleeve}"
+  stand:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+    padding: "24px 28px 24px 24px"
+  onair-playing:
+    backgroundColor: "{colors.stamp}"
+    textColor: "#ffffff"
     typography: "{typography.label}"
-    padding: "12px 8px"
+    rounded: "{rounded.pill}"
+    padding: "2px 10px 2px 8px"
+    height: "28px"
+  batch-group:
+    backgroundColor: "{colors.surface-2}"
+    rounded: "{rounded.row}"
+    padding: "10px 14px"
 ---
 
 # Design System: Listening room
 
 ## Overview
 
-**Creative North Star: "Listening room"**
+**Creative North Star: "The Record Shop Wall"**
 
-The existing system pairs a warm charcoal canvas with cream text, orange selection accents and editorial serif headings. DM Sans carries music metadata, counts and controls. This is a record of the implemented visual identity, not a new direction.
+Listening room is a record shop kept by one listener. Artwork leads every view: sleeves sit on a pale stone wall with a soft shelf shadow, the listening log is the just-played bin, and days, letters and labels are crate dividers you flip through. The shop has one sign painter (Archivo, wide and heavy for signage, normal width for the entries) and one price-sticker orange for whatever you can act on or whatever is current. The coloured card stock of the crate dividers is the only loud colour in the room, and it lives only on the divider tabs.
 
-The listening journal is flat and row-led. The preserved playlist and archive surfaces add square artwork, pill controls and a record-sleeve presentation. Artwork belongs to actual music content; observations must not imply fabricated history, minutes or completeness.
+Density is a working shop, not a gallery: rows are tight, captions are short, figures are tabular, and every control is a familiar web control (tabs, segmented buttons, selects, buttons, menus). The world supplies material, type and one signature move; it never reinvents a control. Dark mode is the shop after hours: a vinyl-black ground, warm white ink, the same divider colours lifted so they still read as card stock.
+
+The world refuses both the dark streaming dashboard and the spreadsheet log. It also replaced an earlier "Station Log" system (cool form paper, form green, square corners, condensed uppercase); none of that vocabulary carries forward.
 
 **Key Characteristics:**
-
-- Warm dark surfaces with restrained orange emphasis.
-- Fraunces headings paired with DM Sans data.
-- Divided listening rows and proportional ranking bars.
-- Compact controls with explicit selected and loading states.
-
-Sources: `src/style.css`, `src/listening.css`, `src/icons.css`, `src/Playback.ts`, `src/ListeningDashboard.ts` and `src/App.ts`. Visual evidence: repository-root `.cache/music-listening-desktop.png`, `.cache/music-listening-mobile.png` and `.cache/music-listening-mobile-charts.png`. The frontmatter records reused values; the sidecar extends it with previews, motion and responsive metadata.
-
-Sidecar tonal ramps are synthesized OKLCH panel aids, not implemented palettes or replacement tokens. The translucent ranking fill's ramp illustrates its underlying hue without reproducing its alpha. Preview content is illustrative, not listening evidence.
+- Stone grey ground, white sleeve stock, warm near-black ink.
+- One price-sticker orange for actions and current state; stamp red only for live, paused and error.
+- Crate-divider tabs in ochre, teal, cobalt, plum and orange head every group.
+- Archivo only: wide (115%) heavy signage headings, normal-width entries, tabular figures.
+- Square sleeves with a 3px corner and a soft shelf shadow; real artwork only.
+- The vinyl slides out of the sleeve while something plays, and turns.
 
 ## Colors
 
-### Primary
+A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and a fixed box of divider card colours. Every colour is defined once as a `light-dark()` pair in `tokens.css`; the `-dark` keys above are the after-hours half of each pair.
 
-Warm orange (`accent`) marks selected periods, active navigation underlines, focus outlines, playing-state icons and primary actions. `action-ink` is the darker foreground for the playlist primary action.
+### Primary
+- **Price-Sticker Orange** (accent): links that act, the focus ring, selection, caret, the active sub-tab underline, count bars on rank lists and recording months, hover colour for icon buttons, and the fifth divider card. Lifted to a brighter orange after hours. Text on it uses **Accent Ink**.
+- **Sticker Wash** (accent-soft): the hover fill inside row menus and soft selected surfaces. Never a large field.
 
 ### Secondary
+- **Stamp Red** (stamp): the on-air pill while playing (solid, white text), the paused pill (14% wash), the "Now spinning" line under the stand title, the blinking lamp, and delayed-sync or error flags (12% wash). Nothing else.
 
-Soft sage (`synced`) identifies a recent successful collection. Keep the accompanying status text: color alone does not convey health.
+### Tertiary
+- **Crate Divider Card Stock** (divider-1 Ochre, divider-2 Teal, divider-3 Cobalt, divider-4 Plum, divider-5 = Price-Sticker Orange): saturated tab colours, each paired with its own ink token for legible text. They head day groups, letter groups and label groups, and colour the active letter in the A to Z jump.
+- **Shelf Teal** (ok): confirmation text such as a scheduled reminder. Shares its hue with divider-2 but is a state colour, not a tab colour.
 
 ### Neutral
+- **Shop Wall Stone** (bg): the page ground. Pale cool-warm grey, never cream.
+- **Sleeve Stock** (surface): white card stock for the stand, hovered rows, buttons, fields, menus and dialogs.
+- **Back Room** (surface-2): artwork placeholders, hover fills on tabs and segments, track backgrounds for count bars, the Apple batch group.
+- **Warm Ink** (ink): text, the header rule, the active section tab and active segment fill.
+- **Pencil** (muted): secondary text, captions, inactive tabs, credits.
+- **Shelf Line** (line) and **Shelf Edge** (line-strong): row separators and the outline of buttons, selects and inputs.
+- **Vinyl Edge** (vinyl-edge): the rim of the record disc in both themes.
 
-`background` is the page canvas, `ink` the primary reading color, `muted` the metadata color and `line` the row divider and control border. `field` darkens playlist search. `collection-selected` backs the collection switch; selected filter chips use `chip-selected` and `chip-ink`.
+### Named Rules
+**The One Sticker Rule.** Price-sticker orange marks what you can act on or what is current. It is never a background field, never decoration, and never a second meaning.
 
-The translucent `rank-bar` is the actual ranking fill, not a separate opaque brown. It sits behind readable labels on the page canvas.
+**The Card Stock Rule.** Divider colours appear only on crate-divider tabs (and the A to Z jump that is built from them). Never on rows, badges, charts, buttons or backgrounds.
 
-**The Evidence Rule.** Bars encode observed play counts; do not substitute minutes or invent activity.
+**The Stamp Rule.** Stamp red means live, paused, delayed or failed. If the thing is not one of those, it is not red.
 
 ## Typography
 
-Both heading and body families use variable fonts with the frontmatter fallbacks. Fraunces supplies character, while DM Sans keeps dense metadata legible. Root numerals are tabular.
+**Display Font:** Archivo Variable (with system-ui, sans-serif), width axis at 115%
+**Body Font:** Archivo Variable (with system-ui, sans-serif), normal width
+**Label/Mono Font:** none; figures use `tabular-nums` on the root
 
-- **Display:** large archive and broadcast titles; the mobile base heading becomes `clamp(37px, 9vw, 55px)`. Long broadcast titles have a smaller three-line variant.
-- **Headline:** the listening headline, balanced and limited to 20ch.
-- **Title:** listening section headings. The brand uses a distinct 600 weight, 25px size and -0.04em tracking.
-- **Body:** normal text and recent-play titles; recent and ranking titles use weight 500.
-- **Label / detail:** controls and ranking rows use the label size; timestamps, counts and album detail use the detail size. Health and footnotes use 13px.
+**Character:** One family doing two jobs, like a shop that paints its own signs. Wide, heavy cuts are the signage; the normal-width cut is the handwriting on the entries.
 
-No single body line-height is declared globally. Listening summaries and footnotes use 1.7; notices and playlist prose use 1.6. Summary width is 72ch, footnotes 75ch and playlist prose 65ch. Preserve these differences rather than imposing an invented type scale.
+### Hierarchy
+- **Display** (800, clamp(1.875rem, 3.4vw, 2.75rem), 1.05, -0.02em, wide): view headings, the "Just played" bin title, label and recording page titles. Drops to 1.625rem for the bin title on phones.
+- **Headline** (800, clamp(1.5rem, 2.4vw, 2.125rem), 1.08, wide): the now-spinning title only. Falls back to normal width and container-scaled size when the title is a long code string.
+- **Title** (800, 1.25rem, 1.2, wide): block captions, rotation head, dialog heads, release headings, the brand.
+- **Tab** (700, 1rem, 1, wide): section tabs; 0.75rem in the phone tab bar.
+- **Divider** (750, 0.875rem, 1.2, +0.01em, wide): text on crate-divider tabs and letter-jump buttons.
+- **Entry** (650, 1rem): track titles in log rows, album and rack captions.
+- **Body** (400, 1rem, 1.5): prose and notes, max 70ch.
+- **Small** (0.875rem): credits, meta, controls, captions.
+- **Label** (650 to 700, 0.75rem): column captions, source marks, the on-air pill.
+
+### Named Rules
+**The Signage Rule.** Wide (115%) heavy cuts are for headings, tabs and placeholder initials only. Entries, credits and prose stay at normal width.
+
+**The Counted Figures Rule.** Every number is tabular. Counts are plays observed, never minutes.
 
 ## Layout
 
-The shared centered width is `min(88vw, 1280px)`, changing to `91vw` at 780px. The desktop header is 78px tall, with brand, navigation and playback on one row. Playback uses a 40px artwork/control grid with a flexible track column.
+A single centred column, `min(100% - 2 * gutter, 1160px)`, with a fluid gutter of 16px to 32px. Views open with a 28px top margin and leave 88px at the foot.
 
-The listening main has 48px top and 64px bottom margins. Its heading and period group share a row. Health follows after 32px; the summary precedes a top divider. Recent plays and charts use a 1.5:1 grid, with `clamp(32px, 5vw, 72px)` between columns. Recent rows have 18px vertical padding; ranking rows align position, label and count in `22px minmax(0, 1fr) 34px`.
+The Listening home is a counter: the now-spinning stand and the on-rotation rack sit side by side at 11fr to 10fr with a 40px gap; below it, after 44px, the just-played bin runs full width. At 1020px and below the counter stacks and the rack becomes a horizontal, scroll-snapped row of up to eight sleeves. At 650px and below the stand compacts (112px sleeve, 14px padding, album, open button and week strip hidden), the rack bleeds to the screen edge, and the bin starts in the first viewport.
 
-At 900px, the header wraps, playback occupies a full row and the listening heading stacks above its period control. At 650px, main top spacing becomes 28px and a Recent plays / Charts switch shows one section at a time. Timestamps may wrap within 82px; titles and credits can break anywhere rather than forcing overflow.
+Log rows are a four-column grid: 52px sleeve, flexible name, a right-aligned time column (min 5.5rem), and a 44px action. Rank lists add a 2.75rem lead column and a count column with a 5px bar. Album and label grids are `auto-fill` at 160px and 168px minimum; labels drop to two columns on phones.
 
-The preserved record shelf has six columns, four at 1130px and two at 780px; public playlist picks use three columns at the intermediate breakpoint. Archive sorting changes at 940px. At 360px the legacy header and controls tighten, while the later 650px listening stylesheet keeps the brand at 22px.
+The header is a sticky 68px bar that wraps its on-air line under the tabs at 900px. At 650px it becomes a 56px top bar (mark, on-air state, utilities) and the section tabs move to a fixed 60px bottom tab bar that respects the safe-area inset.
+
+Rhythm: 4px hairline gaps, 8px within a group, 14 to 16px between siblings, 28px between blocks, 44px between major regions.
 
 ## Elevation & Depth
 
-Listening is flat: dividers and faint proportional fills establish hierarchy without card shadows. Depth belongs to the preserved broadcast record presentation, not every content group.
+Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall with the shelf shadow: a 1px contact edge plus a soft drop that only falls below. Sleeves also carry a 1px inset edge so white artwork never melts into white stock. Lift is a response to hover (a sleeve rises 3 to 4px, a rack sleeve also tilts -1deg) and the shadow lengthens with it. Floating layers (row menu, about dialog) take a longer, softer drop.
 
-The featured sleeve and disc share `0 14px 28px #100d0966, 0 3px 6px #100d0933`. The broadcast backdrop uses blurred artwork (`blur(70px) saturate(180%)`, opacity 0.55) under a dark directional gradient. These are content-backed treatments, not generic dashboard decoration.
+### Shadow Vocabulary
+- **Shelf** (`box-shadow: 0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px var(--shadow)`): resting sleeves, crates, the stand, hovered log rows, label link chips.
+- **Sleeve edge** (`box-shadow: inset 0 0 0 1px light-dark(#1c19151a, #ffffff1a)`): the inner rim on every sleeve.
+- **Lifted** (`box-shadow: 0 1px 1px var(--sleeve-edge), 0 14px 24px -10px var(--shadow)`): hovered album tiles and crates; rack uses `0 16px 24px -12px`.
+- **Deck** (`box-shadow: 0 1px 2px var(--sleeve-edge), 0 18px 30px -14px var(--shadow)`): the large now-spinning sleeve.
+- **Menu** (`box-shadow: 0 16px 32px -10px var(--shadow)`): row action menu.
+- **Dialog** (`box-shadow: 0 24px 48px -12px var(--shadow)`): about dialog.
+
+### Named Rules
+**The Shelf Rule.** Shadows describe objects sitting on a shelf. They fall down, never sideways, never glow, and never sit on flat text containers.
 
 ## Shapes
 
-Square covers have lightly softened sleeve corners. Listening actions are modest rectangles; period groups wrap slightly smaller selected segments. Playlist filters, search and primary actions retain their pill silhouette. The existing brand mark has its own radius. Do not collapse these distinct shapes into one universal radius.
-
-One-pixel dividers structure the lists. Active navigation has a 2px underline; selected archive sleeves have a 2px accent outline with a 3px offset. The global keyboard focus outline is 2px accent with a 4px offset.
+Small, honest corners graded by object. Sleeves are nearly square (3px) because records are square; crates 4px; controls 6px; hovered rows and group boxes 8px; menus 10px; dialogs 12px; the stand card 14px (12px on phones). Tabs round only their top corners (10px 10px 0 0; letter-jump 8px 8px 0 0) and always sit on a rule: the 2px ink rule under the header and the letter jump, or the 2px tone rule under a divider. The record disc is a full circle with a 5px vinyl-black rim (3px on the deck), fine grooves and a centre label. The on-air state is the only pill.
 
 ## Components
 
-### Navigation and period controls
-
-Navigation is a plain text button row, muted at rest and cream with an orange underline when pressed. The mobile listening-view switch repeats this language. Period buttons sit inside a bordered group; the selected period is orange with dark text. Both use `aria-pressed`, not visual-only state. Navigation, view switches and period buttons have a 44px minimum height.
-
 ### Buttons
+- **Shape:** gently rounded (6px), 44px tall, 18px side padding.
+- **Default:** sleeve stock fill, 1px shelf-edge outline, small text at 650.
+- **Hover / Focus:** outline darkens to ink; text stays ink. Focus is a 2px orange outline at 3px offset. Press nudges down 1px. Disabled at 50% opacity.
+- **Icon buttons:** 44px square, muted icon (20px, 1.8 stroke), orange on hover.
 
-Load-earlier and retry actions use a divider-colored outline and the listening-action radius. Disabled listening actions have opacity 0.6 and a default cursor. The preserved playlist primary action is orange and pill-shaped, switching to cream on hover. Archive action and pager disabled states instead use opacity 0.45. Do not normalize these values while documenting them.
+### Section Tabs
+- **Style:** wide 700 text, 46px tall, top corners 10px, set on the 2px ink header rule.
+- **States:** muted at rest; back-room fill and ink text on hover; the current section is a solid ink tab with sleeve-stock text, like a tab cut from the rule itself.
+- **Sub-tabs:** plain small text, 44px tall; current sub-tab gets ink text and a 2px orange underline.
+- **Mobile:** the four section tabs become a fixed bottom bar with icon above caption; the current one is the same ink tab.
 
-Global links and buttons turn orange on hover unless a more specific rule overrides it. Keyboard focus uses the shared visible outline. Playback refresh has a labeled icon, disables while checking and remains a 40px-wide control; its mobile button height is 30px.
+### Crate-Divider Tabs (signature)
+A coloured card tab (30px min height, 4px 14px 3px padding, top corners 10px, wide 750 small text) on a 2px rule of the same colour, with muted supporting text beside it on the rule. Tones rotate ochre, teal, cobalt, plum, orange. They head day groups in the bin ("Today"), letter groups in the label directory, and recording-page groups. The A to Z letter jump is a row of back-room tabs on an ink rule that grow from 34px to 40px on hover and 44px when pressed, taking their tone colour.
 
-### Search and filter chips
+### Log Row
+Grid of sleeve (52px, 3px corner, shelf shadow), name (title at 650 linking to its recording page; credit line of artist and release in muted small), time (right-aligned, 600, with a caption-size source mark under it) and a 44px "more" menu. Rows are separated by a 1px shelf line inset from the edges; on hover or focus the separator disappears and the row lifts onto sleeve stock with the shelf shadow and an 8px corner, and the artwork scales 1.04. Apple Music rows show "seen HH:MM" in muted with a dotted underline and a title explaining the first-seen window; they never show a play time.
 
-Playlist search is a filled, bordered pill with muted placeholder text. Archive search uses an outlined wrapper, a 42px height and an accent border on focus within. Filter chips have a 42px minimum height, label and muted count; selection changes border, background and text together. Collection-switch selection uses the softer collection-selected surface.
+### Apple Batch Group
+When Apple Music songs arrive together, a back-room box (8px corner, 10px 14px padding) states what the group is in small 750 text with a caption beneath, and the rows that follow join it: square inner corners, a 55% back-room wash, 14px left inset, and the last row closing the box with 8px bottom corners. No separators inside the group.
 
-### Artwork and playlist containers
+### Now-Spinning Stand
+A sleeve-stock card (14px corner, shelf shadow) holding the deck and the notes. The deck is the large sleeve with a vinyl disc behind it: the disc slides 38% out while playing or paused and 14% for last played, and turns once every 4s while playing. The notes carry the headline title (with a blinking stamp-red lamp while live), artist at title size, release in muted, a secondary "Open in Spotify" button, then a meta line ("Now spinning at 14:02 on Spotify") whose state word is stamp red while playing, and a sync line that flags delay in a red wash. A week strip runs under both columns.
 
-Playlist entries are unboxed covers with text beneath, not raised cards. Covers remain square and crop artwork with `object-fit: cover`. The incumbent fallback is a repeating radial sleeve pattern. The brand uses the existing SVG mark; this documentation adds no assets.
+### Rotation Rack
+Up to eight sleeves for the stated period in a four-column grid, each with a two-line caption (title linked, artist muted) and a play count in ink. Hover lifts the sleeve 4px and tilts it -1deg. Becomes a horizontal scroll-snap row on narrow screens.
 
-### Recent plays and ranking rows
+### Label Crates
+Each label is a crate: a square (4px corner, shelf shadow) filled with a cover mosaic of its real release artwork, one, two (side by side), three (one large left, two stacked right) or four (2x2), or a wide initial letter in muted when no artwork exists. Name in 650 below, counts in muted small. Hover lifts the crate 3px. Sourced external links are small sleeve-stock chips with the shelf shadow; the source citation is an underlined muted link.
 
-Recent plays are semantic ordered lists with title, artist credit, album and a machine-readable time. Rankings are ordered lists with visible counts labeled as plays. Position numerals and proportional bars are hidden from assistive technology; the count remains available. Bar width is the entry's plays divided by the first entry's plays, with a denominator floor of one.
+### Segmented Controls
+Period and month choices: 40px options, 6px corners, muted small text; back-room fill on hover; the selected option is a solid ink segment with sleeve-stock text. Overflow scrolls sideways with the select pinned at the left.
 
-### Playback, status and feedback
+### Inputs / Fields
+- **Style:** sleeve-stock fill, 1px shelf-edge outline, 6px corners, 44px tall, small 600 text, muted placeholder.
+- **Selects:** native select with `appearance: none`, 34px right padding and a 16px stroked chevron (warm grey) drawn as an inline SVG background at right 10px.
+- **Focus:** the global 2px orange outline at 3px offset.
 
-Playback distinguishes checking, playing, paused, idle and unavailable states with text and icons. Track links and refresh controls have accessible labels. Collection and initial loading messages use `role="status"`; failures use `role="alert"` with a retry action. Failed updates can retain the last loaded results, explicitly labeled as such. Empty periods invite a wider window; exhausted pagination shows an end message. Coverage warnings use orange text in the explanatory footer.
+### On-Air State
+A 28px pill in caption 700 beside the header tabs: muted on back room when idle, solid stamp red with white text while playing, a 14% red wash with red text while paused, struck through when disconnected. The brand mark spins while the app is checking.
 
-Artwork hover motion is enabled only with `prefers-reduced-motion: no-preference`: a 0.45s `cubic-bezier(0.2, 0.75, 0.15, 1)` transition scales shelf images to 1.06 and moves/rotates the featured disc. Archive selection scrolling also respects reduced motion. No listening-row entrance animation or refresh spinner is defined.
+### Motion
+Every state change uses one curve and one speed: 160ms on an expo ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) for colour, background, border, shadow and transform. Views arrive over 320ms (fade from 0 and rise 6px). The disc slide takes 900ms on the same curve; the turn is 4s linear. The lamp pulses at 1.6s and loading sleeves breathe at 1.4s. Under `prefers-reduced-motion: reduce` every transition and animation is clamped to 1ms and a single iteration, so the disc lands in place without turning and nothing loops.
 
 ## Do's and Don'ts
 
 ### Do:
-
-- **Do** preserve warm dark surfaces, serif headings and sans-serif metadata.
-- **Do** retain visible focus, textual status and semantic pressed states.
-- **Do** use real observed plays and preserve coverage explanations.
-- **Do** keep the listening rows flat and playlist artwork square.
+- **Do** count recorded plays, never minutes; a known zero is written as 0 and an unknown time says "No time".
+- **Do** show Apple Music songs as "seen" at their first-seen time, or as a grouped batch, with the reason in the title text.
+- **Do** keep every caveat beside the value or block it qualifies.
+- **Do** keep recording-page month counts in UTC months and say so.
+- **Do** link every title to its recording page; keep provider links secondary and marked external.
+- **Do** use real artwork only; when a cover is missing, show the back-room square with a wide initial.
+- **Do** keep tap targets at 44px and the 2px orange focus outline visible.
+- **Do** head every group with a crate-divider tab sitting on its own coloured rule.
+- **Do** use the shelf shadow for objects (sleeves, crates, the stand, a hovered row) and nothing else.
+- **Do** keep wide 115% cuts for headings and tabs, normal width for entries.
 
 ### Don't:
-
-- **Don't** invent artwork, lifetime coverage or listening-minute metrics.
-- **Don't** turn ranking bars into decorative or unrelated values.
-- **Don't** replace the distinct listening rectangles and playlist pills with one shape.
-- **Don't** add artwork motion outside the existing reduced-motion opt-in.
+- **Don't** fabricate listening, artwork, historical coverage or library completeness.
+- **Don't** give Apple Music songs a play time, or read their missing times as zero plays.
+- **Don't** convert UTC month counts into local months.
+- **Don't** put a kicker or eyebrow line above a heading.
+- **Don't** add a coloured side bar or left border to a rounded box.
+- **Don't** use divider colours anywhere except crate-divider tabs.
+- **Don't** use a cream or beige ground; the wall is stone grey.
+- **Don't** use stamp red for anything except live, paused, delayed or error.
+- **Don't** colour rows by provider; the source is a text mark under the time.
+- **Don't** bring back the Station Log vocabulary: form green, square 0px corners, condensed uppercase headings.

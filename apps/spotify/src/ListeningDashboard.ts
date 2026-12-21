@@ -2,25 +2,34 @@ import { Room, Message } from "./room";
 import type { Model } from "./room";
 import { RecentList } from "./ListeningParts";
 import { ListeningStatus } from "./ListeningStatus";
+import { ListeningControls } from "./ListeningControls";
+import { recentFeed } from "./recent-feed";
+import { Rotation, Stand } from "./NowSpinning";
 
 export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
   const page = m.listening;
-  const hasRows = page !== null && (page.recent.length > 0 || (page.apple?.songs.length ?? 0) > 0);
-  return h.main.class("listening-home").children(
-    h.div.class("view-heading").children(h.h1.children("Recent")),
-    ListeningStatus(h, m),
-    m.listeningLoading && !page
-      ? h.p.class("listening-loading").attr("role", "status").children("Loading plays…")
-      : null,
-    page && !hasRows && !m.listeningLoading
-      ? h.p.class("listening-empty").children("No plays recorded yet.")
-      : null,
-    page && hasRows
-      ? h.section
-          .class("listening-recent")
-          .attr("aria-label", "Recent plays")
-          .children(
-            RecentList(h, page),
+  const observations = Object.values(m.appleSeen).flat();
+  const rows = page ? recentFeed(page, observations) : [];
+  return h.main
+    .id("main")
+    .attr("tabindex", "-1")
+    .class("listening-home")
+    .children(
+      h.h1.class("visually-hidden").children("Listening"),
+      h.div.class("counter").children(Stand(h, { m, rows }), Rotation(h, m)),
+      h.div
+        .class("bin-head")
+        .children(h.p.class("bin-title").children("Just played"), ListeningControls(h, m)),
+      ListeningStatus(h, m),
+      m.listeningLoading && !page
+        ? h.p.class("listening-loading").attr("role", "status").children("Loading plays…")
+        : null,
+      page && !rows.length && !m.listeningLoading
+        ? h.p.class("listening-empty").children("No plays recorded yet.")
+        : null,
+      page && rows.length
+        ? h.div.class("log-page").children(
+            RecentList(h, rows),
             page.nextCursor
               ? h.button
                   .class("more-listening")
@@ -30,6 +39,6 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
                   .children(m.listeningLoading ? "Loading…" : "Load earlier plays")
               : null,
           )
-      : null,
-  );
+        : null,
+    );
 });
