@@ -1,5 +1,21 @@
 import cloudflare from "@cloudflare/oxlint-config";
+import { existsSync } from "node:fs";
 import { defineConfig } from "oxlint";
+import type { OxlintOverride } from "oxlint";
+
+const designTokensPlugin = "./apps/spotify/tools/oxlint/design-tokens/index.ts";
+const designTokens: Array<OxlintOverride> = existsSync(new URL(designTokensPlugin, import.meta.url))
+  ? [
+      {
+        files: ["apps/spotify/src/**/*.ts"],
+        jsPlugins: [{ name: "design-tokens", specifier: designTokensPlugin }],
+        rules: {
+          "design-tokens/stylesheet-uses-tokens": "error",
+          "design-tokens/inline-style-uses-tokens": "error",
+        },
+      },
+    ]
+  : [];
 
 export default defineConfig({
   extends: [cloudflare],
@@ -20,19 +36,7 @@ export default defineConfig({
   ],
   options: { typeAware: true },
   overrides: [
-    {
-      files: ["apps/spotify/src/**/*.ts"],
-      jsPlugins: [
-        {
-          name: "design-tokens",
-          specifier: "./apps/spotify/tools/oxlint/design-tokens/index.ts",
-        },
-      ],
-      rules: {
-        "design-tokens/stylesheet-uses-tokens": "error",
-        "design-tokens/inline-style-uses-tokens": "error",
-      },
-    },
+    ...designTokens,
     {
       files: ["**/*.astro"],
       globals: { Astro: "readonly" },
