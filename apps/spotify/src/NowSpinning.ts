@@ -23,6 +23,9 @@ type Spin = {
   readonly when: string | null;
 };
 
+const longestWord = (title: string) =>
+  Math.max(0, ...title.split(/\s+/).map((word) => word.length));
+
 const lastEntry = (rows: ReadonlyArray<RecentRow>) =>
   rows.find((row): row is RecentEntry => row.type === "play" && row.playedAt !== null) ?? null;
 
@@ -138,11 +141,8 @@ export const Stand = Room.fragment(
           .children(
             h.h2
               .id("stand-title")
-              .class(
-                spin.title.length > 18 && !spin.title.includes(" ")
-                  ? "stand-title is-code"
-                  : "stand-title",
-              )
+              .class(longestWord(spin.title) > 9 ? "stand-title is-code" : "stand-title")
+              .style({ "--letters": String(Math.max(10, longestWord(spin.title))) })
               .children(
                 spin.state === "playing"
                   ? h.span.class("lamp").attr("aria-label", "Playing now")
