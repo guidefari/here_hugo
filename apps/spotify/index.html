@@ -53,12 +53,12 @@
         margin: 28px auto 0;
         padding: 24px;
         box-sizing: border-box;
-        border-radius: 14px;
+        border-radius: var(--radius-card, 14px);
         background: light-dark(#ffffff, #1b1a18);
       }
       #startup .sleeve {
         aspect-ratio: 1;
-        border-radius: 3px;
+        border-radius: var(--radius-sleeve, 3px);
         background: light-dark(#e4e1db, #252321);
       }
       #startup .lines {
@@ -69,7 +69,7 @@
       #startup .lines span {
         height: 14px;
         width: 40%;
-        border-radius: 3px;
+        border-radius: var(--radius-sleeve, 3px);
         background: light-dark(#e4e1db, #252321);
       }
       #startup .lines span:nth-child(2) {

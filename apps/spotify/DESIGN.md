@@ -102,15 +102,19 @@ typography:
     lineHeight: 1.4
     fontFeature: "'tnum'"
 rounded:
+  hairline: "2px"
   sleeve: "3px"
-  crate: "4px"
+  tile: "4px"
   control: "6px"
   row: "8px"
+  group: "9px"
   menu: "10px"
   tab: "10px 10px 0 0"
+  tab-small: "8px 8px 0 0"
   dialog: "12px"
   card: "14px"
   pill: "999px"
+  round: "50%"
 spacing:
   hair: "4px"
   sm: "8px"
@@ -373,6 +377,7 @@ Every state change uses one curve and one speed: 160ms on an expo ease-out (`cub
 - **Don't** convert UTC month counts into local months.
 - **Don't** put a kicker or eyebrow line above a heading.
 - **Don't** add a coloured side bar or left border to a rounded box.
+- **Don't** write raw radius or colour values outside `src/tokens.css`; use the `--radius-*` and colour tokens. `src/tokens.test.ts` enforces this.
 - **Don't** use divider colours anywhere except crate-divider tabs.
 - **Don't** use a cream or beige ground; the wall is stone grey.
 - **Don't** use stamp red for anything except live, paused, delayed or error.

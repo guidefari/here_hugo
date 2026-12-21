@@ -69,7 +69,7 @@
   aspect-ratio: 1;
   background: var(--surface-2);
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-sleeve);
   font: 800 3rem var(--display);
 }
 .sleeve img {
@@ -91,7 +91,7 @@
   top: 1%;
   width: 98%;
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   display: grid;
   place-items: center;
   background:
@@ -101,26 +101,26 @@
       transparent 0.85px 3px
     ),
     conic-gradient(
-      #10100f,
-      #4b4844 14%,
-      #0a0a0a 26%,
-      #171615 49%,
-      #514e4b 64%,
-      #090909 77%,
-      #10100f
+      var(--vinyl-black),
+      var(--vinyl-sheen) 14%,
+      var(--vinyl-deep) 26%,
+      var(--vinyl-groove) 49%,
+      var(--vinyl-glint) 64%,
+      var(--vinyl-shadow) 77%,
+      var(--vinyl-black)
     );
   border: 5px solid var(--vinyl-edge);
 }
 .disc img {
   width: 34%;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 .disc:after {
   content: "";
   position: absolute;
   width: 3%;
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--surface-2);
 }
 .notes {

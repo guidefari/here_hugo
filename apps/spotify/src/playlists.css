@@ -40,7 +40,7 @@
 .playlist-source {
   justify-self: start;
   padding: 1px 7px;
-  border-radius: 3px;
+  border-radius: var(--radius-sleeve);
   color: var(--muted);
   background: var(--surface-2);
   font-size: var(--t-caption);
@@ -119,7 +119,7 @@
 .collection-switch {
   gap: 2px;
   padding: 3px;
-  border-radius: calc(var(--radius) + 3px);
+  border-radius: var(--radius-group);
   background: var(--surface-2);
 }
 .collection-switch button {
@@ -164,7 +164,7 @@
   border: 0;
 }
 .records .sleeve {
-  border-radius: 3px;
+  border-radius: var(--radius-sleeve);
   box-shadow: var(--shelf);
 }
 .playlist-card:hover .sleeve {

@@ -10,7 +10,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border-radius: calc(var(--radius) + 3px);
+  border-radius: var(--radius-group);
   background: var(--surface-2);
 }
 .segmented a,

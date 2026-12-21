@@ -17,6 +17,14 @@
   --shelf: 0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px var(--shadow);
   --sleeve-edge: light-dark(#1c19151a, #ffffff1a);
   --vinyl-edge: #0d0c0b;
+  --vinyl-black: #10100f;
+  --vinyl-sheen: #4b4844;
+  --vinyl-deep: #0a0a0a;
+  --vinyl-groove: #171615;
+  --vinyl-glint: #514e4b;
+  --vinyl-shadow: #090909;
+  --stamp-ink: #ffffff;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23857e74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
   --divider-1: light-dark(#e0a024, #e9b445);
   --divider-1-ink: #231a06;
   --divider-2: light-dark(#1d6b62, #4bb3a6);
@@ -36,8 +44,19 @@
   --t-title: 1.25rem;
   --t-heading: clamp(1.875rem, 3.4vw, 2.75rem);
   --wide: 115%;
-  --tab-radius: 10px 10px 0 0;
+  --radius-hairline: 2px;
+  --radius-sleeve: 3px;
+  --radius-tile: 4px;
   --radius: 6px;
+  --radius-row: 8px;
+  --radius-group: calc(var(--radius) + 3px);
+  --radius-menu: 10px;
+  --radius-dialog: 12px;
+  --radius-card: 14px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  --tab-radius: var(--radius-menu) var(--radius-menu) 0 0;
+  --tab-radius-small: var(--radius-row) var(--radius-row) 0 0;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --quick: 160ms;
   --top-bar: 56px;
@@ -122,7 +141,7 @@ a:active {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-hairline);
 }
 svg {
   width: 20px;

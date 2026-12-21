@@ -12,7 +12,7 @@
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-dialog);
   box-shadow: 0 12px 36px var(--shadow);
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
@@ -177,7 +177,7 @@
   width: 44px;
   aspect-ratio: 1;
   background: var(--surface-2);
-  border-radius: 3px;
+  border-radius: var(--radius-sleeve);
   overflow: hidden;
 }
 

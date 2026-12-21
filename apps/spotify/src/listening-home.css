@@ -14,7 +14,7 @@
   align-items: center;
   align-content: center;
   padding: 24px 28px 24px 24px;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shelf);
 }
@@ -31,7 +31,7 @@
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-sleeve);
   background: var(--surface-2);
   box-shadow:
     0 1px 2px var(--sleeve-edge),
@@ -58,7 +58,7 @@
 .deck .disc::after {
   background: var(--accent);
   width: 26%;
-  box-shadow: inset 0 0 0 9px color-mix(in srgb, var(--accent) 70%, #000);
+  box-shadow: inset 0 0 0 9px color-mix(in srgb, var(--accent) 70%, var(--vinyl-black));
 }
 .stand.is-playing,
 .stand.is-paused {
@@ -93,7 +93,7 @@
 .lamp {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--stamp);
   animation: lamp 1.6s ease-in-out infinite;
 }
@@ -158,7 +158,7 @@
 .stand-sync strong {
   margin-right: 6px;
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sleeve);
   color: var(--stamp);
   background: color-mix(in srgb, var(--stamp) 12%, transparent);
 }
@@ -197,7 +197,7 @@
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-sleeve);
   background: var(--surface-2);
   box-shadow: var(--shelf);
   font: 800 2rem var(--display);
@@ -287,7 +287,7 @@
   gap: 2px;
   margin: 18px 0 4px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-row);
   background: var(--surface-2);
 }
 .log-group h3 {
@@ -320,7 +320,7 @@
     grid-template-columns: 112px minmax(0, 1fr);
     row-gap: 16px;
     padding: 14px;
-    border-radius: 12px;
+    border-radius: var(--radius-dialog);
   }
   .stand-title {
     font-size: 1.25rem;
@@ -371,11 +371,11 @@
 }
 .log-row.in-batch:not(:has(+ .in-batch)) {
   margin-bottom: 8px;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 var(--radius-row) var(--radius-row);
 }
 .log-group:has(+ .in-batch) {
   margin-bottom: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--tab-radius-small);
 }
 .stand.is-loading .stand-title {
   color: var(--muted);
