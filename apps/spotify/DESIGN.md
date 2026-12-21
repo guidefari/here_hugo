@@ -116,11 +116,24 @@ rounded:
   pill: "999px"
   round: "50%"
 spacing:
-  hair: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "28px"
-  xl: "44px"
+  "0-5": "2px"
+  "1": "4px"
+  "1-5": "6px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "5": "20px"
+  "6": "24px"
+  "7": "28px"
+  "8": "32px"
+  "9": "36px"
+  "10": "40px"
+  "11": "44px"
+  "14": "56px"
+  "16": "64px"
+  "18": "72px"
+  "22": "88px"
+  "26": "104px"
   gutter: "clamp(16px, 4vw, 32px)"
   page-width: "1160px"
   target: "44px"
@@ -218,6 +231,7 @@ Density is a working shop, not a gallery: rows are tight, captions are short, fi
 The world refuses both the dark streaming dashboard and the spreadsheet log. It also replaced an earlier "Station Log" system (cool form paper, form green, square corners, condensed uppercase); none of that vocabulary carries forward.
 
 **Key Characteristics:**
+
 - Stone grey ground, white sleeve stock, warm near-black ink.
 - One price-sticker orange for actions and current state; stamp red only for live, paused and error.
 - Crate-divider tabs in ochre, teal, cobalt, plum and orange head every group.
@@ -230,17 +244,21 @@ The world refuses both the dark streaming dashboard and the spreadsheet log. It 
 A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and a fixed box of divider card colours. Every colour is defined once as a `light-dark()` pair in `tokens.css`; the `-dark` keys above are the after-hours half of each pair.
 
 ### Primary
+
 - **Price-Sticker Orange** (accent): links that act, the focus ring, selection, caret, the active sub-tab underline, count bars on rank lists and recording months, hover colour for icon buttons, and the fifth divider card. Lifted to a brighter orange after hours. Text on it uses **Accent Ink**.
 - **Sticker Wash** (accent-soft): the hover fill inside row menus and soft selected surfaces. Never a large field.
 
 ### Secondary
+
 - **Stamp Red** (stamp): the on-air pill while playing (solid, white text), the paused pill (14% wash), the "Now spinning" line under the stand title, the blinking lamp, and delayed-sync or error flags (12% wash). Nothing else.
 
 ### Tertiary
+
 - **Crate Divider Card Stock** (divider-1 Ochre, divider-2 Teal, divider-3 Cobalt, divider-4 Plum, divider-5 = Price-Sticker Orange): saturated tab colours, each paired with its own ink token for legible text. They head day groups, letter groups and label groups, and colour the active letter in the A to Z jump.
 - **Shelf Teal** (ok): confirmation text such as a scheduled reminder. Shares its hue with divider-2 but is a state colour, not a tab colour.
 
 ### Neutral
+
 - **Shop Wall Stone** (bg): the page ground. Pale cool-warm grey, never cream.
 - **Sleeve Stock** (surface): white card stock for the stand, hovered rows, buttons, fields, menus and dialogs.
 - **Back Room** (surface-2): artwork placeholders, hover fills on tabs and segments, track backgrounds for count bars, the Apple batch group.
@@ -250,6 +268,7 @@ A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and
 - **Vinyl Edge** (vinyl-edge): the rim of the record disc in both themes.
 
 ### Named Rules
+
 **The One Sticker Rule.** Price-sticker orange marks what you can act on or what is current. It is never a background field, never decoration, and never a second meaning.
 
 **The Card Stock Rule.** Divider colours appear only on crate-divider tabs (and the A to Z jump that is built from them). Never on rows, badges, charts, buttons or backgrounds.
@@ -265,6 +284,7 @@ A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and
 **Character:** One family doing two jobs, like a shop that paints its own signs. Wide, heavy cuts are the signage; the normal-width cut is the handwriting on the entries.
 
 ### Hierarchy
+
 - **Display** (800, clamp(1.875rem, 3.4vw, 2.75rem), 1.05, -0.02em, wide): view headings, the "Just played" bin title, label and recording page titles. Drops to 1.625rem for the bin title on phones.
 - **Headline** (800, clamp(1.5rem, 2.4vw, 2.125rem), 1.08, wide): the now-spinning title only. Falls back to normal width and container-scaled size when the title is a long code string.
 - **Title** (800, 1.25rem, 1.2, wide): block captions, rotation head, dialog heads, release headings, the brand.
@@ -276,6 +296,7 @@ A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and
 - **Label** (650 to 700, 0.75rem): column captions, source marks, the on-air pill.
 
 ### Named Rules
+
 **The Signage Rule.** Wide (115%) heavy cuts are for headings, tabs and placeholder initials only. Entries, credits and prose stay at normal width.
 
 **The Counted Figures Rule.** Every number is tabular. Counts are plays observed, never minutes.
@@ -297,6 +318,7 @@ Rhythm: 4px hairline gaps, 8px within a group, 14 to 16px between siblings, 28px
 Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall with the shelf shadow: a 1px contact edge plus a soft drop that only falls below. Sleeves also carry a 1px inset edge so white artwork never melts into white stock. Lift is a response to hover (a sleeve rises 3 to 4px, a rack sleeve also tilts -1deg) and the shadow lengthens with it. Floating layers (row menu, about dialog) take a longer, softer drop.
 
 ### Shadow Vocabulary
+
 - **Shelf** (`box-shadow: 0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px var(--shadow)`): resting sleeves, crates, the stand, hovered log rows, label link chips.
 - **Sleeve edge** (`box-shadow: inset 0 0 0 1px light-dark(#1c19151a, #ffffff1a)`): the inner rim on every sleeve.
 - **Lifted** (`box-shadow: 0 1px 1px var(--sleeve-edge), 0 14px 24px -10px var(--shadow)`): hovered album tiles and crates; rack uses `0 16px 24px -12px`.
@@ -305,6 +327,7 @@ Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall w
 - **Dialog** (`box-shadow: 0 24px 48px -12px var(--shadow)`): about dialog.
 
 ### Named Rules
+
 **The Shelf Rule.** Shadows describe objects sitting on a shelf. They fall down, never sideways, never glow, and never sit on flat text containers.
 
 ## Shapes
@@ -314,52 +337,65 @@ Small, honest corners graded by object. Sleeves are nearly square (3px) because 
 ## Components
 
 ### Buttons
+
 - **Shape:** gently rounded (6px), 44px tall, 18px side padding.
 - **Default:** sleeve stock fill, 1px shelf-edge outline, small text at 650.
 - **Hover / Focus:** outline darkens to ink; text stays ink. Focus is a 2px orange outline at 3px offset. Press nudges down 1px. Disabled at 50% opacity.
 - **Icon buttons:** 44px square, muted icon (20px, 1.8 stroke), orange on hover.
 
 ### Section Tabs
+
 - **Style:** wide 700 text, 46px tall, top corners 10px, set on the 2px ink header rule.
 - **States:** muted at rest; back-room fill and ink text on hover; the current section is a solid ink tab with sleeve-stock text, like a tab cut from the rule itself.
 - **Sub-tabs:** plain small text, 44px tall; current sub-tab gets ink text and a 2px orange underline.
 - **Mobile:** the four section tabs become a fixed bottom bar with icon above caption; the current one is the same ink tab.
 
 ### Crate-Divider Tabs (signature)
+
 A coloured card tab (30px min height, 4px 14px 3px padding, top corners 10px, wide 750 small text) on a 2px rule of the same colour, with muted supporting text beside it on the rule. Tones rotate ochre, teal, cobalt, plum, orange. They head day groups in the bin ("Today"), letter groups in the label directory, and recording-page groups. The A to Z letter jump is a row of back-room tabs on an ink rule that grow from 34px to 40px on hover and 44px when pressed, taking their tone colour.
 
 ### Log Row
+
 Grid of sleeve (52px, 3px corner, shelf shadow), name (title at 650 linking to its recording page; credit line of artist and release in muted small), time (right-aligned, 600, with a caption-size source mark under it) and a 44px "more" menu. Rows are separated by a 1px shelf line inset from the edges; on hover or focus the separator disappears and the row lifts onto sleeve stock with the shelf shadow and an 8px corner, and the artwork scales 1.04. Apple Music rows show "seen HH:MM" in muted with a dotted underline and a title explaining the first-seen window; they never show a play time.
 
 ### Apple Batch Group
+
 When Apple Music songs arrive together, a back-room box (8px corner, 10px 14px padding) states what the group is in small 750 text with a caption beneath, and the rows that follow join it: square inner corners, a 55% back-room wash, 14px left inset, and the last row closing the box with 8px bottom corners. No separators inside the group.
 
 ### Now-Spinning Stand
+
 A sleeve-stock card (14px corner, shelf shadow) holding the deck and the notes. The deck is the large sleeve with a vinyl disc behind it: the disc slides 38% out while playing or paused and 14% for last played, and turns once every 4s while playing. The notes carry the headline title (with a blinking stamp-red lamp while live), artist at title size, release in muted, a secondary "Open in Spotify" button, then a meta line ("Now spinning at 14:02 on Spotify") whose state word is stamp red while playing, and a sync line that flags delay in a red wash. A week strip runs under both columns.
 
 ### Rotation Rack
+
 Up to eight sleeves for the stated period in a four-column grid, each with a two-line caption (title linked, artist muted) and a play count in ink. Hover lifts the sleeve 4px and tilts it -1deg. Becomes a horizontal scroll-snap row on narrow screens.
 
 ### Label Crates
+
 Each label is a crate: a square (4px corner, shelf shadow) filled with a cover mosaic of its real release artwork, one, two (side by side), three (one large left, two stacked right) or four (2x2), or a wide initial letter in muted when no artwork exists. Name in 650 below, counts in muted small. Hover lifts the crate 3px. Sourced external links are small sleeve-stock chips with the shelf shadow; the source citation is an underlined muted link.
 
 ### Segmented Controls
+
 Period and month choices: 40px options, 6px corners, muted small text; back-room fill on hover; the selected option is a solid ink segment with sleeve-stock text. Overflow scrolls sideways with the select pinned at the left.
 
 ### Inputs / Fields
+
 - **Style:** sleeve-stock fill, 1px shelf-edge outline, 6px corners, 44px tall, small 600 text, muted placeholder.
 - **Selects:** native select with `appearance: none`, 34px right padding and a 16px stroked chevron (warm grey) drawn as an inline SVG background at right 10px.
 - **Focus:** the global 2px orange outline at 3px offset.
 
 ### On-Air State
+
 A 28px pill in caption 700 beside the header tabs: muted on back room when idle, solid stamp red with white text while playing, a 14% red wash with red text while paused, struck through when disconnected. The brand mark spins while the app is checking.
 
 ### Motion
+
 Every state change uses one curve and one speed: 160ms on an expo ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) for colour, background, border, shadow and transform. Views arrive over 320ms (fade from 0 and rise 6px). The disc slide takes 900ms on the same curve; the turn is 4s linear. The lamp pulses at 1.6s and loading sleeves breathe at 1.4s. Under `prefers-reduced-motion: reduce` every transition and animation is clamped to 1ms and a single iteration, so the disc lands in place without turning and nothing loops.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** count recorded plays, never minutes; a known zero is written as 0 and an unknown time says "No time".
 - **Do** show Apple Music songs as "seen" at their first-seen time, or as a grouped batch, with the reason in the title text.
 - **Do** keep every caveat beside the value or block it qualifies.
@@ -372,12 +408,13 @@ Every state change uses one curve and one speed: 160ms on an expo ease-out (`cub
 - **Do** keep wide 115% cuts for headings and tabs, normal width for entries.
 
 ### Don't:
+
 - **Don't** fabricate listening, artwork, historical coverage or library completeness.
 - **Don't** give Apple Music songs a play time, or read their missing times as zero plays.
 - **Don't** convert UTC month counts into local months.
 - **Don't** put a kicker or eyebrow line above a heading.
 - **Don't** add a coloured side bar or left border to a rounded box.
-- **Don't** write raw radius or colour values outside `src/tokens.css`; use the `--radius-*` and colour tokens. `src/tokens.test.ts` enforces this.
+- **Don't** write raw radius, spacing, font-size or colour values outside `src/tokens.css`. Use `--radius-*`, `--space-*` (a 4px scale named by multiples), `--t-*` and the colour tokens, and add a step to `tokens.css` when the scale lacks one. `tokens.css` holds only custom properties; base rules live in `base.css`. The oxlint rules `design-tokens/stylesheet-uses-tokens` and `design-tokens/inline-style-uses-tokens` (in `tools/oxlint/design-tokens`) enforce this on every imported stylesheet and inline style.
 - **Don't** use divider colours anywhere except crate-divider tabs.
 - **Don't** use a cream or beige ground; the wall is stone grey.
 - **Don't** use stamp red for anything except live, paused, delayed or error.

@@ -2,7 +2,18 @@
 version: 1
 slug: "src-app-ts"
 primary_target: "src/App.ts"
-related_targets: ["src/ListeningDashboard.ts","src/ListeningParts.ts","src/LogRow.ts","src/Navigation.ts","src/LabelsView.ts","src/history/browser.ts","src/tokens.css","src/shell.css","src/listening.css"]
+related_targets:
+  [
+    "src/ListeningDashboard.ts",
+    "src/ListeningParts.ts",
+    "src/LogRow.ts",
+    "src/Navigation.ts",
+    "src/LabelsView.ts",
+    "src/history/browser.ts",
+    "src/tokens.css",
+    "src/shell.css",
+    "src/listening.css",
+  ]
 ---
 
 # Listening site

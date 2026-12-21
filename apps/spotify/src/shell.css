@@ -4,7 +4,7 @@
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 8px 28px;
+  gap: var(--space-2) var(--space-7);
   min-height: 68px;
   padding-inline: calc((100% - var(--width)) / 2);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -14,7 +14,7 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   flex: none;
   font: 800 var(--t-title) / 1 var(--display);
   font-stretch: var(--wide);
@@ -38,7 +38,7 @@
 .section-tabs {
   display: flex;
   align-self: flex-end;
-  gap: 2px;
+  gap: var(--space-0-5);
   flex: none;
 }
 .section-tabs svg {
@@ -48,7 +48,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 46px;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   border-radius: var(--tab-radius);
   color: var(--muted);
   font: 700 var(--t-body) / 1 var(--display);
@@ -69,7 +69,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding-inline: 14px;
+  padding-inline: var(--space-3);
   color: var(--muted);
   font-size: var(--t-small);
   font-weight: 650;
@@ -83,17 +83,17 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
   flex: 1 1 280px;
   min-width: 0;
 }
 .onair-state {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   flex: none;
   min-height: 28px;
-  padding: 2px 10px 2px 8px;
+  padding: var(--space-0-5) var(--space-2) var(--space-0-5) var(--space-2);
   border-radius: var(--radius-pill);
   color: var(--muted);
   background: var(--surface-2);
@@ -171,9 +171,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 24px;
+  gap: 0 var(--space-6);
   width: var(--width);
-  margin: 8px auto 0;
+  margin: var(--space-2) auto 0;
 }
 .station-sub:has(.sub-tabs:empty) {
   display: none;
@@ -181,7 +181,7 @@
 .sub-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 4px;
+  gap: 0 var(--space-1);
 }
 .sub-tabs > :first-child {
   padding-left: 0;
@@ -195,8 +195,8 @@
   color: var(--muted);
 }
 .log-clock.is-delayed strong {
-  margin-right: 6px;
-  padding: 1px 6px;
+  margin-right: var(--space-1-5);
+  padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-sleeve);
   color: var(--stamp);
   background: color-mix(in srgb, var(--stamp) 12%, transparent);
@@ -204,8 +204,8 @@
 }
 .route-notice {
   width: var(--width);
-  margin: 12px auto 0;
-  padding: 8px 12px;
+  margin: var(--space-3) auto 0;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   font-size: var(--t-small);
@@ -217,7 +217,7 @@
   width: min(34rem, calc(100% - 2 * var(--gutter)));
   max-height: calc(100dvh - 32px);
   margin: auto;
-  padding: 20px;
+  padding: var(--space-5);
   overflow: auto;
   color: var(--ink);
   background: var(--surface);
@@ -238,9 +238,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
   border-bottom: 2px solid var(--line);
 }
 .about-head h2 {
@@ -249,13 +249,13 @@
 }
 .about-head button {
   min-height: 44px;
-  padding-inline: 14px;
+  padding-inline: var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   font-weight: 600;
 }
 .about p + p {
-  margin-top: 10px;
+  margin-top: var(--space-2);
 }
 .row-actions {
   display: flex;
@@ -265,7 +265,7 @@
 }
 .row-menu {
   margin: 0;
-  padding: 4px;
+  padding: var(--space-1);
   min-width: 230px;
   color: var(--ink);
   background: var(--surface);
@@ -281,9 +281,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: var(--space-2);
   min-height: 44px;
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
   color: var(--ink);
   font-size: var(--t-small);
   font-weight: 600;
@@ -303,7 +303,7 @@
     inset: auto;
     top: anchor(bottom);
     right: anchor(right);
-    margin-top: 4px;
+    margin-top: var(--space-1);
     position-try-fallbacks: flip-block;
   }
 }
@@ -320,7 +320,7 @@
 @media (max-width: 650px) {
   .station {
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: var(--space-2);
     height: var(--top-bar);
     min-height: var(--top-bar);
     padding-block: 0;
@@ -339,10 +339,10 @@
     order: 0;
     flex: 1 1 0;
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   .onair-state {
-    padding-inline: 4px;
+    padding-inline: var(--space-1);
   }
   .onair-service {
     display: none;
@@ -361,7 +361,7 @@
   }
   .log-clock {
     flex-basis: 100%;
-    padding-bottom: 4px;
+    padding-bottom: var(--space-1);
   }
   .tab-bar {
     position: fixed;
@@ -371,7 +371,7 @@
     grid-template-columns: repeat(4, 1fr);
     height: calc(var(--tab-bar) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
-    padding-inline: 6px;
+    padding-inline: var(--space-1-5);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     backdrop-filter: saturate(1.4) blur(12px);
     border-top: 2px solid var(--ink);
@@ -381,8 +381,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    margin-top: 6px;
+    gap: var(--space-1);
+    margin-top: var(--space-1-5);
     border-radius: var(--tab-radius);
     color: var(--muted);
     font: 700 var(--t-caption) / 1 var(--display);
@@ -401,14 +401,14 @@
     right: 0;
     width: 100%;
     margin: 0;
-    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom));
     position-anchor: none;
   }
 }
 @media (max-width: 650px) {
   .station-sub:has(.sub-tabs:empty) {
     flex-wrap: nowrap;
-    gap: 0 8px;
+    gap: 0 var(--space-2);
   }
   .station-sub:has(.sub-tabs:empty) .sub-tabs {
     display: none;
@@ -419,12 +419,12 @@
     padding-bottom: 0;
   }
   .listening-home {
-    margin-top: 8px;
+    margin-top: var(--space-2);
   }
   .heading-note {
     display: none;
   }
 }
 .station > .utilities-header {
-  margin-left: -24px;
+  margin-left: calc(-1 * var(--space-6));
 }

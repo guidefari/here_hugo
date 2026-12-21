@@ -141,7 +141,11 @@ export const Stand = Room.fragment(
           .children(
             h.h2
               .id("stand-title")
-              .class(longestWord(spin.title) > 9 ? "stand-title is-code" : "stand-title")
+              .class(
+                !spin.title.trim().includes(" ") && spin.title.length > 9
+                  ? "stand-title is-code"
+                  : "stand-title",
+              )
               .style({ "--letters": String(Math.max(10, longestWord(spin.title))) })
               .children(
                 spin.state === "playing"

@@ -7,7 +7,7 @@
   letter-spacing: -0.02em;
 }
 .atlas h1 {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
 }
 .atlas p,
 .atlas small {
@@ -18,12 +18,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin: 28px 0 14px;
+  gap: var(--space-2);
+  margin: var(--space-7) 0 var(--space-3);
   min-height: 42px;
 }
 .atlas-filters {
-  margin: 20px 0 30px;
+  margin: var(--space-5) 0 var(--space-7);
   flex-wrap: wrap;
 }
 .atlas :is(select, input, button) {
@@ -33,12 +33,12 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   font-size: var(--t-small);
 }
 .atlas select {
   appearance: none;
-  padding-right: 34px;
+  padding-right: var(--space-8);
   background: var(--surface) var(--chevron) no-repeat right 10px center / 16px;
 }
 .atlas input {
@@ -59,7 +59,7 @@
   font-stretch: var(--wide);
 }
 #history-status {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-size: var(--t-small);
   text-decoration: underline dotted;
   text-underline-offset: 4px;
@@ -75,7 +75,7 @@
 .atlas-grid {
   display: grid;
   grid-template-columns: 52px repeat(12, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--space-1);
   text-align: center;
 }
 .atlas-grid button {
@@ -104,12 +104,12 @@
   contain-intrinsic-block-size: auto 1600px;
 }
 .history-empty {
-  padding: 20px 0;
+  padding: var(--space-5) 0;
 }
 .atlas-columns article,
 #history-ranks div {
   border-bottom: 1px solid var(--line);
-  padding: 13px 0;
+  padding: var(--space-3) 0;
 }
 .atlas article small,
 .atlas article strong {
@@ -122,7 +122,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
   background: linear-gradient(var(--accent), var(--accent)) left bottom / var(--share) 3px no-repeat;
 }
 #history-ranks span {
@@ -135,7 +135,7 @@
   white-space: nowrap;
 }
 .atlas-columns .history-more {
-  margin-top: 18px;
+  margin-top: var(--space-4);
 }
 .atlas .remind-icon {
   float: right;
@@ -156,7 +156,7 @@
   .atlas-mode {
     display: block;
     width: 100%;
-    margin-top: 24px;
+    margin-top: var(--space-6);
   }
   .atlas-mode:has(option:first-child:checked) + .atlas-columns > section:last-child,
   .atlas-mode:has(option:last-child:checked) + .atlas-columns > section:first-child {
@@ -174,7 +174,7 @@
   }
   .atlas-grid {
     grid-template-columns: 40px repeat(12, minmax(0, 1fr));
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .atlas-grid button {
     font-size: var(--t-caption);

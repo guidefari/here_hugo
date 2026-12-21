@@ -16,7 +16,7 @@
 }
 .back-link::before {
   content: "←";
-  margin-right: 6px;
+  margin-right: var(--space-1-5);
 }
 .back-link:hover {
   color: var(--ink);
@@ -28,8 +28,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 2px;
-  margin-top: 14px;
+  gap: var(--space-0-5);
+  margin-top: var(--space-3);
   border-bottom: 2px solid var(--ink);
 }
 .letter-jump button {
@@ -37,7 +37,7 @@
   --tone-ink: var(--divider-1-ink);
   min-width: 34px;
   min-height: 34px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border-radius: var(--tab-radius-small);
   color: var(--muted);
   background: var(--surface-2);
@@ -82,7 +82,7 @@
 }
 .labels-count,
 .labels-status {
-  margin-top: 12px;
+  margin-top: var(--space-3);
   color: var(--muted);
   font-size: var(--t-small);
 }
@@ -90,11 +90,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
 }
 .labels-status button {
   min-height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius);
   color: var(--ink);
@@ -104,20 +104,20 @@
 .labels .label-directory {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 24px 18px;
-  margin-top: 18px;
+  gap: var(--space-6) var(--space-4);
+  margin-top: var(--space-4);
 }
 .label-letter {
   grid-column: 1 / -1;
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .label-card a {
   display: grid;
-  gap: 2px;
+  gap: var(--space-0-5);
   color: var(--ink);
 }
 .label-card strong {
-  margin-top: 10px;
+  margin-top: var(--space-2);
   font-weight: 650;
   overflow-wrap: anywhere;
 }
@@ -170,15 +170,15 @@
   display: grid;
   place-items: center;
   color: var(--muted);
-  font: 800 2.5rem var(--display);
+  font: 800 var(--t-glyph-large) var(--display);
   font-stretch: var(--wide);
 }
 .label-head {
   display: grid;
   grid-template-columns: clamp(120px, 22vw, 220px) minmax(0, 1fr);
-  gap: 28px;
+  gap: var(--space-7);
   align-items: end;
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .label-head h1 {
   font: 800 var(--t-heading) / 1.05 var(--display);
@@ -187,11 +187,11 @@
   overflow-wrap: anywhere;
 }
 .label-facts {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   font-weight: 600;
 }
 .label-roster {
-  margin-top: 6px;
+  margin-top: var(--space-1-5);
   max-width: 60ch;
   color: var(--muted);
 }
@@ -203,8 +203,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
   color: var(--muted);
   font-size: var(--t-small);
 }
@@ -212,9 +212,9 @@
   display: grid;
   grid-template-columns: clamp(72px, 18vw, 120px) minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 18px;
-  margin-top: 32px;
-  padding-bottom: 10px;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding-bottom: var(--space-2);
   border-bottom: 2px solid var(--line);
 }
 .label-release h2 {
@@ -245,7 +245,7 @@
   border-radius: var(--radius-sleeve);
   background: var(--surface-2);
   box-shadow: var(--shelf);
-  font: 800 2rem var(--display);
+  font: 800 var(--t-glyph) var(--display);
 }
 .labels .log-row {
   grid-template-columns: 48px minmax(0, 1fr) 44px;
@@ -254,7 +254,7 @@
 .labels .log-row.no-cover {
   grid-template-columns: minmax(0, 1fr) 44px;
   grid-template-areas: "name actions";
-  padding-left: 14px;
+  padding-left: var(--space-3);
 }
 .log-row.no-cover .sleeve {
   display: none;
@@ -262,11 +262,11 @@
 @media (max-width: 650px) {
   .labels .label-directory {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 14px;
+    gap: var(--space-5) var(--space-3);
   }
   .label-head {
     grid-template-columns: 96px minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
     align-items: center;
   }
   .letter-jump {
@@ -275,9 +275,9 @@
   .letter-select {
     display: block;
     width: 100%;
-    margin-top: 8px;
+    margin-top: var(--space-2);
     min-height: 44px;
-    padding: 0 34px 0 12px;
+    padding: 0 var(--space-8) 0 var(--space-3);
     appearance: none;
     color: var(--ink);
     border: 1px solid var(--line-strong);
@@ -288,13 +288,13 @@
   }
 }
 .label-heard {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-weight: 600;
 }
 .label-sourced {
   display: grid;
-  gap: 6px;
-  margin-top: 12px;
+  gap: var(--space-1-5);
+  margin-top: var(--space-3);
   font-size: var(--t-small);
 }
 .label-sourced p {
@@ -306,13 +306,13 @@
 .label-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: var(--space-1-5) var(--space-2);
 }
 .label-links a {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shelf);

@@ -1,5 +1,6 @@
 import "@fontsource-variable/archivo/wdth.css";
 import "./tokens.css";
+import "./base.css";
 import "./style.css";
 import "./listening.css";
 import "./shell.css";

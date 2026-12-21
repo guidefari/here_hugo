@@ -21,6 +21,19 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     {
+      files: ["apps/spotify/src/**/*.ts"],
+      jsPlugins: [
+        {
+          name: "design-tokens",
+          specifier: "./apps/spotify/tools/oxlint/design-tokens/index.ts",
+        },
+      ],
+      rules: {
+        "design-tokens/stylesheet-uses-tokens": "error",
+        "design-tokens/inline-style-uses-tokens": "error",
+      },
+    },
+    {
       files: ["**/*.astro"],
       globals: { Astro: "readonly" },
     },

@@ -12,7 +12,7 @@
 .stats h2 {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3);
 }
 .stats h2 svg {
   width: 26px;
@@ -20,5 +20,5 @@
   color: var(--accent);
 }
 button.empty {
-  gap: 10px;
+  gap: var(--space-2);
 }

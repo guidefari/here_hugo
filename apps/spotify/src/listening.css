@@ -14,7 +14,7 @@
 }
 .listening-home {
   width: var(--width);
-  margin: 28px auto 88px;
+  margin: var(--space-7) auto var(--space-22);
   animation: arrive 320ms var(--ease) both;
 }
 @keyframes arrive {
@@ -30,8 +30,8 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  padding-bottom: 12px;
+  gap: var(--space-1) var(--space-4);
+  padding-bottom: var(--space-3);
 }
 .view-heading h1,
 .picks > .view-heading h1,
@@ -47,19 +47,19 @@
 }
 .view-note {
   max-width: 70ch;
-  margin-top: 6px;
+  margin-top: var(--space-1-5);
   color: var(--muted);
   font-size: var(--t-small);
 }
 .log-block {
-  margin-top: 28px;
+  margin-top: var(--space-7);
 }
 .block-caption {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 14px;
-  padding-bottom: 8px;
+  gap: var(--space-0-5) var(--space-3);
+  padding-bottom: var(--space-2);
 }
 .block-caption h2 {
   font: 800 var(--t-title) / 1.2 var(--display);
@@ -75,11 +75,11 @@
 .log-row {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) minmax(5.5rem, auto) 44px;
-  column-gap: 16px;
+  column-gap: var(--space-4);
   align-items: center;
 }
 .log-captions {
-  padding: 8px 0 6px;
+  padding: var(--space-2) 0 var(--space-1-5);
   color: var(--muted);
   font-size: var(--t-caption);
   font-weight: 650;
@@ -104,17 +104,17 @@
   list-style: none;
 }
 .log-day {
-  padding-top: 28px;
-  margin-bottom: 4px;
+  padding-top: var(--space-7);
+  margin-bottom: var(--space-1);
 }
 .log-day:first-child {
-  padding-top: 4px;
+  padding-top: var(--space-1);
 }
 .log-row {
   position: relative;
   grid-template-areas: "cover name time actions";
-  padding: 8px 6px 8px 8px;
-  margin-inline: -8px -6px;
+  padding: var(--space-2) var(--space-1-5) var(--space-2) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2)) calc(-1 * var(--space-1-5));
   border-radius: var(--radius-row);
   content-visibility: auto;
   contain-intrinsic-block-size: auto 68px;
@@ -122,7 +122,7 @@
 .log-row + .log-row::before {
   content: "";
   position: absolute;
-  inset: 0 6px auto 8px;
+  inset: 0 var(--space-1-5) auto var(--space-2);
   border-top: 1px solid var(--line);
 }
 .log-row:hover::before,
@@ -151,7 +151,7 @@
   border-radius: var(--radius-sleeve);
   background: var(--surface-2);
   box-shadow: var(--shelf);
-  font: 800 1.25rem var(--display);
+  font: 800 var(--t-title) var(--display);
   font-stretch: var(--wide);
 }
 .log-row:hover .sleeve img {
@@ -182,7 +182,7 @@
 .log-title svg {
   width: 14px;
   height: 14px;
-  margin-left: 4px;
+  margin-left: var(--space-1);
   vertical-align: -2px;
 }
 .log-credit {
@@ -197,7 +197,7 @@
   grid-area: time;
   display: grid;
   justify-items: end;
-  gap: 1px;
+  gap: var(--space-0-5);
   min-width: 0;
   font-size: var(--t-small);
   font-weight: 600;
@@ -221,7 +221,7 @@
 .log-count {
   grid-area: count;
   display: grid;
-  gap: 5px;
+  gap: var(--space-1);
   justify-items: end;
   font-weight: 700;
 }
@@ -247,17 +247,17 @@
   font-size: var(--t-small);
 }
 .coverage-warning {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   font-weight: 600;
   text-decoration: underline dotted;
   text-underline-offset: 4px;
 }
 .listening-notice {
-  padding: 16px 0;
+  padding: var(--space-4) 0;
 }
 .listening-empty,
 .listening-loading {
-  padding: 32px 0;
+  padding: var(--space-8) 0;
   color: var(--muted);
 }
 .more-listening,
@@ -265,7 +265,7 @@
 .label-pages button,
 .labels-status button {
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 var(--space-5);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
@@ -274,10 +274,10 @@
 }
 .more-listening {
   display: block;
-  margin: 24px auto 0;
+  margin: var(--space-6) auto 0;
 }
 .listening-notice button {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 .more-listening:hover:enabled,
 .listening-notice button:hover:enabled,
@@ -294,9 +294,9 @@
 .month-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 4px 0 8px;
-  padding-bottom: 8px;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 var(--space-2);
+  padding-bottom: var(--space-2);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -306,7 +306,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  padding-inline: 14px;
+  padding-inline: var(--space-3);
   border-radius: var(--radius);
   color: var(--muted);
   font-size: var(--t-small);
@@ -333,7 +333,7 @@
 .timeline-days input,
 .field {
   min-height: 44px;
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -345,7 +345,7 @@
 .saved-search select,
 select.field {
   appearance: none;
-  padding-right: 34px;
+  padding-right: var(--space-8);
   background: var(--surface) var(--chevron) no-repeat right 10px center / 16px;
 }
 .month-nav select {
@@ -359,13 +359,13 @@ select.field {
 .saved-search {
   grid-template-columns: auto auto minmax(0, 1fr);
   justify-content: start;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 .saved-search input,
 .playlist-search-row input {
   min-height: 44px;
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -379,9 +379,9 @@ select.field {
 .album-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 28px 20px;
+  gap: var(--space-7) var(--space-5);
   padding: 0;
-  margin: 20px 0 0;
+  margin: var(--space-5) 0 0;
   list-style: none;
 }
 .album-tile {
@@ -401,7 +401,7 @@ select.field {
   border-radius: var(--radius-sleeve);
   background: var(--surface-2);
   box-shadow: var(--shelf);
-  font: 800 2.5rem var(--display);
+  font: 800 var(--t-glyph-large) var(--display);
   font-stretch: var(--wide);
 }
 .album-tile:hover .sleeve {
@@ -417,8 +417,8 @@ select.field {
 }
 .album-caption {
   display: grid;
-  gap: 1px;
-  margin-top: 10px;
+  gap: var(--space-0-5);
+  margin-top: var(--space-2);
   min-width: 0;
   font-size: var(--t-small);
   overflow-wrap: anywhere;
@@ -433,8 +433,8 @@ select.field {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 10px;
-  margin-top: 4px;
+  gap: 0 var(--space-2);
+  margin-top: var(--space-1);
 }
 .album-caption .album-rank {
   font: 800 var(--t-small) / 1.4 var(--display);
@@ -455,12 +455,12 @@ select.field {
 }
 @media (max-width: 650px) {
   .listening-home {
-    margin-top: 16px;
-    margin-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + 24px);
+    margin-top: var(--space-4);
+    margin-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + var(--space-6));
   }
   .album-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 14px;
+    gap: var(--space-5) var(--space-3);
   }
   .saved-search {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -473,7 +473,7 @@ select.field {
   }
   .log-row {
     grid-template-columns: 48px minmax(0, 1fr) auto 40px;
-    column-gap: 12px;
+    column-gap: var(--space-3);
   }
   .log-row .sleeve {
     width: 48px;
@@ -483,7 +483,7 @@ select.field {
     grid-template-areas:
       "lead cover name actions"
       "lead cover count actions";
-    row-gap: 4px;
+    row-gap: var(--space-1);
   }
   .log-lead {
     font-size: var(--t-body);
@@ -492,14 +492,14 @@ select.field {
     grid-template-columns: minmax(0, 8rem) auto;
     align-items: center;
     justify-items: start;
-    gap: 8px;
+    gap: var(--space-2);
     font-size: var(--t-small);
   }
   .log-count-track {
     order: -1;
   }
   .view-heading {
-    padding-bottom: 6px;
+    padding-bottom: var(--space-1-5);
   }
 }
 .log-block:not(.rank-block) > .log-captions span:first-child {

@@ -4,8 +4,8 @@
 
 .reminder-view-heading {
   justify-content: space-between;
-  gap: 12px 20px;
-  margin-block-end: 16px;
+  gap: var(--space-3) var(--space-5);
+  margin-block-end: var(--space-4);
 }
 
 .reminder-dialog {
@@ -16,7 +16,7 @@
   box-shadow: 0 12px 36px var(--shadow);
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
-  padding: clamp(16px, 4vw, 28px);
+  padding: clamp(var(--space-4), 4vw, var(--space-7));
   overflow: auto;
 }
 
@@ -28,17 +28,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-block-end: 16px;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
 }
 
 .reminder-dialog-header h2 {
-  font: 800 1.5rem/1.15 var(--display);
+  font: 800 var(--t-subheading)/1.15 var(--display);
   font-stretch: 112%;
 }
 
 .reminder-dialog > .reminder-button {
-  margin-block-start: 12px;
+  margin-block-start: var(--space-3);
 }
 
 .reminder-button {
@@ -46,11 +46,11 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 7px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: var(--t-small);
   font-weight: 650;
   line-height: 1.3;
   text-align: center;
@@ -79,7 +79,7 @@
 .reminder-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .reminder-dialog p,
@@ -91,11 +91,11 @@
 .reminder-status,
 .reminder-delivery {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--t-small);
 }
 
 .reminder-status:not(:empty) {
-  padding-block: 4px;
+  padding-block: var(--space-1);
 }
 
 .reminder-status:empty {
@@ -104,13 +104,13 @@
 
 .reminder-form {
   min-width: 0;
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   border: 0;
   padding: 0;
 }
 
 .reminder-form > * + * {
-  margin-block-start: 12px;
+  margin-block-start: var(--space-3);
 }
 
 .reminder-form > .reminder-status:empty {
@@ -120,7 +120,7 @@
 .reminder-time-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .reminder-time-fields > .reminder-field:nth-of-type(3),
@@ -134,9 +134,9 @@
 
 .reminder-field {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--t-small);
   font-weight: 650;
 }
 
@@ -148,12 +148,12 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  padding: 8px;
+  padding: var(--space-2);
   background: var(--bg);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   color: var(--ink);
-  font: 400 1rem/1.25 var(--display);
+  font: 400 var(--t-body)/1.25 var(--display);
 }
 
 .reminder-field textarea {
@@ -164,7 +164,7 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -207,25 +207,25 @@
 .reminder-when {
   color: var(--ink);
   font-weight: 650;
-  font-size: 0.875rem;
+  font-size: var(--t-small);
 }
 
 .reminder-dialog > .reminder-when {
   display: block;
-  margin-block-start: 16px;
+  margin-block-start: var(--space-4);
 }
 
 .reminder-note {
-  margin-block-start: 12px;
+  margin-block-start: var(--space-3);
   white-space: pre-wrap;
 }
 
 .reminder-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 16rem) auto;
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
   align-items: center;
-  padding-block: 12px;
+  padding-block: var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 
@@ -248,29 +248,29 @@
 }
 
 .reminder-edit .reminder-form {
-  margin-block-start: 4px;
+  margin-block-start: var(--space-1);
 }
 
 .reminder-empty,
 .reminder-eligibility,
 .reminder-recovery {
-  margin-block: 16px;
+  margin-block: var(--space-4);
 }
 
 .reminder-connection {
-  margin-block-start: 24px;
-  padding-block-start: 12px;
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-3);
   border-top: 1px solid var(--line);
 }
 
 .reminder-connection p,
 .reminder-recovery p {
   max-width: 65ch;
-  margin-block-end: 8px;
+  margin-block-end: var(--space-2);
 }
 
 [data-reminder-more] {
-  margin-block-start: 16px;
+  margin-block-start: var(--space-4);
 }
 
 @media (max-width: 42rem) {
@@ -280,7 +280,7 @@
 
   .reminder-row-time,
   .reminder-row-actions {
-    padding-inline-start: 56px;
+    padding-inline-start: var(--space-14);
   }
 }
 
