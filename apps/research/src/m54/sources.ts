@@ -93,6 +93,63 @@ export const sources = {
     href: "https://www.bimmerworld.com/Engine/Engine-Maintenance/VANOS-Rattle-Repair-Kit-E46-E39-M52TU-M54.html",
     kind: "Retailer listing",
   },
+  tisWaterPump: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/51__water_pump_with_drive/1_ra__removing_and_installing_complete_water_pump_(m52___s52___m52tu___m54___m56)/page_689/",
+    "removing and installing the water pump",
+  ),
+  tisPumpTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/51__water_pump_with_drive/1_azd__water_pump_and_drive/",
+    "water pump tightening torques",
+  ),
+  tisFanClutch: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/52__fan/1_ra__removing_and_installing_replacing_fan_clutch_(s52___s54___m52___m52tu___m54___m5/page_692/",
+    "removing and installing the fan clutch",
+  ),
+  tisFanTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/52__fan/1_azd__fan/",
+    "fan clutch tightening torque",
+  ),
+  tisFanData: tisSaloon(
+    "3_technical_data/11__engine_(m54)/52__fan/1_td__fan_coupling_m54/",
+    "fan clutch operating temperatures, M54",
+  ),
+  tisStatData: tisSaloon(
+    "3_technical_data/11__engine_(m54)/53__thermostat_and_connections/1_td__thermostat_and_connections_m54/",
+    "thermostat technical data, M54",
+  ),
+  tisStatTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/53__thermostat_and_connections/1_azd__thermostat_and_connections/",
+    "thermostat housing tightening torques",
+  ),
+  tisCoolantVol: tisSaloon(
+    "3_technical_data/17__cooling_system_(m54)/0__coolant_checking_cooling_system/1_td__coolant_cooling_system_test_e46_m52tu_m54/",
+    "cooling system capacity, E46 M54",
+  ),
+  tisCapPressure: tisSaloon(
+    "3_technical_data/17__cooling_system_(m54)/0__coolant_checking_cooling_system/2_td__radiator_and_mounting_parts_m52tu_m54/",
+    "radiator cap relief pressure, M54",
+  ),
+  tisCoolantRules: tisSaloon(
+    "2_repair_instructions/17__cooling_system_(m54)/0__coolant_checking_cooling_system/1_ra__instructions_for_working_on_cooling_system/",
+    "instructions for working on the cooling system",
+  ),
+  tisCoolantLeak: tisSaloon(
+    "2_repair_instructions/17__cooling_system_(m54)/0__coolant_checking_cooling_system/3_ra__checking_cooling_system_for_water_leaks/",
+    "pressure testing the cooling system",
+  ),
+  tisBleed: tisSaloon(
+    "2_repair_instructions/17__cooling_system_(m54)/0__coolant_checking_cooling_system/6_ra__venting_cooling_system_and_checking_for_leaks_(m54___m56)/",
+    "bleeding the cooling system (M54)",
+  ),
+  tisCoolantTorque: tisSaloon(
+    "4_tightening_torques/17__cooling_system_(m54)/0__coolant_checking_cooling_system/1_azd__coolant/",
+    "cooling system tightening torques",
+  ),
+  e46VaultCooling: {
+    title: "E46 Vault: M54 cooling system failures",
+    href: "https://catatwo.github.io/e46vault/problems/cooling-system/",
+    kind: "Owner guide",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -376,6 +433,14 @@ export const sources = {
   ),
   catSensors: catalogueSource("sensors", "engine sensors", "engine_electrical_system"),
   catVanos: catalogueSource("cylinder_head_vanos", "double VANOS"),
+  catWaterPump: catalogueSource("waterpump_thermostat", "water pump and thermostat"),
+  catExpansionTank: catalogueSource(
+    "expansion_tank_manual_transmission",
+    "expansion tank (manual)",
+    "radiator",
+  ),
+  catRadiator: catalogueSource("cooling_unit", "radiator", "radiator"),
+  catWaterHoses: catalogueSource("cooling_system_water_hoses", "cooling hoses", "radiator"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

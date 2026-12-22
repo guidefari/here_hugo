@@ -289,4 +289,180 @@ export const systemParts: ReadonlyArray<Part> = [
     ],
     sources: ["bmwX5Engine", "bmwE46Engines", "vanosTech", "beisanVanos", "catVanos"],
   },
+  {
+    id: "cooling",
+    name: "Cooling system",
+    summary:
+      "Pump, map-controlled thermostat, radiator and tank, and the system that ends most M54s.",
+    job: [
+      "The belt-driven water pump pushes coolant along a cast passage to the rear of the cylinder head first, then forward to the thermostat; only a metered portion enters the block. That keeps the combustion chambers cool while the bores run slightly warmer to cut friction.",
+      "Siemens MS43 actively controls coolant temperature. Unheated, the thermostat begins to open around 103 °C (TIS lists approx. 97 °C stamped on the body); under load or above 113 °C, an internal electric heater opens it earlier to pull pump inlet temperature down toward 85 °C.",
+      "Total fill with the heater core is 8.4 litres, pressurised to 2.0 bar by the expansion tank cap. On cars fitted with a mechanical fan clutch, it engages around 90 °C and releases at 60 °C.",
+    ],
+    tryThis:
+      "Turn the engine and watch the water pump pulley and impeller spin at the front of the block, right beneath the thermostat housing. Turn Cutaway off to see the full radiator and expansion tank.",
+    seal: "A 68×5 O-ring seals the water pump into the timing case (coat with coolant only, never grease). The thermostat and its housing are one part with a moulded gasket. Quick-fit hoses and the expansion tank seal on dry O-rings with no anti-seize, and both radiator and block drain plugs take new sealing rings.",
+    failures: [
+      {
+        title: "Splitting expansion tank",
+        text: "Heat cycles make the plastic tank brittle until a fine seam crack weeps or bursts under 2 bar pressure. Look for dried white crust along the side.",
+        evidence: "e46VaultCooling",
+      },
+      {
+        title: "Water pump impeller failure",
+        text: "Plastic impellers can crack on the shaft or shed blades, causing rapid overheating with no visible leak on the floor.",
+        evidence: "e46VaultCooling",
+      },
+      {
+        title: "Thermostat stuck open or closed",
+        text: "Fails open (gauge never reaches centre) or closed (rapid overheat while the lower radiator hose stays cool).",
+        evidence: "e46VaultCooling",
+      },
+      {
+        title: "Hidden leaks under pressure",
+        text: "Pump the cold system to 1.5 bar and watch for two minutes. BMW considers it sound if the drop is no more than 0.1 bar.",
+        evidence: "tisCoolantLeak",
+      },
+      {
+        title: "Head coolant sensor fault",
+        text: "If the rear head temperature sensor drops out, MS43 substitutes a fixed 80 °C reading.",
+        evidence: "bmwMs43",
+      },
+    ],
+    refit: [
+      {
+        title: "Fan clutch nut is left-hand thread",
+        text: "On mechanical-fan cars, turn the 32 mm nut clockwise (facing the engine) to loosen. TIS lists 45 Nm for M54 (40 Nm general); with tool 11 5 040, 30 Nm on the wrench delivers 40 Nm.",
+        evidence: "tisFanClutch",
+      },
+      {
+        title: "Bleed slowly with the heater on full",
+        text: "Cap and bleed screw open, ignition on, heater set to maximum temperature and lowest fan speed. Fill until bubble-free coolant flows from the bleed screw, shut it, warm until the thermostat opens, and set final level below 30 °C.",
+        evidence: "tisBleed",
+      },
+      {
+        title: "Light torques on plastic and aluminium",
+        text: "Water pump nuts M6 10 Nm (M7 15, M8 22), thermostat bolts M6 10 Nm, block drain M14 25 Nm, radiator drain 2.5 Nm, and the plastic bleed screw just 2 Nm.",
+        evidence: "tisCoolantTorque",
+      },
+      {
+        title: "Never reuse old coolant",
+        text: "BMW instructs draining completely and refilling with fresh mix rather than straining old coolant back in.",
+        evidence: "tisCoolantRules",
+      },
+    ],
+    tools: [
+      {
+        name: "32 mm fan spanner and pulley holder",
+        spec: "11 5 040 / 11 5 030",
+        kind: "BMW special",
+        purpose:
+          "Holds the water pump pulley bolts while breaking loose the left-hand fan clutch nut.",
+        evidence: "tisFanClutch",
+      },
+      {
+        name: "Two M6 jacking screws",
+        spec: "M6 bolts",
+        kind: "Ordinary",
+        purpose:
+          "Thread evenly into the pump flange ears to push a stuck pump straight out of the timing case.",
+        evidence: "tisWaterPump",
+      },
+      {
+        name: "Cooling system pressure tester",
+        spec: "17 0 002 / 005 / 007 / 008",
+        kind: "BMW special",
+        purpose:
+          "Pressurises the system to 1.5 bar for leak testing and verifies the 2.0 bar cap relief valve.",
+        evidence: "tisCoolantLeak",
+      },
+      {
+        name: "Low-range torque wrench",
+        spec: "2 to 25 Nm",
+        kind: "Ordinary",
+        purpose:
+          "Stops you snapping the 2 Nm plastic bleed screw or pulling the M6 water pump studs.",
+        evidence: "tisCoolantTorque",
+      },
+    ],
+    spares: [
+      {
+        name: "Mechanical water pump",
+        number: "11 51 7 509 985",
+        quantity: "1",
+        source: "catWaterPump",
+      },
+      {
+        name: "Water pump O-ring",
+        number: "11 51 1 711 484",
+        quantity: "1",
+        note: "68×5",
+        source: "catWaterPump",
+      },
+      {
+        name: "Thermostat with housing",
+        number: "11 53 1 437 040",
+        quantity: "1",
+        source: "catWaterPump",
+      },
+      {
+        name: "Thermostat housing gasket",
+        number: "11 53 7 509 357",
+        quantity: "1",
+        source: "catWaterPump",
+      },
+      {
+        name: "Expansion tank, manual",
+        number: "17 11 7 573 781",
+        quantity: "1",
+        source: "catExpansionTank",
+      },
+      {
+        name: "Expansion tank cap",
+        number: "17 11 7 639 022",
+        quantity: "1",
+        note: "2.0 bar",
+        source: "catExpansionTank",
+      },
+      {
+        name: "Upper radiator hose",
+        number: "17 12 7 510 952",
+        quantity: "1",
+        source: "catWaterHoses",
+      },
+      {
+        name: "Bleed screw",
+        number: "17 11 1 712 788",
+        quantity: "1",
+        note: "To Oct 2003; later 11 53 7 793 373",
+        source: "catWaterHoses",
+      },
+      {
+        name: "Coolant hard-pipe O-ring",
+        number: "11 53 1 435 808",
+        quantity: "4",
+        note: "20×3, under intake manifold",
+        source: "catWaterHoses",
+      },
+      {
+        name: "Radiator cooling unit",
+        number: "17 11 7 505 661",
+        quantity: "1",
+        note: "Manual transmission",
+        source: "catRadiator",
+      },
+    ],
+    sources: [
+      "bmwE46Engines",
+      "bmwE85Engine",
+      "bmwMs43",
+      "tisStatData",
+      "tisCoolantVol",
+      "tisCapPressure",
+      "tisFanData",
+      "tisFanTorque",
+      "tisPumpTorque",
+      "tisStatTorque",
+    ],
+  },
 ];

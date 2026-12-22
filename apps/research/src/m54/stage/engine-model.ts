@@ -6,6 +6,7 @@ import type { PartId } from "../parts";
 import { createAssembly } from "./assembly";
 import { buildCrankshaft, buildPistons, buildRods } from "./bottom-end";
 import { buildBlock, buildCover, buildHead, buildHeadGasket, buildPan } from "./castings";
+import { buildCooling } from "./cooling";
 import { createFinishes, strokeColours } from "./finishes";
 import type { Prominence } from "./finishes";
 import { buildIgnition } from "./ignition";
@@ -24,6 +25,7 @@ const explodedParts: ReadonlyArray<PartId> = [
   "valve-cover",
   "ignition",
   "vanos",
+  "cooling",
 ];
 
 export function createEngineModel(variantId: VariantId, clip: Plane) {
@@ -44,6 +46,7 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
   const cover = buildCover(assembly);
   buildIgnition(assembly);
   buildVanos(assembly);
+  buildCooling(assembly);
 
   const crown = deckHeight - variant.stroke / 2 - variant.rod;
   const gasShape = new CylinderGeometry(

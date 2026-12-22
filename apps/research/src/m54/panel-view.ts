@@ -32,6 +32,7 @@ const systems: ReadonlyArray<{ readonly name: string; readonly ids: ReadonlyArra
     ids: ["head", "valves", "camshafts", "timing-chain", "vanos", "ignition"],
   },
   { name: "Holding it together", ids: ["block", "head-gasket", "oil-pan", "valve-cover"] },
+  { name: "Cooling, oil and air", ids: ["cooling"] },
 ];
 
 function overviewView(variant: VariantId, h: Builder) {

@@ -15,6 +15,7 @@ export const PartId = Schema.Literals([
   "valve-cover",
   "ignition",
   "vanos",
+  "cooling",
 ]);
 export type PartId = typeof PartId.Type;
 

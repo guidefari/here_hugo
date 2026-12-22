@@ -28,11 +28,6 @@ export function engineSelection(path: string): EngineSelection {
 
 export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
   {
-    name: "Cooling",
-    question:
-      "Water pump, map-controlled thermostat, expansion tank, and why this system ends M54s.",
-  },
-  {
     name: "Crankcase breathing",
     question: "The hidden cause behind leaks, oil burning, smoke and rough idle.",
   },
