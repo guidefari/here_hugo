@@ -509,10 +509,33 @@ export const App = Room.make({
         Match.whenOr("recent", "history", "playlists", "upcoming", () => {
           const withForgotten =
             view === "recent" && !$.model.forgotten ? step.run(LoadForgotten.make({})) : step;
-          const next =
+          const withRotation =
             view === "recent" && !$.model.rotation
               ? withForgotten.run(LoadRotation.make({}))
               : withForgotten;
+          let next = withRotation;
+          if (view === "recent" && $.model.listening) {
+            const page = $.model.listening;
+            const oldest = page.recent.reduce(
+              (low, play) => Math.min(low, play.playedAt),
+              page.until,
+            );
+            const today = localDay(new Date(page.until));
+            const wanted = listeningDays(oldest, page.until).filter(
+              (day) => day === today || !(day in $.model.appleSeen),
+            );
+            if (wanted.length) {
+              next = wanted.reduce(
+                (acc, day) => acc.run(LoadAppleDay.make({ day })),
+                next.evolve({
+                  appleSeen: (seen) => ({
+                    ...Object.fromEntries(wanted.map((day) => [day, seen[day] ?? []])),
+                    ...seen,
+                  }),
+                }),
+              );
+            }
+          }
           return view !== "playlists" || $.model.catalogue || $.model.catalogueLoading
             ? next
             : next
@@ -882,25 +905,33 @@ export const App = Room.make({
           : page.recent;
       const oldest = recent.reduce((low, play) => Math.min(low, play.playedAt), page.until);
       const today = localDay(new Date(page.until));
-      const wanted = listeningDays(oldest, page.until).filter(
-        (day) => day === today || !(day in $.model.appleSeen),
-      );
-      return wanted.reduce(
-        (step, day) => step.run(LoadAppleDay.make({ day })),
-        $.evolve({
-          listening: {
-            ...page,
-            recent,
-            artwork: append ? { ...previous?.artwork, ...page.artwork } : page.artwork,
-          },
-          listeningLoading: false,
-          listeningError: false,
-          appleSeen: (seen) => ({
-            ...Object.fromEntries(wanted.map((day) => [day, seen[day] ?? []])),
-            ...seen,
-          }),
-        }),
-      );
+      const wanted =
+        $.model.view === "recent"
+          ? listeningDays(oldest, page.until).filter(
+              (day) => day === today || !(day in $.model.appleSeen),
+            )
+          : [];
+      const nextListening = {
+        ...page,
+        recent,
+        artwork: append ? { ...previous?.artwork, ...page.artwork } : page.artwork,
+      };
+      const updated = wanted.length
+        ? $.evolve({
+            listening: nextListening,
+            listeningLoading: false,
+            listeningError: false,
+            appleSeen: (seen) => ({
+              ...Object.fromEntries(wanted.map((day) => [day, seen[day] ?? []])),
+              ...seen,
+            }),
+          })
+        : $.evolve({
+            listening: nextListening,
+            listeningLoading: false,
+            listeningError: false,
+          });
+      return wanted.reduce((step, day) => step.run(LoadAppleDay.make({ day })), updated);
     },
     LoadedRotation: ($, { page }) => (page ? $.evolve({ rotation: page }) : $),
     LoadedForgotten: ($, { page }) => $.evolve({ forgotten: page }),
@@ -1055,7 +1086,10 @@ export const App = Room.make({
         catalogueError: null,
       });
     },
-    LoadedPlayback: ($, { data }) => $.evolve({ now: data, checking: false }),
+    LoadedPlayback: ($, { data }) =>
+      !$.model.checking && JSON.stringify($.model.now) === JSON.stringify(data)
+        ? $
+        : $.evolve({ now: data, checking: false }),
     Ticked: ($) => {
       const step = $.run(LoadNow.make({})).run(Clock.make({}));
       if (

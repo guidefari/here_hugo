@@ -334,35 +334,13 @@ export const LoadRecording = Command.make(
 );
 export const LoadRotation = Command.make("room/LoadRotation", { args: {}, mode: "switch" }, () =>
   Effect.tryPromise(async (signal) => {
-    const options = { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) };
-    const now = new Date();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const [response, albums] = await Promise.all([
-      fetch("/api/listening?days=7", options),
-      fetch(`/api/listening/entities?kind=albums&month=${month}`, options).catch(() => null),
-    ]);
+    const response = await fetch("/api/listening?days=7", {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    });
     if (!response.ok) {
       throw Error("Rotation unavailable");
     }
-    const page = Schema.decodeUnknownSync(ListeningPage)(await response.json());
-    const shelf = albums?.ok
-      ? Schema.decodeUnknownOption(EntityPage)(await albums.json()).pipe((option) =>
-          option._tag === "Some" ? option.value : null,
-        )
-      : null;
-    if (!shelf) {
-      return page;
-    }
-    const artwork = { ...page.artwork };
-    for (const album of page.albums) {
-      const named = shelf.items.filter((item) => item.title === album.title && item.sample);
-      const match = named.find((item) => item.detail === album.detail) ?? named[0];
-      const art = match?.sample ? shelf.artwork[match.sample] : undefined;
-      if (album.sample && !artwork[album.sample] && art) {
-        artwork[album.sample] = art;
-      }
-    }
-    return { ...page, artwork };
+    return Schema.decodeUnknownSync(ListeningPage)(await response.json());
   }).pipe(
     Effect.match({
       onSuccess: (page) => Message.LoadedRotation({ page }),
@@ -434,7 +412,6 @@ export const LoadAppleDay = Command.make(
         }
         const response = await fetch(`/api/listening/timeline?${params}`, {
           signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
-          cache: "no-store",
         });
         if (!response.ok) {
           throw Error("Timeline unavailable");
