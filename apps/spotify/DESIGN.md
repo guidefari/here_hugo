@@ -382,7 +382,7 @@ A sleeve-stock card (14px corner, shelf shadow) holding the large sleeve and the
 
 ### Cover Tiles
 
-Sleeve, title, credit, then muted counts; charts add the rank in ink. The title link covers the sleeve, so the whole cover is clickable with one tab stop. Hover lifts the sleeve 3px. On rotation uses the `rack` layout: four across, one line per caption, and a scroll-snapped row on narrow screens.
+Sleeve, title, credit, then muted counts; charts add the rank in ink. The title link covers the sleeve, so the whole cover is clickable with one tab stop. Hover lifts the sleeve 3px. On rotation uses the `rack` layout: four across, one line per caption, and a scroll-snapped row on narrow screens. Every cover goes through `Cover` with a slot (`nav`, `row`, `rack`, `tile`, `behind`, `header`, `screen`) that tells the browser its real size, so it fetches a small WebP. Only `header` and `screen` load ahead of the rest.
 
 ### Release Wall
 

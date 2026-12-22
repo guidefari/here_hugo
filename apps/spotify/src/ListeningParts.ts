@@ -142,7 +142,7 @@ export const AlbumGrid = Room.fragment(
           href: internal ?? listeningLink(entry.uri),
           external: !internal,
           art: pickArt(artFor(artwork, entry.sample), entry.albumRef, entry.sample),
-          eager: index < 6,
+          slot: layout === "rack" ? "rack" : "tile",
           credit: ArtistCredit(
             h,
             entry.detail,

@@ -67,7 +67,12 @@ export const Stand = Room.fragment(
           .attr("href", "#/now")
           .attr("aria-label", "Open full screen")
           .children(
-            Cover(h, heard.art, heard.state === "loading" ? "" : heard.album || heard.title, true),
+            Cover(
+              h,
+              heard.art,
+              heard.state === "loading" ? "" : heard.album || heard.title,
+              "header",
+            ),
           ),
         h.div
           .class("stand-notes")

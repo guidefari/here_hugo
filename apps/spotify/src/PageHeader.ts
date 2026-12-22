@@ -14,8 +14,8 @@ const Stack = Room.fragment((h, { front, behind = [] }: Art, title: string) =>
   h.div
     .class(behind.length ? "cover-stack bin" : "cover-stack")
     .children(
-      ...behind.slice(0, peeking).map((art) => Cover(h, art, "")),
-      Cover(h, front, title, true),
+      ...behind.slice(0, peeking).map((art) => Cover(h, art, "", "behind")),
+      Cover(h, front, title, "header"),
     ),
 );
 

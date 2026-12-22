@@ -157,7 +157,7 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
     )
     .children(
       row.lead === null ? null : h.span.class("log-lead").children(String(row.lead)),
-      row.bare ? null : Cover(h, rowArt(row, external), row.release || row.title),
+      row.bare ? null : Cover(h, rowArt(row, external), row.release || row.title, "row"),
       h.div
         .class("log-name")
         .children(

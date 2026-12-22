@@ -3,7 +3,7 @@ import type { LabelFacts } from "../shared/labels";
 import { coverUrl } from "./cover-url";
 import { MusicLink } from "./MusicLink";
 import { artistCreditHref } from "./credit-links";
-import { Message, Room, number } from "./room";
+import { CoverImage, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { labelHref } from "./route";
 import { CoverTile, TileGrid } from "./CoverTile";
@@ -31,15 +31,7 @@ const Mosaic = Room.fragment((h, label: Label) => {
     .attr("aria-hidden", "true")
     .children(
       h.span.class("crate-letter").children(label.name.slice(0, 1)),
-      ...covers.map((cover) =>
-        h.img
-          .key(cover)
-          .attr("src", cover)
-          .attr("alt", "")
-          .attr("loading", "lazy")
-          .attr("decoding", "async")
-          .attr("referrerpolicy", "no-referrer"),
-      ),
+      ...covers.map((cover) => CoverImage(h, cover, covers.length > 1 ? "rack" : "tile")),
     );
 });
 
