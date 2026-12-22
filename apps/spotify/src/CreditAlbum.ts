@@ -19,7 +19,7 @@ const artOf = (page: Page) =>
   [
     ...page.confirmedAlbums.map((ref) => albumCover(ref)),
     ...page.items.map((item) => pickArt(null, item.albumRef, item.url)),
-    ...page.history.tracks.map((track) => pickArt(null, null, track.url)),
+    ...page.history.tracks.map((track) => pickArt(track.artwork, null, track.url)),
   ].find((art) => art !== null) ?? null;
 
 type HeadingInput = {
@@ -57,7 +57,7 @@ export const CreditAlbumHeader = Room.fragment((h, { target, page, commaNames }:
     meta: page
       ? meta(
           page.savedTotal > 0 && count(page.savedTotal, "saved song"),
-          page.history.plays > 0 && count(page.history.plays, "Spotify play"),
+          page.history.plays > 0 && count(page.history.plays, "play"),
         )
       : null,
     note: "Songs you’ve saved or played, not the full tracklist.",

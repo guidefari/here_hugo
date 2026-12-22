@@ -174,7 +174,7 @@ export const rankRows = (
       key: `${entry.sample}:${entry.title}:${entry.detail}`,
       kind,
       title: entry.title || "Untitled",
-      href: link,
+      href: entry.url ?? link,
       titleCredit: kind === "artist" ? entry.title : "",
       commaNames: namesFor(isSpotifySample(entry.sample), commaNames),
       art: pickArt(artFor(artwork, entry.sample), entry.albumRef, entry.sample),

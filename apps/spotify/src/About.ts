@@ -38,7 +38,7 @@ export const About = Room.fragment((h) =>
         "Spotify and Last.fm plays carry their real play times. Apple Music only shares a recently played list, so Apple songs sit in the same log at the time they first showed up there, marked “seen”, and never count as plays. When several appear at once, they’re grouped because the order they played in isn’t known.",
       ),
       h.p.children(
-        "History is every Spotify play since 2018. Library is saved music, playlists and record labels, not listening.",
+        "History is every Spotify play since 2018, plus Bandcamp plays counted since December 2026. Library is saved music, playlists and record labels, not listening.",
       ),
       h.p.children(
         "Charts count recorded plays, not minutes. “No time” means the time isn’t known; a written 0 is a real zero. Month counts on recording pages use UTC.",

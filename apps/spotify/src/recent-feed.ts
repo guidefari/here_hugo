@@ -12,7 +12,7 @@ type Seen = typeof Observation.Type;
 type Song = Seen["songs"][number];
 type Play = Page["recent"][number];
 
-export type RecentSource = "spotify" | "apple" | "lastfm";
+export type RecentSource = "spotify" | "apple" | "lastfm" | "bandcamp";
 
 export type RecentHeading = {
   readonly type: "heading";
@@ -44,6 +44,7 @@ export const sourceLabel: Record<RecentSource, string> = {
   spotify: "Spotify",
   apple: "Apple Music",
   lastfm: "Last.fm",
+  bandcamp: "Bandcamp",
 };
 
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -67,16 +68,23 @@ const appleEntry = (
   batch,
 });
 
+const sourceOf = (uri: string): RecentSource => {
+  if (uri.startsWith("bandcamp:")) {
+    return "bandcamp";
+  }
+  return uri.startsWith("lastfm:") ? "lastfm" : "spotify";
+};
+
 const playEntry = (play: Play, artwork: Readonly<Record<string, string>>): RecentEntry => ({
   type: "play",
   key: `spotify:${play.playedAt}:${play.uri}`,
-  source: play.uri.startsWith("lastfm:") ? "lastfm" : "spotify",
+  source: sourceOf(play.uri),
   title: play.title || "Untitled",
   artist: play.artist,
   album: play.album,
   artistRefs: play.artistRefs,
   albumRef: play.albumRef,
-  href: listeningLink(play.uri),
+  href: play.url ?? listeningLink(play.uri),
   art: artFor(artwork, play.uri),
   playedAt: play.playedAt,
   seen: null,

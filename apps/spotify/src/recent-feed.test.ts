@@ -121,6 +121,13 @@ it("groups timed plays by day, drops repeats and preserves Last.fm attribution",
   expect(rows[2]).toMatchObject({ source: "lastfm", href: null });
 });
 
+it("labels a Bandcamp play and opens its release page", () => {
+  const url = "https://artfeynman.bandcamp.com/track/the-shape-youre-in";
+  const heard = { ...play(at(19), "a"), uri: "bandcamp:track:3899650420", url };
+  const rows = recentFeed(base([heard]));
+  expect(rows[1]).toMatchObject({ source: "bandcamp", href: url });
+});
+
 it("reuses album artwork for plays from the same release", () => {
   const rows = mergeLog({
     plays: [play(at(19), "a"), play(at(18), "b")],

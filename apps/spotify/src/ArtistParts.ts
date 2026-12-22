@@ -76,7 +76,7 @@ export const MostPlayed = Room.fragment((h, { history, commaNames, shared }: Pla
       title: "Most played",
       holds: "plays",
       note: meta(
-        count(history.plays, "Spotify play"),
+        count(history.plays, "play"),
         shared && "matched by name, which other artists share",
         history.first !== null && `first ${day.format(history.first)}`,
         history.last !== null && `last ${day.format(history.last)}`,

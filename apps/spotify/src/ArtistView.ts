@@ -25,10 +25,7 @@ const Results = Room.fragment((h, page: typeof LibraryArtistPage.Type, m: typeof
     PageHeader(h, {
       title: page.name,
       art: binOf(albums.map((album) => album.art)),
-      meta: meta(
-        count(page.totalSongs, "saved song"),
-        plays && count(plays.history.plays, "Spotify play"),
-      ),
+      meta: meta(count(page.totalSongs, "saved song"), plays && count(plays.history.plays, "play")),
       actions: OpenIn(h, page.url),
     }),
     AlbumWall(h, { albums, note: "From songs you’ve saved or played, not full albums" }),

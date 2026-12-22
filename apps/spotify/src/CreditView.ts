@@ -42,7 +42,7 @@ const Header = Room.fragment((h, { artist, page }: HeaderInput) => {
     meta: page
       ? meta(
           page.savedTotal > 0 && count(page.savedTotal, "saved song"),
-          page.history.plays > 0 && count(page.history.plays, "Spotify play"),
+          page.history.plays > 0 && count(page.history.plays, "play"),
         )
       : null,
     note:
