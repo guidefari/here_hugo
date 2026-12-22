@@ -114,7 +114,11 @@ export default {
       return covers(
         request,
         env.COVERS,
-        { fetch: (input, init) => fetch(input, init), images: env.IMAGES },
+        {
+          fetch: (input, init) => fetch(input, init),
+          images: env.IMAGES,
+          defer: ctx && ((task) => ctx.waitUntil(task)),
+        },
         ctx,
       );
     }
