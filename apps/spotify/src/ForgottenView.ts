@@ -60,6 +60,7 @@ const Shown = Room.fragment((h, m: typeof Model.Type, albums: Albums) => {
 export const ForgottenView = Room.fragment((h, m: typeof Model.Type) => {
   const picks = m.forgottenYear ? null : m.forgotten?.albums;
   const albums = m.everyForgotten?.albums ?? (picks?.length ? picks : null);
+  const shelves = m.forgottenYear === null && (albums !== null || m.everyForgottenFailed);
   return h.main
     .id("main")
     .attr("tabindex", "-1")
@@ -79,7 +80,7 @@ export const ForgottenView = Room.fragment((h, m: typeof Model.Type) => {
               retry: Message.RetryEveryForgotten(),
             })
           : Notice(h, { state: "loading", text: "Loading…" }),
-      m.forgottenYear ? null : OnThisDay(h, m),
-      m.forgottenYear ? null : Rediscovery(h, m),
+      shelves ? OnThisDay(h, m) : null,
+      shelves ? Rediscovery(h, m) : null,
     );
 });

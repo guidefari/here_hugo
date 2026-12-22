@@ -57,7 +57,7 @@ it("says when the list is loading or failed", async () => {
 });
 
 it("renders On this day sections with timeline links when available", async () => {
-  const html = await render(forgottenHref(), {
+  const loaded = {
     onThisDay: {
       monthDay: "12-22",
       zone: "UTC",
@@ -77,12 +77,15 @@ it("renders On this day sections with timeline links when available", async () =
         },
       ],
     },
-  });
+  };
+  const html = await render(forgottenHref(), loaded);
   expect(html).toContain("On 22 December, 2024");
   expect(html).toContain("14 plays");
   expect(html).toContain("#/timeline?day=2024-12-22");
   expect(html).toContain("Winter Record");
   expect(html).toContain("Season Artist");
+  const waiting = await render(forgottenHref(), { ...loaded, everyForgotten: null });
+  expect(waiting).not.toContain("Winter Record");
 });
 
 it("renders forgotten songs, repeat binges and listening eras on Remember", async () => {
