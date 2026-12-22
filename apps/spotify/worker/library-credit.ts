@@ -3,6 +3,7 @@ import { and, eq, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Option, Schema } from "effect";
 import { artistCreditsKey, ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
+import { commaArtistsKey, decodeCommaArtists } from "../../../packages/spotify-api/comma-artists";
 import { historySync, listeningPlays as plays } from "../../../packages/spotify-api/history-schema";
 import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
@@ -152,6 +153,26 @@ function readHistory(
   });
 }
 
+function playedCommaNames(current: Store, hidden: Hidden) {
+  return Effect.tryPromise(() => current.get(commaArtistsKey)).pipe(
+    Effect.flatMap((raw) =>
+      raw === null ? Effect.succeed({ names: [] }) : decodeCommaArtists(raw),
+    ),
+    Effect.map(({ names }) =>
+      names
+        .filter(({ tracks }) =>
+          tracks.some(
+            ({ uri, artist, album }) =>
+              !hidden.artists.some((name) => `, ${artist}, `.includes(`, ${name}, `)) &&
+              !hiddenListeningTrack({ artist, album, url: listeningLink(uri) }, hidden),
+          ),
+        )
+        .map(({ name }) => name),
+    ),
+    Effect.catch(() => Effect.succeed([])),
+  );
+}
+
 export function creditNames(request: Request, current: Store) {
   const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   if (request.method !== "GET") {
@@ -181,12 +202,14 @@ export function creditNames(request: Request, current: Store) {
         }
       }
     }
-    const names = commaNamesIn(
+    const visible = commaNamesIn(
       index,
       (trackId) =>
         concealed.has(`spotify:track:${trackId}`) ||
         (index?.tracks[trackId]?.some((credit) => hidden.artists.includes(credit.name)) ?? false),
     );
+    const played = yield* playedCommaNames(current, hidden);
+    const names = [...new Set([...visible, ...played])].sort();
     return Response.json(CreditNames.make({ names }), { headers: cached });
   });
   return read().pipe(

@@ -7,6 +7,7 @@ import {
 import type { SpotifyLayerOptions } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
 import { collectionScopes, grantStore, playbackScope, sameScopes } from "./token-store";
+import type { ObservedTrack } from "./comma-artists";
 import { collectRecent } from "./recent-history";
 import type { Store } from "./token-store";
 
@@ -35,10 +36,15 @@ const Recent = Schema.Struct({
   items: Schema.Array(Schema.Struct({ played_at: Schema.String, track: Track })),
 });
 
-function describeTrack(track: typeof Track.Type) {
+type TrackObserver = (track: ObservedTrack) => void;
+
+function describeTrack(track: typeof Track.Type, onTrack?: TrackObserver) {
+  const artists = track.artists.map((artist) => artist.name);
+  const artist = artists.join(", ");
+  onTrack?.({ uri: track.uri, artist, album: track.album.name, artists });
   return {
     title: track.name,
-    artist: track.artists.map((artist) => artist.name).join(", "),
+    artist,
     album: track.album.name,
     url: track.external_urls.spotify ?? null,
     artwork: track.album.images[0]?.url ?? null,
@@ -67,7 +73,7 @@ export function exchangePlaybackCode(
     }
     const session = yield* SpotifySession;
     yield* session.setAccessToken(tokens.access_token);
-    yield* playback;
+    yield* playback();
     if (authorization) {
       const client = yield* SpotifyRequest;
       const account = yield* client.getJsonWithSchema("/me", Schema.Struct({ id: Schema.String }));
@@ -102,25 +108,30 @@ export function exchangePlaybackCode(
   );
 }
 
-const playback = Effect.gen(function* () {
-  const client = yield* SpotifyRequest;
-  const state = yield* client.getJsonWithSchema("/me/player", Playback);
-  if (
-    !state ||
-    state.device.is_private_session ||
-    state.currently_playing_type !== "track" ||
-    !state.item
-  ) {
-    return { state: "idle", track: null };
-  }
-  const item = yield* Schema.decodeUnknownEffect(Track)(state.item);
-  return { state: state.is_playing ? "playing" : "paused", track: describeTrack(item) };
-});
+function playback(onTrack?: TrackObserver) {
+  return Effect.gen(function* () {
+    const client = yield* SpotifyRequest;
+    const state = yield* client.getJsonWithSchema("/me/player", Playback);
+    if (
+      !state ||
+      state.device.is_private_session ||
+      state.currently_playing_type !== "track" ||
+      !state.item
+    ) {
+      return { state: "idle", track: null };
+    }
+    const item = yield* Schema.decodeUnknownEffect(Track)(state.item);
+    return {
+      state: state.is_playing ? "playing" : "paused",
+      track: describeTrack(item, onTrack),
+    };
+  });
+}
 
-export function nowPlaying(session: string | SpotifyLayerOptions) {
+export function nowPlaying(session: string | SpotifyLayerOptions, onTrack?: TrackObserver) {
   const options = typeof session === "string" ? {} : session;
   const credentials = typeof session === "string" ? { accessToken: session } : {};
-  return playback.pipe(
+  return playback(onTrack).pipe(
     Effect.provide(makeSpotifyLayer({ ...options, retry: { maxRetries: 0 } }, credentials)),
     Effect.timeout(typeof session === "string" ? "8 seconds" : "16 seconds"),
     Effect.runPromise,
@@ -130,7 +141,7 @@ export function nowPlaying(session: string | SpotifyLayerOptions) {
 export function recentPlays(
   session: string | SpotifyLayerOptions,
   after?: number,
-  options: { readonly signal?: AbortSignal } = {},
+  options: { readonly signal?: AbortSignal; readonly onTrack?: TrackObserver } = {},
 ) {
   const settings = typeof session === "string" ? {} : session;
   const credentials = typeof session === "string" ? { accessToken: session } : {};
@@ -150,7 +161,7 @@ export function recentPlays(
           items: items.map(({ played_at, track }) => ({
             playedAt: new Date(played_at).toISOString(),
             uri: track.uri,
-            ...describeTrack(track),
+            ...describeTrack(track, options.onTrack),
           })),
         };
       }).pipe(

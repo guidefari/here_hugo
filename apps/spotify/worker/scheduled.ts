@@ -1,6 +1,8 @@
 import { Effect, Layer, Match } from "effect";
 import { musicJob } from "@here/telemetry/music";
 import type { D1Database } from "@cloudflare/workers-types";
+import { rememberCommaArtists } from "../../../packages/spotify-api/comma-artists";
+import type { ObservedTrack } from "../../../packages/spotify-api/comma-artists";
 import { collectHistory } from "../../../packages/spotify-api/history";
 import { historyStore } from "../../../packages/spotify-api/history-d1";
 import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
@@ -32,8 +34,10 @@ async function pollHistory(store: Store, db: D1Database) {
     return;
   }
   const history = musicJob("spotify.history", "history");
+  const observed: Array<ObservedTrack> = [];
+  const source = spotifyHistory(store, (track) => observed.push(track));
   const result = await collectHistory({ id: crypto.randomUUID(), now: Date.now }).pipe(
-    Effect.provide(Layer.merge(historyStore(db), spotifyHistory(store))),
+    Effect.provide(Layer.merge(historyStore(db), source)),
     Effect.catchTag("HistoryFailure", (failure) =>
       Effect.logWarning("Spotify history collection needs attention").pipe(
         Effect.annotateLogs({ kind: failure.kind }),
@@ -45,6 +49,7 @@ async function pollHistory(store: Store, db: D1Database) {
     ),
     Effect.runPromise,
   );
+  await rememberCommaArtists(store, observed);
   const sent = await Match.value(result).pipe(
     Match.discriminatorsExhaustive("status")({
       busy: () => true,

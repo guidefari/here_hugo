@@ -2,10 +2,11 @@ import { Effect, Layer, Schema } from "effect";
 import { HistoryBatch, HistoryFailure, HistorySource } from "./history";
 import { historySession } from "./token-store";
 import type { Store } from "./token-store";
+import type { ObservedTrack } from "./comma-artists";
 import { recentPlays } from "./spotify";
 import { spotifyBackgroundClient } from "./background-client";
 
-export function spotifyHistory(store: Store) {
+export function spotifyHistory(store: Store, onTrack?: (track: ObservedTrack) => void) {
   return Layer.succeed(
     HistorySource,
     HistorySource.of({
@@ -27,7 +28,7 @@ export function spotifyHistory(store: Store) {
                   retry: { maxRetries: 0 },
                 },
                 after,
-                { signal },
+                { signal, ...(onTrack && { onTrack }) },
               ),
             catch: () => new HistoryFailure({ kind: "provider" }),
           });

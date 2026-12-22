@@ -7,6 +7,7 @@ import { creditNames, libraryCredit } from "./library-credit";
 import { CreditNames } from "../shared/credit-split";
 import { LibraryCreditPage } from "../shared/library-credit";
 import { artistCreditsKey } from "../../../packages/spotify-api/artist-credits";
+import { commaArtistsKey } from "../../../packages/spotify-api/comma-artists";
 import { visibleListening } from "../../../packages/spotify-api/listening";
 import type { LikedTrack } from "../../../packages/spotify-api/liked-metadata";
 
@@ -225,7 +226,7 @@ it("lists visible comma names from the index", async () => {
   const unindexed = cache();
   unindexed.values.delete(artistCreditsKey);
   expect(await names(visibleListening, unindexed)).toEqual([]);
-  expect(unindexed.reads.sort()).toEqual(["listening:hidden", artistCreditsKey]);
+  expect(unindexed.reads.sort()).toEqual(["listening:hidden", artistCreditsKey, commaArtistsKey]);
   const routed = await worker.fetch(new Request("https://music.test/api/listening/credit-names"), {
     CURRENT: cache(tracks, credits),
     ASSETS: {
@@ -235,6 +236,41 @@ it("lists visible comma names from the index", async () => {
     },
   });
   expect(await routed.json()).toEqual({ names: [earth.name, tyler.name] });
+});
+
+it("publishes played comma names only when a recorded track is visible", async () => {
+  const earth = { id: id(84), name: "Earth, Wind & Fire" };
+  const tyler = "Tyler, The Creator";
+  const current = cache([track(31, earth.name)], { [id(31)]: [earth] });
+  const seen = (n: number, artist = tyler, album = "Album") => ({ uri: uri(n), artist, album });
+  const names = async (
+    tracks: ReadonlyArray<ReturnType<typeof seen>>,
+    hidden: Partial<typeof visibleListening> = {},
+  ) => {
+    current.values.set(commaArtistsKey, JSON.stringify({ names: [{ name: tyler, tracks }] }));
+    current.values.set("listening:hidden", JSON.stringify({ ...visibleListening, ...hidden }));
+    const response = await creditNames(
+      new Request("https://music.test/api/listening/credit-names"),
+      current,
+    );
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+    return Schema.decodeUnknownSync(CreditNames)(await response.json()).names;
+  };
+  expect(await names([seen(50)])).toEqual([earth.name, tyler]);
+  expect(await names([seen(50)], { tracks: [uri(50)] })).toEqual([earth.name]);
+  expect(await names([seen(50), seen(51)], { tracks: [uri(50)] })).toEqual([earth.name, tyler]);
+  expect(
+    await names([seen(50, tyler, "Secret")], { albums: [{ artist: tyler, album: "Secret" }] }),
+  ).toEqual([earth.name]);
+  expect(await names([seen(50, `${tyler}, Guest`)], { artists: ["Guest"] })).toEqual([earth.name]);
+  expect(await names([seen(50)], { artists: [tyler] })).toEqual([earth.name]);
+  current.values.set(commaArtistsKey, "broken");
+  current.values.set("listening:hidden", JSON.stringify(visibleListening));
+  const response = await creditNames(
+    new Request("https://music.test/api/listening/credit-names"),
+    current,
+  );
+  expect(await response.json()).toEqual({ names: [earth.name] });
 });
 
 it("does not match partial or differently cased names", async () => {
