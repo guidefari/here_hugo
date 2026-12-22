@@ -1,3 +1,4 @@
+import { ArtistCredit } from "./ArtistCredit";
 import { safeLink, remindersEnabled } from "./data";
 import { RowActions } from "./RowActions";
 import { Room, Message, Icon } from "./room";
@@ -29,7 +30,17 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
           ? h.span.class("onair-service").children(` · ${m.now.service}`)
           : null,
       ),
-    track ? h.span.class("onair-track").attr("title", line).children(line) : null,
+    track
+      ? h.span
+          .class("onair-track")
+          .attr("title", line)
+          .children(
+            h.span.children(
+              `${track.title} · `,
+              ArtistCredit(h, track.artist, m.now?.track?.artistRefs),
+            ),
+          )
+      : null,
     track
       ? RowActions(h, {
           id: "menu-onair",

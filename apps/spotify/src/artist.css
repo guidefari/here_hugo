@@ -42,12 +42,14 @@
 }
 .artist-collaborators a,
 .log-credit a:not(.log-release),
+.onair-track a,
 .album-credits a {
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
 }
 .artist-collaborators a:hover,
 .log-credit a:not(.log-release):hover,
+.onair-track a:hover,
 .album-credits a:hover {
   color: var(--ink);
   text-decoration-color: currentColor;

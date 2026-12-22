@@ -24,6 +24,7 @@ import { libraryArtist } from "./library-artist";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
+import { loadLikeAssociations, playRefs } from "./listening-refs";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
 import { handleListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
@@ -53,10 +54,27 @@ async function observeRequest(
   }
 }
 const idle = { state: "idle", track: null };
+const spotifyTrackUrl = /^https:\/\/open\.spotify\.com\/track\/([a-zA-Z0-9]{22})$/;
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(NowPlaying));
 const snapshot = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ ...NowPlaying.fields, observed: Schema.Number })),
 );
+
+async function playbackRefs<
+  T extends {
+    readonly service?: string | undefined;
+    readonly track: (typeof NowPlaying.Type)["track"];
+  },
+>(state: T, current: Store, hidden: Parameters<typeof loadLikeAssociations>[1]) {
+  const trackId = spotifyTrackUrl.exec(state.track?.url ?? "")?.[1];
+  if (!state.track || trackId === undefined || state.service === "Apple Music") {
+    return state;
+  }
+  const links = await Effect.runPromise(loadLikeAssociations(current, hidden));
+  const { artist, album } = state.track;
+  const refs = playRefs({ uri: `spotify:track:${trackId}`, artist, album }, links);
+  return { ...state, track: { ...state.track, ...refs } };
+}
 
 export default {
   scheduled,
@@ -186,7 +204,8 @@ export default {
           );
         }
       }
-      return Response.json(state, { headers: { "Cache-Control": "no-store" } });
+      const body = await playbackRefs(state, env.CURRENT, visibility.value);
+      return Response.json(body, { headers: { "Cache-Control": "no-store" } });
     }
     if (
       request.method !== "PUT" ||

@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { LibraryAlbumRef, LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
 
 export const production =
   typeof location !== "undefined" &&
@@ -27,6 +28,17 @@ export const NowPlaying = Schema.Struct({
   service: Schema.optionalKey(Schema.Literals(["Spotify", "Apple Music"])),
   state: Schema.Literals(["playing", "paused", "idle", "disconnected"]),
   track: Schema.NullOr(Track),
+});
+
+export const PlaybackFeed = Schema.Struct({
+  ...NowPlaying.fields,
+  track: Schema.NullOr(
+    Schema.Struct({
+      ...Track.fields,
+      albumRef: Schema.optionalKey(LibraryAlbumRef),
+      artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
+    }),
+  ),
 });
 
 export const Recording = Schema.Struct({
@@ -99,9 +111,9 @@ export const readNowPlaying = async () => {
   if (!response.ok) {
     throw new Error("Now playing unavailable");
   }
-  const current = Schema.decodeUnknownSync(NowPlaying)(await response.json());
+  const current = Schema.decodeUnknownSync(PlaybackFeed)(await response.json());
   if (broadcast && current.state === "paused") {
-    return NowPlaying.make({ state: "idle", track: null });
+    return PlaybackFeed.make({ state: "idle", track: null });
   }
   return current;
 };
