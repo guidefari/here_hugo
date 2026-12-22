@@ -307,7 +307,7 @@ A single centred column, `min(100% - 2 * gutter, 1160px)`, with a fluid gutter o
 
 The Listening home is a counter: the now-spinning stand and the on-rotation rack sit side by side at 11fr to 10fr with a 40px gap; below it, after 44px, the just-played bin runs full width. At 1020px and below the counter stacks and the rack becomes a horizontal, scroll-snapped row of up to eight sleeves. At 650px and below the stand compacts (112px sleeve, 14px padding, album, open button and week strip hidden), the rack bleeds to the screen edge, and the bin starts in the first viewport.
 
-Log rows are a four-column grid: 52px sleeve, flexible name, a right-aligned time column (min 5.5rem), and a 44px action. Rank lists add a 2.75rem lead column and a count column with a 5px bar. Album and label grids are `auto-fill` at 160px and 168px minimum; labels drop to two columns on phones.
+Log rows are a four-column grid: 52px sleeve, flexible name, a right-aligned time column (min 5.5rem), and a 44px action. Rank lists add a 2.75rem lead column and a count column with a 5px bar; other lists write the count as text, never a bar. A list without a cover, time or count drops that column. Every tile grid is `auto-fill` at 168px minimum and two columns on phones.
 
 The header is a sticky 68px bar that wraps its on-air line under the tabs at 900px. At 650px it becomes a 56px top bar (mark, on-air state, utilities) and the section tabs move to a fixed 60px bottom tab bar that respects the safe-area inset.
 
@@ -315,13 +315,13 @@ Rhythm: 4px hairline gaps, 8px within a group, 14 to 16px between siblings, 28px
 
 ## Elevation & Depth
 
-Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall with the shelf shadow: a 1px contact edge plus a soft drop that only falls below. Sleeves also carry a 1px inset edge so white artwork never melts into white stock. Lift is a response to hover (a sleeve rises 3 to 4px, a rack sleeve also tilts -1deg) and the shadow lengthens with it. Floating layers (row menu, about dialog) take a longer, softer drop.
+Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall with the shelf shadow: a 1px contact edge plus a soft drop that only falls below. Sleeves also carry a 1px inset edge so white artwork never melts into white stock. Lift is a response to hover (a sleeve rises 3px) and the shadow lengthens with it. Floating layers (row menu, about dialog) take a longer, softer drop.
 
 ### Shadow Vocabulary
 
 - **Shelf** (`box-shadow: 0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px var(--shadow)`): resting sleeves, crates, the stand, hovered log rows, label link chips.
 - **Sleeve edge** (`box-shadow: inset 0 0 0 1px light-dark(#1c19151a, #ffffff1a)`): the inner rim on every sleeve.
-- **Lifted** (`box-shadow: 0 1px 1px var(--sleeve-edge), 0 14px 24px -10px var(--shadow)`): hovered album tiles and crates; rack uses `0 16px 24px -12px`.
+- **Lifted** (`box-shadow: 0 1px 1px var(--sleeve-edge), 0 14px 24px -10px var(--shadow)`): hovered album tiles and crates.
 - **Deck** (`box-shadow: 0 1px 2px var(--sleeve-edge), 0 18px 30px -14px var(--shadow)`): the large now-spinning sleeve.
 - **Menu** (`box-shadow: 0 16px 32px -10px var(--shadow)`): row action menu.
 - **Dialog** (`box-shadow: 0 24px 48px -12px var(--shadow)`): about dialog.
@@ -335,6 +335,29 @@ Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall w
 Small, honest corners graded by object. Sleeves are nearly square (3px) because records are square; crates 4px; controls 6px; hovered rows and group boxes 8px; menus 10px; dialogs 12px; the stand card 14px (12px on phones). Tabs round only their top corners (10px 10px 0 0; letter-jump 8px 8px 0 0) and always sit on a rule: the 2px ink rule under the header and the letter jump, or the 2px tone rule under a divider. The record disc is a full circle with a 5px vinyl-black rim (3px on the deck), fine grooves and a centre label. The on-air state is the only pill.
 
 ## Components
+
+Build pages from these parts. A new page should need no new heading, tile, row or link styles; `src/design-system.test.ts` fails when one is drawn outside its owner.
+
+| Part | Owner | Use it for |
+|---|---|---|
+| `PageHeader` | `PageHeader.ts` | Every page title. With `art`, the large sleeve layout for artist, album, recording, label and name-match pages |
+| `Section` | `PageSection.ts` | Every titled block: a divider tab, its count or caveat on the rule, then content |
+| `CoverTile`, `TileGrid` | `CoverTile.ts` | Anything shown as a cover: albums, labels, playlists, On rotation |
+| `LogRow` | `LogRow.ts` | Anything shown as a song. `bare` drops the cover, for lists that share one |
+| `Notice`, `StatusNotice`, `ShowMore` | `Notice.ts` | Loading, empty, failed and paging states |
+| `count`, `meta` | `counts.ts` | Counts with the right plural, joined with middle dots |
+
+### Page Header
+
+Sleeve on the left (160 to 280px, 112px on phones), wide display title, then artist, release, counts, one quiet caveat and actions. What sits behind the sleeve says what the page is: a **record** for one release or recording, **more sleeves** for an artist, label or name. Hover fans the sleeves out slightly.
+
+### Section Colours
+
+Outside the day and letter groups, a divider colour says what the block holds: ochre plays, teal albums and editions, cobalt people, plum playlists, orange saved songs.
+
+### Music Links
+
+Titles (song, album tile, release heading) are bold with no underline until hover. Artist and album names inside a credit keep a faint underline. Both come from one rule in `ui.css` that matches the link target, so a new link needs no class.
 
 ### Buttons
 
@@ -366,9 +389,9 @@ When Apple Music songs arrive together, a back-room box (8px corner, 10px 14px p
 
 A sleeve-stock card (14px corner, shelf shadow) holding the deck and the notes. The deck is the large sleeve with a vinyl disc behind it: the disc slides 38% out while playing or paused and 14% for last played, and turns once every 4s while playing. The notes carry the headline title (with a blinking stamp-red lamp while live), artist at title size, release in muted, a secondary "Open in Spotify" button, then a meta line ("Now spinning at 14:02 on Spotify") whose state word is stamp red while playing, and a sync line that flags delay in a red wash. A week strip runs under both columns.
 
-### Rotation Rack
+### Cover Tiles
 
-Up to eight sleeves for the stated period in a four-column grid, each with a two-line caption (title linked, artist muted) and a play count in ink. Hover lifts the sleeve 4px and tilts it -1deg. Becomes a horizontal scroll-snap row on narrow screens.
+Sleeve, title, credit, then muted counts; charts add the rank in ink. The title link covers the sleeve, so the whole cover is clickable with one tab stop. Hover lifts the sleeve 3px. On rotation uses the `rack` layout: four across, one line per caption, and a scroll-snapped row on narrow screens.
 
 ### Label Crates
 
