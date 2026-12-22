@@ -8,6 +8,7 @@ import { buildCrankshaft, buildPistons, buildRods } from "./bottom-end";
 import { buildBreathing } from "./breathing";
 import { buildBlock, buildCover, buildHead, buildHeadGasket, buildPan } from "./castings";
 import { buildCooling } from "./cooling";
+import { buildExhaust } from "./exhaust";
 import { createFinishes, strokeColours } from "./finishes";
 import type { Prominence } from "./finishes";
 import { buildIgnition } from "./ignition";
@@ -32,6 +33,7 @@ const explodedParts: ReadonlyArray<PartId> = [
   "breathing",
   "intake-fuel",
   "oil-circuit",
+  "exhaust",
 ];
 
 export function createEngineModel(variantId: VariantId, clip: Plane) {
@@ -56,6 +58,7 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
   buildBreathing(assembly);
   buildIntakeFuel(assembly);
   buildOilCircuit(assembly);
+  buildExhaust(assembly);
 
   const crown = deckHeight - variant.stroke / 2 - variant.rod;
   const gasShape = new CylinderGeometry(

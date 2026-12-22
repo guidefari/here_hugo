@@ -269,6 +269,44 @@ export const sources = {
     href: "https://www.bimmerworld.com/Engine/Gaskets/Oil-Pump-Nut-with-Threadlocker-BMW-E46-11417897238.html",
     kind: "Retailer listing",
   },
+  tisExhaustManifold: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/62__exhaust_manifold/1_ra__removing_and_installing_both_exhaust_manifolds_with_catalytic_converters_(m52tu_/page_705/",
+    "removing and installing both exhaust manifolds with catalytic converters",
+  ),
+  tisExhaustTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/62__exhaust_manifold/1_azd__exhaust_manifold/",
+    "exhaust manifold tightening torque",
+  ),
+  tisO2Replace: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/78__emission_control_oxygen_sensor/2_ra__replacing_both_oxygen_monitor_sensors_(m52tu___m54___m56)/page_713/",
+    "replacing oxygen monitor sensors",
+  ),
+  tisO2Torque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/78__emission_control_oxygen_sensor/1_azd__emissions-control_lambda_oxygen_sensor/",
+    "oxygen sensor tightening torque",
+  ),
+  tisO2Tool20: tisSaloon(
+    "10_special_tool/11__engine_(m54)/41_swz__socket_wrench_socket_waf_22/",
+    "22 mm oxygen sensor socket 11 7 020",
+  ),
+  tisSibRhdExhaust: tisSaloon(
+    "1_service_information/11__engine_(m54)/5_si__m54_rhd_exhaust_manifold_gasket_with_heat_shield_e36_e39_e46_m54/page_54/",
+    "service bulletin: RHD M54 exhaust manifold gasket with heat shield",
+  ),
+  tisSibO2Software: tisSaloon(
+    "1_service_information/11__engine_(m54)/4_si__engine_emergency_program_lamp_lights_up_e36_7_e39_e46_e52_e53_with_m54_s54_a/",
+    "service bulletin: M54 DME oxygen sensor software sensitivity",
+  ),
+  bimmerworldStud: {
+    title: "BimmerWorld: Genuine BMW M7×39 exhaust manifold stud",
+    href: "https://www.bimmerworld.com/Engine/Gaskets/Genuine-BMW-Stud-Bolt-M7X39-11127506203-E39-E46-E53-E83-E85.html",
+    kind: "Retailer listing",
+  },
+  e46VaultExhaust: {
+    title: "E46 Vault: M54 exhaust manifold gaskets and faults",
+    href: "https://catatwo.github.io/e46vault/engine/exhaust/manifold",
+    kind: "Owner guide",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -578,6 +616,11 @@ export const sources = {
     "fuel_preparation_system",
   ),
   catOilFilter: catalogueSource("lubrication_system_oil_filter", "oil filter housing"),
+  catExhaust: catalogueSource(
+    "exhaust_manifold_with_catalyst",
+    "exhaust manifolds and catalytic converters",
+  ),
+  catLambda: catalogueSource("lambda_probe_fixings", "oxygen sensors"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

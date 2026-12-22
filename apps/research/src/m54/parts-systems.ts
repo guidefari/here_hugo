@@ -890,4 +890,140 @@ export const systemParts: ReadonlyArray<Part> = [
       "catPump",
     ],
   },
+  {
+    id: "exhaust",
+    name: "Exhaust manifolds",
+    summary: "Twin three-into-one manifolds with built-in catalysts and four oxygen sensors.",
+    job: [
+      "Exhaust leaves the head through two separate banks, cylinders 1 to 3 and 4 to 6, each carrying a catalytic converter welded directly into its manifold. Placing the catalysts right beside the head gets them up to operating temperature much faster from a cold start.",
+      "Four Bosch LSH 25 oxygen sensors (0 to 800 mV) track the flow: two pre-cat regulating sensors sit on top of the collectors to trim fuel mixture, while two post-cat monitoring sensors near the outlet flanges check converter health.",
+      "If a catalyst loses oxygen-storage capacity, the downstream sensor trace starts mirroring the upstream waveform and sets a catalyst efficiency fault.",
+    ],
+    tryThis:
+      "Orbit behind the exhaust side to see both three-cylinder banks feed their cylindrical converters, with the pre-cat sensors on top and post-cat sensors near the lower flanges.",
+    seal: "Two layered metal gaskets with integrated heat shields seal both banks against the head under sixteen M7 copper nuts. Two flat flange seals (18 10 7 502 346) join the outlets to the exhaust pipes, while the four oxygen sensors seal on their M18×1.5 threads.",
+    failures: [
+      {
+        title: "Buzz at 1,000 to 1,200 rpm on early RHD cars",
+        text: "BMW service bulletin SI 11 05 covers right-hand-drive M54s built up to April 2002 (including February 2001): the manifold heat shield buzzes against nearby hardware. Fit the revised gaskets with two damping pieces.",
+        evidence: "tisSibRhdExhaust",
+      },
+      {
+        title: "Cold-start ticking and seized studs",
+        text: "A leaking manifold gasket ticks loudest on cold starts before heat expands the joint, and corroded M7 studs easily snap or back out of the aluminium head.",
+        evidence: "e46VaultExhaust",
+      },
+      {
+        title: "DME software false oxygen sensor codes",
+        text: "On cars built up to September 2003, BMW notes that over-sensitive DME logic can trigger oxygen sensor faults that new sensors alone will not cure; check DME software first.",
+        evidence: "tisSibO2Software",
+      },
+      {
+        title: "Worn catalytic converter",
+        text: "Confirmed by comparing live pre-cat and post-cat sensor graphs: a spent catalyst lets the rear trace mimic the front.",
+        evidence: "bmwMs43Alt",
+      },
+    ],
+    refit: [
+      {
+        title: "Remove the front manifold first",
+        text: "BMW TIS states that the rear manifold (cylinders 4 to 6) can only come out once the front manifold (1 to 3) is removed.",
+        evidence: "tisExhaustManifold",
+      },
+      {
+        title: "Right-hand-drive steering spindle clearance",
+        text: "On RHD cars, the exhaust sits beside the steering shaft. Detach the lower steering spindle (renewing its two Torx bolts, 32 30 1 094 718) and support the engine raised by about 5 mm to remove the right engine mount arm.",
+        evidence: "tisSibRhdExhaust",
+      },
+      {
+        title: "New copper nuts and thread compound",
+        text: "Fit 16 new M7 copper nuts with copper paste to 20 Nm. Torque the four oxygen sensors to 50 Nm with anti-seize on the threads only, and mark the 1 to 3 and 4 to 6 rear sensor plugs before unplugging.",
+        evidence: "tisExhaustTorque",
+      },
+    ],
+    tools: [
+      {
+        name: "22 mm oxygen sensor sockets",
+        spec: "11 7 020 / 11 7 030",
+        kind: "BMW special",
+        purpose:
+          "Slotted 22 mm sockets shaped to clear the tight rear sensor bodies on banks 4 to 6 (020) and 1 to 3 (030).",
+        evidence: "tisO2Tool20",
+      },
+      {
+        name: "Engine support cross member",
+        spec: "00 0 200",
+        kind: "BMW special",
+        purpose:
+          "Lifts the engine roughly 5 mm so the right-hand mount arm can be removed for access.",
+        evidence: "tisExhaustManifold",
+      },
+      {
+        name: "Torque wrench",
+        spec: "20 to 50 Nm",
+        kind: "Ordinary",
+        purpose: "Tightens the 16 M7 manifold nuts to 20 Nm and the four oxygen sensors to 50 Nm.",
+        evidence: "tisO2Torque",
+      },
+    ],
+    spares: [
+      {
+        name: "Manifold gasket with heat shield",
+        number: "11 62 7 522 585",
+        quantity: "2",
+        note: "RHD; fit damping pieces 11 62 7 522 386 on cars to May 2002",
+        source: "catExhaust",
+      },
+      {
+        name: "Exhaust manifold copper nut",
+        number: "11 72 1 437 202",
+        quantity: "16",
+        note: "M7",
+        source: "catExhaust",
+      },
+      {
+        name: "Lower flange flat seal",
+        number: "18 10 7 502 346",
+        quantity: "2",
+        source: "catExhaust",
+      },
+      {
+        name: "Exhaust flange nut",
+        number: "18 30 1 737 774",
+        quantity: "4",
+        note: "M10",
+        source: "catExhaust",
+      },
+      {
+        name: "Regulating oxygen sensor, cyl 1–3",
+        number: "11 78 7 503 441",
+        quantity: "1",
+        note: "570 mm lead, RHD",
+        source: "catLambda",
+      },
+      {
+        name: "Regulating oxygen sensor, cyl 4–6",
+        number: "11 78 1 437 586",
+        quantity: "1",
+        note: "990 mm lead, RHD",
+        source: "catLambda",
+      },
+      {
+        name: "Monitor oxygen sensor, post-cat",
+        number: "11 78 1 433 940",
+        quantity: "2",
+        note: "990 mm lead, RHD",
+        source: "catLambda",
+      },
+    ],
+    sources: [
+      "bmwX5Engine",
+      "bmwE46Engines",
+      "bmwMs43Alt",
+      "tisO2Replace",
+      "bimmerworldStud",
+      "catExhaust",
+      "catLambda",
+    ],
+  },
 ];
