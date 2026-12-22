@@ -491,7 +491,9 @@
 .records[aria-busy="true"] {
   opacity: 0.6;
 }
-.records button {
+.records button:where(:not(.record-pick)),
+.records .record {
+  position: relative;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -500,7 +502,7 @@
 .records .sleeve {
   margin-bottom: var(--space-2);
 }
-.records [aria-pressed="true"] .sleeve {
+.records .record:has([aria-pressed="true"]) .sleeve {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -526,7 +528,8 @@
   grid-template-columns: 1fr;
   gap: 0;
 }
-.list button {
+.list button:where(:not(.record-pick)),
+.list .record {
   display: grid;
   grid-template-columns: 54px 1fr auto;
   gap: var(--space-4);
@@ -591,7 +594,7 @@
   .disc {
     transition: transform 0.45s cubic-bezier(0.2, 0.75, 0.15, 1);
   }
-  .records button:hover img,
+  .records .record:hover img,
   .picks a:hover img {
     transform: scale(1.06);
   }

@@ -5,6 +5,9 @@ import { artFor } from "./listening-art";
 import type { RecentEntry, RecentHeading, RecentRow } from "./recent-feed";
 import { ReminderAction } from "./ReminderAction";
 import { albumHref } from "./route";
+import { ArtistCredit } from "./ArtistCredit";
+import { CreditName } from "./CreditName";
+import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
 import { remindersEnabled } from "./data";
 import { LogRow } from "./LogRow";
 import type { LogRowInput } from "./LogRow";
@@ -22,6 +25,7 @@ type Artwork = Readonly<Record<string, string>>;
 export const feedRow = (
   row: Omit<RecentEntry, "type">,
   id: string,
+  commaNames: ReadonlyArray<string>,
   format: Intl.DateTimeFormat = clock,
 ): LogRowInput => ({
   id,
@@ -32,6 +36,7 @@ export const feedRow = (
   art: row.art,
   credit: row.artist,
   artistRefs: row.artistRefs,
+  commaNames: namesFor(row.source === "spotify", commaNames),
   release: row.album,
   releaseHref: albumHref(row.albumRef),
   source: row.source,
@@ -91,7 +96,15 @@ const Heading = Room.fragment((h, input: { row: RecentHeading; tone: string }) =
 );
 
 export const LogList = Room.fragment(
-  (h, input: { rows: ReadonlyArray<RecentRow>; scope: string; format?: Intl.DateTimeFormat }) => {
+  (
+    h,
+    input: {
+      rows: ReadonlyArray<RecentRow>;
+      scope: string;
+      commaNames: ReadonlyArray<string>;
+      format?: Intl.DateTimeFormat;
+    },
+  ) => {
     let day = -1;
     return h.ol.class("log-list").children(
       ...input.rows.map((row, i) => {
@@ -102,24 +115,25 @@ export const LogList = Room.fragment(
           const tone = row.label === "Today" ? "5" : (dayTones[day % dayTones.length] ?? "1");
           return Heading(h, { row, tone });
         }
-        return LogRow(h, feedRow(row, `${input.scope}-${i}`, input.format));
+        return LogRow(h, feedRow(row, `${input.scope}-${i}`, input.commaNames, input.format));
       }),
     );
   },
 );
 
-export const RecentList = Room.fragment((h, rows: ReadonlyArray<RecentRow>) =>
-  h.section
-    .class("log-block just-played")
-    .attr("aria-labelledby", "just-played")
-    .children(
-      h.h2.id("just-played").class("visually-hidden").children("Just played"),
-      LogList(h, { rows, scope: "recent" }),
-    ),
+export const RecentList = Room.fragment(
+  (h, rows: ReadonlyArray<RecentRow>, commaNames: ReadonlyArray<string>) =>
+    h.section
+      .class("log-block just-played")
+      .attr("aria-labelledby", "just-played")
+      .children(
+        h.h2.id("just-played").class("visually-hidden").children("Just played"),
+        LogList(h, { rows, scope: "recent", commaNames }),
+      ),
 );
 
 export const AlbumGrid = Room.fragment(
-  (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork }) =>
+  (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork; commaNames: ReadonlyArray<string> }) =>
     h.ol.class("album-grid").children(
       ...input.items.map((entry, index) =>
         h.li
@@ -128,8 +142,21 @@ export const AlbumGrid = Room.fragment(
           .children(
             Cover(h, artFor(input.artwork, entry.sample), entry.title || "Untitled", index < 6),
             h.div.class("album-caption").children(
-              h.strong.children(entry.title || "Untitled"),
-              h.span.children(entry.detail),
+              h.strong.children(
+                CreditName(
+                  h,
+                  entry.title || "Untitled",
+                  albumCreditHref(entry.detail, entry.title),
+                ),
+              ),
+              h.span.children(
+                ArtistCredit(
+                  h,
+                  entry.detail,
+                  entry.artistRefs,
+                  namesFor(isSpotifySample(entry.sample), input.commaNames),
+                ),
+              ),
               h.span.class("album-stats").children(
                 h.span
                   .class("album-rank")
@@ -152,6 +179,7 @@ export const rankRows = (
   items: ReadonlyArray<Rank>,
   artwork: Artwork,
   kind: "artist" | "track",
+  commaNames: ReadonlyArray<string>,
 ): ReadonlyArray<LogRowInput> =>
   items.map((entry, index) => {
     const link = listeningLink(entry.uri);
@@ -161,6 +189,8 @@ export const rankRows = (
       kind,
       title: entry.title || "Untitled",
       href: link,
+      titleCredit: kind === "artist" ? entry.title : "",
+      commaNames: namesFor(isSpotifySample(entry.sample), commaNames),
       art: artFor(artwork, entry.sample),
       credit: entry.detail,
       artistRefs: entry.artistRefs,
@@ -174,7 +204,15 @@ export const rankRows = (
   });
 
 export const RankList = Room.fragment(
-  (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork; kind: "artist" | "track" }) =>
+  (
+    h,
+    input: {
+      items: ReadonlyArray<Rank>;
+      artwork: Artwork;
+      kind: "artist" | "track";
+      commaNames: ReadonlyArray<string>;
+    },
+  ) =>
     h.div
       .class("log-block rank-block")
       .children(
@@ -182,7 +220,9 @@ export const RankList = Room.fragment(
         h.ol
           .class("log-list")
           .children(
-            ...rankRows(input.items, input.artwork, input.kind).map((row) => LogRow(h, row)),
+            ...rankRows(input.items, input.artwork, input.kind, input.commaNames).map((row) =>
+              LogRow(h, row),
+            ),
           ),
       ),
 );

@@ -54,11 +54,16 @@ export const EntityView = Room.fragment((h, m: typeof Model.Type) => {
             .attr("aria-busy", m.entitiesLoading ? "true" : "false")
             .children(
               kind === "albums"
-                ? AlbumGrid(h, { items: items.items, artwork: items.artwork })
+                ? AlbumGrid(h, {
+                    items: items.items,
+                    artwork: items.artwork,
+                    commaNames: m.creditNames,
+                  })
                 : RankList(h, {
                     items: items.items,
                     artwork: items.artwork,
                     kind: kind === "tracks" ? "track" : "artist",
+                    commaNames: m.creditNames,
                   }),
               items.nextCursor
                 ? h.button

@@ -74,6 +74,7 @@ export function summarize(
   const ranks = new Map<string, number>();
   const targets = new Map<string, string | null>();
   const selected: Array<Play> = [];
+  const credits = new Map<string, Play["track"]>();
   const artists = new Set<string>();
   let duration = 0,
     skips = 0,
@@ -114,10 +115,14 @@ export function summarize(
       targets.set(key, targets.has(key) && targets.get(key) !== track.uri ? null : track.uri);
     }
     ranks.set(key, (ranks.get(key) ?? 0) + value);
+    if (!credits.get(key)?.uri.startsWith("lastfm:")) {
+      credits.set(key, track);
+    }
   }
   return {
     months,
     targets,
+    credits,
     selected,
     artists: artists.size,
     measured,

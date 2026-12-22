@@ -1,0 +1,88 @@
+.log-title:is(a[href^="#/credit"]),
+.log-title a,
+.rack-caption a,
+.album-caption a,
+.stand-artist a,
+.stand-album a,
+.notes .artist a,
+.notes .album a,
+.record-credit a,
+.label-card-roster a,
+.label-roster a,
+.label-release a,
+.recording-heading a,
+.library-credit a,
+.reminder-identity a,
+#history-ranks a,
+.atlas article p a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+}
+.log-title:is(a[href^="#/credit"]):hover,
+.log-title a:hover,
+.rack-caption a:hover,
+.album-caption a:hover,
+.stand-artist a:hover,
+.stand-album a:hover,
+.notes .artist a:hover,
+.notes .album a:hover,
+.record-credit a:hover,
+.label-card-roster a:hover,
+.label-roster a:hover,
+.library-credit a:not(.button):hover,
+#history-ranks a:hover,
+.atlas article p a:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.library-credit {
+  overflow-wrap: anywhere;
+}
+.credit-album {
+  font-size: var(--t-title);
+  font-weight: 600;
+}
+.credit-confirmed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.label-card-roster {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.notes .artist-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: var(--space-3);
+}
+.artist-names {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.artist-row button {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.record-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.record-credit a {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 780px) {
+  .notes .artist-row {
+    justify-content: center;
+  }
+}

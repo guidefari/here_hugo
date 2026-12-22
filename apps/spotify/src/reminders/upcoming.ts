@@ -7,9 +7,11 @@ import type {
 } from "../../shared/reminders";
 import { connectionRequired, failureMessage } from "./client";
 import type { ReminderContext } from "./context";
-import { button, element, emptyTime, musicLink, sleeve, status, timeEditor } from "./controls";
+import { button, element, emptyTime, sleeve, status, timeEditor } from "./controls";
 import type { TimeFields } from "./controls";
 import { zonedTime } from "./time";
+import { knownCreditNames } from "../credit-names-client";
+import { reminderIdentity, reminderKind } from "./identity";
 
 type Edit =
   | { readonly kind: "reschedule"; readonly id: string; fields: TimeFields }
@@ -252,12 +254,13 @@ export function createUpcoming(
         "div",
         "reminder-music",
         sleeve(row.artworkUrl, row.title),
-        element(
-          "div",
-          "reminder-identity",
-          musicLink(row.title, row.musicUrl),
-          element("p", "reminder-muted", row.artistName),
-        ),
+        reminderIdentity({
+          kind: reminderKind(row.musicUrl),
+          title: row.title,
+          artistName: row.artistName,
+          url: row.musicUrl,
+          commaNames: knownCreditNames(),
+        }),
       ),
       element("div", "reminder-row-time", date, delivery),
     );

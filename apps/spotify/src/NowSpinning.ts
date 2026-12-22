@@ -1,10 +1,15 @@
 import { listeningLink } from "../../../packages/spotify-api/listening";
+import type { ListeningRank } from "../../../packages/spotify-api/listening";
 import { safeLink } from "./data";
 import { icons } from "./icons";
 import { artFor } from "./listening-art";
 import { providerName } from "./provider";
 import type { RecentEntry, RecentRow } from "./recent-feed";
-import { recordingHref } from "./route";
+import { albumHref, recordingHref } from "./route";
+import { ArtistCredit } from "./ArtistCredit";
+import { CreditName } from "./CreditName";
+import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
+import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
 import { Cover, Icon, Room, number } from "./room";
 import type { Model } from "./room";
 import { stamp } from "./ListeningStatus";
@@ -17,6 +22,9 @@ type Spin = {
   readonly title: string;
   readonly artist: string;
   readonly album: string;
+  readonly artistRefs?: ReadonlyArray<typeof LibraryArtistRef.Type> | undefined;
+  readonly albumHref?: string | null;
+  readonly spotify?: boolean;
   readonly art: string | null;
   readonly url: string | null;
   readonly service: string | null;
@@ -37,6 +45,10 @@ const spinOf = (m: typeof Model.Type, rows: ReadonlyArray<RecentRow>): Spin => {
       title: now.track.title,
       artist: now.track.artist,
       album: now.track.album,
+      artistRefs: now.track.artistRefs,
+      albumHref: albumHref(now.track.albumRef),
+      spotify:
+        now.service !== "Apple Music" && !now.track.url?.startsWith("https://music.apple.com/"),
       art: now.track.artwork,
       url: now.track.url,
       service: now.service ?? null,
@@ -50,6 +62,9 @@ const spinOf = (m: typeof Model.Type, rows: ReadonlyArray<RecentRow>): Spin => {
       title: last.title,
       artist: last.artist,
       album: last.album,
+      artistRefs: last.artistRefs,
+      albumHref: albumHref(last.albumRef),
+      spotify: last.source === "spotify",
       art: last.art,
       url: last.href,
       service: last.source === "lastfm" ? "Last.fm" : "Spotify",
@@ -153,9 +168,28 @@ export const Stand = Room.fragment(
                   : null,
                 recording ? h.a.attr("href", recording).children(spin.title) : spin.title,
               ),
-            spin.artist ? h.p.class("stand-artist").children(spin.artist) : null,
+            spin.artist
+              ? h.p
+                  .class("stand-artist")
+                  .children(
+                    ArtistCredit(
+                      h,
+                      spin.artist,
+                      spin.artistRefs,
+                      namesFor(spin.spotify === true, input.m.creditNames),
+                    ),
+                  )
+              : null,
             spin.album && spin.album !== spin.title
-              ? h.p.class("stand-album").children(spin.album)
+              ? h.p
+                  .class("stand-album")
+                  .children(
+                    CreditName(
+                      h,
+                      spin.album,
+                      spin.albumHref ?? albumCreditHref(spin.artist, spin.album),
+                    ),
+                  )
               : null,
             external
               ? h.a
@@ -179,6 +213,23 @@ export const Stand = Room.fragment(
   },
 );
 
+const RackTitle = Room.fragment((h, album: typeof ListeningRank.Type) => {
+  const title = album.title || "Untitled";
+  const href = albumCreditHref(album.detail, album.title);
+  if (href) {
+    return h.a.attr("href", href).attr("title", title).children(title);
+  }
+  const link = safeLink(listeningLink(album.uri));
+  return link
+    ? h.a
+        .attr("href", link)
+        .attr("title", title)
+        .attr("target", "_blank")
+        .attr("rel", "noreferrer")
+        .children(title, h.span.class("visually-hidden").children(" (opens in a new tab)"))
+    : h.strong.children(title);
+});
+
 export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
   const page = m.rotation;
   const albums = page?.albums.slice(0, 8) ?? [];
@@ -196,32 +247,30 @@ export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
           h.p.children(`Most played albums, last ${page.days} days`),
         ),
       h.ol.class("rack").children(
-        ...albums.map((album, index) => {
-          const link = safeLink(listeningLink(album.uri));
-          return h.li
+        ...albums.map((album, index) =>
+          h.li
             .key(`${album.uri}:${album.title}`)
             .class("rack-item")
             .children(
               Cover(h, artFor(page.artwork, album.sample), album.title || "Untitled", index < 4),
-              h.div.class("rack-caption").children(
-                link
-                  ? h.a
-                      .attr("href", link)
-                      .attr("title", album.title || "Untitled")
-                      .attr("target", "_blank")
-                      .attr("rel", "noreferrer")
-                      .children(
-                        album.title || "Untitled",
-                        h.span.class("visually-hidden").children(" (opens in a new tab)"),
-                      )
-                  : h.strong.children(album.title || "Untitled"),
-                h.span.children(album.detail),
-                h.span
-                  .class("rack-plays")
-                  .children(`${number(album.plays)} ${album.plays === 1 ? "play" : "plays"}`),
-              ),
-            );
-        }),
+              h.div
+                .class("rack-caption")
+                .children(
+                  RackTitle(h, album),
+                  h.span.children(
+                    ArtistCredit(
+                      h,
+                      album.detail,
+                      album.artistRefs,
+                      namesFor(isSpotifySample(album.sample), m.creditNames),
+                    ),
+                  ),
+                  h.span
+                    .class("rack-plays")
+                    .children(`${number(album.plays)} ${album.plays === 1 ? "play" : "plays"}`),
+                ),
+            ),
+        ),
       ),
     );
 });

@@ -29,7 +29,7 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
         : null,
       page && rows.length
         ? h.div.class("log-page").children(
-            RecentList(h, rows),
+            RecentList(h, rows, m.creditNames),
             page.nextCursor
               ? h.button
                   .class("more-listening")

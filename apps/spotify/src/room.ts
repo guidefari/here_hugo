@@ -16,6 +16,7 @@ import {
   View,
   albumTarget,
   artistTarget,
+  creditTarget,
   knownRoute,
   labelName,
   parseRoute,
@@ -26,6 +27,9 @@ import { AlbumTarget, LibraryAlbumPage } from "../shared/library-album";
 import { AlbumResult, AlbumStatus, readAlbum } from "./album-client";
 import { ArtistTarget, LibraryArtistPage } from "../shared/library-artist";
 import { ArtistResult, ArtistStatus, readArtist } from "./artist-client";
+import { CreditTarget, LibraryCreditPage } from "../shared/library-credit";
+import { CreditResult, CreditStatus, readCredit } from "./credit-client";
+import { loadCreditNames } from "./credit-names-client";
 import { LabelLibrary } from "../shared/labels";
 import { readLabels } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
@@ -64,6 +68,11 @@ export const Model = Schema.Struct({
   artist: Schema.NullOr(LibraryArtistPage),
   artistStatus: ArtistStatus,
   artistRequest: Schema.Int,
+  creditTarget: Schema.NullOr(CreditTarget),
+  credit: Schema.NullOr(LibraryCreditPage),
+  creditStatus: CreditStatus,
+  creditRequest: Schema.Int,
+  creditNames: Schema.Array(Schema.String),
   day: Schema.String,
   timeline: Schema.NullOr(TimelinePage),
   timelineStatus: Schema.Literals(["loading", "ready", "failed"]),
@@ -109,7 +118,17 @@ export const Message = UiSchema.TaggedEnum({
     labelName: Schema.NullOr(Schema.String),
     albumTarget: Schema.NullOr(AlbumTarget),
     artistTarget: Schema.NullOr(ArtistTarget),
+    creditTarget: Schema.NullOr(CreditTarget),
   },
+  LoadedCreditNames: { names: Schema.Array(Schema.String) },
+  ReceivedCredit: {
+    target: CreditTarget,
+    request: Schema.Int,
+    offset: Schema.Int,
+    result: CreditResult,
+  },
+  MoreCredit: {},
+  RetryCredit: {},
   ReceivedArtist: {
     target: ArtistTarget,
     request: Schema.Int,
@@ -201,6 +220,34 @@ export const LoadArtist = Command.make(
           onSuccess: (result) => Message.ReceivedArtist({ target, request, offset, result }),
           onFailure: () =>
             Message.ReceivedArtist({ target, request, offset, result: { status: "failed" } }),
+        }),
+      );
+    }),
+);
+export const LoadCreditNames = Command.make("room/LoadCreditNames", { args: {} }, () =>
+  Effect.promise(loadCreditNames).pipe(Effect.map((names) => Message.LoadedCreditNames({ names }))),
+);
+export const LoadCredit = Command.make(
+  "room/LoadCredit",
+  {
+    args: {
+      target: Schema.NullOr(CreditTarget),
+      request: Schema.Int,
+      offset: Schema.Int,
+      revision: Schema.optionalKey(LibraryCreditPage.fields.revision),
+    },
+    mode: "switch",
+  },
+  ({ target, request, offset, revision }) =>
+    Effect.gen(function* () {
+      if (!target) {
+        return Component.noop;
+      }
+      return yield* readCredit(target, offset, undefined, revision).pipe(
+        Effect.match({
+          onSuccess: (result) => Message.ReceivedCredit({ target, request, offset, result }),
+          onFailure: () =>
+            Message.ReceivedCredit({ target, request, offset, result: { status: "failed" } }),
         }),
       );
     }),
@@ -450,6 +497,7 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
             labelName: labelName(location.hash),
             albumTarget: albumTarget(location.hash),
             artistTarget: artistTarget(location.hash),
+            creditTarget: creditTarget(location.hash),
           }),
         ),
       );

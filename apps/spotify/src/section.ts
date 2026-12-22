@@ -2,7 +2,7 @@ import type { View } from "./route";
 
 type ViewName = typeof View.Type;
 export type SectionId = "listening" | "charts" | "history" | "library";
-type Listed = Exclude<ViewName, "recording" | "album" | "artist" | "upcoming">;
+type Listed = Exclude<ViewName, "recording" | "album" | "artist" | "credit" | "upcoming">;
 
 export const sectionOf: Record<ViewName, SectionId | null> = {
   recent: "listening",
@@ -10,6 +10,7 @@ export const sectionOf: Record<ViewName, SectionId | null> = {
   recording: "listening",
   album: "library",
   artist: "library",
+  credit: "library",
   artists: "charts",
   albums: "charts",
   tracks: "charts",

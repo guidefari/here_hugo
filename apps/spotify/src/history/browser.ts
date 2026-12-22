@@ -7,6 +7,8 @@ import "./history.css";
 import { remindersEnabled } from "../data";
 import { icons } from "../icons";
 import { historyPages } from "./virtual-pages";
+import { rankName, trackCredit } from "./credit-nodes";
+import { knownCreditNames, loadCreditNames } from "../credit-names-client";
 import { HistorySummary } from "../../shared/history-summary";
 import { Schema } from "effect";
 
@@ -89,7 +91,7 @@ function eventRow({ at, track, ms, flags }: Play) {
   } else {
     row.append(title);
   }
-  row.append(node("p", [track.artist, track.album].filter(Boolean).join(" · ")));
+  row.append(trackCredit(track, knownCreditNames()));
   return row;
 }
 
@@ -124,14 +126,8 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
     const hours = value("#measure") === "Hours";
     const unit = (n: number) => (hours ? `${number(n / 3_600_000)} h` : number(n));
     const group = value("#breakdown");
-    const { selected, months, artists, skips, duration, ranks, measured, targets } = summarize(
-      events,
-      input.value,
-      Number(value("#event-filter")),
-      period,
-      hours,
-      group,
-    );
+    const { selected, months, artists, skips, duration, ranks, measured, targets, credits } =
+      summarize(events, input.value, Number(value("#event-filter")), period, hours, group);
     const early =
       !loaded && summary !== null && !input.value.trim() && value("#event-filter") === "0";
     if (early && summary) {
@@ -190,7 +186,10 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
       ([key, n]) => {
         const row = node("div");
         row.style.setProperty("--share", `${(100 * n) / (ranks[0]?.[1] || 1)}%`);
-        row.append(node("span", key), node("strong", unit(n)));
+        row.append(
+          rankName(key, group, credits.get(key), knownCreditNames()),
+          node("strong", unit(n)),
+        );
         if (remindersEnabled) {
           row.append(
             remind(key, group.slice(0, -1).toLowerCase(), listeningLink(targets.get(key) ?? null)),
@@ -318,4 +317,9 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
   }
   setup();
   start();
+  void loadCreditNames().then(() => {
+    if (!signal.aborted) {
+      render();
+    }
+  });
 }

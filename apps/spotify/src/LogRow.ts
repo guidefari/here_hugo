@@ -8,6 +8,8 @@ import { recordingHref } from "./route";
 import { Cover, Icon, Room, number } from "./room";
 import { Unlogged } from "./Unlogged";
 import { ArtistCredit } from "./ArtistCredit";
+import { albumCreditHref } from "./credit-links";
+import type { CommaNames } from "./credit-links";
 import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
 
 export type RowTime =
@@ -28,6 +30,9 @@ export type LogRowInput = {
   readonly kind: "track" | "artist" | "album" | "playlist";
   readonly title: string;
   readonly href: string | null;
+  readonly titleHref?: string | null;
+  readonly titleCredit?: string;
+  readonly commaNames: CommaNames;
   readonly art: string | null;
   readonly credit: string;
   readonly artistRefs?: ReadonlyArray<typeof LibraryArtistRef.Type> | undefined;
@@ -96,8 +101,14 @@ const Title = Room.fragment(
     },
   ) => {
     const { row, recording, external, provider } = input;
-    if (recording) {
-      return h.a.class("log-title").attr("href", recording).children(row.title);
+    if (row.titleCredit) {
+      return h.strong
+        .class("log-title")
+        .children(ArtistCredit(h, row.titleCredit, undefined, row.commaNames));
+    }
+    const internal = recording ?? row.titleHref;
+    if (internal) {
+      return h.a.class("log-title").attr("href", internal).children(row.title);
     }
     if (external) {
       return h.a
@@ -136,7 +147,9 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
             ? h.span
                 .class("log-credit")
                 .children(
-                  ArtistCredit(h, row.credit, row.artistRefs),
+                  row.kind === "playlist"
+                    ? row.credit
+                    : ArtistCredit(h, row.credit, row.artistRefs, row.commaNames),
                   row.release && (row.release !== row.title || row.releaseHref)
                     ? Release(h, row)
                     : null,
@@ -155,7 +168,7 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
       RowActions(h, {
         id: row.id,
         title: row.title,
-        external: recording ? external : null,
+        external: recording || row.titleHref ? external : null,
         remind: {
           kind: row.kind,
           title: row.title,
@@ -165,8 +178,10 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
     );
 });
 
-const Release = Room.fragment((h, row: LogRowInput) =>
-  row.releaseHref
-    ? h.a.class("log-release").attr("href", row.releaseHref).children(row.release)
-    : h.span.class("log-release").children(row.release),
-);
+const Release = Room.fragment((h, row: LogRowInput) => {
+  const href =
+    row.releaseHref ?? (row.kind === "playlist" ? null : albumCreditHref(row.credit, row.release));
+  return href
+    ? h.a.class("log-release").attr("href", href).children(row.release)
+    : h.span.class("log-release").children(row.release);
+});

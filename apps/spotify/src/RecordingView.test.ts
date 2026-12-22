@@ -79,6 +79,7 @@ it("preserves provider links beside details in Tracks, Recent and Saved", async 
         RankList(h, {
           kind: "track",
           artwork: {},
+          commaNames: [],
           items: [
             {
               title: song.title,
@@ -103,6 +104,7 @@ it("preserves provider links beside details in Tracks, Recent and Saved", async 
               batch: null,
             },
             "recent-0",
+            [],
           ),
         ),
         SavedView(h, m),
@@ -219,7 +221,7 @@ it("links each edition's own credits and the primary album in the heading", asyn
   expect(editions).toContain(albumLink("2", "Reissue"));
 });
 
-it("keeps unproven credits and albums as plain text", async () => {
+it("links unproven credits and albums to their name pages", async () => {
   const html = await render(
     Response.json({
       ...page,
@@ -228,13 +230,13 @@ it("keeps unproven credits and albums as plain text", async () => {
   );
   expect(html).not.toContain("#/artist?");
   expect(html).not.toContain("#/album?");
-  expect(html).toContain("Singer");
-  expect(html).toContain("<p>Album</p>");
+  expect(html).toContain('href="#/credit?artist=Singer">Singer</a>');
+  expect(html).toContain('<p><a href="#/credit?artist=Singer&amp;album=Album">Album</a></p>');
 });
 
 it("never puts a primary album ref on another edition's label", async () => {
   const html = await render(Response.json({ ...page, primaryAlbumRef: spotifyRef("2") }));
-  expect(html).toContain("<p>Album</p>");
+  expect(html).toContain('<p><a href="#/credit?artist=Singer&amp;album=Album">Album</a></p>');
   expect(html).not.toContain("#/album?");
 });
 
@@ -248,6 +250,7 @@ it("links confirmed artists on track chart rows", async () => {
       RankList(h, {
         kind: "track",
         artwork: {},
+        commaNames: [],
         items: [
           {
             title: song.title,

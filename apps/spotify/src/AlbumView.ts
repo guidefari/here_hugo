@@ -34,7 +34,9 @@ function albumArtwork(page: Page, saved: typeof Model.Type.saved) {
   return null;
 }
 
-const Heading = Room.fragment((h, page: Page, image: string | null) =>
+type HeadingInput = { page: Page; image: string | null; commaNames: ReadonlyArray<string> };
+
+const Heading = Room.fragment((h, { page, image, commaNames }: HeadingInput) =>
   h.div.class("recording-heading").children(
     h.div
       .class("deck")
@@ -49,7 +51,9 @@ const Heading = Room.fragment((h, page: Page, image: string | null) =>
                 const refs = page.artistRefs?.filter((ref) => ref.name === credit);
                 return h.li
                   .key(credit)
-                  .children(ArtistCredit(h, credit, refs?.length === 1 ? refs : undefined));
+                  .children(
+                    ArtistCredit(h, credit, refs?.length === 1 ? refs : undefined, commaNames),
+                  );
               }),
             ),
           )
@@ -70,7 +74,7 @@ const Heading = Room.fragment((h, page: Page, image: string | null) =>
   ),
 );
 
-const Songs = Room.fragment((h, page: Page, image: string | null) =>
+const Songs = Room.fragment((h, { page, image, commaNames }: HeadingInput) =>
   h.section
     .class("log-block")
     .attr("aria-label", "Saved songs from this edition")
@@ -88,6 +92,7 @@ const Songs = Room.fragment((h, page: Page, image: string | null) =>
             art: image,
             credit: item.artist,
             artistRefs: item.artistRefs,
+            commaNames,
             release: "",
             source: null,
             time: savedAt
@@ -135,11 +140,13 @@ export const AlbumView = Room.fragment((h, m: typeof Model.Type) => {
     .class("listening-home library-album")
     .children(
       BackLink(h),
-      m.album ? Heading(h, m.album, image) : h.h1.children("Album"),
+      m.album
+        ? Heading(h, { page: m.album, image, commaNames: m.creditNames })
+        : h.h1.children("Album"),
       !m.albumTarget
         ? h.p.attr("role", "status").children("This album link is unavailable.")
         : Notice(h, m),
-      m.album ? Songs(h, m.album, image) : null,
+      m.album ? Songs(h, { page: m.album, image, commaNames: m.creditNames }) : null,
       m.album && m.album.nextOffset !== null
         ? h.button
             .class("more-listening")

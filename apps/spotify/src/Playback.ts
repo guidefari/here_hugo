@@ -1,4 +1,5 @@
 import { ArtistCredit } from "./ArtistCredit";
+import { namesFor } from "./credit-links";
 import { safeLink, remindersEnabled } from "./data";
 import { RowActions } from "./RowActions";
 import { Room, Message, Icon } from "./room";
@@ -37,7 +38,17 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
           .children(
             h.span.children(
               `${track.title} · `,
-              ArtistCredit(h, track.artist, m.now?.track?.artistRefs),
+              ArtistCredit(
+                h,
+                track.artist,
+                m.now?.track?.artistRefs,
+                namesFor(
+                  !recent &&
+                    m.now?.service !== "Apple Music" &&
+                    !track.url?.startsWith("https://music.apple.com/"),
+                  m.creditNames,
+                ),
+              ),
             ),
           )
       : null,

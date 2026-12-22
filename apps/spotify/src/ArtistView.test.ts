@@ -50,6 +50,12 @@ const page = LibraryArtistPage.make({
 });
 const artistLink = `#/artist?service=spotify&amp;id=${id}`;
 
+const nameLink = (name: string, query: string) => `<a href="#/credit?artist=${query}">${name}</a>`;
+const echo = nameLink("Echo", "Echo");
+const segments = [nameLink("Earth, Wind &amp; Fire", "Earth%2C+Wind+%26+Fire"), echo, echo].join(
+  ", ",
+);
+
 afterEach(() => vi.unstubAllGlobals());
 
 async function initial(hash = artistHref(target) ?? "") {
@@ -58,7 +64,7 @@ async function initial(hash = artistHref(target) ?? "") {
   if (!result.model) {
     throw Error("Missing initial model");
   }
-  return { model: result.model, html: result.html };
+  return { model: { ...result.model, creditNames: [ref.name] }, html: result.html };
 }
 
 async function render(model: typeof Model.Type, view: "artist" | "saved" | "album" = "artist") {
@@ -120,7 +126,7 @@ it("shows distinct unavailable, unready and failed states with retry, without cl
   expect(malformed).not.toContain(">Retry</button>");
 });
 
-it("links complete confirmed credits in supplied order without splitting commas or collapsing homonyms", async () => {
+it("links complete confirmed credits in supplied order keeping comma names whole and homonyms apart", async () => {
   const { model } = await initial("#/saved");
   const saved = { items: [item], artwork: {}, nextCursor: null };
   const html = await render({ ...model, saved }, "saved");
@@ -153,7 +159,7 @@ it("links complete confirmed credits in supplied order without splitting commas 
       "saved",
     );
     expect(plain).not.toContain('href="#/artist');
-    expect(plain).toContain("Earth, Wind &amp; Fire, Echo, Echo");
+    expect(plain).toContain(segments);
   }
   expect(
     await render(
@@ -184,7 +190,7 @@ it("links album header credits only when one confirmed name exactly matches the 
   };
   const html = await render({ ...model, album: albumPage, albumStatus: "ready" }, "album");
   expect(html).toContain(`<li><a href="${artistLink}">Earth, Wind &amp; Fire</a></li>`);
-  expect(html).toContain("<li>Earth, Wind &amp; Fire, Echo, Echo</li>");
+  expect(html).toContain(`<li>${segments}</li>`);
   expect(html.split(`href="${artistLink}"`)).toHaveLength(3);
   const ambiguous = await render(
     {
@@ -387,6 +393,7 @@ it("appends only the active generation and rejects responses after navigating aw
       labelName: null,
       albumTarget: null,
       artistTarget: null,
+      creditTarget: null,
     }),
   );
   for (const pending of story.pending) {
@@ -402,6 +409,7 @@ it("appends only the active generation and rejects responses after navigating aw
       labelName: null,
       albumTarget: null,
       artistTarget: target,
+      creditTarget: null,
     }),
   );
   for (const pending of story.pending) {

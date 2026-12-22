@@ -3,18 +3,11 @@ import type { ListenerSession } from "../../shared/listener";
 import type { ReminderDraft, MusicTarget } from "../../shared/reminders";
 import { failureMessage } from "./client";
 import type { ReminderContext } from "./context";
-import {
-  button,
-  element,
-  emptyTime,
-  label,
-  musicLink,
-  sleeve,
-  status,
-  timeEditor,
-} from "./controls";
+import { button, element, emptyTime, label, sleeve, status, timeEditor } from "./controls";
 import { draftLifetime } from "./draft";
 import { zonedTime } from "./time";
+import { knownCreditNames } from "../credit-names-client";
+import { reminderIdentity } from "./identity";
 
 export type ReminderSource = {
   readonly kind: "track" | "artist" | "album" | "playlist" | null;
@@ -39,12 +32,14 @@ function targetSummary(item: MusicTarget) {
     "div",
     "reminder-music",
     sleeve(item.artworkUrl, item.title),
-    element(
-      "div",
-      "reminder-identity",
-      musicLink(item.title, item.url),
-      element("p", "reminder-muted", item.artistName),
-    ),
+    reminderIdentity({
+      kind: item.kind,
+      title: item.title,
+      artistName: item.artistName,
+      url: item.url,
+      newTab: true,
+      commaNames: knownCreditNames(),
+    }),
   );
 }
 

@@ -14,6 +14,7 @@ import type { LogRowInput } from "./LogRow";
 import { appleArtwork } from "../shared/reminder-artwork";
 import { artFor } from "./listening-art";
 import { albumHref } from "./route";
+import { albumCreditHref, artistCreditHref, namesFor } from "./credit-links";
 import { Message, Room, date, number } from "./room";
 import type { Model } from "./room";
 
@@ -26,6 +27,16 @@ const services = {
 const kinds = { track: "Tracks", album: "Albums", artist: "Artists", playlist: "Playlists" };
 const decodeService = Schema.decodeUnknownOption(LibraryService);
 const decodeKind = Schema.decodeUnknownOption(LibraryKind);
+
+function savedTitleHref(
+  item: NonNullable<typeof Model.Type.saved>["items"][number],
+  kind: typeof LibraryKind.Type,
+) {
+  if (kind === "artist") {
+    return artistCreditHref(item.title);
+  }
+  return kind === "album" ? albumCreditHref(item.artist, item.title) : null;
+}
 
 function savedRow(
   item: NonNullable<typeof Model.Type.saved>["items"][number],
@@ -44,14 +55,20 @@ function savedRow(
     kind: filter.kind,
     title: item.title || "Untitled",
     href: link,
+    titleHref: savedTitleHref(item, filter.kind),
     art:
       appleArtwork(page?.artwork[item.url ?? ""]) ??
       artFor(page?.artwork ?? {}, savedTrackUri(item.url) ?? item.url),
     credit: item.artist && item.artist !== item.title ? item.artist : "",
     artistRefs:
       filter.kind === "track" && filter.service === "spotify" ? item.artistRefs : undefined,
+    commaNames: namesFor(filter.service === "spotify", m.creditNames),
     release: item.album && (item.album !== item.title || releaseHref) ? item.album : "",
-    releaseHref,
+    releaseHref:
+      releaseHref ??
+      (filter.kind === "track" && item.album !== item.title
+        ? albumCreditHref(item.artist, item.album)
+        : null),
     source: null,
     time: savedAt
       ? { kind: "saved", iso: savedAt, text: date(savedAt) }

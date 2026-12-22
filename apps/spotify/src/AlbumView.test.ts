@@ -42,7 +42,7 @@ async function initial(hash = albumHref(target) ?? "") {
   if (!rendered.model) {
     throw Error("Missing model");
   }
-  return { ...rendered, model: rendered.model };
+  return { ...rendered, model: { ...rendered.model, creditNames: ["Earth, Wind & Fire"] } };
 }
 
 async function render(model: typeof Model.Type, saved = false) {
@@ -106,7 +106,9 @@ it("shows exact stored credits, saved-only scope, provider and recording links w
   const html = await render({ ...model, album: page, albumStatus: "ready" });
   expect(html).toContain(`<h1>${page.title}</h1>`);
   expect(html).toContain("Saved song credits");
-  expect(html).toContain("<li>Earth, Wind &amp; Fire</li>");
+  expect(html).toContain(
+    '<li><a href="#/credit?artist=Earth%2C+Wind+%26+Fire">Earth, Wind &amp; Fire</a></li>',
+  );
   expect(html).toContain("21 saved songs from this edition");
   expect(html).toContain("not the full album tracklist");
   expect(html).toContain(`href="${page.url}"`);
@@ -353,6 +355,7 @@ it("appends paging only to its active request and ignores stale navigation respo
       labelName: null,
       albumTarget: { service: "spotify", id: "a".repeat(22) },
       artistTarget: null,
+      creditTarget: null,
     }),
   );
   for (const pending of story.pending) {
@@ -373,6 +376,7 @@ it("appends paging only to its active request and ignores stale navigation respo
       labelName: null,
       albumTarget: target,
       artistTarget: null,
+      creditTarget: null,
     }),
   );
   for (const pending of story.pending) {

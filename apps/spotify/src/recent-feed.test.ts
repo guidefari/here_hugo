@@ -153,7 +153,7 @@ it("forwards proven refs to rows and links the credit and album without touching
   }
   expect(entry.artistRefs).toEqual(linked.artistRefs);
   expect(entry.albumRef).toEqual(linked.albumRef);
-  const input = feedRow(entry, "recent-0");
+  const input = feedRow(entry, "recent-0", []);
   expect(input.href).toBe(`https://open.spotify.com/track/${spotifyId(1)}`);
   expect(input.artistRefs).toEqual(linked.artistRefs);
   expect(input.releaseHref).toBe(`#/album?service=spotify&id=${spotifyId(90)}`);
@@ -169,9 +169,9 @@ it("keeps plain text when refs are absent or malformed", () => {
   }
   expect(entry.artistRefs).toBeUndefined();
   expect(entry.albumRef).toBeUndefined();
-  const input = feedRow(entry, "recent-0");
+  const input = feedRow(entry, "recent-0", []);
   expect(input.releaseHref).toBeNull();
   expect(
-    feedRow({ ...entry, albumRef: { service: "spotify", id: "../bad" } }, "x").releaseHref,
+    feedRow({ ...entry, albumRef: { service: "spotify", id: "../bad" } }, "x", []).releaseHref,
   ).toBeNull();
 });

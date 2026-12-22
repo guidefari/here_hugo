@@ -1,6 +1,9 @@
 import { Room, Message, Cover, Icon, date, number, initial } from "./room";
 import type { Model } from "./room";
 import { safeLink } from "./data";
+import { ArtistCredit } from "./ArtistCredit";
+import { CreditName } from "./CreditName";
+import { albumCreditHref } from "./credit-links";
 import type { Filter } from "./data";
 
 const Feature = Room.fragment((h, m: typeof Model.Type) => {
@@ -56,15 +59,26 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
               .class(song.title.length > 24 ? "long" : "")
               .attr("title", song.title)
               .children(song.title),
-            h.button
-              .class("artist")
+            h.div
+              .class("artist artist-row")
               .attr("title", song.artist)
-              .on(
-                "click",
-                Message.ChangedFilter({ filter: { ...m.filter, q: song.artist, offset: 0 } }),
-              )
-              .children(song.artist),
-            h.p.class("album").attr("title", song.album).children(song.album),
+              .children(
+                h.span
+                  .class("artist-names")
+                  .children(ArtistCredit(h, song.artist, undefined, m.creditNames)),
+                h.button
+                  .attr("type", "button")
+                  .attr("aria-label", `Show tracks matching ${song.artist}`)
+                  .on(
+                    "click",
+                    Message.ChangedFilter({ filter: { ...m.filter, q: song.artist, offset: 0 } }),
+                  )
+                  .children("Filter"),
+              ),
+            h.p
+              .class("album")
+              .attr("title", song.album)
+              .children(CreditName(h, song.album, albumCreditHref(song.artist, song.album))),
             h.p
               .class("metadata")
               .children(
@@ -187,20 +201,28 @@ export const Shelf = Room.fragment((h, m: typeof Model.Type) => {
           .attr("aria-busy", m.status === "loading" ? "true" : "false")
           .children(
             ...m.page.items.map((song, index) =>
-              h.button
-                .attr("aria-pressed", index === m.index ? "true" : "false")
-                .on("click", Message.SelectedRecord({ index }))
-                .children(
-                  Cover(h, song.artwork, song.title),
-                  h.span
-                    .class("caption")
-                    .children(h.strong.children(song.title), h.span.children(song.artist)),
-                  h.span
-                    .class("count")
-                    .children(
-                      f.sort === "top" ? `${number(song.events)} listens` : date(song.endedAt),
-                    ),
-                ),
+              h.div.class("record").children(
+                h.button
+                  .class("record-pick")
+                  .attr("type", "button")
+                  .attr("aria-label", `Select ${song.title}`)
+                  .attr("aria-pressed", index === m.index ? "true" : "false")
+                  .on("click", Message.SelectedRecord({ index })),
+                Cover(h, song.artwork, song.title),
+                h.span
+                  .class("caption")
+                  .children(
+                    h.strong.children(song.title),
+                    h.span
+                      .class("record-credit")
+                      .children(ArtistCredit(h, song.artist, undefined, m.creditNames)),
+                  ),
+                h.span
+                  .class("count")
+                  .children(
+                    f.sort === "top" ? `${number(song.events)} listens` : date(song.endedAt),
+                  ),
+              ),
             ),
           ),
         m.page.items.length

@@ -53,6 +53,7 @@ const Songs = Room.fragment((h, page: Page, m: typeof Model.Type) =>
             art: libraryAlbumArtwork(item.albumRef, m.saved, m.album),
             credit: item.artist,
             artistRefs: item.artistRefs,
+            commaNames: m.creditNames,
             release: item.album,
             releaseHref: albumHref(item.albumRef),
             source: null,

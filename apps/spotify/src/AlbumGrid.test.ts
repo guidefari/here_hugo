@@ -23,6 +23,7 @@ async function render() {
           { title: "Album Two", detail: "Artist", uri: null, sample: null, plays: 1 },
         ],
         artwork: {},
+        commaNames: [],
       }),
   });
   return (await Effect.runPromise(HtmlServer.renderToHtml(fixture, {}))).html;
@@ -34,5 +35,6 @@ it("states rank and plays separately so a count never reads as a decimal", async
   expect(html).toContain(">24 plays<");
   expect(html).toContain(">1 play<");
   expect(html).not.toContain("1. 24");
-  expect(html).not.toContain("<a ");
+  expect(html).toContain('href="#/credit?artist=Artist&amp;album=Album+One">Album One</a>');
+  expect(html).toContain('href="#/credit?artist=Artist">Artist</a>');
 });

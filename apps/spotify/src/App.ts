@@ -12,6 +12,8 @@ import {
   LoadRecording,
   LoadAlbum,
   LoadArtist,
+  LoadCredit,
+  LoadCreditNames,
   LoadLabels,
   LoadSaved,
   LoadEntities,
@@ -36,16 +38,22 @@ import { TimelineView } from "./TimelineView";
 import { RecordingView } from "./RecordingView";
 import { AlbumView } from "./AlbumView";
 import { ArtistView } from "./ArtistView";
+import { CreditView } from "./CreditView";
 import { LabelsView } from "./LabelsView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
 import { SectionTabs, SubTabs, TabBar, Utilities } from "./Navigation";
 import { About } from "./About";
+import { ArtistCredit } from "./ArtistCredit";
+import { CreditName } from "./CreditName";
+import { albumCreditHref, namesFor } from "./credit-links";
 import { LogClock } from "./LogClock";
 import {
   isEntityView,
+  albumHref,
   albumTarget,
   artistTarget,
+  creditTarget,
   knownRoute,
   localDay,
   labelName,
@@ -142,6 +150,15 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
     title = "Can’t connect";
     detail = "Playback is unavailable. Retrying in 30 seconds.";
   }
+  const commaNames = namesFor(
+    m.now?.service !== "Apple Music" && !track?.url?.startsWith("https://music.apple.com/"),
+    m.creditNames,
+  );
+  const standIn = pick ? "Featured playlist" : "Guidefari’s listening room";
+  const albumLink =
+    track && detail === track.album
+      ? (albumHref(track.albumRef) ?? albumCreditHref(track.artist, track.album))
+      : null;
   const link = safeLink(track?.url ?? pick?.url ?? null);
   const artwork = track?.artwork ?? pick?.artwork;
   return h.main.class("feature").children(
@@ -160,8 +177,10 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
             .children(title),
           h.span
             .class("artist")
-            .children(track?.artist ?? (pick ? "Featured playlist" : "Guidefari’s listening room")),
-          h.p.class("album").children(detail),
+            .children(
+              track ? ArtistCredit(h, track.artist, track.artistRefs, commaNames) : standIn,
+            ),
+          h.p.class("album").children(CreditName(h, detail, albumLink)),
           h.p.class("metadata").children(pick ? "Curated by Guidefari" : "Updates automatically"),
           h.div
             .class("actions")
@@ -183,6 +202,12 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   );
 });
 const empty = { items: [], more: false };
+const detailViews: ReadonlySet<typeof Model.Type.view> = new Set([
+  "recording",
+  "album",
+  "artist",
+  "credit",
+]);
 const listeningDays = (oldest: number, until: number) => {
   const days: Array<string> = [];
   const cursor = new Date(until);
@@ -208,6 +233,7 @@ export const App = Room.make({
     const id = route.view === "recording" ? recordingId(location.hash) : null;
     const target = route.view === "album" ? albumTarget(location.hash) : null;
     const artist = route.view === "artist" ? artistTarget(location.hash) : null;
+    const credit = route.view === "credit" ? creditTarget(location.hash) : null;
     const start = $.set({
       view: visibleView(route.view),
       notFound: !knownRoute(location.hash),
@@ -228,6 +254,11 @@ export const App = Room.make({
       artist: null,
       artistStatus: artist ? "loading" : "unavailable",
       artistRequest: 0,
+      creditTarget: credit,
+      credit: null,
+      creditStatus: credit ? "loading" : "unavailable",
+      creditRequest: 0,
+      creditNames: [],
       day,
       timeline: null,
       timelineStatus: "loading",
@@ -264,6 +295,7 @@ export const App = Room.make({
       list: false,
     })
       .run(LoadNow.make({}))
+      .run(LoadCreditNames.make({}))
       .run(LoadListening.make({ cursor: null, append: false }))
       .run(LoadRotation.make({}))
       .run(WatchRoute.make({}))
@@ -281,6 +313,9 @@ export const App = Room.make({
       Match.when("artist", () =>
         artist ? shelved.run(LoadArtist.make({ target: artist, request: 0, offset: 0 })) : shelved,
       ),
+      Match.when("credit", () =>
+        credit ? shelved.run(LoadCredit.make({ target: credit, request: 0, offset: 0 })) : shelved,
+      ),
       Match.when("timeline", () => shelved.run(LoadTimeline.make({ day, cursor: null }))),
       Match.when("saved", () =>
         shelved.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false })),
@@ -294,20 +329,23 @@ export const App = Room.make({
     return broadcast ? ready : ready.run(LoadArchive.make({}));
   },
   update: {
-    Navigated: ($, { view, notFound, month, day, id, labelName, albumTarget, artistTarget }) => {
+    Navigated: ($, target) => {
+      const { view, notFound, month, day, id, labelName, albumTarget, artistTarget } = target;
+      const creditRequest = $.model.creditRequest + 1;
       const request = $.model.albumRequest + 1;
       const artistRequest = $.model.artistRequest + 1;
       const step = $.evolve({
         view: visibleView(view),
         notFound,
-        month:
-          view === "recording" || view === "album" || view === "artist" ? $.model.month : month,
+        month: detailViews.has(view) ? $.model.month : month,
         albumRequest: request,
         artistRequest,
+        creditRequest,
       })
         .run(WatchRoute.make({}))
         .run(LoadAlbum.make({ target: null, request, offset: 0 }))
-        .run(LoadArtist.make({ target: null, request: artistRequest, offset: 0 }));
+        .run(LoadArtist.make({ target: null, request: artistRequest, offset: 0 }))
+        .run(LoadCredit.make({ target: null, request: creditRequest, offset: 0 }));
       const { saved, savedFilter, savedLoading, savedError, entities } = $.model;
       return Match.value(view).pipe(
         Match.when("artist", () => {
@@ -321,6 +359,20 @@ export const App = Room.make({
             .run(FocusMain.make({}).pipe(Command.asNoop));
           return artistTarget
             ? next.run(LoadArtist.make({ target: artistTarget, request: artistRequest, offset: 0 }))
+            : next;
+        }),
+        Match.when("credit", () => {
+          const selected = target.creditTarget;
+          const next = step
+            .evolve({
+              creditTarget: selected,
+              credit: null,
+              creditStatus: selected ? "loading" : "unavailable",
+            })
+            .run(ShowRecord.make({}).pipe(Command.asNoop))
+            .run(FocusMain.make({}).pipe(Command.asNoop));
+          return selected
+            ? next.run(LoadCredit.make({ target: selected, request: creditRequest, offset: 0 }))
             : next;
         }),
         Match.when("album", () => {
@@ -465,6 +517,78 @@ export const App = Room.make({
       return artist && artist.nextOffset !== null
         ? step.run(LoadArtist.make({ ...args, revision: artist.revision }))
         : step.run(LoadArtist.make(args));
+    },
+    LoadedCreditNames: ($, { names }) => $.evolve({ creditNames: names }),
+    ReceivedCredit: ($, { target, request, offset, result }) => {
+      const model = $.model;
+      if (
+        model.view !== "credit" ||
+        model.creditTarget?.artist !== target.artist ||
+        model.creditTarget.album !== target.album ||
+        model.creditRequest !== request ||
+        (offset !== 0 && model.credit?.nextOffset !== offset)
+      ) {
+        return $;
+      }
+      return Match.value(result).pipe(
+        Match.when({ status: "changed" }, () => {
+          const nextRequest = model.creditRequest + 1;
+          return $.evolve({
+            credit: null,
+            creditStatus: "loading",
+            creditRequest: nextRequest,
+          }).run(LoadCredit.make({ target, request: nextRequest, offset: 0 }));
+        }),
+        Match.whenOr({ status: "unavailable" }, { status: "syncing" }, ({ status }) =>
+          $.evolve({ credit: null, creditStatus: status }),
+        ),
+        Match.when({ status: "failed" }, () => $.evolve({ creditStatus: "failed" })),
+        Match.when({ status: "ready" }, ({ page }) =>
+          $.evolve({
+            credit: {
+              ...page,
+              items: [...(offset ? (model.credit?.items ?? []) : []), ...page.items],
+            },
+            creditStatus: "ready",
+          }),
+        ),
+        Match.exhaustive,
+      );
+    },
+    MoreCredit: ($) => {
+      const { credit, creditTarget, creditStatus, creditRequest, view } = $.model;
+      if (
+        view !== "credit" ||
+        !creditTarget ||
+        !credit ||
+        credit.nextOffset === null ||
+        creditStatus !== "ready"
+      ) {
+        return $;
+      }
+      return $.evolve({ creditStatus: "loading", creditRequest: creditRequest + 1 }).run(
+        LoadCredit.make({
+          target: creditTarget,
+          request: creditRequest + 1,
+          offset: credit.nextOffset,
+          revision: credit.revision,
+        }),
+      );
+    },
+    RetryCredit: ($) => {
+      const { credit, creditTarget, creditStatus, creditRequest, view } = $.model;
+      if (view !== "credit" || !creditTarget || creditStatus === "loading") {
+        return $;
+      }
+      const step = $.evolve({ creditStatus: "loading", creditRequest: creditRequest + 1 });
+      const args = {
+        target: creditTarget,
+        request: creditRequest + 1,
+        offset: credit?.nextOffset ?? 0,
+      };
+      return credit && credit.nextOffset !== null
+        ? step.run(LoadCredit.make({ ...args, revision: credit.revision }))
+        : step.run(LoadCredit.make(args));
     },
     ReceivedAlbum: ($, { target, request, offset, result }) => {
       const model = $.model;
@@ -910,6 +1034,7 @@ export const App = Room.make({
       m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
       m.access === "private" && m.view === "album" ? AlbumView(h, m) : null,
       m.access === "private" && m.view === "artist" ? ArtistView(h, m) : null,
+      m.access === "private" && m.view === "credit" ? CreditView(h, m) : null,
       m.access === "private" && m.view === "labels" ? LabelsView(h, m) : null,
       m.access === "private" && m.view === "history"
         ? h.main

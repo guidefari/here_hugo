@@ -19,6 +19,7 @@ const row: LogRowInput = {
   art: null,
   credit: "Singer",
   release: "Album",
+  commaNames: [],
   source: "spotify",
   time: null,
   lead: null,

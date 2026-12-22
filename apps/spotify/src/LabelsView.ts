@@ -2,6 +2,16 @@ import { labelKey } from "../shared/labels";
 import type { LabelFacts, LabelLibrary } from "../shared/labels";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { remindersEnabled, safeLink } from "./data";
+import { CreditName } from "./CreditName";
+import {
+  albumCreditHref,
+  artistCreditHref,
+  creditParts,
+  isSpotifyUrl,
+  namesFor,
+} from "./credit-links";
+import { ArtistCredit } from "./ArtistCredit";
+import { providerName } from "./provider";
 import { LogRow } from "./LogRow";
 import { ReminderAction } from "./ReminderAction";
 import { Cover, Message, Room, number } from "./room";
@@ -14,10 +24,11 @@ type Library = typeof LabelLibrary.Type;
 type Item = Library["items"][number];
 type Release = {
   album: string;
+  credited: string;
   url: string;
   image: string | null;
   source: string | null;
-  artists: Set<string>;
+  artists: Map<string, boolean>;
   tracks: Map<string, Item>;
 };
 type Label = { name: string; releases: Map<string, Release> };
@@ -35,10 +46,15 @@ const coversOf = (label: Label, limit: number) => {
   return covers;
 };
 
-const rosterOf = (label: Label, limit: number) => {
+const rosterOf = (label: Label, limit: number, commaNames: ReadonlyArray<string>) => {
   const counts = new Map<string, number>();
   for (const release of label.releases.values()) {
-    for (const artist of release.artists) {
+    const individuals = new Set(
+      [...release.artists].flatMap(([artist, spotify]) =>
+        creditParts(artist, namesFor(spotify, commaNames)),
+      ),
+    );
+    for (const artist of individuals) {
       counts.set(artist, (counts.get(artist) ?? 0) + 1);
     }
   }
@@ -47,6 +63,13 @@ const rosterOf = (label: Label, limit: number) => {
     .slice(0, limit)
     .map(([artist]) => artist);
 };
+
+const Roster = Room.fragment((h, artists: ReadonlyArray<string>) =>
+  artists.flatMap((artist, index) => [
+    index ? ", " : "",
+    CreditName(h, artist, artistCreditHref(artist)),
+  ]),
+);
 
 const Mosaic = Room.fragment((h, input: { label: Label; size: "small" | "large" }) => {
   const covers = coversOf(input.label, 4);
@@ -87,17 +110,21 @@ function directory(library: Library) {
     if (!release) {
       release = {
         album: item.album || item.title,
+        credited: item.album,
         url: item.release,
         image: null,
         source: item.url.includes(".bandcamp.com/") ? (item.source ?? null) : null,
-        artists: new Set(),
+        artists: new Map(),
         tracks: new Map(),
       };
       label.releases.set(item.release, release);
     }
     release.image ??= reminderArtwork(item.image);
     if (item.artist) {
-      release.artists.add(item.artist);
+      release.artists.set(
+        item.artist,
+        isSpotifyUrl(item.url) && release.artists.get(item.artist) !== false,
+      );
     }
     if (item.url !== item.release) {
       release.tracks.set(item.url, item);
@@ -242,7 +269,7 @@ const Directory = Room.fragment(
                       .children(h.h2.children(letter)),
                   )
               : null;
-          const roster = rosterOf(label, 2);
+          const roster = rosterOf(label, 2, m.creditNames);
           const heard = m.labels?.plays?.[key]?.plays ?? 0;
           return [
             divider,
@@ -259,12 +286,12 @@ const Directory = Room.fragment(
                       [
                         releaseCount(label),
                         heard ? `${number(heard)} ${heard === 1 ? "play" : "plays"}` : "",
-                        roster.join(", "),
                       ]
                         .filter(Boolean)
                         .join(" · "),
                     ),
                   ),
+                roster.length ? h.p.class("label-card-roster").children(Roster(h, roster)) : null,
               ),
           ];
         }),
@@ -337,7 +364,7 @@ const LabelHead = Room.fragment((h, input: { label: Label; m: typeof Model.Type 
   const { label, m } = input;
   const key = labelKey(label.name);
   const heard = m.labels?.plays?.[key];
-  const roster = rosterOf(label, 6);
+  const roster = rosterOf(label, 6, m.creditNames);
   const tracks = [...label.releases.values()].reduce(
     (sum, release) => sum + release.tracks.size,
     0,
@@ -367,21 +394,36 @@ const LabelHead = Room.fragment((h, input: { label: Label; m: typeof Model.Type 
               )
           : null,
         roster.length
-          ? h.p.class("label-roster").children(h.span.children("Artists "), roster.join(", "))
+          ? h.p.class("label-roster").children(h.span.children("Artists "), Roster(h, roster))
           : null,
         Facts(h, m.labels?.facts?.[key]),
       ),
     );
 });
 
-const ReleaseGroup = Room.fragment((h, release: Release) => {
-  const { album, artists, url, image, tracks, source } = release;
+type GroupInput = { release: Release; commaNames: ReadonlyArray<string> };
+
+const ReleaseGroup = Room.fragment((h, { release, commaNames }: GroupInput) => {
+  const { album, credited, artists, url, image, tracks, source } = release;
+  const [artist] = artists;
+  const [solo, spotify = false] = artists.size === 1 && artist ? artist : [];
+  const credit = solo ? albumCreditHref(solo, credited) : null;
+  const external = credit ? safeLink(url) : null;
   return h.section.key(url).children(
     h.div.class("label-release").children(
       Cover(h, image, album),
       h.div.children(
-        h.h2.children(ProviderTitle(h, album, url)),
-        h.p.children(artists.size === 1 ? [...artists][0] : `${number(tracks.size)} saved tracks`),
+        h.h2.children(credit ? CreditName(h, album, credit) : ProviderTitle(h, album, url)),
+        h.p.children(
+          solo
+            ? ArtistCredit(h, solo, undefined, namesFor(spotify, commaNames))
+            : `${number(tracks.size)} saved tracks`,
+        ),
+        external
+          ? h.p.children(
+              ProviderTitle(h, `Open on ${providerName(external) ?? "Bandcamp"}`, external),
+            )
+          : null,
         source ? h.p.children(ProviderTitle(h, "Label credit from Bandcamp", source)) : null,
       ),
       remindersEnabled
@@ -408,6 +450,7 @@ const ReleaseGroup = Room.fragment((h, release: Release) => {
               art: null,
               tag: "no-cover",
               credit: track.artist,
+              commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
               release: "",
               source: null,
               time: null,
@@ -448,7 +491,13 @@ export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
         : null,
       labelsStatus === "ready" && !labelName ? LabelEnrichmentStatus(h, labels?.enrichment) : null,
       index && !labelName && index.size ? Directory(h, { labels: index, m, indexing }) : null,
-      label ? h.div.children(...[...label.releases.values()].map((r) => ReleaseGroup(h, r))) : null,
+      label
+        ? h.div.children(
+            ...[...label.releases.values()].map((r) =>
+              ReleaseGroup(h, { release: r, commaNames: m.creditNames }),
+            ),
+          )
+        : null,
       labelsStatus === "ready" && !indexing && (!index?.size || (labelName && !label))
         ? h.p
             .class("listening-empty")

@@ -21,7 +21,9 @@ const shortDay = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-const TimelineList = Room.fragment((h, page: typeof TimelinePage.Type) => {
+type ListInput = { page: typeof TimelinePage.Type; commaNames: ReadonlyArray<string> };
+
+const TimelineList = Room.fragment((h, { page, commaNames }: ListInput) => {
   const format = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
@@ -45,6 +47,7 @@ const TimelineList = Room.fragment((h, page: typeof TimelinePage.Type) => {
           ...rows,
         ],
         scope: "timeline",
+        commaNames,
         format,
       }),
     );
@@ -80,7 +83,7 @@ export const TimelineView = Room.fragment((h, m: typeof Model.Type) => {
       page && !page.entries.length
         ? h.p.class("listening-empty").children("Nothing recorded on this day.")
         : null,
-      page ? TimelineList(h, page) : null,
+      page ? TimelineList(h, { page, commaNames: m.creditNames }) : null,
       status === "loading"
         ? h.p.attr("role", "status").class("listening-loading").children("Loading the day…")
         : null,

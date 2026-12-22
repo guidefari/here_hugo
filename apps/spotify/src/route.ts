@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { validDay } from "../shared/timeline";
 import { AlbumTarget } from "../shared/library-album";
 import { ArtistTarget } from "../shared/library-artist";
+import { CreditTarget } from "../shared/library-credit";
 
 export const View = Schema.Literals([
   "recent",
@@ -14,6 +15,7 @@ export const View = Schema.Literals([
   "recording",
   "album",
   "artist",
+  "credit",
   "saved",
   "playlists",
   "upcoming",
@@ -63,6 +65,37 @@ export function albumHref(reference: unknown) {
     ? `#/album?${new URLSearchParams({ service: target.value.service, id: target.value.id })}`
     : null;
 }
+export function creditTarget(hash: string): typeof CreditTarget.Type | null {
+  const [path, query] = hash.split("?");
+  if (path !== "#/credit") {
+    return null;
+  }
+  const params = new URLSearchParams(query);
+  if (params.getAll("artist").length !== 1 || params.getAll("album").length > 1) {
+    return null;
+  }
+  const target = Schema.decodeUnknownOption(CreditTarget)({
+    artist: params.get("artist")?.trim(),
+    album: params.get("album")?.trim() || null,
+  });
+  return target._tag === "Some" ? target.value : null;
+}
+
+export function creditHref(artist: string, album: string | null = null) {
+  const target = Schema.decodeUnknownOption(CreditTarget)({
+    artist: artist.trim(),
+    album: album?.trim() || null,
+  });
+  if (target._tag === "None") {
+    return null;
+  }
+  const params = new URLSearchParams({ artist: target.value.artist });
+  if (target.value.album) {
+    params.set("album", target.value.album);
+  }
+  return `#/credit?${params}`;
+}
+
 export function labelName(hash: string) {
   return new URLSearchParams(hash.slice(hash.indexOf("?") + 1)).get("name")?.trim() || null;
 }
