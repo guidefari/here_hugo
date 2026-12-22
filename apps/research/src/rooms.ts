@@ -1,6 +1,7 @@
 import { foundationsHref, isFoundationsPath } from "./foundations/map";
+import { engineHref, isEnginePath } from "./m54/parts";
 
-export type RoomId = "library" | "foundations" | "moodboard" | "wheels" | "gpu";
+export type RoomId = "library" | "foundations" | "moodboard" | "wheels" | "gpu" | "engine";
 
 export type Room = {
   readonly id: RoomId;
@@ -32,7 +33,8 @@ export const rooms: ReadonlyArray<Room> = [
     name: "Foundations",
     title: "A computer science foundations map",
     kicker: "Interactive / Computer science",
-    blurb: "Sixteen study modules in four strands, breadth beyond systems, and project questions that route through the concepts.",
+    blurb:
+      "Sixteen study modules in four strands, breadth beyond systems, and project questions that route through the concepts.",
     href: foundationsHref,
     key: "f",
     reload: false,
@@ -65,10 +67,23 @@ export const rooms: ReadonlyArray<Room> = [
     name: "GPU lab",
     title: "The GPU lab",
     kicker: "Interactive / Graphics",
-    blurb: "Dots, noise beams, image mosaics and a camera mirror. Hands-on experiments with WebGPU and TypeGPU.",
+    blurb:
+      "Dots, noise beams, image mosaics and a camera mirror. Hands-on experiments with WebGPU and TypeGPU.",
     href: "/gpu/",
     key: "g",
     reload: true,
+  },
+  {
+    id: "engine",
+    number: "06",
+    name: "Engine",
+    title: "Inside the BMW M54",
+    kicker: "Interactive / Automotive",
+    blurb:
+      "The E46's straight six in 3D. Turn it, cut it open and take it apart, with common failures, gaskets and part numbers for each piece.",
+    href: engineHref,
+    key: "e",
+    reload: false,
   },
 ];
 
@@ -78,9 +93,20 @@ export const elsewhere: ReadonlyArray<{ readonly name: string; readonly href: st
 ];
 
 export function roomFor(path: string): RoomId {
-  if (isFoundationsPath(path)) return "foundations";
-  if (path === "/moodboard" || path.startsWith("/moodboard/")) return "moodboard";
-  if (path === "/wheels" || path.startsWith("/wheels/")) return "wheels";
-  if (path === "/gpu" || path.startsWith("/gpu/")) return "gpu";
+  if (isFoundationsPath(path)) {
+    return "foundations";
+  }
+  if (path === "/moodboard" || path.startsWith("/moodboard/")) {
+    return "moodboard";
+  }
+  if (path === "/wheels" || path.startsWith("/wheels/")) {
+    return "wheels";
+  }
+  if (path === "/gpu" || path.startsWith("/gpu/")) {
+    return "gpu";
+  }
+  if (isEnginePath(path)) {
+    return "engine";
+  }
   return "library";
 }

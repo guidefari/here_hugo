@@ -1,6 +1,7 @@
 import { breadth, modules, routes } from "../foundations/curriculum";
 import { breadthHref, moduleHref, moduleLabel, routeHref } from "../foundations/map";
 import { sceneLinks } from "../gpu/scene-links";
+import { engineHref, partHref, parts } from "../m54/parts";
 import { catalogue, wheelHref } from "../wheels/catalogue";
 
 type PageLink = {
@@ -27,6 +28,15 @@ export const pageGroups: ReadonlyArray<PageGroup> = [
     title: "Visual studies",
     reload: false,
     pages: [{ title: "E46 reference board", href: "/e46/" }],
+  },
+  {
+    id: "m54-engine",
+    title: "Inside the BMW M54",
+    reload: false,
+    pages: [
+      { title: "The whole engine", href: engineHref },
+      ...parts.map((part) => ({ title: part.name, href: partHref(part.id) })),
+    ],
   },
   {
     id: "foundations-modules",

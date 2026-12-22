@@ -1,0 +1,109 @@
+import { camBaseRadius } from "../engine";
+import type { Cylinder } from "../engine";
+import type { PartId } from "../parts";
+
+export const boreSpacing = 91;
+export const deckHeight = 208.12;
+export const blockLength = boreSpacing * 6 + 26;
+export const cylinderX = (cylinder: Cylinder) => (cylinder - 3.5) * boreSpacing;
+export const mainJournalX = Array.from({ length: 7 }, (_, index) => (index - 3) * boreSpacing);
+export const boltX = mainJournalX.map((x) => x * 0.985);
+export const boltZ = 48;
+
+const radians = (degrees: number) => (degrees * Math.PI) / 180;
+
+export type Bank = {
+  readonly side: 1 | -1;
+  readonly tilt: number;
+  readonly seat: { readonly y: number; readonly z: number };
+  readonly direction: { readonly y: number; readonly z: number };
+  readonly cam: { readonly y: number; readonly z: number };
+};
+
+export const valveLength = 106;
+export const lifterHeight = 5;
+
+function bank(side: 1 | -1, degrees: number): Bank {
+  const tilt = radians(degrees) * side;
+  const seat = { y: deckHeight + 9, z: side * 17 };
+  const direction = { y: Math.cos(tilt), z: Math.sin(tilt) };
+  const reach = valveLength + lifterHeight + camBaseRadius;
+  return {
+    side,
+    tilt,
+    seat,
+    direction,
+    cam: { y: seat.y + direction.y * reach, z: seat.z + direction.z * reach },
+  };
+}
+
+export const intakeBank = bank(1, 20.25);
+export const exhaustBank = bank(-1, 19.25);
+
+export const headTop = intakeBank.cam.y - 6;
+export const chainX = { lower: -blockLength / 2 - 16, upper: -blockLength / 2 - 34 };
+
+export const explodedLift: Readonly<Record<PartId, number>> = {
+  "oil-pan": -130,
+  crankshaft: 0,
+  rods: 0,
+  pistons: 0,
+  block: 215,
+  "head-gasket": 255,
+  head: 300,
+  valves: 410,
+  camshafts: 465,
+  "timing-chain": 0,
+  "valve-cover": 545,
+};
+export const panGasketLift = -65;
+export const coverGasketLift = 508;
+export const chainOffset = -190;
+
+export type Focus = {
+  readonly target: readonly [number, number, number];
+  readonly direction: readonly [number, number, number];
+  readonly radius: number;
+  readonly company: ReadonlyArray<PartId>;
+};
+
+export const overviewFocus: Focus = {
+  target: [-45, 112, 0],
+  direction: [-0.62, 0.3, 1],
+  radius: 405,
+  company: [],
+};
+
+export const focuses: Readonly<Record<PartId, Focus>> = {
+  "oil-pan": { target: [0, -70, 0], direction: [-0.7, 0.1, 1], radius: 300, company: [] },
+  crankshaft: { target: [-45, 0, 0], direction: [-0.6, 0.4, 1], radius: 345, company: [] },
+  rods: {
+    target: [-90, 80, 0],
+    direction: [-0.55, 0.2, 1],
+    radius: 215,
+    company: ["crankshaft", "pistons"],
+  },
+  pistons: {
+    target: [-90, 130, 0],
+    direction: [-0.5, 0.35, 1],
+    radius: 215,
+    company: ["rods", "crankshaft"],
+  },
+  block: { target: [0, 80, 0], direction: [-0.65, 0.55, 1], radius: 315, company: [] },
+  "head-gasket": { target: [0, 208, 0], direction: [-0.3, 1.1, 0.8], radius: 290, company: [] },
+  head: { target: [0, 270, 0], direction: [-0.9, 0.6, 1], radius: 300, company: ["valves"] },
+  valves: {
+    target: [-150, 275, 0],
+    direction: [-1, 0.25, 0.9],
+    radius: 165,
+    company: ["camshafts"],
+  },
+  camshafts: { target: [0, 330, 0], direction: [-0.7, 0.5, 1], radius: 290, company: ["valves"] },
+  "timing-chain": {
+    target: [-300, 168, 0],
+    direction: [-1, 0.18, 0.42],
+    radius: 285,
+    company: ["crankshaft", "camshafts"],
+  },
+  "valve-cover": { target: [0, 365, 0], direction: [-0.7, 0.65, 1], radius: 300, company: [] },
+};

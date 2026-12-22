@@ -9,6 +9,7 @@ import { selectedCover } from "./moodboard/covers";
 import { findWheel, tileId } from "./wheels/catalogue";
 import { detailHeadingId, isFoundationsPath, selectionFromPath } from "./foundations/map";
 import { foundationsTitle } from "./foundations/view";
+import { engineTitle, isEnginePath } from "./m54/parts";
 import { locationHref } from "./routes";
 import { rooms } from "./rooms";
 import { indexEntries } from "./compass/entries";
@@ -55,6 +56,7 @@ export const ResearchAppMessage = UiSchema.TaggedEnum({
   ChangedIndexQuery: { value: Schema.String },
   PressedIndexEnter: {},
   PressedRoomKey: { href: Schema.String, reload: Schema.Boolean },
+  PickedEnginePart: { href: Schema.String },
 });
 export const Message = ResearchAppMessage;
 export type Message = typeof ResearchAppMessage.Type;
@@ -75,6 +77,7 @@ export const {
   ChangedIndexQuery,
   PressedIndexEnter,
   PressedRoomKey,
+  PickedEnginePart,
 } = ResearchAppMessage;
 
 export class Navigate extends Command.Service<Navigate>()("Navigate", {
@@ -202,6 +205,7 @@ export const ResearchAppNoDeps = Html.component({
         : $.evolve({});
     },
     PressedRoomKey: ($, { href, reload }) => $.evolve({ indexOpen: false }).run(goTo(href, reload)),
+    PickedEnginePart: ($, { href }) => $.run(Navigate.make({ href })),
   },
   subscriptions: () => [
     indexShortcuts,
@@ -233,6 +237,9 @@ function isWheelPath(path: string): boolean {
 function pageTitle(model: Model): string {
   if (model.path.replace(/\/$/, "") === "/e46") {
     return boardTitle;
+  }
+  if (isEnginePath(model.path)) {
+    return engineTitle(model.path);
   }
   if (isWheelPath(model.path)) {
     return Option.match(findWheel(model.path), {

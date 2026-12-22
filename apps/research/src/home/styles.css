@@ -61,6 +61,16 @@
 .art-dots span.is-lit { background: #f5d547; box-shadow: 0 0 0.6rem rgb(245 213 71 / 0.7); }
 .room-tile:hover .art-dots span { scale: 1.6; }
 
+.is-engine .room-art { background: #12191c; }
+.art-bores { display: grid; grid-template-columns: repeat(6, minmax(0, 6.5rem)); justify-content: center; gap: clamp(0.4rem, 1.4vw, 1rem); block-size: 100%; padding-block-start: 1.5rem; }
+.art-bore { --depth: var(--rest); position: relative; overflow: hidden; border: 2px solid #59656b; border-block-end: 0; border-radius: 0.5rem 0.5rem 0 0; background: var(--gas); }
+.art-bore.is-intake { --gas: #2c5f88; }
+.art-bore.is-compression { --gas: #8f7224; }
+.art-bore.is-power { --gas: #e2502f; }
+.art-bore.is-exhaust { --gas: #55565a; }
+.art-bore span { position: absolute; inset-inline: 3px; inset-block: 8% -60%; translate: 0 calc(var(--depth) * 30%); padding-block-start: 2.6rem; border-radius: 0.3rem 0.3rem 0 0; background: linear-gradient(#0000 0.6rem, #30383c 0.6rem 0.8rem, #0000 0.8rem 1.15rem, #30383c 1.15rem 1.35rem, #0000 1.35rem 1.7rem, #30383c 1.7rem 1.95rem, #0000 1.95rem), linear-gradient(90deg, #7d868b, #cfd5d8 35%, #8c959a); text-align: center; font: 600 0.85rem/1 var(--font-mono); color: #12191c; transition: translate 900ms cubic-bezier(.45, 0, .55, 1); }
+.room-tile:hover .art-bore { --depth: var(--turned); }
+
 .ledger { display: grid; gap: 1rem 4rem; margin-block-start: clamp(4rem, 10vw, 7rem); scroll-margin-block-start: 1.5rem; }
 .ledger-kicker { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; font: 500 0.66rem/1.5 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--theme-muted-strong); }
 .ledger-kicker span { font: italic 400 1.15rem/1 var(--font-display); letter-spacing: 0; color: var(--theme-highlight); }
@@ -92,6 +102,7 @@
   .room-tile.is-moodboard { grid-column: span 5; }
   .room-tile.is-wheels { grid-column: span 5; }
   .room-tile.is-gpu { grid-column: span 7; }
+  .room-tile.is-engine { grid-column: span 12; }
   .ledger-row { grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1.75rem; }
 }
 

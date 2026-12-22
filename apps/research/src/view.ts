@@ -13,6 +13,8 @@ import { isFoundationsPath } from "./foundations/map";
 import { indexDialogView, siteBarView, siteFooterView } from "./compass/view";
 import { homeView } from "./home/view";
 import { e46View } from "./e46/view";
+import { isEnginePath } from "./m54/parts";
+import { engineView } from "./m54/view";
 
 export function view(model: Model, h: HtmlBuilder<Message>): Document {
   const room = roomView(model, h);
@@ -25,6 +27,9 @@ export function view(model: Model, h: HtmlBuilder<Message>): Document {
 function roomView(model: Model, h: HtmlBuilder<Message>): Document {
   if (model.path.replace(/\/$/, "") === "/e46") {
     return e46View(h);
+  }
+  if (isEnginePath(model.path)) {
+    return engineView(model, h);
   }
   if (model.path === "/wheels" || model.path.startsWith("/wheels/")) {
     return wheelAtlasView(model, h);
