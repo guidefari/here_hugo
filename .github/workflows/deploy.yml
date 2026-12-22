@@ -62,6 +62,8 @@ jobs:
 
       - name: Plan listening room
         env: &listening_env
+          BANDCAMP_ACCESS_ISSUER: ${{ vars.BANDCAMP_ACCESS_ISSUER }}
+          BANDCAMP_ACCESS_AUDIENCE: ${{ vars.BANDCAMP_ACCESS_AUDIENCE }}
           LISTENER_MODE: ${{ vars.LISTENER_MODE || 'off' }}
           GBFM_CLIENT_ID: ${{ vars.GBFM_CLIENT_ID }}
           GBFM_OAUTH_ISSUER: https://api.goosebumps.fm/auth

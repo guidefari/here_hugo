@@ -68,6 +68,25 @@ export const listeningPlays = sqliteTable(
   (table) => [primaryKey({ columns: [table.accountId, table.playedAt, table.uri] })],
 );
 
+export const bandcampPlays = sqliteTable(
+  "bandcamp_plays",
+  {
+    accountId: text("account_id").notNull(),
+    playedAt: integer("played_at").notNull(),
+    trackId: text("track_id").notNull(),
+    listenedMs: integer("listened_ms").notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    url: text("url").notNull(),
+    artId: text("art_id"),
+    collectedAt: integer("collected_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.trackId, table.playedAt] }),
+    check("bandcamp_listened", sql`${table.listenedMs} > 0`),
+    check("bandcamp_duration", sql`${table.durationMs} > 0`),
+  ],
+);
+
 export const historySync = sqliteTable("history_sync", {
   source: text("source").primaryKey(),
   accountId: text("account_id"),

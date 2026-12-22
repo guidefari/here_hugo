@@ -12,6 +12,8 @@ import { cataloguePage } from "../../../packages/spotify-api/catalogue-page";
 import { Enrichment } from "../../../packages/spotify-api/playlist-enrichment";
 import { applyEnrichment } from "../../../packages/spotify-api/apply-enrichment";
 import type { D1Database } from "@cloudflare/workers-types";
+import { bandcamp } from "./bandcamp";
+import type { BandcampEnv } from "./bandcamp";
 import { covers } from "./covers";
 import type { CoverBucket } from "./covers";
 import { Effect } from "effect";
@@ -32,7 +34,7 @@ import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
 import { handleListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
 
-interface Environment extends ListenerEnv {
+interface Environment extends ListenerEnv, BandcampEnv {
   readonly CURRENT: Store;
   readonly MONITOR?: Pick<Store, "put">;
   readonly PUBLISH_KEY?: string;
@@ -94,6 +96,9 @@ export default {
     }
     if (pathname.startsWith("/api/covers/")) {
       return covers(request, env.COVERS, { fetch: (input, init) => fetch(input, init) }, ctx);
+    }
+    if (pathname === "/api/bandcamp" || pathname.startsWith("/api/bandcamp/")) {
+      return bandcamp(request, env, Date.now());
     }
     if (pathname === "/api/health") {
       return historyHealth(request, env.HISTORY, Date.now());

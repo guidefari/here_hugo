@@ -38,6 +38,14 @@ export default Stack(
             LISTENER_ENCRYPTION_KEYS: yield* Config.Redacted("LISTENER_ENCRYPTION_KEYS"),
           }
         : {};
+    const bandcampAccess = {
+      BANDCAMP_ACCESS_ISSUER: yield* Config.String("BANDCAMP_ACCESS_ISSUER").pipe(
+        Config.withDefault(""),
+      ),
+      BANDCAMP_ACCESS_AUDIENCE: yield* Config.String("BANDCAMP_ACCESS_AUDIENCE").pipe(
+        Config.withDefault(""),
+      ),
+    };
     const build = yield* Build("ListeningRoom", {
       cwd: "apps/spotify",
       command: "bun run build",
@@ -72,7 +80,7 @@ export default Stack(
     const covers = production
       ? yield* R2.Bucket("Covers", { name: coverArchive }).pipe(RemovalPolicy.protect())
       : R2.Bucket.lookup({ name: coverArchive });
-    const storage = { CURRENT: snapshot, HISTORY: history, COVERS: covers };
+    const storage = { CURRENT: snapshot, HISTORY: history, COVERS: covers, ...bandcampAccess };
     const bindings = listener ? { ...storage, LISTENER_STATE: listener, ...connection } : storage;
     const site = yield* Worker("NowPlaying", {
       name: `here-spotify-${stage}`,
