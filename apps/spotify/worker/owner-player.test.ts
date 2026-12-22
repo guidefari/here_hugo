@@ -8,7 +8,7 @@ import { ownerPlayer } from "./owner-player";
 
 const issuer = "https://example.cloudflareaccess.com";
 const audience = "a".repeat(64);
-const now = Date.UTC(2026, 11, 22, 18, 0);
+const now = Date.now();
 
 async function makeAuth() {
   const { privateKey, publicKey } = await generateKeyPair("RS256");
