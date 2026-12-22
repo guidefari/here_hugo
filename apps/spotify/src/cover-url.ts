@@ -9,12 +9,15 @@ const spotifyId = /^[a-zA-Z0-9]{22}$/;
 const spotifyTrack = /^(?:spotify:track:|https:\/\/open\.spotify\.com\/track\/)([a-zA-Z0-9]{22})$/;
 const spotifyAlbum = /^https:\/\/open\.spotify\.com\/album\/([a-zA-Z0-9]{22})$/;
 const spotifyCoverSize = /(\/image\/ab67616d)(?:00001e02|0000b273|00004851)/;
+const bandcampCoverSize = /^(https:\/\/f4\.bcbits\.com\/img\/a[0-9]+)_(?:2|5)\.jpg$/;
 
 const isLocal = (source: string) =>
   /^\/(?![/\\])/.test(source) || source.startsWith("data:") || URL.parse(source)?.origin === ownCdn;
 
 const sizedSource = (source: string, size: CoverSize) =>
-  source.replace(spotifyCoverSize, size === 640 ? "$10000b273" : "$100001e02");
+  source
+    .replace(spotifyCoverSize, size === 640 ? "$10000b273" : "$100001e02")
+    .replace(bandcampCoverSize, size === 640 ? "$1_5.jpg" : "$1_2.jpg");
 
 export function coverUrl(source: string | null | undefined, size: CoverSize = 300) {
   if (!source) {

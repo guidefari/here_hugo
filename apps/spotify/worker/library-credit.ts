@@ -4,6 +4,8 @@ import { drizzle } from "drizzle-orm/d1";
 import { Effect, Option, Schema } from "effect";
 import { artistCreditsKey, ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
 import { commaArtistsKey, decodeCommaArtists } from "../../../packages/spotify-api/comma-artists";
+import type { BandcampReleases } from "../../../packages/spotify-api/bandcamp-d1";
+import { bandcampReleases } from "./bandcamp-releases";
 import { historySync, listeningPlays as plays } from "../../../packages/spotify-api/history-schema";
 import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
@@ -70,7 +72,11 @@ function albumArtists(songs: ReadonlyMap<string, ReadonlyArray<string>>) {
   return chosen.map(([name]) => name);
 }
 
-function aggregate(rows: ReturnType<typeof parseHistory>, limit: number): Page["history"] {
+function aggregate(
+  rows: ReturnType<typeof parseHistory>,
+  limit: number,
+  releases: BandcampReleases,
+): Page["history"] {
   const tracks = new Map<string, ReturnType<typeof parseHistory>[number]>();
   for (const row of rows) {
     const track = tracks.get(row.uri);
@@ -97,14 +103,12 @@ function aggregate(rows: ReturnType<typeof parseHistory>, limit: number): Page["
     plays: ranked.reduce((total, track) => total + track.plays, 0),
     first: ranked.length ? Math.min(...ranked.map((track) => track.first)) : null,
     last: ranked.length ? Math.max(...ranked.map((track) => track.last)) : null,
-    tracks: ranked.slice(0, limit).map(({ uri, title, artist, album, plays: total, last }) => ({
-      title,
-      artist,
-      album,
-      url: listeningLink(uri),
-      plays: total,
-      last,
-    })),
+    tracks: ranked.slice(0, limit).map(({ uri, title, artist, album, plays: total, last }) => {
+      const url = releases.links.get(uri) ?? listeningLink(uri);
+      const track = { title, artist, album, url, plays: total, last };
+      const artwork = releases.artwork[uri];
+      return artwork === undefined ? track : { ...track, artwork };
+    }),
   };
 }
 
@@ -146,11 +150,7 @@ function readHistory(
         )
         .groupBy(plays.uri, plays.artist, plays.album)
         .orderBy(plays.uri, plays.artist, plays.album);
-      const rows = parseHistory(raw).filter((row) => matches(row.uri, row.artist));
-      return {
-        rows,
-        history: aggregate(rows, target.album === null ? topTracks : albumTracks),
-      };
+      return parseHistory(raw).filter((row) => matches(row.uri, row.artist));
     },
     catch: () => new ListeningUnavailable(),
   });
@@ -346,7 +346,12 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
     if (offset > items.length || (expectedRevision !== null && expectedRevision !== revision)) {
       return new Response(null, { status: 409, headers });
     }
-    const { history, rows } = yield* readHistory(binding, selected, matches, hidden);
+    const rows = yield* readHistory(binding, selected, matches, hidden);
+    const releases = yield* bandcampReleases(
+      binding,
+      rows.map((row) => row.uri),
+    );
+    const history = aggregate(rows, selected.album === null ? topTracks : albumTracks, releases);
     const songs = new Map(
       [
         ...saved.map((track) => ({ uri: `spotify:track:${track.trackId}`, artist: track.artist })),

@@ -8,6 +8,7 @@ import type { TimelineEntry, TimelinePage } from "../shared/timeline";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
+import { bandcampReleases, withBandcampLink } from "./bandcamp-releases";
 import { loadLikeAssociations, playRefs } from "./listening-refs";
 import type { Store } from "./poll";
 
@@ -154,8 +155,16 @@ export async function listeningTimeline(
     const links = pageEntries.some((entry) => entry.kind === "play")
       ? await Effect.runPromise(loadLikeAssociations(current, hidden))
       : null;
+    const releases = await Effect.runPromise(
+      bandcampReleases(
+        db,
+        pageEntries.map((entry) => (entry.kind === "play" ? entry.uri : null)),
+      ),
+    );
     const entries = pageEntries.map((entry) =>
-      entry.kind === "play" ? { ...entry, ...playRefs(entry, links) } : entry,
+      entry.kind === "play"
+        ? withBandcampLink({ ...entry, ...playRefs(entry, links) }, releases)
+        : entry,
     );
     const visiblePlays = entries.filter((entry) => entry.kind === "play");
     const last = entries.at(-1);
@@ -165,6 +174,9 @@ export async function listeningTimeline(
         : null;
     const warning = plays.health.coverageWarningAt;
     const lastSync = plays.health.lastSuccessAt;
+    const covers = artwork
+      ? await Effect.runPromise(artworkFor(albumGroups(visiblePlays), artwork))
+      : {};
     return Response.json(
       {
         day,
@@ -175,9 +187,7 @@ export async function listeningTimeline(
           (warning !== null && warning >= since && warning <= until) ||
           (until === now && (lastSync === null || now - lastSync >= 900_000)) ||
           (since < archiveGap.end && until >= archiveGap.start),
-        artwork: artwork
-          ? await Effect.runPromise(artworkFor(albumGroups(visiblePlays), artwork))
-          : {},
+        artwork: { ...covers, ...releases.artwork },
       } satisfies typeof TimelinePage.Type,
       { headers },
     );

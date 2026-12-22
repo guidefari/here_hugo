@@ -6,6 +6,7 @@ import type { Store } from "./poll";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
+import { bandcampReleases, withBandcampLink } from "./bandcamp-releases";
 import { loadLikeAssociations, withAlbumRankRefs, withPlayRefs } from "./listening-refs";
 
 export async function listening(
@@ -55,11 +56,23 @@ export async function listening(
       ),
     ),
     Effect.flatMap((page) =>
-      artwork
-        ? artworkFor(albumGroups(page.recent), artwork).pipe(
-            Effect.map((found) => ({ ...page, artwork: found })),
-          )
-        : Effect.succeed(page),
+      Effect.all(
+        [
+          artwork ? artworkFor(albumGroups(page.recent), artwork) : Effect.succeed(page.artwork),
+          bandcampReleases(binding, [
+            ...page.recent.map((play) => play.uri),
+            ...[...page.artists, ...page.albums, ...page.tracks].map((rank) => rank.sample),
+          ]),
+        ],
+        { concurrency: "unbounded" },
+      ).pipe(
+        Effect.map(([found, releases]) => ({
+          ...page,
+          recent: page.recent.map((play) => withBandcampLink(play, releases)),
+          tracks: page.tracks.map((rank) => withBandcampLink(rank, releases)),
+          artwork: { ...found, ...releases.artwork },
+        })),
+      ),
     ),
     Effect.match({
       onSuccess: (page) => Response.json(page, { headers }),

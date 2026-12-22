@@ -5,6 +5,7 @@ import { EntityCursor, EntityKind, monthRange } from "../../../packages/spotify-
 import type { EntityPage, ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
 import { listeningVisibility } from "./listening-visibility";
+import { bandcampReleases, withBandcampLink } from "./bandcamp-releases";
 import { loadLikeAssociations, playRefs, withAlbumRankRefs } from "./listening-refs";
 import { artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
@@ -92,12 +93,27 @@ export async function listeningEntities(
       }).pipe(Effect.flatMap((page) => withRankRefs(page, current, hidden))),
     ),
     Effect.flatMap((page) =>
-      artwork
-        ? artworkFor(
-            page.items.map((item) => [item.sample ?? ""]),
-            artwork,
-          ).pipe(Effect.map((found) => ({ ...page, artwork: found })))
-        : Effect.succeed(page),
+      Effect.all(
+        [
+          artwork
+            ? artworkFor(
+                page.items.map((item) => [item.sample ?? ""]),
+                artwork,
+              )
+            : Effect.succeed(page.artwork),
+          bandcampReleases(
+            binding,
+            page.items.map((item) => item.sample),
+          ),
+        ],
+        { concurrency: "unbounded" },
+      ).pipe(
+        Effect.map(([found, releases]) => ({
+          ...page,
+          items: page.items.map((item) => withBandcampLink(item, releases)),
+          artwork: { ...found, ...releases.artwork },
+        })),
+      ),
     ),
     Effect.match({
       onSuccess: (page) => Response.json(page, { headers }),

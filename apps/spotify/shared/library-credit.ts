@@ -18,6 +18,7 @@ export const CreditTrack = Schema.Struct({
   artist: Schema.String,
   album: Schema.String,
   url: Schema.NullOr(Schema.String),
+  artwork: Schema.optionalKey(Schema.String),
   plays: Count,
   last: Schema.NullOr(Schema.Number),
 });
