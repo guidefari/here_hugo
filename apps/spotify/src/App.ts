@@ -1,6 +1,6 @@
 import { Command } from "@effect/ui";
 import { Effect, Match, Schema } from "effect";
-import { broadcast, remindersEnabled, safeLink } from "./data";
+import { broadcast, isSpotifyNow, remindersEnabled, safeLink } from "./data";
 import {
   Room,
   Message,
@@ -173,10 +173,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
     title = "Can’t connect";
     detail = "Playback is unavailable. Retrying in 30 seconds.";
   }
-  const commaNames = namesFor(
-    m.now?.service !== "Apple Music" && !track?.url?.startsWith("https://music.apple.com/"),
-    m.creditNames,
-  );
+  const commaNames = namesFor(isSpotifyNow(m.now, track?.url), m.creditNames);
   const standIn = pick ? "Featured playlist" : "Guidefari’s listening room";
   const albumLink =
     track && detail === track.album

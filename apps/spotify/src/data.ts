@@ -25,7 +25,7 @@ export const Track = Schema.Struct({
 
 export const NowPlaying = Schema.Struct({
   recentApple: Schema.optionalKey(Track),
-  service: Schema.optionalKey(Schema.Literals(["Spotify", "Apple Music"])),
+  service: Schema.optionalKey(Schema.Literals(["Spotify", "Apple Music", "Bandcamp"])),
   state: Schema.Literals(["playing", "paused", "idle", "disconnected"]),
   track: Schema.NullOr(Track),
 });
@@ -40,6 +40,11 @@ export const PlaybackFeed = Schema.Struct({
     }),
   ),
 });
+
+export const isSpotifyNow = (
+  now: typeof PlaybackFeed.Type | null | undefined,
+  url: string | null | undefined,
+) => (now?.service ?? "Spotify") === "Spotify" && !url?.startsWith("https://music.apple.com/");
 
 export const Recording = Schema.Struct({
   ...Track.fields,

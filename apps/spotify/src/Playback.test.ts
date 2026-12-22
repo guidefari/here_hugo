@@ -61,3 +61,12 @@ it("keeps refs when decoding the feed", async () => {
   const current = await readNowPlaying();
   expect(current.track?.artistRefs).toEqual(artistRefs);
 });
+
+it("names Bandcamp and links to the track there", async () => {
+  const url = "https://danks.bandcamp.com/track/old-grey-whistle-test";
+  const html = await render(
+    PlaybackFeed.make({ service: "Bandcamp", state: "playing", track: { ...track, url } }),
+  );
+  expect(html).toContain(" · Bandcamp");
+  expect(html).toContain(`href="${url}"`);
+});

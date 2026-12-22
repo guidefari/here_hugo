@@ -1,6 +1,6 @@
 import { ArtistCredit } from "./ArtistCredit";
 import { namesFor } from "./credit-links";
-import { safeLink, remindersEnabled } from "./data";
+import { isSpotifyNow, safeLink, remindersEnabled } from "./data";
 import { RowActions } from "./RowActions";
 import { Room, Message, Icon } from "./room";
 import type { Model } from "./room";
@@ -42,12 +42,7 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
                 h,
                 track.artist,
                 m.now?.track?.artistRefs,
-                namesFor(
-                  !recent &&
-                    m.now?.service !== "Apple Music" &&
-                    !track.url?.startsWith("https://music.apple.com/"),
-                  m.creditNames,
-                ),
+                namesFor(!recent && isSpotifyNow(m.now, track.url), m.creditNames),
               ),
             ),
           )
@@ -57,7 +52,13 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
           id: "menu-onair",
           title: track.title,
           external: link,
-          remind: remindersEnabled ? { kind: "track", title: track.title, url: link } : null,
+          remind: remindersEnabled
+            ? {
+                kind: "track",
+                title: track.title,
+                url: m.now?.service === "Bandcamp" ? null : link,
+              }
+            : null,
         })
       : null,
     h.button

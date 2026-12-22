@@ -1,7 +1,8 @@
-import { safeLink } from "./data";
+import { isSpotifyNow, safeLink } from "./data";
 import { icons } from "./icons";
 import { pickArt } from "./cover-url";
 import { providerName } from "./provider";
+import { sourceLabel } from "./recent-feed";
 import type { RecentEntry, RecentRow } from "./recent-feed";
 import { albumHref, recordingHref } from "./route";
 import { ArtistCredit } from "./ArtistCredit";
@@ -46,8 +47,7 @@ const spinOf = (m: typeof Model.Type, rows: ReadonlyArray<RecentRow>): Spin => {
       album: now.track.album,
       artistRefs: now.track.artistRefs,
       albumHref: albumHref(now.track.albumRef),
-      spotify:
-        now.service !== "Apple Music" && !now.track.url?.startsWith("https://music.apple.com/"),
+      spotify: isSpotifyNow(now, now.track.url),
       art: pickArt(now.track.artwork, now.track.albumRef, now.track.url),
       url: now.track.url,
       service: now.service ?? null,
@@ -66,7 +66,7 @@ const spinOf = (m: typeof Model.Type, rows: ReadonlyArray<RecentRow>): Spin => {
       spotify: last.source === "spotify",
       art: last.source === "spotify" ? pickArt(last.art, last.albumRef, last.href) : last.art,
       url: last.href,
-      service: last.source === "lastfm" ? "Last.fm" : "Spotify",
+      service: sourceLabel[last.source],
       when: hm.format(last.playedAt),
     };
   }
