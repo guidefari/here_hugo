@@ -181,25 +181,39 @@ export async function labelLibrary(
     return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
   }
   try {
-    const [{ items, indexing }, facts, plays] = await Promise.all([
+    const filterLabel = new URL(request.url).searchParams.get("label");
+    const targetKey = filterLabel ? labelKey(filterLabel) : null;
+    const [{ items: allItems, indexing }, facts, plays] = await Promise.all([
       labelItems(store, db),
       readFacts(store).catch(() => null),
       readLabelPlays(store).catch(() => null),
     ]);
+    const items = targetKey
+      ? allItems.filter((item) => labelKey(item.label) === targetKey)
+      : allItems;
     const known = Object.fromEntries(
-      Object.entries(facts?.labels ?? {}).flatMap(([key, value]) => (value ? [[key, value]] : [])),
+      Object.entries(facts?.labels ?? {}).flatMap(([key, value]) =>
+        value && (!targetKey || key === targetKey) ? [[key, value]] : [],
+      ),
     );
+    const filteredPlays =
+      targetKey && plays?.labels
+        ? plays.labels[targetKey]
+          ? { [targetKey]: plays.labels[targetKey] }
+          : {}
+        : plays?.labels;
     const body: typeof LabelLibrary.Type = LabelLibrary.make({ items, indexing });
-    const enrichment = facts
-      ? await enrichmentStatus(items, facts, now).pipe(
-          Effect.provide(metadataCatalogLayer(store)),
-          Effect.runPromise,
-        )
-      : null;
+    const enrichment =
+      facts && !targetKey
+        ? await enrichmentStatus(allItems, facts, now).pipe(
+            Effect.provide(metadataCatalogLayer(store)),
+            Effect.runPromise,
+          )
+        : null;
     const enriched = {
       ...body,
       facts: Object.keys(known).length ? known : undefined,
-      plays: plays?.labels,
+      plays: filteredPlays,
       enrichment,
     };
     return Response.json(enriched, { headers });

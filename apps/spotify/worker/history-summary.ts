@@ -7,19 +7,39 @@ import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 
 const offsetAt = (format: Intl.DateTimeFormat, at: number) => {
-  const parts = Object.fromEntries(format.formatToParts(at).map((p) => [p.type, p.value]));
-  const local = Date.UTC(
-    Number(parts.year),
-    Number(parts.month) - 1,
-    Number(parts.day),
-    Number(parts.hour) % 24,
-    Number(parts.minute),
-    Number(parts.second),
-  );
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  for (const part of format.formatToParts(at)) {
+    if (part.type === "year") {
+      year = Number(part.value);
+    } else if (part.type === "month") {
+      month = Number(part.value);
+    } else if (part.type === "day") {
+      day = Number(part.value);
+    } else if (part.type === "hour") {
+      hour = Number(part.value) % 24;
+    } else if (part.type === "minute") {
+      minute = Number(part.value);
+    } else if (part.type === "second") {
+      second = Number(part.value);
+    }
+  }
+  const local = Date.UTC(year, month - 1, day, hour, minute, second);
   return local - Math.floor(at / 1000) * 1000;
 };
 
+const monthStartsCache = new Map<string, ReadonlyArray<{ at: number; key: number }>>();
+
 export function monthStarts(zone: string, first: number, last: number) {
+  const cacheKey = `${zone}:${first}:${last}`;
+  const cached = monthStartsCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
   const format = new Intl.DateTimeFormat("en-US", {
     timeZone: zone,
     hourCycle: "h23",
@@ -38,6 +58,10 @@ export function monthStarts(zone: string, first: number, last: number) {
       starts.push({ at: wall - offsetAt(format, guess), key: year * 100 + month });
     }
   }
+  if (monthStartsCache.size > 32) {
+    monthStartsCache.clear();
+  }
+  monthStartsCache.set(cacheKey, starts);
   return starts;
 }
 

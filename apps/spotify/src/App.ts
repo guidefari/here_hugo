@@ -313,7 +313,7 @@ export const App = Room.make({
       savedLoading: route.view === "saved",
       savedError: false,
       catalogue: null,
-      catalogueLoading: route.view !== "history",
+      catalogueLoading: route.view === "playlists" || !broadcast,
       catalogueBusy: false,
       catalogueError: null,
       catalogueAppend: false,
@@ -332,13 +332,15 @@ export const App = Room.make({
       .run(LoadNow.make({}))
       .run(LoadCreditNames.make({}))
       .run(LoadListening.make({ cursor: null, append: false }))
-      .run(LoadRotation.make({}))
       .run(WatchRoute.make({}))
       .run(Clock.make({}));
+    const withRotation = route.view === "recent" ? start.run(LoadRotation.make({})) : start;
     const shelved =
-      route.view === "history"
-        ? start
-        : start.run(LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }));
+      route.view === "playlists" || !broadcast
+        ? withRotation.run(
+            LoadCatalogue.make({ filter: publicInitial, cursor: null, append: false }),
+          )
+        : withRotation;
     const ready = Match.value(route.view).pipe(
       Match.when("labels", () => shelved.run(LoadLabels.make({}))),
       Match.when("recording", () => (id ? shelved.run(LoadRecording.make({ id })) : shelved)),
@@ -477,9 +479,13 @@ export const App = Room.make({
         ),
         Match.when("now", () => step.run(FocusMain.make({}).pipe(Command.asNoop))),
         Match.whenOr("recent", "history", "playlists", "upcoming", () => {
-          const next =
+          const withForgotten =
             view === "recent" && !$.model.forgotten ? step.run(LoadForgotten.make({})) : step;
-          return $.model.catalogue || $.model.catalogueLoading || view === "history"
+          const next =
+            view === "recent" && !$.model.rotation
+              ? withForgotten.run(LoadRotation.make({}))
+              : withForgotten;
+          return view !== "playlists" || $.model.catalogue || $.model.catalogueLoading
             ? next
             : next
                 .evolve({ catalogueLoading: true })
