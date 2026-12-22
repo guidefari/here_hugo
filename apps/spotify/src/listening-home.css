@@ -256,6 +256,15 @@
 .section .tiles.is-rack {
   grid-template-columns: repeat(8, minmax(0, 1fr));
 }
+.stand-open.is-placeholder {
+  visibility: hidden;
+}
+.stand-week.is-placeholder {
+  opacity: 0;
+}
+.rotation.is-waiting .sleeve {
+  animation: breathe 1.4s ease-in-out infinite;
+}
 .is-rack :is(.tile-title, .tile-credit) {
   overflow: hidden;
   white-space: nowrap;

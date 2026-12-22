@@ -1279,15 +1279,19 @@ export const App = Room.make({
           .attr("type", "button")
           .on("click", Message.SkippedToContent())
           .children("Skip to content"),
-        h.header
-          .class("station")
+        h.div
+          .class("chrome")
           .children(
-            h.a.class("brand").attr("href", "/").children("Listening room"),
-            SectionTabs(h, m),
-            Playback(h, m),
-            Utilities(h, m),
+            h.header
+              .class("station")
+              .children(
+                h.a.class("brand").attr("href", "/").children("Listening room"),
+                SectionTabs(h, m),
+                Playback(h, m),
+                Utilities(h, m),
+              ),
+            h.div.class("station-sub").children(SubTabs(h, m), LogClock(h, m)),
           ),
-        h.div.class("station-sub").children(SubTabs(h, m), LogClock(h, m)),
         TabBar(h, m),
         About(h, m),
         m.notFound

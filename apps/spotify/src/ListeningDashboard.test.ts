@@ -83,6 +83,12 @@ it("shows delay copy only in the header status, not inside the view", async () =
   expect(html).not.toContain("Collection delayed");
 });
 
+it("reserves rotation and week space while rotation data is still loading", async () => {
+  const html = await render(page, { rotation: null });
+  expect(html).toContain('class="rotation is-waiting"');
+  expect(html).toContain('class="stand-week is-placeholder"');
+});
+
 it("shows what is on the deck before the log", async () => {
   const html = await render(page);
   expect(html).toContain('class="stand is-last"');

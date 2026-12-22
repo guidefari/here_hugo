@@ -10,8 +10,12 @@ import { albumCreditHref, namesFor } from "./credit-links";
 import { Cover, Icon, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { stamp } from "./ListeningStatus";
+import { CoverTile, TileGrid } from "./CoverTile";
 import { AlbumGrid } from "./ListeningParts";
 import "./listening-home.css";
+
+const blank = "\u00a0";
+const rotationShown = 8;
 
 const Freshness = Room.fragment((h, m: typeof Model.Type) => {
   const last = m.listening?.health.lastSuccessAt ?? null;
@@ -35,7 +39,13 @@ const Freshness = Room.fragment((h, m: typeof Model.Type) => {
 
 const Week = Room.fragment((h, m: typeof Model.Type) => {
   const summary = m.rotation?.summary;
-  if (!summary || !summary.plays) {
+  if (!summary) {
+    return h.ul
+      .class("stand-week is-placeholder")
+      .attr("aria-hidden", "true")
+      .children(h.li.children(blank));
+  }
+  if (!summary.plays) {
     return null;
   }
   const days = m.rotation?.days ?? "7";
@@ -103,7 +113,9 @@ export const Stand = Room.fragment(
                       namesFor(heard.spotify === true, input.m.creditNames),
                     ),
                   )
-              : null,
+              : heard.state === "loading"
+                ? h.p.class("stand-artist").attr("aria-hidden", "true").children(blank)
+                : null,
             heard.album && heard.album !== heard.title
               ? h.p
                   .class("stand-album")
@@ -114,7 +126,9 @@ export const Stand = Room.fragment(
                       heard.albumHref ?? albumCreditHref(heard.artist, heard.album),
                     ),
                   )
-              : null,
+              : heard.state === "loading"
+                ? h.p.class("stand-album").attr("aria-hidden", "true").children(blank)
+                : null,
             external
               ? h.a
                   .class("button stand-open")
@@ -122,7 +136,12 @@ export const Stand = Room.fragment(
                   .attr("target", "_blank")
                   .attr("rel", "noreferrer")
                   .children(`Open in ${provider ?? "player"}`, Icon(h, icons.open))
-              : null,
+              : heard.state === "loading"
+                ? h.span
+                    .class("button stand-open is-placeholder")
+                    .attr("aria-hidden", "true")
+                    .children(blank)
+                : null,
             h.p.class("stand-meta").children(heardStatus(heard)),
             Freshness(h, input.m),
           ),
@@ -131,10 +150,39 @@ export const Stand = Room.fragment(
   },
 );
 
+const WaitingRotation = Room.fragment((h) =>
+  h.section
+    .class("rotation is-waiting")
+    .attr("aria-hidden", "true")
+    .children(
+      h.div
+        .class("rotation-head")
+        .children(h.h2.children("On rotation"), h.p.children("Most played albums, last 7 days")),
+      TileGrid(
+        h,
+        Array.from({ length: rotationShown }, (_, index) =>
+          CoverTile(h, {
+            key: `rotation-waiting-${index}`,
+            title: blank,
+            href: null,
+            art: null,
+            slot: "rack",
+            credit: blank,
+            meta: blank,
+          }),
+        ),
+        "rack",
+      ),
+    ),
+);
+
 export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
   const page = m.rotation;
-  const albums = page?.albums.slice(0, 8) ?? [];
-  if (!page || !albums.length) {
+  if (!page) {
+    return WaitingRotation(h);
+  }
+  const albums = page.albums.slice(0, rotationShown);
+  if (!albums.length) {
     return null;
   }
   return h.section

@@ -230,6 +230,12 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
   margin-top: var(--space-0-5);
   color: var(--muted);
 }
+.is-rack .tile-meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .tile-rank {
   color: var(--ink);
   font-weight: 800;
