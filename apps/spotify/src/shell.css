@@ -358,9 +358,14 @@
   }
   .sub-tabs {
     flex: 1;
+    flex-wrap: nowrap;
+    gap: 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .sub-tabs a {
-    padding-inline: var(--space-2);
+    padding-inline: var(--space-1-5);
   }
   .log-clock {
     flex-basis: 100%;
