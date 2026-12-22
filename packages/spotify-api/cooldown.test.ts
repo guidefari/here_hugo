@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 import {
+  catalogDailyUnits,
+  catalogSpendKey,
   cooldownKeys,
   deferSpotify,
   spotifyBackgroundFetch,
@@ -318,4 +320,24 @@ it("keeps history, playback and likes running when album lookups are refused", a
     { group: "catalog", until: now + 76_800_000, kind: "quota" },
   ]);
   expect(await spotifyBlocks(store, now + 76_800_000)).toEqual([]);
+});
+
+it("counts every album in a batch and pauses only lookups until the day's window ends", async () => {
+  const { store, entries } = memoryStore();
+  const { send, calls } = provider(() => new Response("ok"));
+  let current = now;
+  const request = spotifyBackgroundFetch(store, send, () => current);
+  for (let sent = 0; sent < catalogDailyUnits; sent += 20) {
+    expect((await request(albums(20))).status).toBe(200);
+    current += 300_000;
+  }
+  expect((await request(albums(20))).status).toBe(429);
+  expect(calls).toHaveLength(catalogDailyUnits / 20);
+  expect(await spotifyBlocks(store, current)).toEqual([
+    { group: "catalog", until: now + 86_400_000, kind: "budget" },
+  ]);
+  expect((await request(api)).status).toBe(200);
+  current = now + 86_400_000;
+  expect((await request(albums(20))).status).toBe(200);
+  expect(entries.get(catalogSpendKey)).toBe(JSON.stringify({ since: current, units: 20 }));
 });

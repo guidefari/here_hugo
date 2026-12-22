@@ -9,6 +9,9 @@ export const cooldownKeys: Record<SpotifyGroup, string> = {
   likes: "spotify:cooldown:v2:likes",
   catalog: "spotify:cooldown:v1",
 };
+export const catalogSpendKey = "spotify:spend:v1:catalog";
+export const catalogDailyUnits = 400;
+const dayMs = 86_400_000;
 const fallbackMs = 30 * 60 * 1000;
 const Deadline = Schema.Number.check(
   Schema.isInt(),
@@ -21,9 +24,14 @@ const decodeReason = Schema.decodeUnknownOption(
     Schema.Struct({ error: Schema.Struct({ reason: Schema.optionalKey(Schema.String) }) }),
   ),
 );
+const Spend = Schema.Struct({
+  since: Schema.Int,
+  units: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+const decodeSpend = Schema.decodeUnknownOption(Schema.fromJsonString(Spend));
 export const SpotifyBlock = Schema.Struct({
   until: Schema.Int,
-  kind: Schema.Literals(["quota", "rate", "unknown"]),
+  kind: Schema.Literals(["quota", "rate", "budget", "unknown"]),
 });
 const decodeBlock = Schema.decodeUnknownOption(Schema.fromJsonString(SpotifyBlock));
 const updates = new WeakMap<Store, Promise<void>>();
@@ -131,6 +139,26 @@ async function refusalKind(response: Response): Promise<(typeof SpotifyBlock.Typ
   return "unknown";
 }
 
+async function chargeCatalog(store: Store, url: URL, now: number): Promise<void> {
+  const cost = url.searchParams.get("ids")?.split(",").length ?? 1;
+  let spend: typeof Spend.Type;
+  try {
+    const stored = decodeSpend(await store.get(catalogSpendKey));
+    const current =
+      Option.isSome(stored) && stored.value.since <= now && now - stored.value.since < dayMs
+        ? stored.value
+        : { since: now, units: 0 };
+    spend = { since: current.since, units: current.units + cost };
+    await store.put(catalogSpendKey, JSON.stringify(spend));
+  } catch {
+    throw new Error("Spotify budget storage unavailable");
+  }
+  if (spend.units >= catalogDailyUnits) {
+    const until = await pause(store, "catalog", spend.since + dayMs);
+    await recordDetail(store, "catalog", { until, kind: "budget" });
+  }
+}
+
 export async function spotifyBlocks(store: Store, now: number) {
   const blocks = await Promise.all(
     spotifyGroups.map(async (group) => {
@@ -190,6 +218,10 @@ export function spotifyBackgroundFetch(
             status: 429,
             headers: { "retry-after": String(Math.ceil((until - now) / 1000)) },
           });
+        }
+        if (group === "catalog") {
+          await chargeCatalog(store, url, now);
+          checkCancelled(signal);
         }
         let response: Response;
         try {
