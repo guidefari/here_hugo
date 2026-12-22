@@ -17,10 +17,25 @@ const Details = Schema.Struct({
   art_id: Schema.NullOr(Schema.Int),
   label: Schema.optionalKey(Schema.NullOr(Schema.String)),
   label_id: Schema.optionalKey(Schema.NullOr(Schema.Int)),
-  tracks: Schema.NonEmptyArray(Schema.Struct({ duration: Schema.Finite })),
+  tracks: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ duration: Schema.optionalKey(Schema.NullOr(Schema.Finite)) })),
+  ),
 });
 
-const AlbumDetails = Schema.Struct({ bandcamp_url: Schema.String });
+const AlbumDetails = Schema.Struct({
+  bandcamp_url: Schema.String,
+  tracks: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        track_id: Schema.Int,
+        duration: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+      }),
+    ),
+  ),
+});
+
+const milliseconds = (seconds: number | null | undefined) =>
+  seconds !== null && seconds !== undefined && seconds > 0 ? Math.round(seconds * 1000) : null;
 
 // Bandcamp sets the ID only when the artist's page is linked to that label's own account.
 const labelOf = ({ label, label_id: id }: typeof Details.Type) =>
@@ -42,11 +57,14 @@ const make = Effect.gen(function* () {
       })
       .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-  const albumLink = Effect.fn("Room.albumLink")((id: number) =>
+  const albumInfo = Effect.fn("Room.albumInfo")((id: number) =>
     details("a", String(id)).pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(AlbumDetails)),
-      Effect.flatMap(({ bandcamp_url: url }) =>
-        Schema.decodeUnknownEffect(BandcampAlbumLink)(releaseLink(url)),
+      Effect.flatMap((album) =>
+        Schema.decodeUnknownEffect(BandcampAlbumLink)(releaseLink(album.bandcamp_url)).pipe(
+          Effect.orElseSucceed(() => null),
+          Effect.map((url) => ({ url, tracks: album.tracks ?? [] })),
+        ),
       ),
       Effect.timeout("5 seconds"),
       Effect.orElseSucceed(() => null),
@@ -54,10 +72,15 @@ const make = Effect.gen(function* () {
   );
 
   const lookup = Effect.fn("Room.lookupTrack")(
-    function* (trackId: string) {
+    function* (trackId: string, fallbackDurationMs?: number) {
       const track = yield* details("t", trackId).pipe(
         Effect.flatMap(HttpClientResponse.schemaBodyJson(Details)),
       );
+      const album = track.album_id ? yield* albumInfo(track.album_id) : null;
+      const durationMs =
+        milliseconds(track.tracks?.[0]?.duration) ??
+        milliseconds(album?.tracks.find((entry) => String(entry.track_id) === trackId)?.duration) ??
+        fallbackDurationMs;
       const known = {
         trackId,
         title: track.title.trim(),
@@ -66,9 +89,9 @@ const make = Effect.gen(function* () {
         url: releaseLink(track.bandcamp_url),
         artId: track.art_id === null ? null : String(track.art_id),
         label: labelOf(track),
-        durationMs: Math.round(track.tracks[0].duration * 1000),
+        durationMs,
       };
-      const albumUrl = track.album_id ? yield* albumLink(track.album_id) : null;
+      const albumUrl = album?.url ?? null;
       return yield* Schema.decodeUnknownEffect(BandcampTrack)(
         albumUrl === null ? known : { ...known, albumUrl },
       );

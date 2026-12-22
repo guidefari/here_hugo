@@ -67,13 +67,13 @@ const make = Effect.gen(function* () {
   const nowPlaying = yield* NowPlaying;
   const sending = yield* Semaphore.make(1);
 
-  const trackFor = Effect.fn("Scrobbler.trackFor")(function* (trackId: string) {
+  const trackFor = Effect.fn("Scrobbler.trackFor")(function* (trackId: string, durationMs: number) {
     const known = (yield* live.read).tracks[trackId];
     if (known) {
       return known;
     }
     const track = yield* room
-      .lookup(trackId)
+      .lookup(trackId, durationMs)
       .pipe(Effect.catchTag("TrackUnknown", () => Effect.succeed(null)));
     if (track) {
       yield* live.update((state) => ({
@@ -94,7 +94,7 @@ const make = Effect.gen(function* () {
     }));
 
   const sendOne = Effect.fn("Scrobbler.sendOne")(function* (item: Pending) {
-    const track = item.track ?? (yield* trackFor(item.trackId));
+    const track = item.track ?? (yield* trackFor(item.trackId, item.durationMs));
     if (!track) {
       return;
     }
@@ -151,7 +151,7 @@ const make = Effect.gen(function* () {
       return;
     }
     const { type: _, playing, ...listened } = heard;
-    const track = yield* trackFor(heard.trackId);
+    const track = yield* trackFor(heard.trackId, heard.durationMs);
     const { sent } = yield* live.update((now) => ({
       ...now,
       listen: { ...listened, track, playing },
