@@ -101,7 +101,13 @@ it("publishes visible changes and intact repeated slots, never treating snapshot
   await observe(t + 5, "advanced", [song("8"), song("7")], 1);
   const page = await read("day=2026-12-18&zone=UTC");
   expect(
-    page.entries.map((e) => (e.kind === "play" ? e.uri : [e.reason, ...e.songs.map((s) => s.id)])),
+    page.entries.map((e) =>
+      e.kind === "play"
+        ? e.uri
+        : e.kind === "observation"
+          ? [e.reason, ...e.songs.map((s) => s.id)]
+          : [e.kind, e.uri],
+    ),
   ).toEqual([
     ["gap", "7"],
     ["uncertain", "4"],
@@ -126,10 +132,11 @@ it("keeps the tie order and snapshot cutoff across pages, binding the cursor to 
   const cursor = `&cursor=${encodeURIComponent(first.nextCursor ?? "")}`;
   await play(t + 1, "new");
   const next = await read(query + cursor);
-  expect(next.entries.map((e) => (e.kind === "play" ? e.uri : e.reason))).toEqual([
-    "lastfm:00",
-    "baseline",
-  ]);
+  expect(
+    next.entries.map((e) =>
+      e.kind === "play" ? e.uri : e.kind === "observation" ? e.reason : e.kind,
+    ),
+  ).toEqual(["lastfm:00", "baseline"]);
   expect(next.nextCursor).toBeNull();
   expect((await request(`day=2026-12-18&zone=UTC${cursor}`)).status).toBe(400);
 });

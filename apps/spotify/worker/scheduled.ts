@@ -81,16 +81,16 @@ export async function scheduled(
       await env.CURRENT.put(key, value, options);
     },
   };
-  const remove = env.CURRENT.delete;
-  const store: Store = remove
-    ? {
-        ...baseStore,
-        delete: async (key) => {
-          invalidateHotKey(key);
-          await remove.call(env.CURRENT, key);
-        },
-      }
-    : baseStore;
+  const store: Store =
+    typeof env.CURRENT.delete === "function"
+      ? {
+          ...baseStore,
+          delete: async (key) => {
+            invalidateHotKey(key);
+            await env.CURRENT.delete?.(key);
+          },
+        }
+      : baseStore;
   const { HISTORY: db } = env;
   const report = reporter(env.MONITOR, now);
   const minute = Math.floor(now / 60_000);

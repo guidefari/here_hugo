@@ -120,7 +120,7 @@ export function createHotStore(
           entries.set(key, { value, expires: now() + ttl });
           return value;
         },
-        (error) => {
+        (error: unknown) => {
           inflight.delete(key);
           throw error;
         },
@@ -133,13 +133,12 @@ export function createHotStore(
       await store.put(key, value, putOptions);
     },
   };
-  const remove = store.delete;
-  if (remove) {
+  if (typeof store.delete === "function") {
     return {
       ...wrapped,
       async delete(key: string) {
         entries.delete(key);
-        await remove.call(store, key);
+        await store.delete?.(key);
       },
     };
   }
