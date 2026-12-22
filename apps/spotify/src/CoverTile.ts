@@ -13,13 +13,17 @@ type Input = {
   readonly rank?: number | null;
   readonly meta?: string | null;
   readonly extra?: Slot;
+  readonly expanded?: boolean;
 };
 
-const TileTitle = Room.fragment((h, { title, href, external }: Input) => {
+const TileTitle = Room.fragment((h, { title, href, external, expanded }: Input) => {
   if (!href) {
     return title;
   }
-  const link = h.a.attr("title", title).attr("href", href);
+  const link = h.a
+    .attr("title", title)
+    .attr("href", href)
+    .attr("aria-expanded", expanded === undefined ? undefined : expanded ? "true" : "false");
   return external
     ? link
         .attr("target", "_blank")
@@ -32,6 +36,7 @@ export const CoverTile = Room.fragment((h, tile: Input) =>
   h.li
     .key(tile.key)
     .class("tile")
+    .attr("data-open", tile.expanded ? "" : undefined)
     .children(
       tile.picture ?? Cover(h, tile.art, tile.title, tile.eager),
       h.strong.class("tile-title").children(TileTitle(h, tile)),
@@ -48,6 +53,7 @@ export const CoverTile = Room.fragment((h, tile: Input) =>
     ),
 );
 
-export const TileGrid = Room.fragment((h, tiles: Slots, layout: "wall" | "rack" = "wall") =>
-  h.ol.class(layout === "rack" ? "tiles is-rack" : "tiles").children(...tiles),
+export const TileGrid = Room.fragment(
+  (h, tiles: Slots, layout: "wall" | "rack" | "thumbs" = "wall") =>
+    h.ol.class(layout === "wall" ? "tiles" : `tiles is-${layout}`).children(...tiles),
 );

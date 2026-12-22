@@ -100,8 +100,13 @@ export function labelName(hash: string) {
   return new URLSearchParams(hash.slice(hash.indexOf("?") + 1)).get("name")?.trim() || null;
 }
 
-export function labelHref(name: string) {
-  return `#/labels?name=${encodeURIComponent(name)}`;
+export function labelRelease(hash: string) {
+  return new URLSearchParams(hash.split("?")[1]).get("release");
+}
+
+export function labelHref(name: string, release: string | null = null) {
+  const label = `#/labels?name=${encodeURIComponent(name)}`;
+  return release ? `${label}&release=${encodeURIComponent(release)}` : label;
 }
 
 export function recordingId(hash: string) {

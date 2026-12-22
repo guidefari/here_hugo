@@ -58,6 +58,7 @@ import {
   knownRoute,
   localDay,
   labelName,
+  labelRelease,
   parseRoute,
   recordingId,
   routeHref,
@@ -88,6 +89,26 @@ const FocusApple = Command.make("room/FocusApple", { args: {} }, () =>
     const block = document.querySelector<HTMLElement>("#apple-block");
     block?.scrollIntoView({ block: "start" });
     block?.focus();
+  }),
+);
+
+const RevealRelease = Command.make("room/RevealRelease", { args: {} }, () =>
+  Effect.callback<void>((resume) => {
+    const reveal = () => {
+      stop();
+      document.querySelector("#open-release")?.scrollIntoView({ block: "nearest" });
+      resume(Effect.void);
+    };
+    const observer = new MutationObserver(reveal);
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(reveal);
+    });
+    function stop() {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    }
+    observer.observe(document.body, { childList: true, subtree: true });
+    return Effect.sync(stop);
   }),
 );
 
@@ -240,6 +261,7 @@ export const App = Room.make({
       view: visibleView(route.view),
       notFound: !knownRoute(location.hash),
       labelName: labelName(location.hash),
+      labelRelease: labelRelease(location.hash),
       labelQuery: "",
       labelLetter: "",
       labelPage: 0,
@@ -391,10 +413,18 @@ export const App = Room.make({
             : next;
         }),
         Match.when("labels", () => {
-          const next = step.evolve({ labelName }).run(ShowRecord.make({}).pipe(Command.asNoop));
-          return $.model.labelsStatus === "idle"
-            ? next.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({}))
-            : next;
+          const { labelRelease } = target;
+          const sameLabel = $.model.view === "labels" && $.model.labelName === labelName;
+          const moved = step.evolve({ labelName, labelRelease });
+          const next = labelRelease
+            ? moved.run(RevealRelease.make({}).pipe(Command.asNoop))
+            : sameLabel
+              ? moved
+              : moved.run(ShowRecord.make({}).pipe(Command.asNoop));
+          if ($.model.labelsStatus === "idle") {
+            return next.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({}));
+          }
+          return sameLabel ? next.viewTransition(["release"]) : next;
         }),
         Match.when("recording", () => {
           const next = step
@@ -433,7 +463,12 @@ export const App = Room.make({
         Match.exhaustive,
       );
     },
-    LoadedLabels: ($, { labels }) => $.evolve({ labels, labelsStatus: "ready" }),
+    LoadedLabels: ($, { labels }) => {
+      const next = $.evolve({ labels, labelsStatus: "ready" });
+      return $.model.view === "labels" && $.model.labelRelease
+        ? next.run(RevealRelease.make({}).pipe(Command.asNoop))
+        : next;
+    },
     LabelsFailed: ($) => $.evolve({ labelsStatus: "failed" }),
     RetryLabels: ($) => $.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({})),
     SearchedLabels: ($, { query }) => $.evolve({ labelQuery: query, labelPage: 0 }),

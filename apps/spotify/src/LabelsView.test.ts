@@ -155,26 +155,41 @@ it("shows unknown diagnostics without implying healthy providers or a complete e
   ).toContain("Enrichment status unavailable");
 });
 
-it("deep links to complete release groups with artwork, credits and recording links", async () => {
-  const html = await render(labelHref(track.label.toLowerCase()));
-  expect(html.match(/<section/g)).toHaveLength(2);
+it("shows a label as covers only until one is opened", async () => {
+  const label = track.label.toLowerCase();
+  const wall = await render(labelHref(label));
+  expect(wall.match(/class="tile"/g)).toHaveLength(2);
+  expect(wall.match(/aria-expanded="false"/g)).toHaveLength(2);
+  expect(wall).toContain(labelHref(track.label, track.release).replaceAll("&", "&amp;"));
+  expect(wall).toContain(encodeURIComponent(track.image ?? ""));
+  expect(wall).toContain("2 saved tracks");
+  expect(wall).toContain("All labels");
+  for (const value of ["Next Song", "open-release", "Other"]) {
+    expect(wall).not.toContain(value);
+  }
+});
+
+it("opens one release beside its cover with its songs, credits and links", async () => {
+  const html = await render(labelHref(track.label, track.release));
+  expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
+  expect(html.match(/id="open-release"/g)).toHaveLength(1);
+  const panel = html.slice(html.indexOf('id="open-release"'));
   for (const value of [
-    encodeURIComponent(track.image ?? ""),
+    `#/album?service=spotify&amp;id=${id}`,
     track.release,
     track.url,
-    track.artist,
     "Guest",
     "Next Song",
-    second,
     `#/recording?id=${id}`,
     "#/recording?id=apple:456",
+    'aria-label="Close The Album"',
   ]) {
-    expect(html).toContain(value);
+    expect(panel).toContain(value);
   }
-  expect(html.match(/Saved Album/g)).toHaveLength(1);
-  expect(html).not.toContain("Other");
-  expect(html).toContain("All labels");
-  expect(html).not.toContain("Credit source");
+  expect(html.match(/view-transition-name:\s*release-0/g)).toHaveLength(1);
+  expect(await render(labelHref(track.label, "https://example.org/nope"))).not.toContain(
+    "open-release",
+  );
 });
 
 it("renders the actual label-facts provider and accepts both sourced formats", async () => {
@@ -238,16 +253,21 @@ it("shows verified Bandcamp album and track releases in the label directory and 
   const directory = await render("#/labels", "", "count", false, releases);
   expect(directory).toContain(href);
   expect(directory).toContain("2 releases");
-  const detail = await render(href, "", "count", false, releases);
-  expect(detail.match(/<section/g)).toHaveLength(2);
   for (const release of releases) {
+    const detail = await render(
+      labelHref("Bandcamp Imprint", release.release),
+      "",
+      "count",
+      false,
+      releases,
+    );
     expect(detail).toContain(`href="${release.url}"`);
     expect(detail).toContain(release.title);
     expect(detail).toContain(release.artist);
+    expect(detail).not.toContain("#/recording");
+    expect(detail).toContain('href="https://credits.example/release"');
+    expect(detail.match(/Label credit from Bandcamp/g)).toHaveLength(1);
   }
-  expect(detail).not.toContain("#/recording");
-  expect(detail).toContain('href="https://credits.example/release"');
-  expect(detail.match(/Label credit from Bandcamp/g)).toHaveLength(2);
 });
 
 const many = Array.from({ length: 95 }, (_, index) => ({

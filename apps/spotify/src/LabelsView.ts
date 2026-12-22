@@ -1,74 +1,21 @@
 import { labelKey } from "../shared/labels";
-import type { LabelFacts, LabelLibrary } from "../shared/labels";
+import type { LabelFacts } from "../shared/labels";
 import { coverUrl } from "./cover-url";
-import { reminderArtwork } from "../shared/reminder-artwork";
-import { remindersEnabled, safeLink } from "./data";
 import { MusicLink } from "./MusicLink";
-import {
-  albumCreditHref,
-  artistCreditHref,
-  creditParts,
-  isSpotifyUrl,
-  namesFor,
-} from "./credit-links";
-import { ArtistCredit } from "./ArtistCredit";
-import { providerName } from "./provider";
-import { LogRow } from "./LogRow";
-import { ReminderAction } from "./ReminderAction";
-import { Cover, Message, Room, number } from "./room";
+import { artistCreditHref } from "./credit-links";
+import { Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { labelHref } from "./route";
 import { CoverTile, TileGrid } from "./CoverTile";
 import { count, meta } from "./counts";
+import { coversOf, labelIndex, rosterOf } from "./label-index";
+import type { Label } from "./label-index";
+import { LabelReleases } from "./LabelReleases";
 import { Notice } from "./Notice";
 import { PageHeader, binOf } from "./PageHeader";
 import { Divider } from "./PageSection";
 import { LabelEnrichmentStatus } from "./LabelEnrichmentStatus";
 import "./labels.css";
-
-type Library = typeof LabelLibrary.Type;
-type Item = Library["items"][number];
-type Release = {
-  album: string;
-  credited: string;
-  url: string;
-  image: string | null;
-  source: string | null;
-  artists: Map<string, boolean>;
-  tracks: Map<string, Item>;
-};
-type Label = { name: string; releases: Map<string, Release> };
-
-const coversOf = (label: Label, limit: number) => {
-  const covers: Array<string> = [];
-  for (const release of label.releases.values()) {
-    if (release.image && !covers.includes(release.image)) {
-      covers.push(release.image);
-    }
-    if (covers.length === limit) {
-      break;
-    }
-  }
-  return covers;
-};
-
-const rosterOf = (label: Label, limit: number, commaNames: ReadonlyArray<string>) => {
-  const counts = new Map<string, number>();
-  for (const release of label.releases.values()) {
-    const individuals = new Set(
-      [...release.artists].flatMap(([artist, spotify]) =>
-        creditParts(artist, namesFor(spotify, commaNames)),
-      ),
-    );
-    for (const artist of individuals) {
-      counts.set(artist, (counts.get(artist) ?? 0) + 1);
-    }
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, limit)
-    .map(([artist]) => artist);
-};
 
 const Roster = Room.fragment((h, artists: ReadonlyArray<string>) =>
   artists.flatMap((artist, index) => [
@@ -95,49 +42,6 @@ const Mosaic = Room.fragment((h, label: Label) => {
       ),
     );
 });
-
-const indexes = new WeakMap<Library, Map<string, Label>>();
-
-function directory(library: Library) {
-  const cached = indexes.get(library);
-  if (cached) {
-    return cached;
-  }
-  const labels = new Map<string, Label>();
-  for (const item of library.items) {
-    const key = labelKey(item.label);
-    let label = labels.get(key);
-    if (!label) {
-      label = { name: item.label, releases: new Map() };
-      labels.set(key, label);
-    }
-    let release = label.releases.get(item.release);
-    if (!release) {
-      release = {
-        album: item.album || item.title,
-        credited: item.album,
-        url: item.release,
-        image: null,
-        source: item.url.includes(".bandcamp.com/") ? (item.source ?? null) : null,
-        artists: new Map(),
-        tracks: new Map(),
-      };
-      label.releases.set(item.release, release);
-    }
-    release.image ??= reminderArtwork(item.image);
-    if (item.artist) {
-      release.artists.set(
-        item.artist,
-        isSpotifyUrl(item.url) && release.artists.get(item.artist) !== false,
-      );
-    }
-    if (item.url !== item.release) {
-      release.tracks.set(item.url, item);
-    }
-  }
-  indexes.set(library, labels);
-  return labels;
-}
 
 const pageSize = 40;
 const letters = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -311,13 +215,6 @@ const Directory = Room.fragment(
   },
 );
 
-const ProviderTitle = Room.fragment((h, title: string, url: string) => {
-  const link = safeLink(url);
-  return link
-    ? h.a.attr("href", link).attr("target", "_blank").attr("rel", "noreferrer").children(title)
-    : h.strong.children(title);
-});
-
 const heardDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
 const Facts = Room.fragment((h, facts: LabelFacts | undefined) => {
@@ -378,77 +275,9 @@ const LabelHeader = Room.fragment((h, input: { label: Label; m: typeof Model.Typ
   });
 });
 
-type GroupInput = { release: Release; commaNames: ReadonlyArray<string> };
-
-const ReleaseGroup = Room.fragment((h, { release, commaNames }: GroupInput) => {
-  const { album, credited, artists, url, image, tracks, source } = release;
-  const [artist] = artists;
-  const [solo, spotify = false] = artists.size === 1 && artist ? artist : [];
-  const credit = solo ? albumCreditHref(solo, credited) : null;
-  const external = credit ? safeLink(url) : null;
-  return h.section
-    .key(url)
-    .class("release")
-    .children(
-      h.div.class("label-release").children(
-        Cover(h, image, album),
-        h.div.children(
-          h.h2
-            .class("release-title")
-            .children(credit ? MusicLink(h, album, credit) : ProviderTitle(h, album, url)),
-          h.p.children(
-            solo
-              ? ArtistCredit(h, solo, undefined, namesFor(spotify, commaNames))
-              : `${number(tracks.size)} saved tracks`,
-          ),
-          external
-            ? h.p.children(
-                ProviderTitle(h, `Open on ${providerName(external) ?? "Bandcamp"}`, external),
-              )
-            : null,
-          source ? h.p.children(ProviderTitle(h, "Label credit from Bandcamp", source)) : null,
-        ),
-        remindersEnabled
-          ? ReminderAction(
-              h,
-              {
-                kind: url.includes(".bandcamp.com/track/") ? "track" : "album",
-                title: album,
-                url: safeLink(url),
-              },
-              true,
-            )
-          : null,
-      ),
-      tracks.size
-        ? h.ol.class("log-list bare untimed").children(
-            ...[...tracks.values()].map((track, index) =>
-              LogRow(h, {
-                id: `label-${url.replaceAll(/[^a-z0-9]/gi, "-").slice(-30)}-${index}`,
-                key: track.url,
-                kind: "track",
-                title: track.title,
-                href: track.url,
-                art: null,
-                bare: true,
-                credit: track.artist,
-                commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
-                release: "",
-                source: null,
-                time: null,
-                lead: null,
-                plays: null,
-                reminderUrl: safeLink(track.url),
-              }),
-            ),
-          )
-        : null,
-    );
-});
-
 export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
   const { labels, labelsStatus, labelName } = m;
-  const index = labels && directory(labels);
+  const index = labels && labelIndex(labels);
   const label = labelName ? index?.get(labelKey(labelName)) : null;
   const indexing = labels?.indexing === true && labelsStatus === "ready";
   return h.main
@@ -469,13 +298,7 @@ export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
         : null,
       labelsStatus === "ready" && !labelName ? LabelEnrichmentStatus(h, labels?.enrichment) : null,
       index && !labelName && index.size ? Directory(h, { labels: index, m, indexing }) : null,
-      label
-        ? h.div.children(
-            ...[...label.releases.values()].map((r) =>
-              ReleaseGroup(h, { release: r, commaNames: m.creditNames }),
-            ),
-          )
-        : null,
+      label ? LabelReleases(h, { label, open: m.labelRelease, commaNames: m.creditNames }) : null,
       labelsStatus === "ready" && !indexing && (!index?.size || (labelName && !label))
         ? Notice(h, {
             state: "empty",

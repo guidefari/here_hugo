@@ -393,6 +393,10 @@ A sleeve-stock card (14px corner, shelf shadow) holding the deck and the notes. 
 
 Sleeve, title, credit, then muted counts; charts add the rank in ink. The title link covers the sleeve, so the whole cover is clickable with one tab stop. Hover lifts the sleeve 3px. On rotation uses the `rack` layout: four across, one line per caption, and a scroll-snapped row on narrow screens.
 
+### Release Wall
+
+A label page is a wall of small covers (`thumbs` layout, 132px minimum, three across on phones), never a stack of open track lists. Picking a cover opens one panel under its row: large sleeve, title, credit, links and songs. The sleeve grows from tile to panel with a view transition, and the open release lives in the URL, so back closes it and a link can point at it. Only one release is open at a time.
+
 ### Label Crates
 
 Each label is a crate: a square (4px corner, shelf shadow) filled with a cover mosaic of its real release artwork, one, two (side by side), three (one large left, two stacked right) or four (2x2), or a wide initial letter in muted when no artwork exists. Name in 650 below, counts in muted small. Hover lifts the crate 3px. Sourced external links are small sleeve-stock chips with the shelf shadow; the source citation is an underlined muted link.

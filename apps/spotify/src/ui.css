@@ -179,14 +179,14 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
   font-size: var(--t-small);
   overflow-wrap: anywhere;
 }
-.tile > :is(.sleeve, .crate) {
+.tile > :is(.sleeve, .crate, .release-cover) {
   margin-bottom: var(--space-2);
   box-shadow: var(--shelf);
   transition:
     transform var(--quick) var(--ease),
     box-shadow var(--quick) var(--ease);
 }
-.tile:hover > :is(.sleeve, .crate) {
+.tile:hover > :is(.sleeve, .crate, .release-cover) {
   transform: translateY(-3px);
   box-shadow:
     0 1px 1px var(--sleeve-edge),
