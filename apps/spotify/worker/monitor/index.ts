@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import type { KVNamespace, SendEmail } from "@cloudflare/workers-types";
 import { check, probe } from "./check";
 import type { Monitor } from "./check";
+import { blockReader, blocksKey } from "./blocks";
 import { checkCollectors } from "./collectors";
 
 const from = "uptime@guidefari.com";
@@ -16,7 +17,12 @@ export default {
     event: { scheduledTime: number },
     env: { STATE: KVNamespace; MAIL: SendEmail; RECIPIENT: string },
   ) {
-    const [site, history] = await Promise.all([probe("/", fetch), probe("/api/health", fetch)]);
+    const [site, history, stored] = await Promise.all([
+      probe("/", fetch),
+      probe("/api/health", fetch),
+      env.STATE.get(blocksKey, { cacheTtl: 30 }),
+    ]);
+    const blocks = blockReader(stored, event.scheduledTime);
     await Effect.runPromise(
       Effect.logInfo("Listening room checks", {
         site,
@@ -53,8 +59,8 @@ export default {
       },
     };
     await Promise.all([
-      check(monitor, event.scheduledTime, site, history),
-      checkCollectors(env.STATE, event.scheduledTime, monitor.notify),
+      check(monitor, event.scheduledTime, site, history, blocks.describe("history")),
+      checkCollectors(env.STATE, event.scheduledTime, monitor.notify, blocks),
     ]);
   },
 };

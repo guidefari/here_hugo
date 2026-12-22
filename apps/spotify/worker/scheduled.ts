@@ -21,6 +21,7 @@ import type { CoverBucket } from "./covers";
 import { findForgottenAlbums } from "./forgotten";
 import { cleanupListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
+import { shareBlocks } from "./monitor/blocks";
 import { reporter } from "./monitor/collectors";
 import { poll } from "./poll";
 import type { Store } from "./poll";
@@ -97,6 +98,7 @@ export async function scheduled(
     [
       4,
       async () => {
+        await shareBlocks(store, env.MONITOR, now);
         await pollEvidence(store, now, report).catch(warn("Listening evidence unavailable"));
         if (db) {
           await findForgottenAlbums(store, db, now).catch(warn("Forgotten albums unavailable"));

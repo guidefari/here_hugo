@@ -34,7 +34,13 @@ export async function probe(
   }
 }
 
-export async function check(monitor: Monitor, at: number, site: boolean, history: boolean) {
+export async function check(
+  monitor: Monitor,
+  at: number,
+  site: boolean,
+  history: boolean,
+  blocked: string | null = null,
+) {
   const failures = [];
   if (!site) {
     failures.push("The homepage did not return the listening room.");
@@ -43,6 +49,9 @@ export async function check(monitor: Monitor, at: number, site: boolean, history
     failures.push(
       "The health endpoint is unavailable or Spotify has not synced successfully in 15 minutes.",
     );
+    if (blocked) {
+      failures.push(blocked);
+    }
   }
   return checkIncident(monitor, at, failures.join(" ") || null);
 }

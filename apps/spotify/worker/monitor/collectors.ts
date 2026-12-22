@@ -1,4 +1,5 @@
 import { Effect, Match, Option, Schema } from "effect";
+import { blockReader } from "./blocks";
 import { checkIncident } from "./check";
 import type { Monitor } from "./check";
 
@@ -85,22 +86,32 @@ export async function checkCollectors(
   },
   now: number,
   notify: Monitor["notify"],
+  blocks = blockReader(null, now),
 ) {
   const keys = Object.keys(checks).flatMap((name) => [
     `${prefix}${name}:complete`,
     `${prefix}${name}:progress`,
     `${prefix}${name}:incident`,
   ]);
+  const lookups = `${prefix}lookups`;
   const renewal = `${prefix}renewal`;
-  const values = await store.get([...keys, started, `${renewal}:complete`, `${renewal}:incident`], {
-    cacheTtl: 30,
-  });
+  const values = await store.get(
+    [...keys, started, `${renewal}:complete`, `${renewal}:incident`, `${lookups}:incident`],
+    {
+      cacheTtl: 30,
+    },
+  );
   const start = time(values, started);
   if (start === undefined) {
     await store.put(started, JSON.stringify(now));
     return;
   }
-  const assess = async (key: string, name: string, failed: boolean) => {
+  const assess = async (
+    key: string,
+    name: string,
+    failed: boolean,
+    blocked: string | null = null,
+  ) => {
     const state = `${key}:incident`;
     await checkIncident(
       {
@@ -109,17 +120,26 @@ export async function checkCollectors(
         notify,
       },
       now,
-      failed ? `${name} needs attention. Check the private collector checkpoints.` : null,
+      failed
+        ? `${name} needs attention. ${blocked ?? "Check the private collector checkpoints."}`
+        : null,
       name,
     );
+  };
+  const blockFor = (name: string) => {
+    if (name === "playback") {
+      return blocks.describe("playback");
+    }
+    return name === "likes" || name === "spotify" ? blocks.describe("likes") : null;
   };
   const due = time(values, `${renewal}:complete`);
   const recent = time(values, `${prefix}recent:complete`);
   await Promise.all([
     ...Object.entries(checks).map(([name, check]) => {
       const key = prefix + name;
-      return assess(key, check.name, stale(values, key, check, start, now));
+      return assess(key, check.name, stale(values, key, check, start, now), blockFor(name));
     }),
+    assess(lookups, "Spotify album lookups", blocks.refused("catalog"), blocks.describe("catalog")),
     assess(renewal, "Apple Music authorization", due !== undefined && due >= (recent ?? 0)),
   ]);
 }
