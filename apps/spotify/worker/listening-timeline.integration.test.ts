@@ -175,6 +175,38 @@ it("rejects invalid inputs and fails closed when exclusions cannot be read", asy
   expect((await read("day=2026-12-10&zone=UTC")).coverageWarning).toBe(true);
 });
 
+it("surfaces Spotify heard spans only when the exact play is missing and respects exclusions", async () => {
+  const t = Date.UTC(2026, 11, 16, 18, 0);
+  const matchedUri = "spotify:track:1111111111111111111111";
+  const missingUri = "spotify:track:2222222222222222222222";
+  const hiddenUri = "spotify:private";
+  await play(t + 120_000, matchedUri);
+  for (const [at, uri, title, artist, album] of [
+    [t, matchedUri, "Matched", "Artist", "Album"],
+    [t + 1_200_000, missingUri, "Missed Play", "Backup Artist", "Backup Album"],
+    [t + 1_500_000, hiddenUri, "Hidden Track", "Artist", "Album"],
+    [t + 1_800_000, "spotify:track:3333333333333333333333", "Private Artist", "private", "Album"],
+  ] as const) {
+    await db
+      .prepare("INSERT INTO listening_observations VALUES('spotify',?,?,'uncertain',NULL,?)")
+      .bind(at, at + 60_000, JSON.stringify([{ uri, title, artist, album }]))
+      .run();
+  }
+  const page = await read("day=2026-12-16&zone=UTC");
+  expect(
+    page.entries.map((entry) =>
+      entry.kind === "play"
+        ? ["play", entry.uri]
+        : entry.kind === "heard"
+          ? ["heard", entry.uri, entry.title]
+          : ["observation"],
+    ),
+  ).toEqual([
+    ["heard", missingUri, "Missed Play"],
+    ["play", matchedUri],
+  ]);
+});
+
 it("opens today locally and supports historical links", () => {
   const date = new Date(2026, 11, 20, 0, 15);
   expect(parseRoute("#/timeline", date).view).toBe("timeline");

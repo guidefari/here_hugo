@@ -123,3 +123,47 @@ it("links proven artist and album credits on plays and leaves other plays plain"
   expect(html.match(/#\/artist\?/g)).toHaveLength(2);
   expect(html).toContain(">Plain album<");
 });
+
+it("renders Spotify heard backup spans as approximate without counting them as exact plays", async () => {
+  const timeline = TimelinePage.make({
+    day,
+    zone: "UTC",
+    nextCursor: null,
+    coverageWarning: false,
+    artwork: {},
+    entries: [
+      {
+        kind: "heard",
+        observedAt: at + 20 * 60_000,
+        checkedAt: at + 22 * 60_000,
+        uri: `spotify:track:${id(3)}`,
+        title: "Backup Track",
+        artist: "Backup Singer",
+        album: "Backup Album",
+      },
+      {
+        kind: "play",
+        playedAt: at,
+        uri: `spotify:track:${id(1)}`,
+        title: "Exact Track",
+        artist: "Exact Singer",
+        album: "Exact Album",
+      },
+    ],
+  });
+  vi.stubGlobal("location", new URL(`https://example.org/#/timeline?day=${day}`));
+  const { model } = await Effect.runPromise(HtmlServer.renderToHtml(App, {}));
+  if (!model) {
+    throw Error("Missing initial model");
+  }
+  const Fixture = Room.make({
+    init: () => ({ ...model, timeline, timelineStatus: "ready" }),
+    update: ($) => $.model,
+    view: (h, m) => TimelineView(h, m),
+  });
+  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Fixture, {}));
+  expect(html).toContain("1 play · 1 heard");
+  expect(html).toContain("heard around 09:20");
+  expect(html).toContain(">Backup Track<");
+  expect(html).toContain(`href="#/recording?id=${id(3)}"`);
+});

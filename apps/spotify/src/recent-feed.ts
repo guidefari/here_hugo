@@ -4,12 +4,13 @@ import type {
   LibraryAlbumRef,
   LibraryArtistRef,
 } from "../../../packages/spotify-api/saved-library";
-import type { Observation } from "../shared/timeline";
+import type { Heard, Observation } from "../shared/timeline";
 import { pickArt } from "./cover-url";
 import { artFor, dayLabel } from "./listening-art";
 
 type Page = typeof ListeningArchivePage.Type;
 type Seen = typeof Observation.Type;
+type HeardItem = typeof Heard.Type;
 type Song = Seen["songs"][number];
 type Play = Page["recent"][number];
 
@@ -37,6 +38,7 @@ export type RecentEntry = {
   readonly label?: string | undefined;
   readonly playedAt: number | null;
   readonly seen: { readonly after: number; readonly at: number } | null;
+  readonly heard?: { readonly at: number; readonly until: number } | null;
   readonly batch: string | null;
 };
 
@@ -94,14 +96,32 @@ const playEntry = (play: Play, artwork: Readonly<Record<string, string>>): Recen
   batch: null,
 });
 
+const heardEntry = (entry: HeardItem, artwork: Readonly<Record<string, string>>): RecentEntry => ({
+  type: "play",
+  key: `heard:${entry.observedAt}:${entry.uri}`,
+  source: sourceOf(entry.uri),
+  title: entry.title || "Untitled",
+  artist: entry.artist,
+  album: entry.album,
+  artistRefs: entry.artistRefs,
+  albumRef: entry.albumRef,
+  href: listeningLink(entry.uri),
+  art: artFor(artwork, entry.uri),
+  playedAt: null,
+  seen: null,
+  heard: { at: entry.observedAt, until: entry.checkedAt },
+  batch: null,
+});
+
 const batchSize = 2;
 
-const timeOf = (entry: RecentEntry) => entry.playedAt ?? entry.seen?.at ?? 0;
+const timeOf = (entry: RecentEntry) => entry.playedAt ?? entry.heard?.at ?? entry.seen?.at ?? 0;
 
 export type MergeInput = {
   readonly plays: ReadonlyArray<Play>;
   readonly artwork: Readonly<Record<string, string>>;
   readonly observations: ReadonlyArray<Seen>;
+  readonly heard?: ReadonlyArray<HeardItem>;
   readonly now: number;
   readonly from: number | null;
   readonly loose?: { readonly at: number; readonly songs: ReadonlyArray<Song> } | null;
@@ -112,6 +132,13 @@ export function mergeLog(input: MergeInput) {
   const timed: Array<RecentEntry> = [];
   for (const play of input.plays) {
     const entry = playEntry(play, input.artwork);
+    if (!seenPlays.has(entry.key)) {
+      seenPlays.add(entry.key);
+      timed.push(entry);
+    }
+  }
+  for (const item of input.heard ?? []) {
+    const entry = heardEntry(item, input.artwork);
     if (!seenPlays.has(entry.key)) {
       seenPlays.add(entry.key);
       timed.push(entry);

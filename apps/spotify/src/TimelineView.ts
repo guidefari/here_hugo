@@ -36,6 +36,7 @@ const TimelineList = Room.fragment((h, { page, commaNames }: ListInput) => {
     plays: page.entries.filter((entry) => entry.kind === "play"),
     artwork: page.artwork,
     observations: page.entries.filter((entry) => entry.kind === "observation"),
+    heard: page.entries.filter((entry) => entry.kind === "heard"),
     now: Date.now(),
     from: null,
   }).filter((row) => row.type !== "heading" || row.group);
@@ -59,6 +60,7 @@ const TimelineList = Room.fragment((h, { page, commaNames }: ListInput) => {
 export const TimelineView = Room.fragment((h, m: typeof Model.Type) => {
   const { day, timeline: page, timelineStatus: status } = m;
   const plays = page?.entries.filter((entry) => entry.kind === "play").length ?? 0;
+  const heard = page?.entries.filter((entry) => entry.kind === "heard").length ?? 0;
   const apple =
     page?.entries.reduce(
       (count, entry) => (entry.kind === "observation" ? count + entry.songs.length : count),
@@ -72,7 +74,11 @@ export const TimelineView = Room.fragment((h, m: typeof Model.Type) => {
       PageHeader(h, {
         title: dayTitle.format(new Date(`${day}T00:00:00Z`)),
         meta: page
-          ? meta(count(plays, "play"), apple > 0 && `${number(apple)} seen on Apple Music`)
+          ? meta(
+              count(plays, "play"),
+              heard > 0 && `${number(heard)} heard`,
+              apple > 0 && `${number(apple)} seen on Apple Music`,
+            )
           : null,
       }),
       ListeningControls(h, m),

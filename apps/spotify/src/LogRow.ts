@@ -26,6 +26,12 @@ export type RowTime =
       readonly at: number;
       readonly clock: Intl.DateTimeFormat;
     }
+  | {
+      readonly kind: "heard";
+      readonly at: number;
+      readonly until: number;
+      readonly clock: Intl.DateTimeFormat;
+    }
   | { readonly kind: "unknown"; readonly reason: string }
   | null;
 
@@ -78,6 +84,15 @@ const Time = Room.fragment((h, time: NonNullable<RowTime>) => {
           `First seen in Apple Music’s recent list between ${time.clock.format(time.after)} and ${time.clock.format(time.at)}. Apple doesn’t share play times.`,
         )
         .children(`seen ${time.clock.format(time.at)}`);
+    case "heard":
+      return h.time
+        .class("seen")
+        .attr("datetime", new Date(time.at).toISOString())
+        .attr(
+          "title",
+          `Heard playing on Spotify around ${time.clock.format(time.at)}. Exact play time was not recorded.`,
+        )
+        .children(`heard around ${time.clock.format(time.at)}`);
     case "unknown":
       return Unlogged(h, time.reason);
   }

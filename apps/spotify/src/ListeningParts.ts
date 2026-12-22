@@ -50,9 +50,11 @@ export const feedRow = (
     ? null
     : row.playedAt !== null
       ? { kind: "at", at: row.playedAt, clock: format }
-      : row.seen
-        ? { kind: "seen", after: row.seen.after, at: row.seen.at, clock: format }
-        : { kind: "unknown", reason: noPlayTimes },
+      : row.heard
+        ? { kind: "heard", at: row.heard.at, until: row.heard.until, clock: format }
+        : row.seen
+          ? { kind: "seen", after: row.seen.after, at: row.seen.at, clock: format }
+          : { kind: "unknown", reason: noPlayTimes },
   lead: null,
   plays: null,
 });

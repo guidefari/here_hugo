@@ -1,9 +1,13 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { DateTime, Effect, Match, Option, Schema } from "effect";
-import { ListeningCursor } from "../../../packages/spotify-api/listening";
+import {
+  ListeningCursor,
+  hiddenListeningTrack,
+  listeningLink,
+} from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { readListeningArchive } from "../../../packages/spotify-api/listening-archive-d1";
-import { Observation, shiftDay, validDay } from "../shared/timeline";
+import { Heard, Observation, shiftDay, validDay } from "../shared/timeline";
 import type { TimelineEntry, TimelinePage } from "../shared/timeline";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
@@ -18,7 +22,21 @@ const position = Match.type<typeof TimelineEntry.Type>().pipe(
   Match.discriminatorsExhaustive("kind")({
     play: ({ playedAt, uri }) => ({ at: playedAt, uri }),
     observation: ({ observedAt }) => ({ at: observedAt, uri: "" }),
+    heard: ({ observedAt, uri }) => ({ at: observedAt, uri }),
   }),
+);
+const heardMatchWindowMs = 600_000;
+const decodeHeardRows = Schema.decodeUnknownSync(
+  Schema.Array(
+    Schema.Struct({
+      observedAt: Schema.Int,
+      checkedAt: Schema.Int,
+      uri: Schema.String,
+      title: Schema.String,
+      artist: Schema.String,
+      album: Schema.String,
+    }),
+  ),
 );
 const archiveGap = { start: Date.UTC(2026, 11, 8), end: Date.UTC(2026, 11, 13) };
 const Cursor = Schema.Struct({
@@ -115,6 +133,54 @@ async function observations(
   );
 }
 
+async function heardSpans(
+  db: D1Database,
+  hidden: typeof ListeningVisibility.Type,
+  since: number,
+  until: number,
+  cursor: typeof Cursor.Type | null,
+) {
+  const rows = await db
+    .prepare(`
+    SELECT observed_at AS observedAt, checked_at AS checkedAt,
+      songs ->> '$[0].uri' AS uri,
+      songs ->> '$[0].title' AS title,
+      songs ->> '$[0].artist' AS artist,
+      songs ->> '$[0].album' AS album
+    FROM listening_observations o
+    WHERE source = 'spotify'
+      AND observed_at BETWEEN ?1 AND ?2
+      AND songs ->> '$[0].uri' IS NOT NULL
+      AND (?3 IS NULL OR observed_at < ?3 OR (observed_at = ?3 AND songs ->> '$[0].uri' < ?4))
+      AND NOT EXISTS (
+        SELECT 1 FROM listening_plays p
+        WHERE p.account_id = (SELECT account_id FROM history_sync WHERE source = 'spotify')
+          AND p.uri = o.songs ->> '$[0].uri'
+          AND p.played_at BETWEEN o.observed_at - ?5 AND o.checked_at + ?5
+      )
+    ORDER BY observed_at DESC LIMIT ?6
+  `)
+    .bind(
+      since,
+      until,
+      cursor ? cursor.at : null,
+      cursor ? cursor.uri : "",
+      heardMatchWindowMs,
+      pageSize + 1,
+    )
+    .all();
+  return decodeHeardRows(rows.results)
+    .filter(
+      (row) =>
+        !hidden.tracks.includes(row.uri) &&
+        !hiddenListeningTrack(
+          { artist: row.artist, album: row.album, url: listeningLink(row.uri) },
+          hidden,
+        ),
+    )
+    .map((row) => Heard.make({ kind: "heard", ...row }));
+}
+
 export async function listeningTimeline(
   request: Request,
   db: D1Database | undefined,
@@ -140,11 +206,12 @@ export async function listeningTimeline(
     if (cursor) {
       observedThrough = cursor.uri === "" ? cursor.at - 1 : cursor.at;
     }
-    const [plays, windows, links] = await Promise.all([
+    const [plays, windows, heard, links] = await Promise.all([
       Effect.runPromise(
         readListeningArchive(db, { hidden, since, now: until, cursor, limit: pageSize + 1 }),
       ),
       observations(db, hidden, since, observedThrough),
+      heardSpans(db, hidden, since, until, cursor),
       Effect.runPromise(loadLikeAssociations(current, hidden)),
     ]);
     const merged = [
@@ -152,6 +219,7 @@ export async function listeningTimeline(
         (play) => ({ kind: "play", ...play }) satisfies typeof TimelineEntry.Type,
       ),
       ...windows,
+      ...heard,
     ].sort((a, b) => position(b).at - position(a).at);
     const pageEntries = merged.slice(0, pageSize);
     const uris = pageEntries.map((entry) => (entry.kind === "play" ? entry.uri : null));
@@ -159,11 +227,18 @@ export async function listeningTimeline(
       Effect.runPromise(bandcampReleases(db, uris)),
       Effect.runPromise(playedLabels(current, uris)),
     ]);
-    const entries = pageEntries.map((entry) =>
-      entry.kind === "play"
-        ? withLabel(withBandcampLink({ ...entry, ...playRefs(entry, links) }, releases), labels)
-        : entry,
-    );
+    const entries = pageEntries.map((entry) => {
+      if (entry.kind === "play") {
+        return withLabel(
+          withBandcampLink({ ...entry, ...playRefs(entry, links) }, releases),
+          labels,
+        );
+      }
+      if (entry.kind === "heard") {
+        return { ...entry, ...playRefs(entry, links) };
+      }
+      return entry;
+    });
     const visiblePlays = entries.filter((entry) => entry.kind === "play");
     const last = entries.at(-1);
     const nextCursor =
