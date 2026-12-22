@@ -7,13 +7,18 @@ import { pickArt } from "./cover-url";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
 import { Notice, ShowMore, StatusNotice } from "./Notice";
+import { OwnerPlayButton } from "./OwnerPlayerControls";
 import { OpenIn, PageHeader } from "./PageHeader";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
 import { savedSongRow } from "./saved-row";
 
 type Page = typeof LibraryAlbumPage.Type;
-type Input = { readonly page: Page; readonly commaNames: ReadonlyArray<string> };
+type Input = {
+  readonly page: Page;
+  readonly commaNames: ReadonlyArray<string>;
+  readonly m: typeof Model.Type;
+};
 
 const texts = {
   loading: "Loading album…",
@@ -22,14 +27,18 @@ const texts = {
   failed: "Couldn’t load saved songs from this edition.",
 };
 
-const Header = Room.fragment((h, { page, commaNames }: Input) =>
+const Header = Room.fragment((h, { page, commaNames, m }: Input) =>
   PageHeader(h, {
     title: page.title,
     art: { front: pickArt(reminderArtwork(page.image), page, null) },
     credit: AlbumCredits(h, { names: page.credits, refs: page.artistRefs, commaNames }),
     meta: `${count(page.total, "saved song")} from this edition`,
     note: "Songs saved in your library, not the full album tracklist.",
-    actions: [OpenIn(h, page.url), OpenIn(h, page.bandcampUrl ?? null, "Bandcamp")],
+    actions: [
+      OwnerPlayButton(h, { url: page.url, m, label: "Play album" }),
+      OpenIn(h, page.url),
+      OpenIn(h, page.bandcampUrl ?? null, "Bandcamp"),
+    ],
   }),
 );
 
@@ -54,7 +63,7 @@ const Songs = Room.fragment((h, { page, commaNames }: Input) => {
 });
 
 export const AlbumView = Room.fragment((h, m: typeof Model.Type) => {
-  const input = m.album ? { page: m.album, commaNames: m.creditNames } : null;
+  const input = m.album ? { page: m.album, commaNames: m.creditNames, m } : null;
   return h.main
     .id("main")
     .attr("tabindex", "-1")

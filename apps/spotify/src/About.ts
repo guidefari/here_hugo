@@ -1,4 +1,6 @@
 import { Room, Icon } from "./room";
+import type { Model } from "./room";
+import { OwnerModeToggle } from "./OwnerPlayerControls";
 
 const info = "M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 11v5M12 8h.01";
 
@@ -11,7 +13,7 @@ export const AboutButton = Room.fragment((h) =>
     .children(Icon(h, info)),
 );
 
-export const About = Room.fragment((h) =>
+export const About = Room.fragment((h, m?: typeof Model.Type) =>
   h.div
     .id("about")
     .class("about")
@@ -43,5 +45,6 @@ export const About = Room.fragment((h) =>
       h.p.children(
         "Charts count recorded plays, not minutes. “No time” means the time isn’t known; a written 0 is a real zero. Month counts on recording pages use UTC.",
       ),
+      m ? OwnerModeToggle(h, m) : null,
     ),
 );

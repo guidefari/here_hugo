@@ -4,6 +4,7 @@ import { safeLink } from "./data";
 import { heardNow, heardStatus, longestWord } from "./heard";
 import { icons } from "./icons";
 import { MusicLink } from "./MusicLink";
+import { NowTransport } from "./OwnerPlayerControls";
 import { OpenIn } from "./PageHeader";
 import { recentFeed } from "./recent-feed";
 import { recordingHref } from "./route";
@@ -65,7 +66,7 @@ export const NowView = Room.fragment((h, m: typeof Model.Type) => {
                     ),
                   )
               : null,
-            h.div.class("now-actions").children(OpenIn(h, heard.url)),
+            h.div.class("now-actions").children(NowTransport(h, m), OpenIn(h, heard.url)),
           ),
       ),
     );

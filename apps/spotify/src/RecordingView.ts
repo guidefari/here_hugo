@@ -11,6 +11,7 @@ import { albumCreditHref, isSpotifyUrl, namesFor } from "./credit-links";
 import { count } from "./counts";
 import { BackLink } from "./BackLink";
 import { StatusNotice } from "./Notice";
+import { OwnerPlayButton } from "./OwnerPlayerControls";
 import { PageHeader } from "./PageHeader";
 import { Section } from "./PageSection";
 import { Message, Room, number } from "./room";
@@ -201,6 +202,11 @@ export const RecordingView = Room.fragment((h, m: typeof Model.Type) =>
                 namesFor(!m.recordingId?.startsWith("apple:"), m.creditNames),
               ),
               release: HeadingAlbum(h, page),
+              actions: OwnerPlayButton(h, {
+                url: page.editions.find((e) => isSpotifyUrl(e.url))?.url ?? null,
+                m,
+                label: "Play track",
+              }),
             }),
             History(h, page),
             Editions(h, { page, commaNames: m.creditNames }),

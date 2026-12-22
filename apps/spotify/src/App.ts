@@ -13,6 +13,8 @@ import {
   LoadEveryForgotten,
   LoadOnThisDay,
   LoadRediscovery,
+  LoadOwnerPlayer,
+  RunOwnerPlayerAction,
   LoadRecording,
   LoadAlbum,
   LoadArtist,
@@ -72,7 +74,9 @@ import {
   timelineDay,
 } from "./route";
 import { labelKey } from "../shared/labels";
+import { spotifyTargetFromUrl } from "../shared/owner-player";
 import { validDay } from "../shared/timeline";
+import { ownerControlsEnabled, setOwnerControlsEnabled } from "./owner-player-client";
 import { isReturning } from "./scroll-memory";
 import { NowView } from "./NowView";
 import { Playback } from "./Playback";
@@ -268,6 +272,7 @@ export const App = Room.make({
     const artist = route.view === "artist" ? artistTarget(location.hash) : null;
     const credit = route.view === "credit" ? creditTarget(location.hash) : null;
     const initialLabel = labelName(location.hash);
+    const ownerMode = ownerControlsEnabled();
     const start = $.set({
       view: visibleView(route.view),
       notFound: !knownRoute(location.hash),
@@ -315,6 +320,11 @@ export const App = Room.make({
       everyForgottenFailed: false,
       onThisDay: null,
       rediscovery: null,
+      ownerMode,
+      ownerPlayer: null,
+      ownerPlayerStatus: ownerMode ? "loading" : "idle",
+      ownerPlayerBusy: false,
+      ownerPlayerError: null,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
@@ -344,7 +354,8 @@ export const App = Room.make({
       .run(LoadListening.make({ cursor: null, append: false }))
       .run(WatchRoute.make({}))
       .run(Clock.make({}));
-    const withRotation = route.view === "recent" ? start.run(LoadRotation.make({})) : start;
+    const withOwner = ownerMode ? start.run(LoadOwnerPlayer.make({})) : start;
+    const withRotation = route.view === "recent" ? withOwner.run(LoadRotation.make({})) : withOwner;
     const shelved =
       route.view === "playlists" || !broadcast
         ? withRotation.run(
@@ -945,6 +956,102 @@ export const App = Room.make({
       $.evolve({ everyForgotten: page, everyForgottenFailed: page === null }),
     LoadedOnThisDay: ($, { page }) => (page ? $.evolve({ onThisDay: page }) : $),
     LoadedRediscovery: ($, { page }) => (page ? $.evolve({ rediscovery: page }) : $),
+    ToggledOwnerMode: ($) => {
+      const next = !$.model.ownerMode;
+      setOwnerControlsEnabled(next);
+      return next
+        ? $.evolve({
+            ownerMode: true,
+            ownerPlayerStatus: "loading",
+            ownerPlayerError: null,
+          }).run(LoadOwnerPlayer.make({}))
+        : $.evolve({
+            ownerMode: false,
+            ownerPlayer: null,
+            ownerPlayerStatus: "idle",
+            ownerPlayerBusy: false,
+            ownerPlayerError: null,
+          });
+    },
+    LoadedOwnerPlayer: ($, { status, state, error }) =>
+      $.evolve({
+        ownerPlayerStatus: status,
+        ownerPlayer: state ?? $.model.ownerPlayer,
+        ownerPlayerError: error,
+      }),
+    OwnerPlay: ($, { url }) => {
+      if ($.model.ownerPlayerBusy) {
+        return $;
+      }
+      const target = spotifyTargetFromUrl(url);
+      const deviceId = $.model.ownerPlayer?.deviceId ?? undefined;
+      const command =
+        target?.uri && deviceId
+          ? RunOwnerPlayerAction.make({ action: "play", uri: target.uri, deviceId })
+          : target?.uri
+            ? RunOwnerPlayerAction.make({ action: "play", uri: target.uri })
+            : target?.contextUri && deviceId
+              ? RunOwnerPlayerAction.make({
+                  action: "play",
+                  contextUri: target.contextUri,
+                  deviceId,
+                })
+              : target?.contextUri
+                ? RunOwnerPlayerAction.make({ action: "play", contextUri: target.contextUri })
+                : deviceId
+                  ? RunOwnerPlayerAction.make({ action: "play", deviceId })
+                  : RunOwnerPlayerAction.make({ action: "play" });
+      return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(command);
+    },
+    OwnerPause: ($) => {
+      if ($.model.ownerPlayerBusy) {
+        return $;
+      }
+      const deviceId = $.model.ownerPlayer?.deviceId;
+      return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
+        RunOwnerPlayerAction.make(deviceId ? { action: "pause", deviceId } : { action: "pause" }),
+      );
+    },
+    OwnerNext: ($) => {
+      if ($.model.ownerPlayerBusy) {
+        return $;
+      }
+      const deviceId = $.model.ownerPlayer?.deviceId;
+      return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
+        RunOwnerPlayerAction.make(deviceId ? { action: "next", deviceId } : { action: "next" }),
+      );
+    },
+    OwnerPrevious: ($) => {
+      if ($.model.ownerPlayerBusy) {
+        return $;
+      }
+      const deviceId = $.model.ownerPlayer?.deviceId;
+      return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
+        RunOwnerPlayerAction.make(
+          deviceId ? { action: "previous", deviceId } : { action: "previous" },
+        ),
+      );
+    },
+    OwnerTransfer: ($, { deviceId }) => {
+      if ($.model.ownerPlayerBusy || !deviceId) {
+        return $;
+      }
+      return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
+        RunOwnerPlayerAction.make({
+          action: "transfer",
+          deviceId,
+          play: $.model.ownerPlayer?.isPlaying === true,
+        }),
+      );
+    },
+    OwnerActionFinished: ($, { result }) => {
+      const next = $.evolve({
+        ownerPlayerBusy: false,
+        ownerPlayerError: result.ok ? null : (result.error ?? "unavailable"),
+        ownerPlayerStatus: result.error === "denied" ? "denied" : $.model.ownerPlayerStatus,
+      });
+      return result.ok ? next.run(LoadNow.make({})).run(LoadOwnerPlayer.make({})) : next;
+    },
     RetryEveryForgotten: ($) =>
       $.evolve({ everyForgottenFailed: false }).run(LoadEveryForgotten.make({})),
     TurnedForgotten: ($) => $.evolve({ forgottenTurn: (turn) => turn + 1 }),
@@ -1182,7 +1289,7 @@ export const App = Room.make({
           ),
         h.div.class("station-sub").children(SubTabs(h, m), LogClock(h, m)),
         TabBar(h, m),
-        About(h),
+        About(h, m),
         m.notFound
           ? h.p
               .class("route-notice")

@@ -102,7 +102,46 @@
   text-decoration-color: transparent;
 }
 .now-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
   margin-top: var(--space-7);
+}
+.now-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.now-transport-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.now-device-select {
+  min-height: var(--space-10);
+  padding: 0 var(--space-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-small);
+}
+.now-transport-note {
+  width: 100%;
+  margin: 0;
+  font-size: var(--t-small);
+  opacity: 0.85;
+}
+.about-owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 .now-screen .button {
   border-color: currentColor;

@@ -4,6 +4,7 @@ import { BackLink } from "./BackLink";
 import { count, meta } from "./counts";
 import { creditedAlbums, savedAlbums } from "./credit-albums";
 import { Notice, StatusNotice } from "./Notice";
+import { OwnerPlayButton } from "./OwnerPlayerControls";
 import { OpenIn, PageHeader, binOf } from "./PageHeader";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
@@ -26,7 +27,10 @@ const Results = Room.fragment((h, page: typeof LibraryArtistPage.Type, m: typeof
       title: page.name,
       art: binOf(albums.map((album) => album.art)),
       meta: meta(count(page.totalSongs, "saved song"), plays && count(plays.history.plays, "play")),
-      actions: OpenIn(h, page.url),
+      actions: [
+        OwnerPlayButton(h, { url: page.url, m, label: "Play artist" }),
+        OpenIn(h, page.url),
+      ],
     }),
     AlbumWall(h, { albums, note: "From songs you’ve saved or played, not full albums" }),
     named

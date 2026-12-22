@@ -36,8 +36,10 @@ import { CreditResult, CreditStatus, readCredit } from "./credit-client";
 import { loadCreditNames } from "./credit-names-client";
 import { LabelDirectory, LabelLibrary, labelKey } from "../shared/labels";
 import { OnThisDayPage } from "../shared/on-this-day";
+import { OwnerPlayerState, PlayerActionResponse, PlayerErrorCode } from "../shared/owner-player";
 import { RediscoveryPage } from "../shared/rediscovery";
 import { readLabelDetail, readLabelDirectory } from "./labels-client";
+import { readOwnerPlayer, sendOwnerPlayerAction } from "./owner-player-client";
 import { RecordingState, readRecording } from "./recording-client";
 import { Observation, TimelinePage } from "../shared/timeline";
 import { readEntityPage } from "./entities-client";
@@ -101,6 +103,11 @@ export const Model = Schema.Struct({
   everyForgottenFailed: Schema.Boolean,
   onThisDay: Schema.NullOr(OnThisDayPage),
   rediscovery: Schema.NullOr(RediscoveryPage),
+  ownerMode: Schema.Boolean,
+  ownerPlayer: Schema.NullOr(OwnerPlayerState),
+  ownerPlayerStatus: Schema.Literals(["idle", "loading", "ready", "denied", "failed"]),
+  ownerPlayerBusy: Schema.Boolean,
+  ownerPlayerError: Schema.NullOr(PlayerErrorCode),
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
@@ -185,6 +192,18 @@ export const Message = UiSchema.TaggedEnum({
   LoadedEveryForgotten: { page: Schema.NullOr(ForgottenPage) },
   LoadedOnThisDay: { page: Schema.NullOr(OnThisDayPage) },
   LoadedRediscovery: { page: Schema.NullOr(RediscoveryPage) },
+  ToggledOwnerMode: {},
+  LoadedOwnerPlayer: {
+    status: Schema.Literals(["ready", "denied", "failed"]),
+    state: Schema.NullOr(OwnerPlayerState),
+    error: Schema.NullOr(PlayerErrorCode),
+  },
+  OwnerPlay: { url: Schema.NullOr(Schema.String) },
+  OwnerPause: {},
+  OwnerNext: {},
+  OwnerPrevious: {},
+  OwnerTransfer: { deviceId: Schema.String },
+  OwnerActionFinished: { result: PlayerActionResponse },
   RetryEveryForgotten: {},
   LoadedRotation: { page: Schema.NullOr(ListeningPage) },
   LoadedAppleDay: { day: Schema.String, observations: Schema.Array(Observation) },
@@ -418,6 +437,62 @@ export const LoadRediscovery = Command.make(
         onFailure: () => Message.LoadedRediscovery({ page: null }),
       }),
     ),
+);
+export const LoadOwnerPlayer = Command.make(
+  "room/LoadOwnerPlayer",
+  { args: {}, mode: "switch" },
+  () =>
+    readOwnerPlayer().pipe(
+      Effect.map((result) =>
+        result.status === "ready"
+          ? Message.LoadedOwnerPlayer({ status: "ready", state: result.state, error: null })
+          : Message.LoadedOwnerPlayer({
+              status: result.status,
+              state: null,
+              error: result.status === "failed" ? (result.error ?? null) : null,
+            }),
+      ),
+    ),
+);
+interface OwnerActionPayload {
+  uri?: string;
+  contextUri?: string;
+  deviceId?: string;
+  play?: boolean;
+}
+
+export const RunOwnerPlayerAction = Command.make(
+  "room/RunOwnerPlayerAction",
+  {
+    args: {
+      action: Schema.Literals(["play", "pause", "next", "previous", "transfer"]),
+      uri: Schema.optionalKey(Schema.String),
+      contextUri: Schema.optionalKey(Schema.String),
+      deviceId: Schema.optionalKey(Schema.String),
+      play: Schema.optionalKey(Schema.Boolean),
+    },
+  },
+  ({ action, uri, contextUri, deviceId, play }) =>
+    Effect.gen(function* () {
+      const payload: OwnerActionPayload = {};
+      if (uri !== undefined) {
+        payload.uri = uri;
+      }
+      if (contextUri !== undefined) {
+        payload.contextUri = contextUri;
+      }
+      if (deviceId !== undefined) {
+        payload.deviceId = deviceId;
+      }
+      if (play !== undefined) {
+        payload.play = play;
+      }
+      const result = yield* sendOwnerPlayerAction(action, payload);
+      if (result.ok) {
+        yield* Effect.sleep("600 millis");
+      }
+      return Message.OwnerActionFinished({ result });
+    }),
 );
 export const LoadAppleDay = Command.make(
   "room/LoadAppleDay",
