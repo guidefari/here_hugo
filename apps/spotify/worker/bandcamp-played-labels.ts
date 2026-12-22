@@ -66,7 +66,7 @@ type Credited = {
 const creditedPlays = Effect.fn("BandcampLabels.creditedPlays")(function* (store: Store) {
   const { releases } = yield* readPlayed(store);
   const raw = yield* load(store, bandcampLabelsKey);
-  const evidence =
+  const evidence: (typeof BandcampEvidence.Type)["rows"] =
     raw === null ? [] : (yield* decodeEvidence(raw).pipe(Effect.mapError(failed("read")))).rows;
   const reviewed = new Map(evidence.map((row) => [row.url, row.label]));
   return Object.entries(releases).flatMap(([uri, release]) => {
