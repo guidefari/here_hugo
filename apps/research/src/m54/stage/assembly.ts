@@ -1,6 +1,5 @@
 import { Group, InstancedMesh, Mesh } from "three";
-import type { MeshStandardMaterial, Object3D } from "three";
-import type { BufferGeometry } from "three";
+import type { BufferGeometry, MeshStandardMaterial, Object3D } from "three";
 import type { Variant } from "../engine";
 import type { PartId } from "../parts";
 import type { Finishes } from "./finishes";
@@ -24,6 +23,8 @@ export type Assembly = {
     count: number,
   ) => InstancedMesh;
   readonly onTurn: (turn: (crank: number) => void) => void;
+  readonly onExplode: (explode: (amount: number) => void) => void;
+  readonly trackDisposal: (dispose: () => void) => void;
 };
 
 export function createAssembly(variant: Variant, finishes: Finishes) {
@@ -32,6 +33,7 @@ export function createAssembly(variant: Variant, finishes: Finishes) {
   const owners = new Map<Object3D, Owner>();
   const disposals: Array<() => void> = [];
   const turns: Array<(crank: number) => void> = [];
+  const explodes: Array<(amount: number) => void> = [];
 
   const group = (part: PartId) => {
     const existing = groups.get(part);
@@ -68,6 +70,12 @@ export function createAssembly(variant: Variant, finishes: Finishes) {
     onTurn: (turn) => {
       turns.push(turn);
     },
+    onExplode: (explode) => {
+      explodes.push(explode);
+    },
+    trackDisposal: (dispose) => {
+      disposals.push(dispose);
+    },
   };
 
   const dispose = () => {
@@ -80,6 +88,7 @@ export function createAssembly(variant: Variant, finishes: Finishes) {
     assembly,
     owners,
     turn: (crank: number) => turns.forEach((run) => run(crank)),
+    explode: (amount: number) => explodes.forEach((run) => run(amount)),
     dispose,
   };
 }

@@ -27,7 +27,10 @@ export function panelView(selection: EngineSelection, variant: VariantId, h: Bui
 
 const systems: ReadonlyArray<{ readonly name: string; readonly ids: ReadonlyArray<PartId> }> = [
   { name: "Turning force", ids: ["crankshaft", "rods", "pistons"] },
-  { name: "Breathing and timing", ids: ["head", "valves", "camshafts", "timing-chain"] },
+  {
+    name: "Breathing, spark and timing",
+    ids: ["head", "valves", "camshafts", "timing-chain", "ignition"],
+  },
   { name: "Holding it together", ids: ["block", "head-gasket", "oil-pan", "valve-cover"] },
 ];
 

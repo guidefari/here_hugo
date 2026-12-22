@@ -16,7 +16,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { cycle, wrap } from "../engine";
 import type { PartId } from "../parts";
 import { createEngineModel } from "./engine-model";
-import { chainOffset, explodedLift, focuses, overviewFocus } from "./layout";
+import { explodedOffset, focuses, overviewFocus } from "./layout";
 import { StageReport } from "./settings";
 import type { StageSettings } from "./settings";
 
@@ -29,6 +29,7 @@ const gasParts: ReadonlySet<PartId | null> = new Set([
   "camshafts",
   "block",
   "head",
+  "ignition",
 ]);
 
 export function createScene(
@@ -90,11 +91,12 @@ export function createScene(
     const [x, y, z] = focus.target;
     goalTarget.set(x, y, z);
     if (settings.part === null) {
-      goalTarget.y += 205 * spread;
-    } else if (settings.part === "timing-chain") {
-      goalTarget.x += chainOffset * spread;
+      goalTarget.y += 225 * spread;
     } else {
-      goalTarget.y += explodedLift[settings.part] * spread;
+      const [dx, dy, dz] = explodedOffset[settings.part];
+      goalTarget.x += dx * spread;
+      goalTarget.y += dy * spread;
+      goalTarget.z += dz * spread;
     }
     const radius = focus.radius + (settings.part === null ? 400 * spread : 0);
     const halfHeight = MathUtils.degToRad(camera.fov / 2);
@@ -121,7 +123,7 @@ export function createScene(
       }
       return focuses[part].company.includes(candidate) ? "Company" : "Ghost";
     });
-    model.cutaway(settings.cutaway);
+    model.cutaway(settings.cutaway, part);
     dirty = true;
   };
 

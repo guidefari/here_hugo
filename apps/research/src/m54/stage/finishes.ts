@@ -17,37 +17,47 @@ const finishes = {
   dark: { color: "#3a3e42", metalness: 0.5, roughness: 0.5 },
   graphite: { color: "#4c5054", metalness: 0.35, roughness: 0.7 },
   plastic: { color: "#23272b", metalness: 0.05, roughness: 0.55 },
+  rubber: { color: "#1b1e21", metalness: 0.04, roughness: 0.8 },
   gasket: { color: "#e8703a", metalness: 0.05, roughness: 0.6 },
+  ceramic: { color: "#e6e4dd", metalness: 0.06, roughness: 0.28 },
+  copper: { color: "#c27d48", metalness: 0.84, roughness: 0.34 },
+  brass: { color: "#bfa04c", metalness: 0.82, roughness: 0.36 },
+  exhaust: { color: "#7f6c5c", metalness: 0.66, roughness: 0.54 },
+  coolant: { color: "#3e88b8", metalness: 0.1, roughness: 0.35 },
 } as const;
 
 export type Finish = keyof typeof finishes;
+export type CutMode = boolean | "Unfocused";
 const opacities = { Solid: 1, Company: 0.34, Ghost: 0.08 } as const;
 export type Prominence = keyof typeof opacities;
 
-type Entry = { readonly part: PartId; readonly material: MeshStandardMaterial };
+type Entry = {
+  readonly part: PartId;
+  readonly cut: CutMode;
+  readonly material: MeshStandardMaterial;
+};
 
 export function createFinishes(clip: Plane) {
   const entries = new Map<string, Entry>();
 
-  const finish = (part: PartId, name: Finish, cut = false) => {
-    const key = `${part}/${name}/${cut}`;
+  const finish = (part: PartId, name: Finish, cut: CutMode = false) => {
+    const key = `${part}/${name}/${String(cut)}`;
     const existing = entries.get(key);
     if (existing) {
       return existing.material;
     }
     const material = new MeshStandardMaterial({
       ...finishes[name],
-      side: cut ? DoubleSide : FrontSide,
+      side: cut !== false ? DoubleSide : FrontSide,
     });
-    material.userData = { cut };
-    entries.set(key, { part, material });
+    entries.set(key, { part, cut, material });
     return material;
   };
 
-  const setCutaway = (on: boolean) => {
-    for (const { material } of entries.values()) {
-      const planes = on && material.userData["cut"] === true ? [clip] : [];
-      material.clippingPlanes = planes;
+  const setCutaway = (on: boolean, activePart: PartId | null = null) => {
+    for (const { part, cut, material } of entries.values()) {
+      const active = cut === true || (cut === "Unfocused" && part !== activePart);
+      material.clippingPlanes = on && active ? [clip] : [];
       material.needsUpdate = true;
     }
   };

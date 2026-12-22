@@ -1,10 +1,11 @@
 import { coreParts } from "./parts-core";
+import { systemParts } from "./parts-systems";
 import type { Part, PartId } from "./part-types";
 
 export { PartId } from "./part-types";
 export type { Evidence, Note, Part, Spare, Tool, ToolKind } from "./part-types";
 
-export const parts: ReadonlyArray<Part> = [...coreParts];
+export const parts: ReadonlyArray<Part> = [...coreParts, ...systemParts];
 
 export const engineHref = "/m54/";
 export const partHref = (id: PartId) => `${engineHref}${id}/`;
@@ -26,11 +27,6 @@ export function engineSelection(path: string): EngineSelection {
 }
 
 export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
-  {
-    name: "Ignition",
-    question:
-      "Six coils, six plugs, and the crank, cam and knock sensors that decide when to spark.",
-  },
   { name: "VANOS", question: "How oil pressure twists both camshafts while they are turning." },
   {
     name: "Cooling",

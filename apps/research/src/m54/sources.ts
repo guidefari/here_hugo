@@ -1,6 +1,7 @@
 const catalogueBase = "https://bmwfans.info/parts-catalog/E46-Coupe/Europe/320Ci-M54/R-N/browse";
 const training = "https://archive.org/download/BMWTechnicalTrainingDocuments";
 const tisCoupeBase = "https://workshop-manuals.com/bmw/3_series_e46/320ci_m54_coupe";
+const tisSaloonBase = "https://workshop-manuals.com/bmw/3_series_e46/320i_m54_sal";
 
 const catalogueSource = (page: string, title: string, section = "engine") => ({
   title: `Parts catalogue, E46 320Ci coupé: ${title}`,
@@ -11,6 +12,12 @@ const catalogueSource = (page: string, title: string, section = "engine") => ({
 const tisCoupe = (path: string, title: string) => ({
   title: `BMW TIS: ${title}`,
   href: `${tisCoupeBase}/${path}`,
+  kind: "BMW data, mirrored",
+});
+
+const tisSaloon = (path: string, title: string) => ({
+  title: `BMW TIS: ${title}`,
+  href: `${tisSaloonBase}/${path}`,
   kind: "BMW data, mirrored",
 });
 
@@ -29,6 +36,45 @@ export const sources = {
     title: "BMW E60 engine training data for the 2.2, 2.5 and 3.0 (Chinese edition)",
     href: "https://share.qclt.com/bmw%E8%B5%84%E6%96%99/E60%20CHN/04%20E60_engine_chs.pdf",
     kind: "BMW document",
+  },
+  bmwX5Engine: {
+    title: "BMW Technical Training ST036: M54 Engine (X5 Complete Vehicle)",
+    href: `${training}/ST036%20X5%20Complete%20Vehicle/03_M54%20Engine.pdf`,
+    kind: "BMW document",
+  },
+  bmwMs43: {
+    title: "BMW Technical Training ST055: Siemens MS42 and MS43 Engine Electronics",
+    href: `${training}/ST055%20Engine%20Electronics%20(Archive%202)/01_MS42%20MS43.pdf`,
+    kind: "BMW document",
+  },
+  tisPlugs: tisSaloon(
+    "3_technical_data/12__engine_electrical_system_(m54)/12__ignition_wires_spark_plugs/1_td__ignition_harness_spark_plugs_m54/",
+    "spark plugs specification, M54",
+  ),
+  tisFiring: tisSaloon(
+    "3_technical_data/12__engine_electrical_system_(m54)/12__ignition_wires_spark_plugs/2_td__ignition_harness_spark_plugs_e46/",
+    "firing order, E46 M54",
+  ),
+  tisPlugTorque: tisSaloon(
+    "4_tightening_torques/12__engine_electrical_system_(m54)/12__ignition_wires_spark_plugs/1_azd__spark_plugs/",
+    "spark plug tightening torque",
+  ),
+  tisPlugReplace: tisSaloon(
+    "2_repair_instructions/12__engine_electrical_system_(m54)/12__ignition_wires_spark_plugs/1_ra__replacing_all_spark_plugs/",
+    "replacing all spark plugs",
+  ),
+  tisInCamSensor: tisSaloon(
+    "2_repair_instructions/12__engine_electrical_system_(m54)/14__electronic_switching_or_contr.units/2_ra__replacing_pulse_generator_on_inlet_camshaft_(m52tu___m54___m56)/",
+    "replacing intake camshaft sensor",
+  ),
+  tisKnock: tisSaloon(
+    "2_repair_instructions/12__engine_electrical_system_(m54)/14__electronic_switching_or_contr.units/5_ra__replacing_knock_sensor_(m52tu_m54_m56)/page_747/",
+    "replacing knock sensors",
+  ),
+  e46VaultCoils: {
+    title: "E46 Vault: M54 ignition coils",
+    href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
+    kind: "Owner guide",
   },
   tisB22: {
     title: "BMW TIS technical data: M54 B22, E46 320Ci coupé",
@@ -296,6 +342,17 @@ export const sources = {
   catTimingCase: catalogueSource("timing_case", "timing case"),
   catPan: catalogueSource("oil_pan_oil_level_indicator", "oil pan"),
   catPump: catalogueSource("lubrication_system_oil_pump_with_drive", "oil pump"),
+  catCoilsEarly: catalogueSource(
+    "igtn_coil_sparkplug_connector_sparkplug",
+    "ignition coils and spark plugs (to September 2002)",
+    "engine_electrical_system",
+  ),
+  catCoilsLate: catalogueSource(
+    "ignition_coil_spark_plug",
+    "ignition coils and spark plugs (from September 2002)",
+    "engine_electrical_system",
+  ),
+  catSensors: catalogueSource("sensors", "engine sensors", "engine_electrical_system"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

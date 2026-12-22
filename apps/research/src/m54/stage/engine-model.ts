@@ -8,23 +8,26 @@ import { buildCrankshaft, buildPistons, buildRods } from "./bottom-end";
 import { buildBlock, buildCover, buildHead, buildHeadGasket, buildPan } from "./castings";
 import { createFinishes, strokeColours } from "./finishes";
 import type { Prominence } from "./finishes";
-import { chainOffset, cylinderX, deckHeight, explodedLift } from "./layout";
+import { buildIgnition } from "./ignition";
+import { cylinderX, deckHeight, explodedOffset } from "./layout";
 import { buildCamshafts, buildChains, buildValves } from "./top-end";
 
-const liftedParts: ReadonlyArray<PartId> = [
+const explodedParts: ReadonlyArray<PartId> = [
   "oil-pan",
   "block",
   "head-gasket",
   "head",
   "valves",
   "camshafts",
+  "timing-chain",
   "valve-cover",
+  "ignition",
 ];
 
 export function createEngineModel(variantId: VariantId, clip: Plane) {
   const variant = variants[variantId];
   const finishes = createFinishes(clip);
-  const { root, assembly, owners, turn, dispose } = createAssembly(variant, finishes);
+  const { root, assembly, owners, turn, explode, dispose } = createAssembly(variant, finishes);
 
   buildCrankshaft(assembly);
   buildRods(assembly);
@@ -37,6 +40,7 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
   buildChains(assembly);
   const pan = buildPan(assembly);
   const cover = buildCover(assembly);
+  buildIgnition(assembly);
 
   const crown = deckHeight - variant.stroke / 2 - variant.rod;
   const gasShape = new CylinderGeometry(
@@ -67,12 +71,13 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
       }
     },
     explode: (amount: number) => {
-      for (const part of liftedParts) {
-        assembly.group(part).position.y = explodedLift[part] * amount;
+      for (const part of explodedParts) {
+        const [x, y, z] = explodedOffset[part];
+        assembly.group(part).position.set(x * amount, y * amount, z * amount);
       }
-      assembly.group("timing-chain").position.x = chainOffset * amount;
-      pan.gasket.position.y = (pan.gasketLift - explodedLift["oil-pan"]) * amount;
-      cover.gasket.position.y = (cover.gasketLift - explodedLift["valve-cover"]) * amount;
+      pan.gasket.position.y = (pan.gasketLift - explodedOffset["oil-pan"][1]) * amount;
+      cover.gasket.position.y = (cover.gasketLift - explodedOffset["valve-cover"][1]) * amount;
+      explode(amount);
     },
     cutaway: finishes.setCutaway,
     prominence: (rule: (part: PartId) => Prominence) => finishes.setProminence(rule),
@@ -82,6 +87,7 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
       }),
     dispose: () => {
       dispose();
+      gasShape.dispose();
       gases.forEach(({ material }) => material.dispose());
       finishes.dispose();
     },

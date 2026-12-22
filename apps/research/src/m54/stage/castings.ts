@@ -152,7 +152,6 @@ export function buildHeadGasket({ variant, finishes, add }: Assembly) {
 
 export function buildHead({ variant, finishes, add }: Assembly) {
   const alloy = finishes.finish("head", "aluminium", true);
-  const steel = finishes.finish("head", "steel", true);
   const bolt = finishes.finish("head", "dark");
   const base = deckHeight + 1.4;
   const deck = roundedRectangle(blockLength, upperWidth + 6, 16);
@@ -234,29 +233,6 @@ export function buildHead({ variant, finishes, add }: Assembly) {
       ),
     ),
     alloy,
-  );
-  add(
-    "head",
-    merge(
-      ...cylinders.map((cylinder) =>
-        turned(
-          [
-            [0, base - 2],
-            [2, base - 2],
-            [2, base + 3],
-            [6, base + 3],
-            [6, base + 24],
-            [9, base + 24],
-            [9, base + 32],
-            [5, base + 32],
-            [4, base + 62],
-            [0, base + 62],
-          ],
-          20,
-        ).translate(cylinderX(cylinder), 0, 0),
-      ),
-    ),
-    steel,
   );
   add(
     "head",

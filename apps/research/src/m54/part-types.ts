@@ -13,6 +13,7 @@ export const PartId = Schema.Literals([
   "camshafts",
   "timing-chain",
   "valve-cover",
+  "ignition",
 ]);
 export type PartId = typeof PartId.Type;
 
