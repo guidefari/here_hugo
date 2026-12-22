@@ -150,6 +150,34 @@ export const sources = {
     href: "https://catatwo.github.io/e46vault/problems/cooling-system/",
     kind: "Owner guide",
   },
+  bmwSibCcv: {
+    title: "BMW Service Bulletin SI B11 03 08: Crankcase ventilation pressure testing (NHTSA)",
+    href: "https://static.nhtsa.gov/odi/tsbs/2018/MC-10145282-9999.pdf",
+    kind: "BMW bulletin",
+  },
+  bentleyCcv: {
+    title: "Bentley Publishers: E46 M54 crankcase breather valve replacement",
+    href: "https://bentleypubs.atlassian.net/wiki/spaces/tech/pages/437454696/M54+crankcase+breather+valve+replacing+E46",
+    kind: "Service manual",
+  },
+  tisDipstickTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/43__oil_filling_dipstick/1_azd__guide_tube_for_oil_dipstick/",
+    "oil dipstick guide tube tightening torque",
+  ),
+  tisManifoldTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/61__intake_manifold/1_azd__intake_manifold/",
+    "intake manifold tightening torques",
+  ),
+  e46VaultCcv: {
+    title: "E46 Vault: M54 crankcase ventilation (CCV)",
+    href: "https://catatwo.github.io/e46vault/problems/ccv-valve/",
+    kind: "Owner guide",
+  },
+  bluebeeCcv: {
+    title: "DIYAuto: Testing BMW pressure-controlled crankcase ventilation",
+    href: "https://www.diyauto.com/manufacturers/bmw/generations/5-series-e39/diys/how-to-test-the-bmw-e39-pressure-controlled-crankcase-ventilation-system-ccv-by-bluebee",
+    kind: "Owner guide",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -441,6 +469,7 @@ export const sources = {
   ),
   catRadiator: catalogueSource("cooling_unit", "radiator", "radiator"),
   catWaterHoses: catalogueSource("cooling_system_water_hoses", "cooling hoses", "radiator"),
+  catCcv: catalogueSource("crankcase_ventilation_oil_separator", "crankcase ventilation"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

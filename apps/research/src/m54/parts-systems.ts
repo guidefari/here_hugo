@@ -465,4 +465,126 @@ export const systemParts: ReadonlyArray<Part> = [
       "tisStatTorque",
     ],
   },
+  {
+    id: "breathing",
+    name: "Crankcase breathing",
+    summary:
+      "The oil separator and hoses behind most unexplained leaks, whistling and oil burning.",
+    job: [
+      "Combustion gas that slips past the piston rings pressurises the crankcase. On the M54, oily vapour leaves the front corner of the valve cover for a cyclone liquid-vapour separator tucked under the intake manifold.",
+      "The cyclone spins oil droplets out and drains them back into the oil pan through a hose tied into the dipstick guide tube. Cleaned vapour rises into an external distribution rail feeding all six intake runners.",
+      "A spring-loaded diaphragm balances manifold vacuum: narrow at idle, wider under load. BMW service bulletin SI B11 03 08 specifies 16.0 mbar (±10%) of crankcase vacuum on a healthy M54.",
+    ],
+    tryThis:
+      "Follow the intake-side hoses from the front corner of the valve cover down to the cyclone canister, then down to the dipstick tube and back up to the distribution rail.",
+    seal: "Four push-fit clipped components make up the circuit: valve cover vent pipe, pressure regulating valve, intake distribution pipe and dipstick return hose. The dipstick tube seals into the oil pan with a 19.5×3 O-ring.",
+    failures: [
+      {
+        title: "Torn diaphragm or cracked hoses",
+        text: "Causes mixture and lean codes (P0171/P0174), misfires, a loud whistling sound, or heavy vacuum making the oil filler cap hard to lift at idle.",
+        evidence: "bmwMs43",
+      },
+      {
+        title: "Blocked separator or return port",
+        text: "Obstruction builds positive crankcase pressure that forces oil past the valve cover, oil pan and crankshaft seals.",
+        evidence: "bmwSibCcv",
+      },
+      {
+        title: "Cold-weather condensation freezing",
+        text: "Water vapour collected in the valve can freeze solid in sub-zero weather, blocking crankcase breathing altogether; BMW lists cold-climate insulated versions.",
+        evidence: "bluebeeCcv",
+      },
+      {
+        title: "Oil consumption and smoke",
+        text: "A failed valve or clogged dipstick drain pulls liquid oil straight into the intake. Test crankcase vacuum before condemning piston rings.",
+        evidence: "e46VaultCcv",
+      },
+    ],
+    refit: [
+      {
+        title: "Replace the valve and every hose together",
+        text: "Heat bakes the plastic vent pipes brittle so they crack during removal. Bentley advises renewing all four parts at once.",
+        evidence: "bentleyCcv",
+      },
+      {
+        title: "Check the dipstick tube drain passage",
+        text: "With the dipstick tube out, verify its internal oil return port is completely clear of sludge before fitting the new drain hose.",
+        evidence: "bentleyCcv",
+      },
+      {
+        title: "Can be done without removing the manifold",
+        text: "Working from underneath after removing the airbox, boots and throttle gives tight but workable access. If the manifold comes off, renew its profile gaskets and torque M7 nuts to 15 Nm (M8 22 Nm, dipstick bracket 22 Nm).",
+        evidence: "bentleyCcv",
+      },
+    ],
+    tools: [
+      {
+        name: "Slack-tube manometer",
+        spec: "99 00 0 001 410",
+        kind: "BMW special",
+        purpose:
+          "Measures crankcase vacuum at the oil filler opening against the 16.0 mbar specification.",
+        evidence: "bmwMs43",
+      },
+      {
+        name: "Metric socket set and extensions",
+        kind: "Ordinary",
+        purpose:
+          "Clears the airbox, intake boots, throttle housing and dipstick bracket to reach under the manifold.",
+        evidence: "bentleyCcv",
+      },
+      {
+        name: "Torque wrench",
+        spec: "10 to 22 Nm",
+        kind: "Ordinary",
+        purpose:
+          "Tightens the M8 dipstick bracket bolt (22 Nm) and intake manifold hardware if removed.",
+        evidence: "tisDipstickTorque",
+      },
+    ],
+    spares: [
+      {
+        name: "Pressure regulating valve (CCV)",
+        number: "11 61 7 501 566",
+        quantity: "1",
+        note: "Cold-climate 11 61 7 533 400",
+        source: "catCcv",
+      },
+      {
+        name: "Valve cover vent hose",
+        number: "11 15 7 532 649",
+        quantity: "1",
+        note: "Cold-climate 11 15 7 532 629",
+        source: "catCcv",
+      },
+      {
+        name: "Return pipe to dipstick tube",
+        number: "11 61 7 504 536",
+        quantity: "1",
+        source: "catCcv",
+      },
+      {
+        name: "Connecting line to manifold",
+        number: "11 61 7 504 535",
+        quantity: "1",
+        note: "Cold-climate 11 61 7 533 399",
+        source: "catCcv",
+      },
+      {
+        name: "Upper vent pipe",
+        number: "11 61 1 432 559",
+        quantity: "1",
+        note: "Cold-climate 11 61 7 533 398",
+        source: "catCcv",
+      },
+      {
+        name: "Dipstick tube O-ring",
+        number: "11 43 1 740 045",
+        quantity: "1",
+        note: "19.5×3",
+        source: "catPan",
+      },
+    ],
+    sources: ["bmwMs43", "bmwSibCcv", "bentleyCcv", "ventilation", "tisManifoldTorque", "catCcv"],
+  },
 ];

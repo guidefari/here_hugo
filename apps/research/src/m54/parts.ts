@@ -28,10 +28,6 @@ export function engineSelection(path: string): EngineSelection {
 
 export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
   {
-    name: "Crankcase breathing",
-    question: "The hidden cause behind leaks, oil burning, smoke and rough idle.",
-  },
-  {
     name: "Intake and fuel",
     question: "Manifold, DISA flap, electronic throttle, injectors and vacuum leaks.",
   },
