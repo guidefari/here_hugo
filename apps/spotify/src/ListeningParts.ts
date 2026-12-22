@@ -4,6 +4,7 @@ import type { ListeningRank } from "../../../packages/spotify-api/listening";
 import { artFor } from "./listening-art";
 import type { RecentEntry, RecentHeading, RecentRow } from "./recent-feed";
 import { ReminderAction } from "./ReminderAction";
+import { albumHref } from "./route";
 import { remindersEnabled } from "./data";
 import { LogRow } from "./LogRow";
 import type { LogRowInput } from "./LogRow";
@@ -30,7 +31,9 @@ export const feedRow = (
   href: row.href,
   art: row.art,
   credit: row.artist,
+  artistRefs: row.artistRefs,
   release: row.album,
+  releaseHref: albumHref(row.albumRef),
   source: row.source,
   tag: row.batch ? "in-batch" : null,
   time: row.batch

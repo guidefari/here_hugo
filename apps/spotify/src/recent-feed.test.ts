@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { mergeLog, recentFeed } from "./recent-feed";
+import { feedRow } from "./ListeningParts";
 import type { RecentEntry, RecentRow } from "./recent-feed";
 
 const until = new Date(2026, 11, 18, 20).getTime();
@@ -131,4 +132,46 @@ it("reuses album artwork for plays from the same release", () => {
   const art = rows.filter((row): row is RecentEntry => row.type === "play").map((row) => row.art);
   expect(art[0]).toBe(art[1]);
   expect(art[0]).not.toBeNull();
+});
+
+const spotifyId = (n: number) => String(n).padStart(22, "0");
+const linked = {
+  ...play(at(19), spotifyId(1)),
+  artist: "Artist, Guest",
+  artistRefs: [
+    { service: "spotify" as const, id: spotifyId(50), name: "Artist" },
+    { service: "spotify" as const, id: spotifyId(51), name: "Guest" },
+  ],
+  albumRef: { service: "spotify" as const, id: spotifyId(90) },
+};
+
+it("forwards proven refs to rows and links the credit and album without touching the title link", () => {
+  const rows = recentFeed(base([linked]));
+  const entry = rows.find((row): row is RecentEntry => row.type === "play");
+  if (!entry) {
+    throw Error("Missing entry");
+  }
+  expect(entry.artistRefs).toEqual(linked.artistRefs);
+  expect(entry.albumRef).toEqual(linked.albumRef);
+  const input = feedRow(entry, "recent-0");
+  expect(input.href).toBe(`https://open.spotify.com/track/${spotifyId(1)}`);
+  expect(input.artistRefs).toEqual(linked.artistRefs);
+  expect(input.releaseHref).toBe(`#/album?service=spotify&id=${spotifyId(90)}`);
+});
+
+it("keeps plain text when refs are absent or malformed", () => {
+  const { artistRefs, albumRef, ...plain } = linked;
+  expect(artistRefs).toHaveLength(2);
+  expect(albumRef.service).toBe("spotify");
+  const entry = recentFeed(base([plain])).find((row): row is RecentEntry => row.type === "play");
+  if (!entry) {
+    throw Error("Missing entry");
+  }
+  expect(entry.artistRefs).toBeUndefined();
+  expect(entry.albumRef).toBeUndefined();
+  const input = feedRow(entry, "recent-0");
+  expect(input.releaseHref).toBeNull();
+  expect(
+    feedRow({ ...entry, albumRef: { service: "spotify", id: "../bad" } }, "x").releaseHref,
+  ).toBeNull();
 });

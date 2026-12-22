@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { LibraryAlbumRef, LibraryArtistRef } from "./saved-library";
 
 export const ListeningDays = Schema.Literals(["7", "30", "90"]);
 export const ListeningCursor = Schema.Struct({
@@ -22,6 +23,8 @@ export const ListeningPlay = Schema.Struct({
   title: Schema.String,
   artist: Schema.String,
   album: Schema.String,
+  albumRef: Schema.optionalKey(LibraryAlbumRef),
+  artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
 });
 export const ListeningRank = Schema.Struct({
   title: Schema.String,

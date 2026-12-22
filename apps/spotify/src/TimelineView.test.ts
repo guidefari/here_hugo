@@ -6,6 +6,7 @@ import { Room } from "./room";
 import { App } from "./App";
 import { TimelinePage } from "../shared/timeline";
 
+const id = (n: number) => String(n).padStart(22, "0");
 const day = "2026-03-08";
 const song = {
   id: "123",
@@ -70,4 +71,55 @@ it("lists Apple songs once after the day's plays without adding plays or assigni
   expect(html).toContain("Some Spotify plays may be missing");
   expect(html).toContain("Load earlier plays");
   expect(html).toContain("#/timeline?day=2026-03-07");
+});
+
+it("links proven artist and album credits on plays and leaves other plays plain", async () => {
+  const timeline = TimelinePage.make({
+    day,
+    zone: "UTC",
+    nextCursor: null,
+    coverageWarning: false,
+    artwork: {},
+    entries: [
+      {
+        kind: "play",
+        playedAt: at,
+        uri: `spotify:track:${id(1)}`,
+        title: "Linked",
+        artist: "Artist, Guest",
+        album: "Linked album",
+        artistRefs: [
+          { service: "spotify", id: id(50), name: "Artist" },
+          { service: "spotify", id: id(51), name: "Guest" },
+        ],
+        albumRef: { service: "spotify", id: id(90) },
+      },
+      {
+        kind: "play",
+        playedAt: at - 1,
+        uri: `spotify:track:${id(2)}`,
+        title: "Plain",
+        artist: "Solo",
+        album: "Plain album",
+      },
+    ],
+  });
+  vi.stubGlobal("location", new URL(`https://example.org/#/timeline?day=${day}`));
+  const { model } = await Effect.runPromise(HtmlServer.renderToHtml(App, {}));
+  if (!model) {
+    throw Error("Missing initial model");
+  }
+  const Fixture = Room.make({
+    init: () => ({ ...model, timeline, timelineStatus: "ready" }),
+    update: ($) => $.model,
+    view: (h, m) => TimelineView(h, m),
+  });
+  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Fixture, {}));
+  expect(html).toContain(`href="#/artist?service=spotify&amp;id=${id(50)}"`);
+  expect(html).toContain(`href="#/artist?service=spotify&amp;id=${id(51)}"`);
+  expect(html).toContain(`href="#/album?service=spotify&amp;id=${id(90)}"`);
+  expect(html).toContain(`href="#/recording?id=${id(1)}"`);
+  expect(html.match(/#\/album\?/g)).toHaveLength(1);
+  expect(html.match(/#\/artist\?/g)).toHaveLength(2);
+  expect(html).toContain(">Plain album<");
 });

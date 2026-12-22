@@ -1,5 +1,9 @@
 import { listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningArchivePage } from "../../../packages/spotify-api/listening";
+import type {
+  LibraryAlbumRef,
+  LibraryArtistRef,
+} from "../../../packages/spotify-api/saved-library";
 import type { Observation } from "../shared/timeline";
 import { artFor, dayLabel } from "./listening-art";
 
@@ -25,6 +29,8 @@ export type RecentEntry = {
   readonly title: string;
   readonly artist: string;
   readonly album: string;
+  readonly artistRefs?: ReadonlyArray<typeof LibraryArtistRef.Type> | undefined;
+  readonly albumRef?: typeof LibraryAlbumRef.Type | undefined;
   readonly href: string | null;
   readonly art: string | null;
   readonly playedAt: number | null;
@@ -68,6 +74,8 @@ const playEntry = (play: Play, artwork: Readonly<Record<string, string>>): Recen
   title: play.title || "Untitled",
   artist: play.artist,
   album: play.album,
+  artistRefs: play.artistRefs,
+  albumRef: play.albumRef,
   href: listeningLink(play.uri),
   art: artFor(artwork, play.uri),
   playedAt: play.playedAt,

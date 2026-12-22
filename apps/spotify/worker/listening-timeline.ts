@@ -8,6 +8,7 @@ import type { TimelineEntry, TimelinePage } from "../shared/timeline";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
+import { loadLikeAssociations, playRefs } from "./listening-refs";
 import type { Store } from "./poll";
 
 const pageSize = 30;
@@ -149,7 +150,13 @@ export async function listeningTimeline(
       ),
       ...windows,
     ].sort((a, b) => position(b).at - position(a).at);
-    const entries = merged.slice(0, pageSize);
+    const pageEntries = merged.slice(0, pageSize);
+    const links = pageEntries.some((entry) => entry.kind === "play")
+      ? await Effect.runPromise(loadLikeAssociations(current, hidden))
+      : null;
+    const entries = pageEntries.map((entry) =>
+      entry.kind === "play" ? { ...entry, ...playRefs(entry, links) } : entry,
+    );
     const visiblePlays = entries.filter((entry) => entry.kind === "play");
     const last = entries.at(-1);
     const nextCursor =

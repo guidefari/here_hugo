@@ -6,6 +6,7 @@ import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
 import { visibleApple } from "./apple";
+import { loadLikeAssociations, withPlayRefs } from "./listening-refs";
 import type { Store } from "./poll";
 
 const decodeCursor = Schema.decodeUnknownOption(Schema.fromJsonString(ListeningCursor));
@@ -39,6 +40,11 @@ export function listeningArchive(
         Effect.flatMap((page) =>
           visibleApple(current, hidden).pipe(
             Effect.map((apple) => (apple?.songs.length ? { ...page, apple } : page)),
+          ),
+        ),
+        Effect.flatMap((page) =>
+          loadLikeAssociations(current, hidden).pipe(
+            Effect.map((links) => ({ ...page, recent: withPlayRefs(page.recent, links) })),
           ),
         ),
       ),

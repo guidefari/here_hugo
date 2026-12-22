@@ -6,6 +6,7 @@ import type { Store } from "./poll";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
+import { loadLikeAssociations, withPlayRefs } from "./listening-refs";
 
 export async function listening(
   request: Request,
@@ -41,7 +42,13 @@ export async function listening(
   }
   return listeningVisibility(current).pipe(
     Effect.flatMap((hidden) =>
-      readListening(binding, { days: days.value, cursor: cursor.value, now, hidden }),
+      readListening(binding, { days: days.value, cursor: cursor.value, now, hidden }).pipe(
+        Effect.flatMap((page) =>
+          loadLikeAssociations(current, hidden).pipe(
+            Effect.map((links) => ({ ...page, recent: withPlayRefs(page.recent, links) })),
+          ),
+        ),
+      ),
     ),
     Effect.flatMap((page) =>
       artwork
