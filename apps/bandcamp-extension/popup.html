@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Listening room for Bandcamp</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="extension.css" />
+  </head>
+  <body class="popup">
+    <header class="bar">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="31" fill="#0c0b0a" />
+        <g fill="none" stroke="#3b3934" stroke-width="1.5">
+          <circle cx="32" cy="32" r="25" />
+          <circle cx="32" cy="32" r="20" />
+        </g>
+        <circle cx="32" cy="32" r="13" fill="#6b9a86" stroke="#ffab67" stroke-width="3" />
+        <circle cx="32" cy="32" r="3" fill="#171614" />
+      </svg>
+      Bandcamp
+      <button
+        id="toggle"
+        class="switch"
+        role="switch"
+        aria-checked="true"
+        aria-label="Keep track of Bandcamp plays"
+      ></button>
+    </header>
+    <main>
+      <section id="new" hidden>
+        <h1>Not set up yet</h1>
+        <p class="small">Sign in once and your Bandcamp plays start counting.</p>
+        <button id="open-setup" class="button">Set up</button>
+      </section>
+      <section id="signed-out" hidden>
+        <p class="note">
+          <strong id="signed-out-title"></strong> New plays are still being saved in this browser.
+        </p>
+        <button id="sign-in" class="button">Sign in with Cloudflare</button>
+        <p id="sign-in-failed" class="error" role="alert" hidden>
+          That sign-in didn’t finish. Try again.
+        </p>
+      </section>
+      <section id="paused" hidden>
+        <h1>Not keeping track</h1>
+        <p class="small">Nothing you play now is saved or sent, and it won’t be added later.</p>
+        <button id="resume" class="button quiet">Start again</button>
+      </section>
+      <section id="idle" hidden>
+        <h1>Ready</h1>
+        <p class="small">Play something on Bandcamp and it shows up here.</p>
+      </section>
+      <section id="listen" hidden>
+        <div class="now">
+          <span id="cover" class="cover"></span>
+          <div><strong id="title"></strong><span id="artist"></span></div>
+        </div>
+        <div>
+          <div class="track"><i id="heard"></i><b id="mark"></b></div>
+          <p class="say"><strong id="status"></strong><span id="detail"></span></p>
+        </div>
+        <button id="skip" class="link">Don’t count this one</button>
+        <a
+          id="room"
+          class="link"
+          href="https://music.guidefari.com/"
+          target="_blank"
+          rel="noreferrer"
+          >See it in the Listening room</a
+        >
+      </section>
+      <p id="waiting" class="small" hidden></p>
+      <p id="refused" class="error" hidden></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

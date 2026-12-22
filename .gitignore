@@ -19,6 +19,7 @@ apps/v2/.astro
 apps/v2/dist
 apps/og-image/dist
 apps/gpu/dist
+apps/bandcamp-extension/dist
 apps/research/.astro
 apps/research/dist
 apps/research/.generated

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Set up Bandcamp plays</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="extension.css" />
+  </head>
+  <body class="setup">
+    <main class="panel">
+      <header class="bar">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="31" fill="#0c0b0a" />
+          <g fill="none" stroke="#3b3934" stroke-width="1.5">
+            <circle cx="32" cy="32" r="25" />
+            <circle cx="32" cy="32" r="20" />
+          </g>
+          <circle cx="32" cy="32" r="13" fill="#6b9a86" stroke="#ffab67" stroke-width="3" />
+          <circle cx="32" cy="32" r="3" fill="#171614" />
+        </svg>
+        Listening room
+      </header>
+      <section id="connect" hidden>
+        <h1>Count what you play on Bandcamp</h1>
+        <ul class="facts">
+          <li class="yes">
+            Sends the track, artist, album, cover, page link, start time and time listened
+          </li>
+          <li class="yes">Runs on bandcamp.com only</li>
+          <li class="no">Never sends browsing, purchases or your Bandcamp login</li>
+        </ul>
+        <button id="sign-in" class="button">Sign in with Cloudflare</button>
+        <p id="failed" class="error" role="alert" hidden>That sign-in didn’t finish. Try again.</p>
+        <p class="small">
+          Counted plays appear publicly on music.guidefari.com, like your Spotify plays.
+        </p>
+      </section>
+      <section id="test" hidden>
+        <h1>Connected. Now play a track to test it</h1>
+        <ul class="facts" aria-live="polite">
+          <li id="heard-it">Hear it playing on Bandcamp</li>
+          <li>Reach the Listening room</li>
+        </ul>
+        <a class="button" href="https://bandcamp.com/" target="_blank" rel="noreferrer"
+          >Open Bandcamp</a
+        >
+        <p class="small">A few seconds is enough. It only counts if you keep listening.</p>
+      </section>
+      <section id="done" hidden>
+        <h1>It works. You’re all set</h1>
+        <ul class="facts">
+          <li class="yes">Heard it playing on Bandcamp</li>
+          <li class="yes">Reached the Listening room</li>
+        </ul>
+        <p class="small">
+          A play counts after half the track or four minutes, whichever comes first. Tracks of 30
+          seconds or less never count. Click the extension’s icon to see how it’s going.
+        </p>
+      </section>
+      <div id="track" class="now" hidden>
+        <span id="cover" class="cover"></span>
+        <div><strong id="title"></strong><span id="artist"></span></div>
+      </div>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>
