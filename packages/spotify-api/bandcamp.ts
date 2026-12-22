@@ -1,8 +1,33 @@
 import { Schema } from "effect";
 
 export const bandcampResource = "https://music.guidefari.com/api/bandcamp";
+export const bandcampConnectPath = "/api/connect/bandcamp";
+export const bandcampExtensionOrigin = "chrome-extension://abdnacajfgondoncogcfooloenikfefa";
 export const bandcampExtensionCallback =
   "https://abdnacajfgondoncogcfooloenikfefa.chromiumapp.org/";
+export const bandcampAccessIssuer = "https://muddy-wind-579f.cloudflareaccess.com";
+export const bandcampClientId = "0a22a933-5390-429e-898e-7b56ee163834";
+
+const Opaque = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(8192),
+  Schema.isPattern(/^[\u0021-\u007e]+$/),
+);
+export const BandcampGrantRequest = Schema.Union([
+  Schema.Struct({
+    grant: Schema.Literal("code"),
+    code: Opaque,
+    verifier: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43,128}$/)),
+  }),
+  Schema.Struct({ grant: Schema.Literal("refresh"), refreshToken: Opaque }),
+]);
+export type BandcampGrantRequest = typeof BandcampGrantRequest.Type;
+export const BandcampGrant = Schema.Struct({
+  access_token: Opaque,
+  refresh_token: Schema.optionalKey(Opaque),
+  expires_in: Schema.Finite.check(Schema.isGreaterThan(0)),
+});
+export type BandcampGrant = typeof BandcampGrant.Type;
 
 const Text = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500));
 const Milliseconds = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 86_400_000 }));

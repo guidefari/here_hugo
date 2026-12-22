@@ -14,6 +14,8 @@ import { applyEnrichment } from "../../../packages/spotify-api/apply-enrichment"
 import type { D1Database } from "@cloudflare/workers-types";
 import { bandcamp } from "./bandcamp";
 import type { BandcampEnv } from "./bandcamp";
+import { bandcampConnect } from "./bandcamp-connect";
+import { bandcampConnectPath } from "../../../packages/spotify-api/bandcamp";
 import { covers } from "./covers";
 import type { CoverBucket } from "./covers";
 import { Effect } from "effect";
@@ -96,6 +98,9 @@ export default {
     }
     if (pathname.startsWith("/api/covers/")) {
       return covers(request, env.COVERS, { fetch: (input, init) => fetch(input, init) }, ctx);
+    }
+    if (pathname === bandcampConnectPath) {
+      return bandcampConnect(request, (input, init) => fetch(input, init));
     }
     if (pathname === "/api/bandcamp" || pathname.startsWith("/api/bandcamp/")) {
       return bandcamp(request, env, Date.now());

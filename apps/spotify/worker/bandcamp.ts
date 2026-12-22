@@ -70,7 +70,7 @@ export function bandcamp(request: Request, env: BandcampEnv, now: number, keys?:
       audience: env.BANDCAMP_ACCESS_AUDIENCE,
     }).pipe(Effect.mapError(() => new BandcampUnconfigured()));
     yield* requireOwner(request, access, keys ?? accessKeys(access.issuer));
-    if (pathname === "/api/bandcamp" && request.method === "GET") {
+    if (pathname === "/api/bandcamp" && /^(?:GET|POST)$/.test(request.method)) {
       return reply({ status: "ready" });
     }
     if (pathname !== "/api/bandcamp/plays") {
