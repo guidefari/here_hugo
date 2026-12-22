@@ -1,0 +1,280 @@
+:is(main, .onair-track)
+  a:where(:not(.button)):is([href^="#/artist?"], [href^="#/album?"], [href^="#/credit?"]) {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+}
+:is(main, .onair-track)
+  a:where(:not(.button)):is([href^="#/artist?"], [href^="#/album?"], [href^="#/credit?"]):hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+main :is(.log-title, .tile-title, .stand-title, .release-title):is(a, :has(a)),
+main :is(.log-title, .tile-title, .stand-title, .release-title) a[href] {
+  color: var(--ink);
+  text-decoration-color: transparent;
+}
+main :is(.log-title, .tile-title, .stand-title, .release-title):is(a):hover,
+main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-11);
+  margin-bottom: var(--space-3);
+  color: var(--muted);
+  font-size: var(--t-small);
+  font-weight: 650;
+}
+.back-link::before {
+  content: "←";
+  margin-right: var(--space-1-5);
+}
+.back-link:hover {
+  color: var(--ink);
+}
+.page-header {
+  overflow-wrap: anywhere;
+}
+.page-text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.page-header h1 {
+  max-width: 100%;
+  font: 800 var(--t-heading) / 1.05 var(--display);
+  font-stretch: var(--wide);
+  letter-spacing: -0.02em;
+}
+.page-header:not(.has-art) .page-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding-bottom: var(--space-3);
+}
+.page-header.has-art {
+  --art: clamp(160px, 24vw, 280px);
+  display: grid;
+  grid-template-columns: var(--art) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--art) * 0.36 + var(--space-6));
+}
+.page-header.has-art h1 {
+  font-size: var(--t-display);
+}
+.page-credit {
+  font-size: var(--t-title);
+  font-weight: 600;
+}
+.page-credit ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page-credit li:not(:last-child)::after {
+  content: ",";
+  margin-right: var(--space-1-5);
+}
+.page-release {
+  color: var(--muted);
+}
+.page-meta {
+  font-weight: 600;
+}
+.page-note {
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.page-header:not(.has-art) .page-meta {
+  color: var(--muted);
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.page-header .deck .disc {
+  translate: 28% 0;
+}
+.bin .sleeve:not(:last-child) {
+  position: absolute;
+  inset: 0;
+  transform-origin: right center;
+  transform: translateX(calc(var(--depth) * 9%)) scale(calc(1 - var(--depth) * 0.06));
+  transition: transform 320ms var(--ease);
+  z-index: calc(1 - var(--depth));
+}
+.bin .sleeve:last-child {
+  z-index: 2;
+}
+.bin .sleeve:nth-child(1) {
+  --depth: 1;
+}
+.bin .sleeve:nth-child(2) {
+  --depth: 2;
+}
+.bin .sleeve:nth-child(3) {
+  --depth: 3;
+}
+.bin .sleeve:nth-child(4) {
+  --depth: 4;
+}
+.bin:hover .sleeve:not(:last-child) {
+  transform: translateX(calc(var(--depth) * 10.5%)) scale(calc(1 - var(--depth) * 0.06));
+}
+.section {
+  margin-top: var(--space-10);
+}
+.section > .divider + * {
+  margin-top: var(--space-3);
+}
+.section > .divider + .tiles {
+  margin-top: var(--space-5);
+}
+.show-rest {
+  margin-top: var(--space-4);
+}
+.show-rest > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-11);
+  color: var(--muted);
+  font-size: var(--t-small);
+  font-weight: 650;
+  cursor: pointer;
+}
+.show-rest > summary::after {
+  content: "↓";
+  margin-left: var(--space-1-5);
+}
+.show-rest[open] > summary::after {
+  content: "↑";
+}
+.show-rest > summary:hover {
+  color: var(--ink);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--space-7) var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.tile > :is(.sleeve, .crate) {
+  margin-bottom: var(--space-2);
+  box-shadow: var(--shelf);
+  transition:
+    transform var(--quick) var(--ease),
+    box-shadow var(--quick) var(--ease);
+}
+.tile:hover > :is(.sleeve, .crate) {
+  transform: translateY(-3px);
+  box-shadow:
+    0 1px 1px var(--sleeve-edge),
+    0 14px 24px -10px var(--shadow);
+}
+.tile-title {
+  font-weight: 650;
+}
+.tile-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+}
+.tile-credit {
+  color: var(--muted);
+}
+.tile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin-top: var(--space-0-5);
+  color: var(--muted);
+}
+.tile-rank {
+  color: var(--ink);
+  font-weight: 800;
+  font-stretch: var(--wide);
+}
+.tile-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.people a {
+  font-weight: 650;
+}
+.people span {
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+}
+.notice:not(.is-failed) {
+  color: var(--muted);
+}
+.show-more {
+  display: flex;
+  margin: var(--space-6) auto 0;
+}
+@media (max-width: 650px) {
+  .page-header.has-art {
+    --art: 112px;
+    gap: calc(var(--art) * 0.32 + var(--space-3));
+  }
+  .page-header.has-art h1 {
+    font-size: var(--t-subheading);
+  }
+  .page-credit {
+    font-size: var(--t-body);
+  }
+  .page-header:not(.has-art) .page-text {
+    padding-bottom: var(--space-1-5);
+  }
+  .page-text {
+    gap: var(--space-1);
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-3);
+  }
+}
