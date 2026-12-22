@@ -1,0 +1,20 @@
+{
+  "name": "@here-hugo/bandcamp-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun --bun x vitest run src"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.10.0",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "puppeteer-core": "26.3.0",
+    "typescript": "7.0.2"
+  }
+}

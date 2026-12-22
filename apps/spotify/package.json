@@ -12,7 +12,8 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@here/telemetry": "workspace:*",
     "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.10.0",
-    "effect": "4.2.0"
+    "effect": "4.2.0",
+    "jose": "6.2.12"
   },
   "devDependencies": {
     "typescript": "7.0.2",
