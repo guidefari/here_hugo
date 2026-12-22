@@ -12,6 +12,7 @@ import { pollEvidence } from "./evidence";
 import { collectLikes } from "./likes";
 import { collectLabels } from "./label-sync";
 import { enrichLabels } from "./label-facts";
+import { playedLabelItems } from "./bandcamp-played-labels";
 import { countLabelPlays } from "./label-plays";
 import { labelCandidates, labelItems } from "./record-labels";
 import { backfillCovers } from "./cover-backfill";
@@ -86,7 +87,10 @@ export async function scheduled(
         await enrichLabels(store, labelCandidates(library.items), now).catch(
           warn("Label facts unavailable"),
         );
-        await countLabelPlays(store, db, library.items, now).catch(warn("Label plays unavailable"));
+        const played = await playedLabelItems(store, library.items);
+        await countLabelPlays(store, db, [...library.items, ...played], now).catch(
+          warn("Label plays unavailable"),
+        );
       },
     ],
     [

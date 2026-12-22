@@ -6,6 +6,7 @@ import { BandcampNowPlaying, BandcampPlay } from "../../../packages/spotify-api/
 import { saveBandcampPlay } from "../../../packages/spotify-api/bandcamp-d1";
 import type { Store } from "../../../packages/spotify-api/token-store";
 import { saveBandcampPlaying } from "./bandcamp-playing";
+import { rememberPlayedLabel } from "./bandcamp-played-labels";
 import { accessKeys, BandcampAccess, requireOwner } from "./bandcamp-access";
 
 export interface BandcampEnv {
@@ -75,6 +76,7 @@ const recordPlaying = Effect.fn("Bandcamp.recordPlaying")(function* (
 const recordPlay = Effect.fn("Bandcamp.recordPlay")(function* (
   request: Request,
   binding: D1Database,
+  store: Store | undefined,
   now: number,
 ) {
   const play = yield* readPlay(request, now);
@@ -82,6 +84,13 @@ const recordPlay = Effect.fn("Bandcamp.recordPlay")(function* (
     return yield* new PlayRejected({ reason: "too-short" });
   }
   yield* saveBandcampPlay(binding, play, now);
+  if (store) {
+    yield* rememberPlayedLabel(store, play, now).pipe(
+      Effect.catchTag("PlayedLabelsError", () =>
+        Effect.logWarning("Bandcamp play label could not be saved"),
+      ),
+    );
+  }
 });
 
 export function bandcamp(request: Request, env: BandcampEnv, now: number, keys?: JWTVerifyGetKey) {
@@ -114,7 +123,7 @@ export function bandcamp(request: Request, env: BandcampEnv, now: number, keys?:
     if (!env.HISTORY) {
       return yield* new BandcampUnconfigured();
     }
-    yield* recordPlay(request, env.HISTORY, now);
+    yield* recordPlay(request, env.HISTORY, env.CURRENT, now);
     return reply({ status: "counted" });
   }).pipe(
     Effect.catchTags({

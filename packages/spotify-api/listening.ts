@@ -24,6 +24,7 @@ export const ListeningPlay = Schema.Struct({
   artist: Schema.String,
   album: Schema.String,
   url: Schema.optionalKey(Schema.String),
+  label: Schema.optionalKey(Schema.String),
   albumRef: Schema.optionalKey(LibraryAlbumRef),
   artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
 });

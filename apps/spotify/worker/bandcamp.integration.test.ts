@@ -155,6 +155,34 @@ it("asks for a retry, not a new sign-in, when Cloudflare's keys can't be fetched
   expect((await bandcamp(request, env, now, offline)).status).toBe(503);
 });
 
+it("keeps the label a counted play names, even though the play still counts without it", async () => {
+  const saved: Array<string> = [];
+  const send = (put: () => Promise<void>) =>
+    bandcamp(
+      new Request("https://music.guidefari.com/api/bandcamp/plays", {
+        method: "POST",
+        body: JSON.stringify({ ...play, label: { id: "4238698608", name: "Western Vinyl" } }),
+        headers: { "Cf-Access-Jwt-Assertion": token },
+      }),
+      {
+        ...env,
+        CURRENT: {
+          get: async () => null,
+          put: async (_key: string, value: string) => {
+            await put();
+            saved.push(value);
+          },
+        },
+      },
+      now,
+      keys,
+    );
+  expect((await send(() => Promise.reject(new Error("offline")))).status).toBe(200);
+  expect(saved).toEqual([]);
+  expect((await send(async () => undefined)).status).toBe(200);
+  expect(saved.join()).toContain('"label":"Western Vinyl"');
+});
+
 it("takes what is playing from the owner only, and rejects anything unexpected", async () => {
   const puts: Array<string> = [];
   const CURRENT = {

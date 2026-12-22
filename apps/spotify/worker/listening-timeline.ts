@@ -8,7 +8,8 @@ import type { TimelineEntry, TimelinePage } from "../shared/timeline";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
-import { bandcampReleases, withBandcampLink } from "./bandcamp-releases";
+import { playedLabels } from "./bandcamp-played-labels";
+import { bandcampReleases, withBandcampLink, withLabel } from "./bandcamp-releases";
 import { loadLikeAssociations, playRefs } from "./listening-refs";
 import type { Store } from "./poll";
 
@@ -155,15 +156,14 @@ export async function listeningTimeline(
     const links = pageEntries.some((entry) => entry.kind === "play")
       ? await Effect.runPromise(loadLikeAssociations(current, hidden))
       : null;
-    const releases = await Effect.runPromise(
-      bandcampReleases(
-        db,
-        pageEntries.map((entry) => (entry.kind === "play" ? entry.uri : null)),
-      ),
-    );
+    const uris = pageEntries.map((entry) => (entry.kind === "play" ? entry.uri : null));
+    const [releases, labels] = await Promise.all([
+      Effect.runPromise(bandcampReleases(db, uris)),
+      Effect.runPromise(playedLabels(current, uris)),
+    ]);
     const entries = pageEntries.map((entry) =>
       entry.kind === "play"
-        ? withBandcampLink({ ...entry, ...playRefs(entry, links) }, releases)
+        ? withLabel(withBandcampLink({ ...entry, ...playRefs(entry, links) }, releases), labels)
         : entry,
     );
     const visiblePlays = entries.filter((entry) => entry.kind === "play");

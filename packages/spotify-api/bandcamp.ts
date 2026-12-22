@@ -49,6 +49,8 @@ const isReleaseLink = (value: string) => {
   );
 };
 
+export const BandcampLabel = Schema.Struct({ id: Id, name: Text });
+
 export const BandcampTrack = Schema.Struct({
   trackId: BandcampTrackId,
   title: Text,
@@ -56,6 +58,7 @@ export const BandcampTrack = Schema.Struct({
   album: Schema.String.check(Schema.isMaxLength(500)),
   url: Schema.String.check(Schema.isMaxLength(1000), Schema.makeFilter(isReleaseLink)),
   artId: Schema.NullOr(Id),
+  label: Schema.optionalKey(Schema.NullOr(BandcampLabel)),
   durationMs: Milliseconds,
 });
 export type BandcampTrack = typeof BandcampTrack.Type;

@@ -13,6 +13,14 @@ export const bandcampReleases = (binding: D1Database, uris: ReadonlyArray<string
     ),
   );
 
+export function withLabel<T extends { readonly uri: string | null }>(
+  item: T,
+  labels: ReadonlyMap<string, string>,
+): T & { readonly label?: string } {
+  const label = item.uri === null ? undefined : labels.get(item.uri);
+  return label === undefined ? item : { ...item, label };
+}
+
 export function withBandcampLink<T extends { readonly uri: string | null }>(
   item: T,
   releases: BandcampReleases,

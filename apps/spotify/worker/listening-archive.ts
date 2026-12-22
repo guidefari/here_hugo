@@ -6,7 +6,8 @@ import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
 import { visibleApple } from "./apple";
-import { bandcampReleases, withBandcampLink } from "./bandcamp-releases";
+import { playedLabels } from "./bandcamp-played-labels";
+import { bandcampReleases, withBandcampLink, withLabel } from "./bandcamp-releases";
 import { loadLikeAssociations, withPlayRefs } from "./listening-refs";
 import type { Store } from "./poll";
 
@@ -58,12 +59,16 @@ export function listeningArchive(
             binding,
             page.recent.map((play) => play.uri),
           ),
+          playedLabels(
+            current,
+            page.recent.map((play) => play.uri),
+          ),
         ],
         { concurrency: "unbounded" },
       ).pipe(
-        Effect.map(([found, releases]) => ({
+        Effect.map(([found, releases, labels]) => ({
           ...page,
-          recent: page.recent.map((play) => withBandcampLink(play, releases)),
+          recent: page.recent.map((play) => withLabel(withBandcampLink(play, releases), labels)),
           artwork: { ...found, ...releases.artwork },
         })),
       ),
