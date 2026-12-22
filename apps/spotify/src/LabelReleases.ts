@@ -50,7 +50,7 @@ const Songs = Room.fragment((h, { release, commaNames, index }: ReleaseInput) =>
 
 const ReleasePanel = Room.fragment((h, input: ReleaseInput) => {
   const { release, label, commaNames, index } = input;
-  const { album, credited, url, image, tracks, source } = release;
+  const { album, credited, url, links, image, tracks, source } = release;
   const leads = leadsOf(release, commaNames);
   const [artist] = release.artists.size === 1 ? release.artists.keys() : leads;
   const page = albumHref(albumRefOf(url)) ?? (artist ? albumCreditHref(artist, credited) : null);
@@ -80,7 +80,7 @@ const ReleasePanel = Room.fragment((h, input: ReleaseInput) => {
               )
           : null,
         h.div.class("page-actions").children(
-          OpenIn(h, url),
+          ...links.map((link) => OpenIn(h, link)),
           remindersEnabled
             ? ReminderAction(h, {
                 kind: url.includes(".bandcamp.com/track/") ? "track" : "album",
@@ -123,7 +123,7 @@ export const LabelReleases = Room.fragment(
         h,
         [...label.releases.values()].flatMap((release, index) => {
           const input = { release, label, commaNames, index };
-          const isOpen = release.url === open;
+          const isOpen = open !== null && release.links.includes(open);
           return [
             ReleaseTile(h, { ...input, open: isOpen }),
             isOpen ? ReleasePanel(h, input) : null,

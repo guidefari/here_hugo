@@ -9,6 +9,7 @@ export type Release = {
   album: string;
   credited: string;
   url: string;
+  links: Array<string>;
   image: string | null;
   source: string | null;
   artists: Map<string, boolean>;
@@ -65,6 +66,52 @@ export const leadsOf = (release: Release, commaNames: ReadonlyArray<string>) => 
   return chosen.map(([name]) => name);
 };
 
+const albumTitle = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/ - (?:single|ep)$/, "")
+    .trim();
+const songTitle = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/\s*(?:-\s*)?[([]?(?:feat\.|ft\.|featuring )\s*.*$/, "")
+    .trim();
+const people = (release: Release) =>
+  new Set(
+    [...release.artists.keys()].flatMap((credit) =>
+      credit.toLowerCase().split(/,\s|\s&\s|\s\|\s|\sfeat\.?\s|\sx\s/),
+    ),
+  );
+const isApple = (url: string) => url.startsWith("https://music.apple.com/");
+
+function joinServices(label: Label) {
+  for (const copy of label.releases.values()) {
+    if (!isApple(copy.url)) {
+      continue;
+    }
+    const credited = people(copy);
+    const original = [...label.releases.values()].find(
+      (release) =>
+        !release.links.some(isApple) &&
+        albumTitle(release.album) === albumTitle(copy.album) &&
+        [...people(release)].some((name) => credited.has(name)),
+    );
+    if (!original) {
+      continue;
+    }
+    original.links.push(copy.url);
+    original.image ??= copy.image;
+    const songs = new Set([...original.tracks.values()].map(({ title }) => songTitle(title)));
+    for (const [url, track] of copy.tracks) {
+      if (!songs.has(songTitle(track.title))) {
+        original.tracks.set(url, track);
+        original.artists.set(track.artist, original.artists.get(track.artist) ?? false);
+      }
+    }
+    label.releases.delete(copy.url);
+  }
+}
+
 const indexes = new WeakMap<Library, Map<string, Label>>();
 
 export function labelIndex(library: Library) {
@@ -86,6 +133,7 @@ export function labelIndex(library: Library) {
         album: item.album || item.title,
         credited: item.album,
         url: item.release,
+        links: [item.release],
         image: null,
         source: item.url.includes(".bandcamp.com/") ? (item.source ?? null) : null,
         artists: new Map(),
@@ -103,6 +151,9 @@ export function labelIndex(library: Library) {
     if (item.url !== item.release) {
       release.tracks.set(item.url, item);
     }
+  }
+  for (const label of labels.values()) {
+    joinServices(label);
   }
   indexes.set(library, labels);
   return labels;

@@ -192,6 +192,30 @@ it("opens one release beside its cover with its songs, credits and links", async
   );
 });
 
+it("joins an album saved on two services into one release", async () => {
+  const apple = {
+    ...track,
+    release: second,
+    album: "The Album - EP",
+    artist: "Artist One & Guest",
+    title: "First Song (feat. Guest)",
+    url: "https://music.apple.com/za/song/1",
+  };
+  const extra = { ...apple, title: "Only On Apple", url: "https://music.apple.com/za/song/2" };
+  const other = { ...apple, release: "https://music.apple.com/za/album/9", artist: "Nobody" };
+  const saved = [apple, extra, other, track];
+  const wall = await render(labelHref(track.label), "", "count", false, saved);
+  expect(wall.match(/class="tile"/g)).toHaveLength(2);
+  for (const link of [track.release, second]) {
+    const html = await render(labelHref(track.label, link), "", "count", false, saved);
+    const panel = html.slice(html.indexOf('id="open-release"'));
+    expect(panel).toContain(`href="${track.release}"`);
+    expect(panel).toContain(`href="${second}"`);
+    expect(panel).toContain("Only On Apple");
+    expect(panel).not.toContain("First Song (feat. Guest)");
+  }
+});
+
 it("renders the actual label-facts provider and accepts both sourced formats", async () => {
   for (const [source, provider] of [
     ["https://www.wikidata.org/entity/Q123", "Wikidata"],
