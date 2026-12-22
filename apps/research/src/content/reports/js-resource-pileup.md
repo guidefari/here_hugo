@@ -1,0 +1,179 @@
+---
+title: "What a JavaScript app forgets to let go of"
+description: "Leaks, wasted work and late cleanup are three different problems. Small programs that show each one, and what V8, SpiderMonkey and JavaScriptCore do about them."
+date: "2026-12-23"
+tags: ["javascript", "memory", "garbage-collection", "effect"]
+draft: true
+---
+
+> Agent-written research draft by Claude. Evidence cutoff: 23 December 2026. Ran on Node 24.22.3 (V8), Bun 1.4.4 (JavaScriptCore) and Chromium 158 on Linux. SpiderMonkey claims come from its documentation. I did not run anything in Firefox or Safari.
+
+## Question
+
+[Day 2 of the Effect series](https://guidefari.com/effect-pilled-day-2-cancellation/) jokes "Memory leak type beat" about a request that finishes after the user has left. Is that a memory leak? If not, what is one, where do apps create them, and what can the garbage collector do about it?
+
+## Three problems that look alike
+
+| Problem          | What happens                                                   | Does it grow?                              | Who can fix it              |
+| ---------------- | -------------------------------------------------------------- | ------------------------------------------ | --------------------------- |
+| **Leak**         | Something still points to a value the app will never use again | Yes, each time the user repeats the action | Only your code              |
+| **Wasted work**  | A request or timer runs on after its result stopped mattering  | No, it ends by itself                      | Your code, by cancelling    |
+| **Late cleanup** | Nothing points to the value, but the collector has not run yet | Rises and falls                            | The engine, in its own time |
+
+A collector cannot tell whether you still _need_ a value. It uses reachability instead: start from the roots, follow every reference, and keep whatever it finds. [1][2] So a leak is usually not a collector failure. It is a reference you forgot.
+
+Day 2's request is **wasted work**. Once it settles, the request and its callbacks can be collected. It would become a leak only if something long-lived kept a reference to the result.
+
+<figure class="diagram" aria-labelledby="pileup-caption">
+<p class="diagram-title">Why closing the screen is not enough</p>
+<div class="d-stacks" style="--d-cols: 2">
+<p class="d-band is-strong">window: lives as long as the tab</p>
+<p class="d-band-edge" aria-hidden="true">↓ holds</p>
+<ol class="d-stack" aria-label="Listener left behind">
+<li class="d-stack-name">Listener left behind</li>
+<li>resize listener</li>
+<li>the closed screen</li>
+<li>its 10,000 rows</li>
+</ol>
+<ol class="d-stack" aria-label="Listener removed">
+<li class="d-stack-name">Listener removed</li>
+<li>nothing</li>
+<li>the closed screen can be collected</li>
+</ol>
+</div>
+<figcaption id="pileup-caption">Find the longest-lived thing in the chain. The first link you can cut is the one your code added.</figcaption>
+</figure>
+
+## What I measured
+
+Each program makes 100 screens, closes them, forces a collection, and counts the survivors. The code is in `apps/research/examples/resource-pileup`.
+
+| What the screen left behind                       | Node (V8) | Bun (JavaScriptCore) |
+| ------------------------------------------------- | --------- | -------------------- |
+| Listener on a long-lived target                   | 100       | 100                  |
+| Listener removed through an `AbortSignal`         | 0         | 0                    |
+| `setInterval` never cleared                       | 100       | 100                  |
+| `setInterval` cleared                             | 0         | 0                    |
+| Results in a `Map` with no limit                  | 100       | 100                  |
+| Results in a `Map` that keeps 10                  | 10        | 10                   |
+| Notes in a `WeakMap` keyed by the result          | 0         | 0                    |
+| A promise that never settles, held by nobody      | 0         | 0                    |
+| `.then` on one long-lived promise                 | 100       | 100                  |
+| `Promise.race` against one long-lived promise     | 100       | 100                  |
+| A small callback beside a closure over the screen | 100       | 100                  |
+| The same callback made in its own function        | 0         | 0                    |
+
+In Chromium, removing 100 panels from the page but keeping one row from each left **20,105** DOM nodes in memory. Keeping nothing left 5. One node holds its whole detached tree, because a child can reach its parent.
+
+### Three results worth a second look
+
+**A promise that never settles is not a leak by itself.** If nothing can reach it, it goes, along with its callbacks. The trouble starts when the _long-lived_ side is the promise.
+
+**`Promise.race` against a shutdown promise adds up.** Each race adds a reaction to both promises. The specification stores those reactions on the promise until it settles. [3] A shutdown promise that settles once, at exit, collects a reaction for every race in the meantime.
+
+**Neighbouring closures can share what they capture.** In both engines, a callback that only used `label` kept the whole screen alive, because another function in the same scope used the screen. Chrome's heap snapshots now have a filter for exactly this case. [4] The specification does not require it, so treat it as engine behaviour that could change.
+
+## Wasted work is a different fix
+
+The sixth example starts five requests and leaves after 40 ms:
+
+```text
+leave without aborting: 5 finished, 0 stopped early
+abort on leaving:       0 finished, 5 stopped early
+```
+
+Aborting closed the connection, and the server stopped because it was listening for that. A server that ignores the disconnect would finish the work anyway.
+
+## Which user habits build it up
+
+| The user                                 | What can pile up                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| Moves between pages in a single-page app | Listeners, observers and stores that outlive the page              |
+| Types quickly in search                  | Requests (wasted work), and every result if the cache has no limit |
+| Opens and closes panels                  | Detached DOM, and listeners on `window` or `document`              |
+| Leaves a tab open all day                | Intervals, logs, and socket messages kept in an array              |
+| Loses Wi-Fi again and again              | A new socket each time, if the old one keeps its handlers          |
+| Uses back and forward                    | A whole page may be kept in the back/forward cache, on purpose     |
+| Switches to another tab                  | The browser may freeze or discard the page [5]                     |
+
+These rows describe where to look. The table above them is what I tested. The back/forward cache is not a leak, but open connections can stop a page from using it. [6]
+
+## A cleanup checklist, by owner
+
+**The screen or component owns** listeners, observers, timers, animation frames, and requests only it needs. Create one `AbortController` when it opens. Pass its signal to `fetch` and `addEventListener`. Clear timers and disconnect observers in the same place, since they do not accept a signal.
+
+**The session owns** sockets, subscriptions and workers. Close the old one before opening its replacement. Close message ports you have finished with.
+
+**The app owns** caches, logs and singletons. Give each a limit when you create it. Use a `WeakMap` only when the key is an object someone else owns: it does not help with string keys.
+
+**The server request owns** response bodies, streams, file handles and database connections. Read or cancel every response body. Undici's documentation warns that Node collects less eagerly than a browser, so relying on collection to free a connection can hurt. [7]
+
+**For every one of these, ask:** what is the longest-lived thing that points to it, and which line removes that reference?
+
+## Where Effect helps, and where it cannot
+
+`Effect.acquireRelease` puts the cleanup next to the thing it cleans up, and runs it on success, failure or interruption. In the seventh example, interrupting the fiber left 0 of 100 screens in Node and between 1 and 3 of 100 in Bun, depending on the run, with every listener removed.
+
+The same interruption did nothing for a listener added by hand inside `Effect.sync`: all 100 screens stayed. Interruption runs the finalizers you registered. It cannot know about the ones you did not.
+
+`AbortSignal` has the same limit. It tells code to stop, and the code has to be listening.
+
+One case the platform handles: a signal made with `AbortSignal.any` is held weakly by its sources. While someone is listening to it, though, the DOM standard says it must not be collected. [8] A listener on a combined signal can therefore live as long as the longest-lived signal in it.
+
+## How the three engines collect
+
+All three start from roots and trace. All three are generational: they expect most objects to die young, so they check new objects often and old ones rarely.
+
+|                                 | V8                                                        | SpiderMonkey                                  | JavaScriptCore                                                   |
+| ------------------------------- | --------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| Used by                         | Chrome, Edge, Node                                        | Firefox                                       | Safari, Bun                                                      |
+| Young objects                   | Copies survivors out of a half-empty space [1]            | Separate nursery, then a tenured heap [9]     | Marks them in place, no copying [10]                             |
+| Pauses                          | Parallel and concurrent, with incremental as fallback [1] | Incremental slices, partly concurrent [9]     | Mostly concurrent marking [10][11]                               |
+| Closing gaps in memory          | Compacts when it helps [1]                                | Compacts rarely, or under memory pressure [9] | Does not compact [10]                                            |
+| Finding references on the stack | Not covered here                                          | Precise [9]                                   | Conservative: anything that looks like a pointer counts [10][11] |
+
+That last row is why a few objects can survive in Bun for no visible reason. It is my best explanation for those stragglers, not something I traced.
+
+**What this means for app code: almost nothing.** Every leak above leaked in both engines I ran. Fix references, not collectors.
+
+`WeakRef` and `FinalizationRegistry` do not replace cleanup. V8's own guide says to avoid code that depends on the collector acting at a predictable time. [12] The programs here use `WeakRef` to observe memory, which is a fair use. Closing a socket from a finalizer is not.
+
+## How to measure it
+
+1. Do the action once, to warm up caches.
+2. Take a heap snapshot.
+3. Do the action ten times, and undo it each time.
+4. Take a second snapshot and compare. Ten extra of something is the clue.
+5. Open its **Retainers** and read upwards until you reach something long-lived. [4]
+
+A rising memory graph is not proof: that may be late cleanup. `performance.measureUserAgentSpecificMemory()` returns an estimate, and only on cross-origin isolated pages. [13]
+
+## Limitations
+
+- SpiderMonkey was not run. Its column is from documentation, which can lag the code.
+- The V8 article is from 2019 and the WebKit articles are from 2017 and 2022. The broad design is stable, but the details may have moved.
+- Forced collection shows what _can_ be collected. It says nothing about when that would happen in real use.
+- Not tested: workers and message ports, WebSockets, observers, streams, file handles, native addons, animation frames. For these the checklist follows the same reasoning, not a measurement.
+- No production app was profiled.
+
+## If this is published
+
+Link it from Day 2, at the "Memory leak type beat" line, with one sentence: "Strictly, this is wasted work." Link back from here to Day 2 for cancellation. Neither edit has been made.
+
+## Sources
+
+All read on 23 December 2026.
+
+1. V8, [Trash talk: the Orinoco garbage collector](https://v8.dev/blog/trash-talk)
+2. MDN, [Memory management](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management)
+3. ECMAScript, [PerformPromiseThen](https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-performpromisethen)
+4. Chrome DevTools, [Record heap snapshots](https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots)
+5. Chrome, [Page Lifecycle API](https://developer.chrome.com/docs/web-platform/page-lifecycle-api)
+6. web.dev, [Back/forward cache](https://web.dev/articles/bfcache)
+7. Undici, [Garbage collection](https://undici.nodejs.org/#/?id=garbage-collection)
+8. DOM Standard, [Garbage collection of abort signals](https://dom.spec.whatwg.org/#abort-signal-garbage-collection)
+9. Firefox source docs, [SpiderMonkey garbage collector](https://firefox-source-docs.mozilla.org/js/gc.html)
+10. WebKit, [Understanding garbage collection in JavaScriptCore from scratch](https://webkit.org/blog/12967/understanding-gc-in-jsc-from-scratch/)
+11. WebKit, [Introducing Riptide](https://webkit.org/blog/7122/introducing-riptide-webkits-retreating-wavefront-concurrent-garbage-collector/)
+12. V8, [Weak references and finalizers](https://v8.dev/features/weak-references)
+13. MDN, [measureUserAgentSpecificMemory](https://developer.mozilla.org/en-US/docs/Web/API/Performance/measureUserAgentSpecificMemory)
