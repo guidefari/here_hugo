@@ -45,6 +45,7 @@ export interface CoverUpstream {
     },
   ) => Promise<Response>;
   readonly timeoutMs?: number;
+  readonly defer?: ((task: Promise<void>) => void) | undefined;
 }
 
 export const coverByteLimit = 5 * 1024 * 1024;
@@ -93,6 +94,9 @@ const missing = () => empty(404, "public, max-age=3600");
 const failed = () => empty(502);
 const warn = (message: string) => Effect.runPromise(Effect.logWarning(message));
 
+const sourceSizeFor = (width: Option.Option<typeof Width.Type>) =>
+  Option.map(width, (value) => (Number(value) <= 240 ? ("300" as const) : ("640" as const)));
+
 function parseTarget(url: URL): CoverTarget | number {
   const resource = resourcePattern.exec(url.pathname);
   if (!resource && url.pathname !== "/api/covers/image") {
@@ -102,8 +106,7 @@ function parseTarget(url: URL): CoverTarget | number {
   const allowed = resource ? ["size", "format"] : ["src", "size", "format"];
   const format = params.get("format");
   const width = format === null ? Option.none() : parseWidth(params.get("size"));
-  const size =
-    format === null ? parseSize(params.get("size") ?? "300") : Option.some("640" as const);
+  const size = format === null ? parseSize(params.get("size") ?? "300") : sourceSizeFor(width);
   if (
     Option.isNone(size) ||
     (format !== null && (format !== "webp" || Option.isNone(width))) ||
@@ -377,16 +380,25 @@ async function load(target: CoverTarget, bucket: CoverBucket | undefined, upstre
   if (!("contentType" in image)) {
     return image;
   }
-  const small = await shrink(image.bytes, Number(width), upstream.images);
-  if (!small) {
-    return respond(image.bytes, image.contentType, hash, "public, max-age=3600");
+  const saveSmall = async () => {
+    const small = await shrink(image.bytes, Number(width), upstream.images);
+    if (!small) {
+      return;
+    }
+    try {
+      await bucket?.put(smallKey, small, { httpMetadata: { contentType: "image/webp" } });
+    } catch {
+      await warn("Small cover was not archived");
+    }
+  };
+  if (bucket && upstream.images) {
+    if (upstream.defer) {
+      upstream.defer(saveSmall());
+    } else {
+      await saveSmall();
+    }
   }
-  try {
-    await bucket?.put(smallKey, small, { httpMetadata: { contentType: "image/webp" } });
-  } catch {
-    await warn("Small cover was not archived");
-  }
-  return respond(small, "image/webp", `${hash}-${width}`);
+  return respond(image.bytes, image.contentType, hash, "public, max-age=60");
 }
 
 async function openCache() {

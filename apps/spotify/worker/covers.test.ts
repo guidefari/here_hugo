@@ -331,35 +331,39 @@ function resizer(fail = false) {
   };
 }
 
-it("makes a small WebP once from the large original and keeps it", async () => {
+it("answers with the original while it makes a small WebP once", async () => {
   const provider = upstream();
   const { images, widths } = resizer();
   const source = { ...provider.source, images };
+  const waiting = await get(webp(large, "120"), source);
+  expect(await waiting.text()).toBe("jpeg-bytes");
+  expect(waiting.headers.get("Cache-Control")).toBe("public, max-age=60");
   const first = await get(webp(small, "120"), source);
   expect(await first.text()).toBe("webp-120");
   expect(first.headers.get("Content-Type")).toBe("image/webp");
   expect(first.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
   expect(first.headers.get("ETag")).toMatch(/^"[a-f0-9]{64}-120"$/);
-  expect(await (await get(webp(small, "120"), source)).text()).toBe("webp-120");
-  expect(await (await get(webp(large, "240"), source)).text()).toBe("webp-240");
-  expect(widths).toEqual([120, 240]);
-  expect(provider.calls).toEqual([large]);
-  expect(await keys()).toEqual([
-    expect.stringMatching(/^images\/[a-f0-9]{64}$/),
-    expect.stringMatching(/^images\/[a-f0-9]{64}\/120\.webp$/),
-    expect.stringMatching(/^images\/[a-f0-9]{64}\/240\.webp$/),
+  await get(webp(small, "640"), source);
+  expect(await (await get(webp(small, "640"), source)).text()).toBe("webp-640");
+  expect(widths).toEqual([120, 640]);
+  expect(provider.calls).toEqual([small, large]);
+  const saved = await keys();
+  expect(saved).toHaveLength(4);
+  expect(saved.filter((key) => key.endsWith(".webp"))).toEqual([
+    expect.stringMatching(/\/(?:120|640)\.webp$/),
+    expect.stringMatching(/\/(?:120|640)\.webp$/),
   ]);
 });
 
 it.each([
   ["resizing fails", resizer(true).images],
   ["resizing is not set up", undefined],
-])("serves the original for a short while when %s", async (_, images) => {
+])("keeps serving the original when %s", async (_, images) => {
   const response = await get(webp(small, "120"), { ...upstream().source, images });
   expect(response.status).toBe(200);
   expect(await response.text()).toBe("jpeg-bytes");
   expect(response.headers.get("Content-Type")).toBe("image/jpeg");
-  expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+  expect(response.headers.get("Cache-Control")).toBe("public, max-age=60");
   expect(await keys()).toHaveLength(1);
 });
 
