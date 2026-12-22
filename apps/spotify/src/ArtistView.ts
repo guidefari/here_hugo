@@ -4,7 +4,7 @@ import { BackLink } from "./BackLink";
 import { count, meta } from "./counts";
 import { creditedAlbums, savedAlbums } from "./credit-albums";
 import { Notice, StatusNotice } from "./Notice";
-import { OwnerPlayButton } from "./OwnerPlayerControls";
+import { OwnerPlayButton, ownerPlayback } from "./OwnerPlayerControls";
 import { OpenIn, PageHeader, binOf } from "./PageHeader";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
@@ -34,7 +34,12 @@ const Results = Room.fragment((h, page: typeof LibraryArtistPage.Type, m: typeof
     }),
     AlbumWall(h, { albums, note: "From songs you’ve saved or played, not full albums" }),
     named
-      ? MostPlayed(h, { history: named.history, commaNames: m.creditNames, shared: !plays })
+      ? MostPlayed(h, {
+          history: named.history,
+          commaNames: m.creditNames,
+          shared: !plays,
+          playback: ownerPlayback(m),
+        })
       : null,
     SavedSongs(h, {
       items: page.items,
@@ -43,6 +48,7 @@ const Results = Room.fragment((h, page: typeof LibraryArtistPage.Type, m: typeof
       commaNames: m.creditNames,
       more: page.nextOffset === null ? null : Message.MoreArtist(),
       loading: m.artistStatus !== "ready",
+      playback: ownerPlayback(m),
     }),
     Collaborators(h, page.collaborators),
   );

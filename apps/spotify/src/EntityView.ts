@@ -4,6 +4,7 @@ import { AlbumGrid, RankList } from "./ListeningParts";
 import { ListeningStatus } from "./ListeningStatus";
 import { meta } from "./counts";
 import { Notice, ShowMore } from "./Notice";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { PageHeader } from "./PageHeader";
 import { MonthNav } from "./MonthNav";
 import { monthLabel } from "./route";
@@ -63,6 +64,7 @@ export const EntityView = Room.fragment((h, m: typeof Model.Type) => {
                     artwork: items.artwork,
                     kind: kind === "tracks" ? "track" : "artist",
                     commaNames: m.creditNames,
+                    playback: ownerPlayback(m),
                   }),
               items.nextCursor
                 ? ShowMore(h, {

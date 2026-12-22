@@ -1,10 +1,11 @@
+import { icons } from "./icons";
 import { spotifyTargetFromUrl } from "../shared/owner-player";
 import type { PlayerErrorCode } from "../shared/owner-player";
-import { Message, Room } from "./room";
+import { Icon, Message, Room } from "./room";
 import type { Model } from "./room";
 
-const errorText: Record<PlayerErrorCode, string> = {
-  no_active_device: "Open Spotify on a device first, or pick one below.",
+export const errorText: Record<PlayerErrorCode, string> = {
+  no_active_device: "Open Spotify on a device, then try again.",
   restricted: "Spotify restricted playback on this device.",
   cooldown: "Spotify asked us to pause playback requests briefly.",
   reconsent_required: "Spotify playback permission is needed before playing from here.",
@@ -13,16 +14,38 @@ const errorText: Record<PlayerErrorCode, string> = {
   denied: "Sign in as the owner to control playback.",
 };
 
+export type OwnerPlayback = { readonly ready: boolean } | null;
+
+export const ownerPlayback = (m: typeof Model.Type): OwnerPlayback =>
+  m.ownerMode ? { ready: m.ownerPlayer?.controlReady === true && !m.ownerPlayerBusy } : null;
+
+export const RowPlay = Room.fragment(
+  (h, input: { url: string | null; title: string; playback: OwnerPlayback }) => {
+    const { url, title, playback } = input;
+    if (!playback || !spotifyTargetFromUrl(url)?.uri) {
+      return null;
+    }
+    return h.button
+      .class("log-play")
+      .attr("type", "button")
+      .attr("aria-label", `Play ${title}`)
+      .attr("aria-disabled", playback.ready ? undefined : "true")
+      .on("click", Message.OwnerPlay({ url }))
+      .children(Icon(h, icons.play));
+  },
+);
+
 export const OwnerPlayButton = Room.fragment(
   (h, input: { url: string | null | undefined; m: typeof Model.Type; label?: string }) => {
     const { url, m, label = "Play" } = input;
-    if (!m.ownerPlayer?.controlReady || !spotifyTargetFromUrl(url)) {
+    const playback = ownerPlayback(m);
+    if (!playback || !spotifyTargetFromUrl(url)) {
       return null;
     }
     return h.button
       .class("button owner-play")
       .attr("type", "button")
-      .disabled(m.ownerPlayerBusy)
+      .attr("aria-disabled", playback.ready ? undefined : "true")
       .on("click", Message.OwnerPlay({ url: url ?? null }))
       .children(label);
   },
@@ -46,7 +69,7 @@ export const NowTransport = Room.fragment((h, m: typeof Model.Type) => {
   if (!m.ownerPlayer?.controlReady) {
     return null;
   }
-  const playing = m.ownerPlayer.isPlaying || m.now?.state === "playing";
+  const playing = m.ownerPlayer.isPlaying;
   const busy = m.ownerPlayerBusy;
   const devices = m.ownerPlayer.devices;
   const activeId = m.ownerPlayer.deviceId ?? "";

@@ -25,6 +25,9 @@
 .untimed {
   --col-time: ;
 }
+.bare:has(.log-play) {
+  --col-cover: [cover] 44px;
+}
 .log-captions {
   padding: var(--space-2) 0 var(--space-1-5);
   color: var(--muted);
@@ -97,6 +100,39 @@
   grid-column: cover;
   box-shadow: var(--shelf);
   font-size: var(--t-title);
+}
+.log-play {
+  grid-column: cover;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  place-self: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+}
+.log-play svg {
+  box-sizing: content-box;
+  width: var(--space-4);
+  height: var(--space-4);
+  padding: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  fill: currentColor;
+}
+.log-play[aria-disabled="true"] {
+  cursor: default;
+}
+.log-play[aria-disabled="true"] svg {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .sleeve + .log-play {
+    opacity: 0;
+  }
+  .log-row:is(:hover, :focus-within) .log-play {
+    opacity: 1;
+  }
 }
 .log-row:hover .sleeve img {
   transform: scale(1.04);
@@ -199,6 +235,9 @@
   }
   .bare {
     --col-cover: ;
+  }
+  .bare:has(.log-play) {
+    --col-cover: [cover] 44px;
   }
   .rank-block {
     --col-lead: [lead] 1.75rem;

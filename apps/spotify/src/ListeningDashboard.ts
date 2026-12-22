@@ -4,6 +4,7 @@ import { RecentList } from "./ListeningParts";
 import { Notice, ShowMore } from "./Notice";
 import { ListeningStatus } from "./ListeningStatus";
 import { ListeningControls } from "./ListeningControls";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { recentFeed } from "./recent-feed";
 import { Forgotten } from "./Forgotten";
 import { Rotation, Stand } from "./Stand";
@@ -30,7 +31,7 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
         : null,
       page && rows.length
         ? h.div.class("log-page").children(
-            RecentList(h, rows, m.creditNames),
+            RecentList(h, rows, m.creditNames, ownerPlayback(m)),
             page.nextCursor
               ? ShowMore(h, {
                   label: "Load earlier plays",

@@ -11,6 +11,7 @@ import { count, meta } from "./counts";
 import { coversOf, labelIndex, rosterOf } from "./label-index";
 import type { Label } from "./label-index";
 import { LabelReleases } from "./LabelReleases";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { Notice } from "./Notice";
 import { PageHeader, binOf } from "./PageHeader";
 import { Divider } from "./PageSection";
@@ -365,7 +366,14 @@ export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
         : null,
       status === "ready" && !labelName ? LabelEnrichmentStatus(h, enrichment) : null,
       entries && !labelName && entries.length ? Directory(h, { entries, m, indexing }) : null,
-      label ? LabelReleases(h, { label, open: m.labelRelease, commaNames: m.creditNames }) : null,
+      label
+        ? LabelReleases(h, {
+            label,
+            open: m.labelRelease,
+            commaNames: m.creditNames,
+            playback: ownerPlayback(m),
+          })
+        : null,
       status === "ready" && !indexing && ((!labelName && !entries?.length) || (labelName && !label))
         ? Notice(h, {
             state: "empty",

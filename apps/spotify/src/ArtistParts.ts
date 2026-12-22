@@ -6,6 +6,7 @@ import type { ArtistAlbum } from "./credit-albums";
 import { isSpotifyUrl, namesFor } from "./credit-links";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 import { artistHref } from "./route";
 import { Room } from "./room";
 import { Section, ShowRest } from "./PageSection";
@@ -44,56 +45,63 @@ type PlaysInput = {
   readonly history: History;
   readonly commaNames: ReadonlyArray<string>;
   readonly shared: boolean;
+  readonly playback: OwnerPlayback;
 };
 
-export const MostPlayed = Room.fragment((h, { history, commaNames, shared }: PlaysInput) => {
-  if (!history.tracks.length) {
-    return null;
-  }
-  const rows = history.tracks.map((track, index) =>
-    LogRow(h, {
-      id: `played-${index}`,
-      key: `${track.url ?? track.title}-${index}`,
-      kind: "track",
-      title: track.title || "Untitled",
-      href: track.url,
-      art: null,
-      credit: track.artist,
-      commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
-      release: track.album,
-      source: null,
-      time: track.last === null ? null : { kind: "at", at: track.last, clock: day },
-      lead: null,
-      plays: { count: track.plays, share: null },
-    }),
-  );
-  const rest = rows.slice(shownPlays);
-  return Section(
-    h,
-    {
-      title: "Most played",
-      holds: "plays",
-      note: meta(
-        count(history.plays, "play"),
-        shared && "matched by name, which other artists share",
-        history.first !== null && `first ${day.format(history.first)}`,
-        history.last !== null && `last ${day.format(history.last)}`,
+export const MostPlayed = Room.fragment(
+  (h, { history, commaNames, shared, playback }: PlaysInput) => {
+    if (!history.tracks.length) {
+      return null;
+    }
+    const rows = history.tracks.map((track, index) =>
+      LogRow(
+        h,
+        {
+          id: `played-${index}`,
+          key: `${track.url ?? track.title}-${index}`,
+          kind: "track",
+          title: track.title || "Untitled",
+          href: track.url,
+          art: null,
+          credit: track.artist,
+          commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
+          release: track.album,
+          source: null,
+          time: track.last === null ? null : { kind: "at", at: track.last, clock: day },
+          lead: null,
+          plays: { count: track.plays, share: null },
+        },
+        playback,
       ),
-      class: "counted",
-    },
-    [
-      Captions(h, ["Title and artist", "Last played"]),
-      h.ol.class("log-list").children(...rows.slice(0, shownPlays)),
-      rest.length
-        ? ShowRest(
-            h,
-            `Show ${count(rest.length, "more song")}`,
-            h.ol.class("log-list").children(...rest),
-          )
-        : null,
-    ],
-  );
-});
+    );
+    const rest = rows.slice(shownPlays);
+    return Section(
+      h,
+      {
+        title: "Most played",
+        holds: "plays",
+        note: meta(
+          count(history.plays, "play"),
+          shared && "matched by name, which other artists share",
+          history.first !== null && `first ${day.format(history.first)}`,
+          history.last !== null && `last ${day.format(history.last)}`,
+        ),
+        class: "counted",
+      },
+      [
+        Captions(h, ["Title and artist", "Last played"]),
+        h.ol.class("log-list").children(...rows.slice(0, shownPlays)),
+        rest.length
+          ? ShowRest(
+              h,
+              `Show ${count(rest.length, "more song")}`,
+              h.ol.class("log-list").children(...rest),
+            )
+          : null,
+      ],
+    );
+  },
+);
 
 const People = Room.fragment((h, people: (typeof LibraryArtistPage.Type)["collaborators"]) =>
   h.ul

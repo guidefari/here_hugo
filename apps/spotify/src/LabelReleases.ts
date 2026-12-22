@@ -7,6 +7,7 @@ import { leadsOf } from "./label-index";
 import type { Label, Release } from "./label-index";
 import { LogRow } from "./LogRow";
 import { MusicLink } from "./MusicLink";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 import { OpenIn } from "./PageHeader";
 import { Section } from "./PageSection";
 import { ReminderAction } from "./ReminderAction";
@@ -14,7 +15,11 @@ import { albumHref, labelHref } from "./route";
 import { Cover, Icon, Room } from "./room";
 import { icons } from "./icons";
 
-type Shared = { readonly label: Label; readonly commaNames: ReadonlyArray<string> };
+type Shared = {
+  readonly label: Label;
+  readonly commaNames: ReadonlyArray<string>;
+  readonly playback: OwnerPlayback;
+};
 type ReleaseInput = Shared & { readonly release: Release; readonly index: number };
 
 const coverName = (index: number) => ({ viewTransitionName: `release-${index}` });
@@ -23,27 +28,31 @@ const Credit = Room.fragment((h, names: ReadonlyArray<string>) =>
   names.flatMap((name, index) => [index ? ", " : "", MusicLink(h, name, artistCreditHref(name))]),
 );
 
-const Songs = Room.fragment((h, { release, commaNames, index }: ReleaseInput) => {
+const Songs = Room.fragment((h, { release, commaNames, index, playback }: ReleaseInput) => {
   const lead = leadsOf(release, commaNames).join(", ");
   return h.ol.class("log-list bare untimed").children(
     ...[...release.tracks.values()].map((track, position) =>
-      LogRow(h, {
-        id: `release-${index}-${position}`,
-        key: track.url,
-        kind: "track",
-        title: track.title,
-        href: track.url,
-        art: null,
-        bare: true,
-        credit: track.artist === lead ? "" : track.artist,
-        commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
-        release: "",
-        source: null,
-        time: null,
-        lead: null,
-        plays: null,
-        reminderUrl: safeLink(track.url),
-      }),
+      LogRow(
+        h,
+        {
+          id: `release-${index}-${position}`,
+          key: track.url,
+          kind: "track",
+          title: track.title,
+          href: track.url,
+          art: null,
+          bare: true,
+          credit: track.artist === lead ? "" : track.artist,
+          commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
+          release: "",
+          source: null,
+          time: null,
+          lead: null,
+          plays: null,
+          reminderUrl: safeLink(track.url),
+        },
+        playback,
+      ),
     ),
   );
 });
@@ -117,12 +126,12 @@ const ReleaseTile = Room.fragment(
 );
 
 export const LabelReleases = Room.fragment(
-  (h, { label, open, commaNames }: Shared & { readonly open: string | null }) =>
+  (h, { label, open, commaNames, playback }: Shared & { readonly open: string | null }) =>
     Section(h, { title: "Releases", holds: "albums", note: "Pick a cover to see its songs" }, [
       TileGrid(
         h,
         [...label.releases.values()].flatMap((release, index) => {
-          const input = { release, label, commaNames, index };
+          const input = { release, label, commaNames, playback, index };
           const isOpen = open !== null && release.links.includes(open);
           return [
             ReleaseTile(h, { ...input, open: isOpen }),

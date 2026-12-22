@@ -199,6 +199,7 @@ export const Message = UiSchema.TaggedEnum({
     error: Schema.NullOr(PlayerErrorCode),
   },
   OwnerPlay: { url: Schema.NullOr(Schema.String) },
+  DismissedOwnerError: {},
   OwnerPause: {},
   OwnerNext: {},
   OwnerPrevious: {},

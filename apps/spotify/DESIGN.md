@@ -360,8 +360,8 @@ Titles (song, album tile, release heading) are bold with no underline until hove
 ### Section Tabs
 
 - **Style:** plain 600 body text the full height of the header.
-- **States:** muted at rest, ink on hover; the current section is ink with a 2px ink underline sitting on the header's edge. Never a filled tab.
-- **Sub-tabs:** plain small text, 44px tall; current sub-tab gets ink text and a 2px orange underline.
+- **States:** muted at rest, ink on hover; the current section is ink with a 2px orange underline sitting on the header's edge. Never a filled tab.
+- **Sub-tabs:** one row under the sections, inside the same sticky header. Small 650 text in 36px pills; the current one is ink on back-room fill. The row is absent, not empty, when a section has no sub-views.
 - **Mobile:** a fixed bottom bar with icon above caption; the current one has a bold ink caption and a heavier orange icon.
 
 ### Crate-Divider Tabs (signature)
@@ -408,7 +408,15 @@ Period and month choices: 40px options, 6px corners, muted small text; back-room
 
 ### What's Playing in the Header
 
-A 44px sleeve, the title on one line and the artist on one line, both cut with an ellipsis, at most 240px wide. A stamp-red lamp marks a live song; otherwise the second line starts with "Last played" or "Paused". The whole thing is one link to the full screen. No pill, no provider name, no extra buttons.
+A 44px sleeve, the title on one line and the artist on one line, both cut with an ellipsis, at most 240px wide. A stamp-red lamp marks a live song; otherwise the second line starts with "Last played" or "Paused". The whole thing is one link to the full screen. No pill, no provider name.
+
+### Owner Playback
+
+Only the owner sees these, after turning them on in About. Visitors get the page exactly as it was, with no gap held open.
+
+- **Header:** previous, play or pause, next, as three 44px icon buttons (36px wide on phones) beside the now-playing link, never inside it. Their space is held from the first paint, and they stay dimmed until Spotify answers. At 900px and below the wordmark gives way to them.
+- **Song rows:** a small play badge centred on the cover, inside a 44px target. It appears on hover or focus, and always on touch. A `bare` list has no cover, so it gains a 44px play column. Only songs with a Spotify track link get one; no other service is matched by guesswork.
+- **Messages:** a failed action says why in a small card under the header, with a link to the device picker. It covers content and never pushes it.
 
 ### Full Screen
 

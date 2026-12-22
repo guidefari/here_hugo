@@ -4,6 +4,8 @@ import { LogList } from "./ListeningParts";
 import { ListeningControls } from "./ListeningControls";
 import { count, meta } from "./counts";
 import { Notice, ShowMore } from "./Notice";
+import { ownerPlayback } from "./OwnerPlayerControls";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 import { PageHeader } from "./PageHeader";
 import { Message, Room, number } from "./room";
 import type { Model } from "./room";
@@ -24,9 +26,13 @@ const shortDay = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-type ListInput = { page: typeof TimelinePage.Type; commaNames: ReadonlyArray<string> };
+type ListInput = {
+  page: typeof TimelinePage.Type;
+  commaNames: ReadonlyArray<string>;
+  playback: OwnerPlayback;
+};
 
-const TimelineList = Room.fragment((h, { page, commaNames }: ListInput) => {
+const TimelineList = Room.fragment((h, { page, commaNames, playback }: ListInput) => {
   const format = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
@@ -53,6 +59,7 @@ const TimelineList = Room.fragment((h, { page, commaNames }: ListInput) => {
         scope: "timeline",
         commaNames,
         format,
+        playback,
       }),
     );
 });
@@ -88,7 +95,9 @@ export const TimelineView = Room.fragment((h, m: typeof Model.Type) => {
       page && !page.entries.length
         ? Notice(h, { state: "empty", text: "Nothing recorded on this day." })
         : null,
-      page ? TimelineList(h, { page, commaNames: m.creditNames }) : null,
+      page
+        ? TimelineList(h, { page, commaNames: m.creditNames, playback: ownerPlayback(m) })
+        : null,
       status === "loading" ? Notice(h, { state: "loading", text: "Loading the day…" }) : null,
       status === "failed" ? Notice(h, { state: "failed", text: "Couldn’t load this day." }) : null,
       status !== "loading" && (page?.nextCursor || status === "failed")

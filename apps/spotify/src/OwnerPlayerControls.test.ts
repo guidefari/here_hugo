@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { NowView } from "./NowView";
+import { OwnerNotice, OwnerTransport } from "./OwnerTransport";
 import { Room } from "./room";
 import { AlbumView } from "./AlbumView";
 
@@ -81,4 +82,40 @@ it("hides owner playback controls from public visitors and shows them when enabl
   });
   const albumHtml = (await Effect.runPromise(HtmlServer.renderToHtml(OwnerAlbum, {}))).html;
   expect(albumHtml).toContain("Play album");
+});
+
+it("draws header playback only for the owner and never trusts another service's play state", async () => {
+  vi.stubGlobal("location", new URL("https://example.org/#/recent"));
+  const { model } = await Effect.runPromise(HtmlServer.renderToHtml(App, {}));
+  if (!model) {
+    throw Error("Missing initial model");
+  }
+  const render = async (state: Partial<typeof model>) => {
+    const fixture = Room.make({
+      init: () => ({ ...model, ...state }),
+      update: ($) => $.model,
+      view: (h, m) => h.div.children(OwnerTransport(h, m), OwnerNotice(h, m)),
+    });
+    return (await Effect.runPromise(HtmlServer.renderToHtml(fixture, {}))).html;
+  };
+  const player = { controlReady: true, isPlaying: false, deviceId: null, devices: [] };
+  const track = { title: "Song", artist: "Singer", album: "", url: null, artwork: null };
+
+  expect(await render({ ownerMode: false })).not.toMatch(/nav-transport|nav-notice/);
+  expect(await render({ ownerMode: true, ownerPlayerStatus: "loading" })).toContain(
+    'aria-disabled="true"',
+  );
+  const bandcamp = await render({
+    ownerMode: true,
+    ownerPlayer: player,
+    now: { service: "Bandcamp", state: "playing", track },
+  });
+  expect(bandcamp).toContain('aria-label="Play"');
+  expect(bandcamp).not.toContain("aria-disabled");
+  expect(await render({ ownerMode: true, ownerPlayerStatus: "denied" })).toContain(
+    'href="/api/owner/player"',
+  );
+  expect(
+    await render({ ownerMode: true, ownerPlayer: player, ownerPlayerError: "restricted" }),
+  ).toContain("Spotify restricted playback");
 });

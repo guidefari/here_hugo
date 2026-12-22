@@ -7,7 +7,7 @@ import { pickArt } from "./cover-url";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
 import { Notice, ShowMore, StatusNotice } from "./Notice";
-import { OwnerPlayButton } from "./OwnerPlayerControls";
+import { OwnerPlayButton, ownerPlayback } from "./OwnerPlayerControls";
 import { OpenIn, PageHeader } from "./PageHeader";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
@@ -42,7 +42,7 @@ const Header = Room.fragment((h, { page, commaNames, m }: Input) =>
   }),
 );
 
-const Songs = Room.fragment((h, { page, commaNames }: Input) => {
+const Songs = Room.fragment((h, { page, commaNames, m }: Input) => {
   const [credit, ...others] = page.credits;
   return h.section
     .class("log-block bare")
@@ -51,12 +51,16 @@ const Songs = Room.fragment((h, { page, commaNames }: Input) => {
       Captions(h, ["Title", "Saved"]),
       h.ol.class("log-list").children(
         ...page.items.map((item, index) =>
-          LogRow(h, {
-            ...savedSongRow({ item, index, scope: "album-song", commaNames }),
-            bare: true,
-            credit: !others.length && item.artist === credit ? "" : item.artist,
-            release: "",
-          }),
+          LogRow(
+            h,
+            {
+              ...savedSongRow({ item, index, scope: "album-song", commaNames }),
+              bare: true,
+              credit: !others.length && item.artist === credit ? "" : item.artist,
+              release: "",
+            },
+            ownerPlayback(m),
+          ),
         ),
       ),
     );

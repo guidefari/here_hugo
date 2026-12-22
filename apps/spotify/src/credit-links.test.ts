@@ -64,7 +64,8 @@ async function render(draw: (h: Draw) => Drawn) {
   return (await Effect.runPromise(HtmlServer.renderToHtml(fixture, {}))).html;
 }
 
-const renderRow = (input: Partial<LogRowInput>) => render((h) => LogRow(h, { ...row, ...input }));
+const renderRow = (input: Partial<LogRowInput>) =>
+  render((h) => LogRow(h, { ...row, ...input }, null));
 
 async function renderSaved(filter: Partial<typeof Model.Type.savedFilter>, artist: string) {
   const model = await initial();
@@ -168,7 +169,7 @@ it("falls back to the album name page only without a proven album", async () => 
 it("links artist and track chart rows", async () => {
   const items = [{ title: "A, B", detail: "", uri: null, sample: null, plays: 2 }];
   const artists = await render((h) =>
-    RankList(h, { items, artwork: {}, kind: "artist", commaNames: [] }),
+    RankList(h, { items, artwork: {}, kind: "artist", commaNames: [], playback: null }),
   );
   expect(artists).toContain(`<strong class="log-title">${link("A")}, ${link("B")}</strong>`);
   const tracks = await render((h) =>
@@ -177,6 +178,7 @@ it("links artist and track chart rows", async () => {
       artwork: {},
       kind: "track",
       commaNames: [],
+      playback: null,
     }),
   );
   expect(tracks).toContain(`${link("A")}, ${link("B")}`);

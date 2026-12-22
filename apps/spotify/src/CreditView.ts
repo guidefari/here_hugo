@@ -5,6 +5,7 @@ import { count, meta } from "./counts";
 import { CreditAlbumHeader, CreditAlbumSongs } from "./CreditAlbum";
 import { creditedAlbums } from "./credit-albums";
 import { Notice, StatusNotice } from "./Notice";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { PageHeader, binOf } from "./PageHeader";
 import { artistHref } from "./route";
 import { Message, Room } from "./room";
@@ -84,6 +85,7 @@ const Results = Room.fragment((h, page: Page, m: typeof Model.Type) => {
           history: page.history,
           commaNames: m.creditNames,
           shared: page.confirmedArtists.length > 1,
+          playback: ownerPlayback(m),
         }),
         SavedSongs(h, {
           items: page.items,
@@ -92,6 +94,7 @@ const Results = Room.fragment((h, page: Page, m: typeof Model.Type) => {
           commaNames: m.creditNames,
           more: page.nextOffset === null ? null : Message.MoreCredit(),
           loading: m.creditStatus !== "ready",
+          playback: ownerPlayback(m),
         }),
       )
     : CreditAlbumSongs(h, page, m);

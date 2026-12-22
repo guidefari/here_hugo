@@ -7,6 +7,7 @@ import { albumSongs } from "./credit-songs";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
 import { ShowMore } from "./Notice";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { OpenIn, PageHeader } from "./PageHeader";
 import { albumHref } from "./route";
 import { Message, Room } from "./room";
@@ -79,23 +80,27 @@ export const CreditAlbumSongs = Room.fragment((h, page: Page, m: typeof Model.Ty
       songs.some((song) => song.saved) ? Captions(h, ["Title", "Saved"]) : null,
       h.ol.class("log-list").children(
         ...songs.map((song, index) =>
-          LogRow(h, {
-            id: `credit-album-${index}`,
-            key: song.key,
-            kind: "track",
-            title: song.title || "Untitled",
-            href: song.url,
-            art: null,
-            bare: true,
-            credit: song.artist === albumCredit ? "" : song.artist,
-            artistRefs: song.artistRefs,
-            commaNames: namesFor(isSpotifyUrl(song.url), m.creditNames),
-            release: "",
-            source: null,
-            time: song.saved ? savedTime(song.saved.at) : null,
-            lead: null,
-            plays: song.plays === null ? null : { count: song.plays, share: null },
-          }),
+          LogRow(
+            h,
+            {
+              id: `credit-album-${index}`,
+              key: song.key,
+              kind: "track",
+              title: song.title || "Untitled",
+              href: song.url,
+              art: null,
+              bare: true,
+              credit: song.artist === albumCredit ? "" : song.artist,
+              artistRefs: song.artistRefs,
+              commaNames: namesFor(isSpotifyUrl(song.url), m.creditNames),
+              release: "",
+              source: null,
+              time: song.saved ? savedTime(song.saved.at) : null,
+              lead: null,
+              plays: song.plays === null ? null : { count: song.plays, share: null },
+            },
+            ownerPlayback(m),
+          ),
         ),
       ),
       page.nextOffset !== null

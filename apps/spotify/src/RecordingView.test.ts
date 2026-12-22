@@ -80,6 +80,7 @@ it("preserves provider links beside details in Tracks, Recent and Saved", async 
           kind: "track",
           artwork: {},
           commaNames: [],
+          playback: null,
           items: [
             {
               title: song.title,
@@ -106,6 +107,7 @@ it("preserves provider links beside details in Tracks, Recent and Saved", async 
             "recent-0",
             [],
           ),
+          null,
         ),
         SavedView(h, m),
       ),
@@ -255,6 +257,7 @@ it("links confirmed artists on track chart rows", async () => {
         kind: "track",
         artwork: {},
         commaNames: [],
+        playback: null,
         items: [
           {
             title: song.title,

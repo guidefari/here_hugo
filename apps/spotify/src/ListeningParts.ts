@@ -14,6 +14,7 @@ import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
 import { remindersEnabled } from "./data";
 import { LogRow } from "./LogRow";
 import type { LogRowInput } from "./LogRow";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 
 export const noPlayTimes = "Apple Music doesn’t share play times";
 
@@ -93,6 +94,7 @@ export const LogList = Room.fragment(
       scope: string;
       commaNames: ReadonlyArray<string>;
       format?: Intl.DateTimeFormat;
+      playback: OwnerPlayback;
     },
   ) => {
     let day = -1;
@@ -105,20 +107,24 @@ export const LogList = Room.fragment(
           const tone = row.label === "Today" ? "5" : (dayTones[day % dayTones.length] ?? "1");
           return Heading(h, { row, tone });
         }
-        return LogRow(h, feedRow(row, `${input.scope}-${i}`, input.commaNames, input.format));
+        return LogRow(
+          h,
+          feedRow(row, `${input.scope}-${i}`, input.commaNames, input.format),
+          input.playback,
+        );
       }),
     );
   },
 );
 
 export const RecentList = Room.fragment(
-  (h, rows: ReadonlyArray<RecentRow>, commaNames: ReadonlyArray<string>) =>
+  (h, rows: ReadonlyArray<RecentRow>, commaNames: ReadonlyArray<string>, playback: OwnerPlayback) =>
     h.section
       .class("log-block just-played")
       .attr("aria-labelledby", "just-played")
       .children(
         h.h2.id("just-played").class("visually-hidden").children("Just played"),
-        LogList(h, { rows, scope: "recent", commaNames }),
+        LogList(h, { rows, scope: "recent", commaNames, playback }),
       ),
 );
 
@@ -200,6 +206,7 @@ export const RankList = Room.fragment(
       artwork: Artwork;
       kind: "artist" | "track";
       commaNames: ReadonlyArray<string>;
+      playback: OwnerPlayback;
     },
   ) =>
     h.div
@@ -210,7 +217,7 @@ export const RankList = Room.fragment(
           .class("log-list")
           .children(
             ...rankRows(input.items, input.artwork, input.kind, input.commaNames).map((row) =>
-              LogRow(h, row),
+              LogRow(h, row, input.playback),
             ),
           ),
       ),

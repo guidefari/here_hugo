@@ -2,6 +2,7 @@ import { HtmlServer } from "@effect/ui/html";
 import { Effect } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
 import type { LogRowInput } from "./LogRow";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -26,7 +27,11 @@ const row: LogRowInput = {
   plays: null,
 };
 
-async function render(reminders: boolean, input: Partial<LogRowInput> = {}) {
+async function render(
+  reminders: boolean,
+  input: Partial<LogRowInput> = {},
+  playback: OwnerPlayback = null,
+) {
   vi.resetModules();
   vi.stubEnv("VITE_LISTENING_REMINDERS", String(reminders));
   vi.stubGlobal("window", {});
@@ -41,7 +46,7 @@ async function render(reminders: boolean, input: Partial<LogRowInput> = {}) {
   const fixture = Room.make({
     init: () => model,
     update: ($) => $.model,
-    view: (h) => h.ol.children(LogRow(h, { ...row, ...input })),
+    view: (h) => h.ol.children(LogRow(h, { ...row, ...input }, playback)),
   });
   return (await Effect.runPromise(HtmlServer.renderToHtml(fixture, {}))).html;
 }
@@ -88,4 +93,21 @@ it("writes known play counts as numbers with an accessible label", async () => {
   const html = await render(false, { plays: { count: 0, share: 0 } });
   expect(html).toContain('aria-label="0 plays"');
   expect(html).toContain(">0<");
+});
+
+it("offers Play only to the owner and only on Spotify songs", async () => {
+  expect(await render(false)).not.toContain("log-play");
+  const ready = await render(false, {}, { ready: true });
+  expect(ready).toContain('aria-label="Play Repeat"');
+  expect(ready).not.toContain("aria-disabled");
+  expect(await render(false, {}, { ready: false })).toContain('aria-disabled="true"');
+  for (const href of [
+    null,
+    "https://tidal.com/track/1",
+    "https://music.apple.com/za/song/1",
+    "https://artist.bandcamp.com/track/repeat",
+    `https://open.spotify.com/album/${id}`,
+  ]) {
+    expect(await render(false, { href }, { ready: true })).not.toContain("log-play");
+  }
 });

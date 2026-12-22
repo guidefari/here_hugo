@@ -9,6 +9,8 @@ import { recordingHref } from "./route";
 import { count } from "./counts";
 import { Cover, Icon, Room, number } from "./room";
 import { Unlogged } from "./Unlogged";
+import { RowPlay } from "./OwnerPlayerControls";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 import { ArtistCredit } from "./ArtistCredit";
 import { albumCreditHref } from "./credit-links";
 import type { CommaNames } from "./credit-links";
@@ -160,7 +162,7 @@ const rowArt = (row: LogRowInput, external: string | null) =>
     ? row.art
     : pickArt(row.art, row.albumRef, external);
 
-export const LogRow = Room.fragment((h, row: LogRowInput) => {
+export const LogRow = Room.fragment((h, row: LogRowInput, playback: OwnerPlayback) => {
   const external = safeLink(row.href);
   const recording = recordingHref(row.href);
   const provider = providerName(external);
@@ -173,6 +175,7 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
     .children(
       row.lead === null ? null : h.span.class("log-lead").children(String(row.lead)),
       row.bare ? null : Cover(h, rowArt(row, external), row.release || row.title, "row"),
+      RowPlay(h, { url: external, title: row.title, playback }),
       h.div
         .class("log-name")
         .children(

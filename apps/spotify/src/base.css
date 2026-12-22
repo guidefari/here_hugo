@@ -178,7 +178,7 @@ a.button:hover {
   border-color: var(--ink);
   color: var(--ink);
 }
-.button:disabled {
+.button:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.5;
   cursor: default;
 }

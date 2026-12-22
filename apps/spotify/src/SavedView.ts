@@ -17,6 +17,7 @@ import { artFor } from "./listening-art";
 import { albumHref } from "./route";
 import { albumCreditHref, artistCreditHref, namesFor } from "./credit-links";
 import { Notice, ShowMore } from "./Notice";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { PageHeader } from "./PageHeader";
 import { savedTime } from "./saved-row";
 import { Message, Room, number } from "./room";
@@ -175,7 +176,11 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
               Captions(h, ["Title and artist", "Saved"]),
               h.ol
                 .class("log-list")
-                .children(...page.items.map((item, index) => LogRow(h, savedRow(item, index, m)))),
+                .children(
+                  ...page.items.map((item, index) =>
+                    LogRow(h, savedRow(item, index, m), ownerPlayback(m)),
+                  ),
+                ),
               page.nextCursor
                 ? ShowMore(h, {
                     label: "Load more",

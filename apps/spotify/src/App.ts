@@ -1,6 +1,7 @@
 import { Command } from "@effect/ui";
 import { Effect, Match, Schema } from "effect";
 import { broadcast, isSpotifyNow, remindersEnabled, safeLink } from "./data";
+import type { PlaybackFeed } from "./data";
 import {
   Room,
   Message,
@@ -79,6 +80,7 @@ import { validDay } from "../shared/timeline";
 import { ownerControlsEnabled, setOwnerControlsEnabled } from "./owner-player-client";
 import { isReturning } from "./scroll-memory";
 import { NowView } from "./NowView";
+import { OwnerNotice, OwnerTransport } from "./OwnerTransport";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
@@ -263,6 +265,10 @@ const visibleView = (view: typeof Model.Type.view) =>
   view === "upcoming" && !remindersEnabled ? "recent" : view;
 const sameSavedFilter = (a: typeof SavedFilter.Type, b: typeof SavedFilter.Type) =>
   a.service === b.service && a.kind === b.kind && a.q === b.q;
+const canControl = (m: typeof Model.Type) =>
+  !m.ownerPlayerBusy && m.ownerPlayer?.controlReady === true;
+const spotifyPlaying = (now: typeof PlaybackFeed.Type) =>
+  now.state === "playing" && isSpotifyNow(now, now.track?.url);
 export const App = Room.make({
   init: ($) => {
     const route = parseRoute(location.hash, new Date());
@@ -980,7 +986,7 @@ export const App = Room.make({
         ownerPlayerError: error,
       }),
     OwnerPlay: ($, { url }) => {
-      if ($.model.ownerPlayerBusy) {
+      if (!canControl($.model)) {
         return $;
       }
       const target = spotifyTargetFromUrl(url);
@@ -1003,37 +1009,33 @@ export const App = Room.make({
                   : RunOwnerPlayerAction.make({ action: "play" });
       return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(command);
     },
+    DismissedOwnerError: ($) => $.evolve({ ownerPlayerError: null }),
     OwnerPause: ($) => {
-      if ($.model.ownerPlayerBusy) {
+      if (!canControl($.model)) {
         return $;
       }
-      const deviceId = $.model.ownerPlayer?.deviceId;
       return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
-        RunOwnerPlayerAction.make(deviceId ? { action: "pause", deviceId } : { action: "pause" }),
+        RunOwnerPlayerAction.make({ action: "pause" }),
       );
     },
     OwnerNext: ($) => {
-      if ($.model.ownerPlayerBusy) {
+      if (!canControl($.model)) {
         return $;
       }
-      const deviceId = $.model.ownerPlayer?.deviceId;
       return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
-        RunOwnerPlayerAction.make(deviceId ? { action: "next", deviceId } : { action: "next" }),
+        RunOwnerPlayerAction.make({ action: "next" }),
       );
     },
     OwnerPrevious: ($) => {
-      if ($.model.ownerPlayerBusy) {
+      if (!canControl($.model)) {
         return $;
       }
-      const deviceId = $.model.ownerPlayer?.deviceId;
       return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
-        RunOwnerPlayerAction.make(
-          deviceId ? { action: "previous", deviceId } : { action: "previous" },
-        ),
+        RunOwnerPlayerAction.make({ action: "previous" }),
       );
     },
     OwnerTransfer: ($, { deviceId }) => {
-      if ($.model.ownerPlayerBusy || !deviceId) {
+      if (!canControl($.model) || !deviceId) {
         return $;
       }
       return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(
@@ -1200,10 +1202,16 @@ export const App = Room.make({
         catalogueError: null,
       });
     },
-    LoadedPlayback: ($, { data }) =>
-      !$.model.checking && JSON.stringify($.model.now) === JSON.stringify(data)
-        ? $
-        : $.evolve({ now: data, checking: false }),
+    LoadedPlayback: ($, { data }) => {
+      const { now, checking, ownerPlayer } = $.model;
+      if (!checking && JSON.stringify(now) === JSON.stringify(data)) {
+        return $;
+      }
+      const step = $.evolve({ now: data, checking: false });
+      return ownerPlayer && now && data && spotifyPlaying(now) !== spotifyPlaying(data)
+        ? step.evolve({ ownerPlayer: { ...ownerPlayer, isPlaying: spotifyPlaying(data) } })
+        : step;
+    },
     Ticked: ($) => {
       const step = $.run(LoadNow.make({})).run(Clock.make({}));
       if (
@@ -1288,9 +1296,11 @@ export const App = Room.make({
                 h.a.class("brand").attr("href", "/").children("Listening room"),
                 SectionTabs(h, m),
                 Playback(h, m),
+                OwnerTransport(h, m),
                 Utilities(h, m),
               ),
             h.div.class("station-sub").children(SubTabs(h, m), LogClock(h, m)),
+            OwnerNotice(h, m),
           ),
         TabBar(h, m),
         About(h, m),
