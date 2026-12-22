@@ -1,0 +1,21 @@
+import { Schema } from "effect";
+import { LibraryAlbumRef, LibraryItem } from "../../../packages/spotify-api/saved-library";
+
+export const AlbumTarget = LibraryAlbumRef;
+
+const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+export const LibraryAlbumPage = Schema.Struct({
+  ...AlbumTarget.fields,
+  title: Schema.NonEmptyString,
+  credits: Schema.Array(Schema.String),
+  url: Schema.String.check(
+    Schema.isPattern(/^https:\/\/open\.spotify\.com\/album\/[a-zA-Z0-9]{22}$/),
+  ),
+  image: Schema.NullOr(Schema.String),
+  revision: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
+  total: Count,
+  offset: Count,
+  items: Schema.Array(LibraryItem),
+  nextOffset: Schema.NullOr(Count),
+});

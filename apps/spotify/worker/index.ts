@@ -19,6 +19,7 @@ import { listeningTimeline } from "./listening-timeline";
 import { recording } from "./recording";
 import { labelLibrary } from "./record-labels";
 import { savedLibrary } from "./saved-library";
+import { libraryAlbum } from "./library-album";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
@@ -115,6 +116,9 @@ export default {
       return savedLibrary(request, env.HISTORY, env.CURRENT, {
         fetch: (input, init) => fetch(input, init),
       });
+    }
+    if (pathname === "/api/listening/library/album") {
+      return libraryAlbum(request, env.CURRENT);
     }
     if (pathname === "/api/listening/entities") {
       return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), {

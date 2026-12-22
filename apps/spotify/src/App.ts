@@ -10,6 +10,7 @@ import {
   LoadAppleDay,
   LoadRotation,
   LoadRecording,
+  LoadAlbum,
   LoadLabels,
   LoadSaved,
   LoadEntities,
@@ -32,6 +33,7 @@ import { icons } from "./icons";
 import { RecentView } from "./ListeningDashboard";
 import { TimelineView } from "./TimelineView";
 import { RecordingView } from "./RecordingView";
+import { AlbumView } from "./AlbumView";
 import { LabelsView } from "./LabelsView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
@@ -40,6 +42,7 @@ import { About } from "./About";
 import { LogClock } from "./LogClock";
 import {
   isEntityView,
+  albumTarget,
   knownRoute,
   localDay,
   labelName,
@@ -200,6 +203,7 @@ export const App = Room.make({
     const route = parseRoute(location.hash, new Date());
     const day = timelineDay(location.hash, new Date());
     const id = route.view === "recording" ? recordingId(location.hash) : null;
+    const target = route.view === "album" ? albumTarget(location.hash) : null;
     const start = $.set({
       view: visibleView(route.view),
       notFound: !knownRoute(location.hash),
@@ -212,6 +216,10 @@ export const App = Room.make({
       labelsStatus: route.view === "labels" ? "loading" : "idle",
       recordingId: id,
       recording: { status: id ? "loading" : "unavailable" },
+      albumTarget: target,
+      album: null,
+      albumStatus: target ? "loading" : "unavailable",
+      albumRequest: 0,
       day,
       timeline: null,
       timelineStatus: "loading",
@@ -259,6 +267,9 @@ export const App = Room.make({
     const ready = Match.value(route.view).pipe(
       Match.when("labels", () => shelved.run(LoadLabels.make({}))),
       Match.when("recording", () => (id ? shelved.run(LoadRecording.make({ id })) : shelved)),
+      Match.when("album", () =>
+        target ? shelved.run(LoadAlbum.make({ target, request: 0, offset: 0 })) : shelved,
+      ),
       Match.when("timeline", () => shelved.run(LoadTimeline.make({ day, cursor: null }))),
       Match.when("saved", () =>
         shelved.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false })),
@@ -272,14 +283,31 @@ export const App = Room.make({
     return broadcast ? ready : ready.run(LoadArchive.make({}));
   },
   update: {
-    Navigated: ($, { view, notFound, month, day, id, labelName }) => {
+    Navigated: ($, { view, notFound, month, day, id, labelName, albumTarget }) => {
+      const request = $.model.albumRequest + 1;
       const step = $.evolve({
         view: visibleView(view),
         notFound,
-        month: view === "recording" ? $.model.month : month,
-      }).run(WatchRoute.make({}));
+        month: view === "recording" || view === "album" ? $.model.month : month,
+        albumRequest: request,
+      })
+        .run(WatchRoute.make({}))
+        .run(LoadAlbum.make({ target: null, request, offset: 0 }));
       const { saved, savedFilter, savedLoading, savedError, entities } = $.model;
       return Match.value(view).pipe(
+        Match.when("album", () => {
+          const next = step
+            .evolve({
+              albumTarget,
+              album: null,
+              albumStatus: albumTarget ? "loading" : "unavailable",
+            })
+            .run(ShowRecord.make({}).pipe(Command.asNoop))
+            .run(FocusMain.make({}).pipe(Command.asNoop));
+          return albumTarget
+            ? next.run(LoadAlbum.make({ target: albumTarget, request, offset: 0 }))
+            : next;
+        }),
         Match.when("labels", () => {
           const next = step.evolve({ labelName }).run(ShowRecord.make({}).pipe(Command.asNoop));
           return $.model.labelsStatus === "idle"
@@ -338,6 +366,77 @@ export const App = Room.make({
       return id && $.model.view === "recording"
         ? $.evolve({ recording: { status: "loading" } }).run(LoadRecording.make({ id }))
         : $;
+    },
+    ReceivedAlbum: ($, { target, request, offset, result }) => {
+      const model = $.model;
+      if (
+        model.view !== "album" ||
+        model.albumTarget?.id !== target.id ||
+        model.albumTarget.service !== target.service ||
+        model.albumRequest !== request ||
+        (offset !== 0 && model.album?.nextOffset !== offset)
+      ) {
+        return $;
+      }
+      return Match.value(result).pipe(
+        Match.when({ status: "changed" }, () => {
+          const nextRequest = model.albumRequest + 1;
+          return $.evolve({
+            album: null,
+            albumStatus: "loading",
+            albumRequest: nextRequest,
+          }).run(LoadAlbum.make({ target, request: nextRequest, offset: 0 }));
+        }),
+        Match.whenOr({ status: "unavailable" }, { status: "syncing" }, ({ status }) =>
+          $.evolve({ album: null, albumStatus: status }),
+        ),
+        Match.when({ status: "failed" }, () => $.evolve({ albumStatus: "failed" })),
+        Match.when({ status: "ready" }, ({ page }) =>
+          $.evolve({
+            album: {
+              ...page,
+              items: [...(offset ? (model.album?.items ?? []) : []), ...page.items],
+            },
+            albumStatus: "ready",
+          }),
+        ),
+        Match.exhaustive,
+      );
+    },
+    MoreAlbum: ($) => {
+      const { album, albumTarget, albumStatus, albumRequest, view } = $.model;
+      if (
+        view !== "album" ||
+        !albumTarget ||
+        !album ||
+        album.nextOffset === null ||
+        albumStatus !== "ready"
+      ) {
+        return $;
+      }
+      return $.evolve({ albumStatus: "loading", albumRequest: albumRequest + 1 }).run(
+        LoadAlbum.make({
+          target: albumTarget,
+          request: albumRequest + 1,
+          offset: album.nextOffset,
+          revision: album.revision,
+        }),
+      );
+    },
+    RetryAlbum: ($) => {
+      const { album, albumTarget, albumStatus, albumRequest, view } = $.model;
+      if (view !== "album" || !albumTarget || albumStatus === "loading") {
+        return $;
+      }
+      const step = $.evolve({ albumStatus: "loading", albumRequest: albumRequest + 1 });
+      const args = {
+        target: albumTarget,
+        request: albumRequest + 1,
+        offset: album?.nextOffset ?? 0,
+      };
+      return album && album.nextOffset !== null
+        ? step.run(LoadAlbum.make({ ...args, revision: album.revision }))
+        : step.run(LoadAlbum.make(args));
     },
     SelectedDay: ($, { day }) =>
       validDay(day)
@@ -710,6 +809,7 @@ export const App = Room.make({
       m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
       m.access === "private" && m.view === "timeline" ? TimelineView(h, m) : null,
       m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
+      m.access === "private" && m.view === "album" ? AlbumView(h, m) : null,
       m.access === "private" && m.view === "labels" ? LabelsView(h, m) : null,
       m.access === "private" && m.view === "history"
         ? h.main

@@ -24,6 +24,11 @@ const SavedAt = Schema.Int.pipe(
 );
 const TrackId = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-zA-Z0-9]{22}$/)));
 
+export const LibraryAlbumRef = Schema.Struct({
+  service: Schema.Literal("spotify"),
+  id: TrackId,
+});
+
 export const SavedCursor = Schema.Struct({
   ...SavedFilter.fields,
   after: Schema.Union([
@@ -48,6 +53,7 @@ export const LibraryItem = Schema.Struct({
   album: Schema.String,
   url: Schema.NullOr(Schema.String),
   savedAt: Schema.NullOr(SavedAt),
+  albumRef: Schema.optionalKey(Schema.NullOr(LibraryAlbumRef)),
 });
 export const SavedPage = Schema.Struct({
   items: Schema.Array(LibraryItem),

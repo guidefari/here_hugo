@@ -2,12 +2,13 @@ import type { View } from "./route";
 
 type ViewName = typeof View.Type;
 export type SectionId = "listening" | "charts" | "history" | "library";
-type Listed = Exclude<ViewName, "recording" | "upcoming">;
+type Listed = Exclude<ViewName, "recording" | "album" | "upcoming">;
 
 export const sectionOf: Record<ViewName, SectionId | null> = {
   recent: "listening",
   timeline: "listening",
   recording: "listening",
+  album: "library",
   artists: "charts",
   albums: "charts",
   tracks: "charts",

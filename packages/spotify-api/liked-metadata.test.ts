@@ -119,6 +119,7 @@ it("keeps recovered private metadata out of the public liked-song response", asy
       album: "Current album",
       savedAt: 99,
       url: `https://open.spotify.com/track/${id(1)}`,
+      albumRef: { service: "spotify", id: id(99) },
     },
   ]);
   expect(JSON.stringify(page)).not.toMatch(/albumId|durationMs|isrc|PRIVATE-ISRC/);

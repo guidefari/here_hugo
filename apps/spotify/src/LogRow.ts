@@ -29,6 +29,7 @@ export type LogRowInput = {
   readonly art: string | null;
   readonly credit: string;
   readonly release: string;
+  readonly releaseHref?: string | null;
   readonly source: RecentSource | null;
   readonly time: RowTime;
   readonly lead: number | null;
@@ -133,8 +134,8 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
                 .class("log-credit")
                 .children(
                   row.credit,
-                  row.release && row.release !== row.title
-                    ? h.span.class("log-release").children(row.release)
+                  row.release && (row.release !== row.title || row.releaseHref)
+                    ? Release(h, row)
                     : null,
                 )
             : null,
@@ -160,3 +161,9 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
       }),
     );
 });
+
+const Release = Room.fragment((h, row: LogRowInput) =>
+  row.releaseHref
+    ? h.a.class("log-release").attr("href", row.releaseHref).children(row.release)
+    : h.span.class("log-release").children(row.release),
+);

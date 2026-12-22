@@ -1,13 +1,35 @@
 import { expect, it } from "vitest";
 import { Schema } from "effect";
-import { savedSearch, searchSavedItems } from "./saved-search";
+import { savedSearch, savedTrackPage, searchSavedItems } from "./saved-search";
 import { liveLikes } from "./liked-songs";
-import { SavedCursor, savedInitial } from "./saved-library";
+import { SavedCursor, SavedTrack, savedInitial } from "./saved-library";
 import { visibleListening } from "./listening";
 
 const song = { title: "Uthando", artist: "Sjava", album: "Isina Muva" };
 const id = (n: number) => String(n).padStart(22, "0");
 const decodeCursor = Schema.decodeUnknownSync(Schema.fromJsonString(SavedCursor));
+
+it("links only valid known album IDs and keeps older saved-track rows usable", () => {
+  const legacy = SavedTrack.make({ ...song, trackId: id(0), savedAt: 100 });
+  const page = savedTrackPage(
+    [
+      { ...legacy, albumId: id(90), isrc: "PRIVATE", durationMs: 100 },
+      { ...legacy, trackId: id(1), albumId: null },
+      { ...legacy, trackId: id(2), albumId: "../private" },
+      legacy,
+    ],
+    savedInitial,
+    null,
+    visibleListening,
+  );
+  expect(page.items.map((item) => item.albumRef)).toEqual([
+    { service: "spotify", id: id(90) },
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(JSON.stringify(page)).not.toMatch(/PRIVATE|isrc|durationMs/);
+});
 
 it.each(["sjava uthando", "UTHANDO SJAVA", "  sjava   uthando  ", "uthando muva sjava"])(
   "matches every term across title, artist and album: %s",

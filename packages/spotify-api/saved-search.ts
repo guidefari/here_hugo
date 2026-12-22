@@ -1,7 +1,8 @@
-import { savedPageSize } from "./saved-library";
-import type { SavedCursor, SavedFilter, SavedTrack } from "./saved-library";
+import { LibraryAlbumRef, savedPageSize } from "./saved-library";
+import type { LibraryItem, SavedCursor, SavedFilter } from "./saved-library";
 import { hiddenListeningTrack, listeningLink } from "./listening";
 import type { ListeningVisibility } from "./listening";
+import type { LikedTrack } from "./liked-metadata";
 
 type Searchable = {
   readonly title: string;
@@ -52,7 +53,7 @@ export function searchSavedItems<T extends Searchable>(items: ReadonlyArray<T>, 
 }
 
 export function savedTrackPage(
-  tracks: ReadonlyArray<typeof SavedTrack.Type>,
+  tracks: ReadonlyArray<LikedTrack>,
   filter: typeof SavedFilter.Type,
   cursor: typeof SavedCursor.Type | null,
   hidden: typeof ListeningVisibility.Type,
@@ -60,7 +61,7 @@ export function savedTrackPage(
   const relevance = savedSearch(filter.q);
   const after = cursor?.after;
   const matches: Array<{
-    track: typeof SavedTrack.Type;
+    track: LikedTrack;
     rank: number;
     url: string | null;
   }> = [];
@@ -101,13 +102,19 @@ export function savedTrackPage(
   const page = matches.slice(0, savedPageSize);
   const last = page.at(-1);
   return {
-    items: page.map(({ track: { title, artist, album, savedAt }, url }) => ({
-      title,
-      artist,
-      album,
-      savedAt,
-      url,
-    })),
+    items: page.map(({ track: { title, artist, album, savedAt, albumId }, url }) => {
+      const item: typeof LibraryItem.Type & Pick<LikedTrack, "savedAt"> = {
+        title,
+        artist,
+        album,
+        savedAt,
+        url,
+      };
+      if (albumId && /^[a-zA-Z0-9]{22}$/.test(albumId)) {
+        return { ...item, albumRef: LibraryAlbumRef.make({ service: "spotify", id: albumId }) };
+      }
+      return item;
+    }),
     nextCursor:
       matches.length > savedPageSize && last
         ? JSON.stringify({

@@ -13,6 +13,7 @@ import { LogRow } from "./LogRow";
 import type { LogRowInput } from "./LogRow";
 import { appleArtwork } from "../shared/reminder-artwork";
 import { artFor } from "./listening-art";
+import { albumHref } from "./route";
 import { Message, Room, date, number } from "./room";
 import type { Model } from "./room";
 
@@ -34,6 +35,8 @@ function savedRow(
   const page = m.saved;
   const filter = m.savedFilter;
   const link = safeLink(item.url);
+  const releaseHref =
+    filter.kind === "track" && filter.service === "spotify" ? albumHref(item.albumRef) : null;
   const savedAt = item.savedAt === null ? null : new Date(item.savedAt).toISOString();
   return {
     id: `saved-${index}`,
@@ -45,7 +48,8 @@ function savedRow(
       appleArtwork(page?.artwork[item.url ?? ""]) ??
       artFor(page?.artwork ?? {}, savedTrackUri(item.url) ?? item.url),
     credit: item.artist && item.artist !== item.title ? item.artist : "",
-    release: item.album && item.album !== item.title ? item.album : "",
+    release: item.album && (item.album !== item.title || releaseHref) ? item.album : "",
+    releaseHref,
     source: null,
     time: savedAt
       ? { kind: "saved", iso: savedAt, text: date(savedAt) }

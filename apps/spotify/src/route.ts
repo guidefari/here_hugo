@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { validDay } from "../shared/timeline";
+import { AlbumTarget } from "../shared/library-album";
 
 export const View = Schema.Literals([
   "recent",
@@ -10,10 +11,33 @@ export const View = Schema.Literals([
   "tracks",
   "labels",
   "recording",
+  "album",
   "saved",
   "playlists",
   "upcoming",
 ]);
+export function albumTarget(hash: string): typeof AlbumTarget.Type | null {
+  const [path, query] = hash.split("?");
+  if (path !== "#/album") {
+    return null;
+  }
+  const params = new URLSearchParams(query);
+  if (params.getAll("service").length !== 1 || params.getAll("id").length !== 1) {
+    return null;
+  }
+  const target = Schema.decodeUnknownOption(AlbumTarget)({
+    service: params.get("service"),
+    id: params.get("id"),
+  });
+  return target._tag === "Some" ? target.value : null;
+}
+
+export function albumHref(reference: unknown) {
+  const target = Schema.decodeUnknownOption(AlbumTarget)(reference);
+  return target._tag === "Some"
+    ? `#/album?${new URLSearchParams({ service: target.value.service, id: target.value.id })}`
+    : null;
+}
 export function labelName(hash: string) {
   return new URLSearchParams(hash.slice(hash.indexOf("?") + 1)).get("name")?.trim() || null;
 }

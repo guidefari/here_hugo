@@ -1,4 +1,4 @@
-import { Command, UiSchema } from "@effect/ui";
+import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { PublicFilter, CataloguePage, CatalogueEdit } from "./playlists";
 import { readCatalogue, editCatalogue } from "./catalogue-client";
@@ -12,7 +12,17 @@ import {
 import { SavedFilter, SavedPage } from "../../../packages/spotify-api/saved-library";
 import { readSavedPage } from "./saved-client";
 import { readListeningPage } from "./listening-client";
-import { View, knownRoute, labelName, parseRoute, recordingId, timelineDay } from "./route";
+import {
+  View,
+  albumTarget,
+  knownRoute,
+  labelName,
+  parseRoute,
+  recordingId,
+  timelineDay,
+} from "./route";
+import { AlbumTarget, LibraryAlbumPage } from "../shared/library-album";
+import { AlbumResult, AlbumStatus, readAlbum } from "./album-client";
 import { LabelLibrary } from "../shared/labels";
 import { readLabels } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
@@ -43,6 +53,10 @@ export const Model = Schema.Struct({
   labelsStatus: Schema.Literals(["idle", "loading", "ready", "failed"]),
   recordingId: Schema.NullOr(Schema.String),
   recording: RecordingState,
+  albumTarget: Schema.NullOr(AlbumTarget),
+  album: Schema.NullOr(LibraryAlbumPage),
+  albumStatus: AlbumStatus,
+  albumRequest: Schema.Int,
   day: Schema.String,
   timeline: Schema.NullOr(TimelinePage),
   timelineStatus: Schema.Literals(["loading", "ready", "failed"]),
@@ -86,7 +100,16 @@ export const Message = UiSchema.TaggedEnum({
     day: Schema.String,
     id: Schema.NullOr(Schema.String),
     labelName: Schema.NullOr(Schema.String),
+    albumTarget: Schema.NullOr(AlbumTarget),
   },
+  ReceivedAlbum: {
+    target: AlbumTarget,
+    request: Schema.Int,
+    offset: Schema.Int,
+    result: AlbumResult,
+  },
+  MoreAlbum: {},
+  RetryAlbum: {},
   LoadedLabels: { labels: LabelLibrary },
   LabelsFailed: {},
   RetryLabels: {},
@@ -141,6 +164,31 @@ export const Message = UiSchema.TaggedEnum({
   JumpedToApple: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadAlbum = Command.make(
+  "room/LoadAlbum",
+  {
+    args: {
+      target: Schema.NullOr(AlbumTarget),
+      request: Schema.Int,
+      offset: Schema.Int,
+      revision: Schema.optionalKey(LibraryAlbumPage.fields.revision),
+    },
+    mode: "switch",
+  },
+  ({ target, request, offset, revision }) =>
+    Effect.gen(function* () {
+      if (!target) {
+        return Component.noop;
+      }
+      return yield* readAlbum(target, offset, undefined, revision).pipe(
+        Effect.match({
+          onSuccess: (result) => Message.ReceivedAlbum({ target, request, offset, result }),
+          onFailure: () =>
+            Message.ReceivedAlbum({ target, request, offset, result: { status: "failed" } }),
+        }),
+      );
+    }),
+);
 export const LoadLabels = Command.make("room/LoadLabels", { args: {}, mode: "switch" }, () =>
   readLabels().pipe(
     Effect.match({
@@ -359,6 +407,7 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
             day: timelineDay(location.hash, new Date()),
             id: recordingId(location.hash),
             labelName: labelName(location.hash),
+            albumTarget: albumTarget(location.hash),
           }),
         ),
       );
