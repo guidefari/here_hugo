@@ -75,7 +75,7 @@ it("falls back to nothing on provider errors, bad payloads and foreign hosts", a
   expect(found).toEqual({});
 });
 
-it("answers from the archive first and looks up the rest only when required", async () => {
+it("leaves track covers to the browser unless a page requires them", async () => {
   const requested: Array<number> = [];
   const saved: Array<string> = [];
   const source: ArtworkLookup = {
@@ -93,7 +93,7 @@ it("answers from the archive first and looks up the rest only when required", as
       return embed(idOf(input));
     },
   };
-  expect(await run(groups(3), source)).toEqual({ [uri(1)]: image(1) });
+  expect(await run(groups(3), source)).toEqual({});
   expect(requested).toEqual([]);
   await run([["spotify:artist:" + "0".repeat(21) + "9"]], source);
   expect(requested.splice(0)).toEqual([9]);

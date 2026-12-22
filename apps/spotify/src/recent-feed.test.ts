@@ -141,6 +141,21 @@ it("reuses album artwork for plays from the same release", () => {
   expect(art[0]).not.toBeNull();
 });
 
+it("lends a Last.fm play the cover of the same album on Spotify", () => {
+  const id = "0".repeat(22);
+  const rows = mergeLog({
+    plays: [play(at(19), id), { ...play(at(18), "b"), uri: "lastfm:test" }],
+    artwork: {},
+    observations: [],
+    now: until,
+    from: null,
+  });
+  expect(rows.at(-1)).toMatchObject({
+    source: "lastfm",
+    art: `/api/covers/spotify/track/${id}?size=300`,
+  });
+});
+
 const spotifyId = (n: number) => String(n).padStart(22, "0");
 const linked = {
   ...play(at(19), spotifyId(1)),

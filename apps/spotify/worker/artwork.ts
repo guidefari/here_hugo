@@ -90,15 +90,14 @@ export function artworkFor(
       const id =
         link?.replace("https://open.spotify.com/track/", "spotify:track:") ??
         uris.find((value) => /^spotify:(album|artist):[a-zA-Z0-9]{22}$/.test(value));
-      if (!id || seen.has(id)) {
+      const browserLoadsIt = source.archive && !required && !id?.startsWith("spotify:artist:");
+      if (!id || seen.has(id) || browserLoadsIt) {
         return [];
       }
       seen.add(id);
       return [{ id, uris }];
     })
     .slice(0, limits.lookups);
-  // Track and album pages fall back to /api/covers, so only artists and required covers wait on Spotify.
-  const mayWait = (id: string) => required || !source.archive || id.startsWith("spotify:artist:");
   return Effect.promise(async () => {
     const signal = AbortSignal.timeout(limits.deadlineMs);
     const results = await Promise.all(
@@ -109,7 +108,7 @@ export function artworkFor(
       while (!signal.aborted && next < targets.length) {
         const index = next++;
         const target = targets[index];
-        if (target && !results[index] && mayWait(target.id)) {
+        if (target && !results[index]) {
           results[index] = await resolve(target.id, source, signal);
         }
       }

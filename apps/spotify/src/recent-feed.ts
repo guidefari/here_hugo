@@ -5,6 +5,7 @@ import type {
   LibraryArtistRef,
 } from "../../../packages/spotify-api/saved-library";
 import type { Observation } from "../shared/timeline";
+import { pickArt } from "./cover-url";
 import { artFor, dayLabel } from "./listening-art";
 
 type Page = typeof ListeningArchivePage.Type;
@@ -161,8 +162,10 @@ export function mergeLog(input: MergeInput) {
   }
   const albumArt = new Map<string, string>();
   for (const entry of timed) {
-    if (entry.art && entry.album) {
-      albumArt.set(`${entry.artist}\u0000${entry.album}`, entry.art);
+    const art =
+      entry.source === "spotify" ? pickArt(entry.art, entry.albumRef, entry.href) : entry.art;
+    if (art && entry.album) {
+      albumArt.set(`${entry.artist}\u0000${entry.album}`, art);
     }
   }
   timed.forEach((entry, index) => {
