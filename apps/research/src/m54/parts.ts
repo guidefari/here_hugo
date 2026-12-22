@@ -28,10 +28,6 @@ export function engineSelection(path: string): EngineSelection {
 
 export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
   {
-    name: "Intake and fuel",
-    question: "Manifold, DISA flap, electronic throttle, injectors and vacuum leaks.",
-  },
-  {
     name: "Oil circuit",
     question: "From the sump pickup through the filter housing to the last cam bearing.",
   },

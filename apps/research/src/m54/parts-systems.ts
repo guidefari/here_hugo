@@ -587,4 +587,161 @@ export const systemParts: ReadonlyArray<Part> = [
     ],
     sources: ["bmwMs43", "bmwSibCcv", "bentleyCcv", "ventilation", "tisManifoldTorque", "catCcv"],
   },
+  {
+    id: "intake-fuel",
+    name: "Intake and fuel",
+    summary: "Resonance manifold, DISA flap, electronic throttle, fuel rail and six injectors.",
+    job: [
+      "Incoming air flows through a Siemens hot-film air mass meter and twin rubber boots into the electronic throttle body. A Bosch T-shaped idle control valve sits right above the throttle and meters air through a 5.5 mm passage to one intake valve per cylinder.",
+      "The plastic manifold holds the DISA resonance valve: vacuum holds its flap shut at low revs to create a longer intake path for midrange torque, then a spring opens it at higher rpm (BMW training cites 3,750 to 4,100 rpm depending on edition).",
+      "A returnless fuel rail sits along the top of the runners at 3.5 bar (±0.2 bar), regulated inside the underbody fuel filter. Six Siemens twin-outlet injectors spray directly onto the intake valves.",
+    ],
+    tryThis:
+      "Look along the intake side of the head: six curved runners arch into the plenum, with the rectangular DISA valve on the outer face, the throttle and boots underneath, and the steel fuel rail along the top.",
+    seal: "A moulded profile gasket seals all six runners to the cylinder head. The throttle body takes a 75.5 mm profile gasket, the idle valve sits in a rubber grommet, DISA relies on an outer O-ring plus a small flap-shaft seal, and each injector carries upper and lower O-rings.",
+    failures: [
+      {
+        title: "Loose DISA flap pin",
+        text: "Rattling from the side of the intake manifold warns of a worn flap pivot. If the metal pin backs out it can drop into the plenum and enter a cylinder. Undo its two screws and check play.",
+        evidence: "ecsDisa",
+      },
+      {
+        title: "Split intake boots and vacuum leaks",
+        text: "Underside cracks in the rubber boots or a leaking DISA shaft seal admit unmetered air past the MAF, causing rough idle and high positive fuel trims (lean codes P0171/P0174).",
+        evidence: "e46VaultVacuum",
+      },
+      {
+        title: "Sticking idle control valve",
+        text: "Oil mist and carbon can jam the rotary shutter or block the small idle air passages, leading to hunting or stalling at junctions.",
+        evidence: "bmwMs43Alt",
+      },
+      {
+        title: "Leaking fuel injector",
+        text: "Causes long hot cranking, fuel smell or a misfire on start-up. BMW checks rail bleed-off and investigates any drop greater than 0.5 bar.",
+        evidence: "bmwMs43Alt",
+      },
+    ],
+    refit: [
+      {
+        title: "Seat the idle valve grommet in the manifold first",
+        text: "BMW TIS notes to press the new rubber grommet into the manifold housing first, then push the idle valve home.",
+        evidence: "tisIcv",
+      },
+      {
+        title: "Reset adaptations after replacing the throttle",
+        text: "MS43 throttle adaptations must be reset with a diagnostic tool whenever the throttle body is swapped.",
+        evidence: "tisThrottle",
+      },
+      {
+        title: "Mark the oxygen sensor plugs near the rail",
+        text: "The rear oxygen sensor connectors sit right beside the injector rail and are easy to cross on reassembly.",
+        evidence: "tisFuelRail",
+      },
+      {
+        title: "Relieve fuel pressure and observe light torques",
+        text: "The rail holds 3 to 5 bar even with the key off. Torque manifold M7 nuts to 15 Nm (M8 22, M6 10), injector rail M6 bolts to 10 Nm and DISA screws to 10 Nm.",
+        evidence: "tisFuelRail",
+      },
+    ],
+    tools: [
+      {
+        name: "Fuel pressure gauge and relay bypass",
+        spec: "13 5 220 / 61 3 050",
+        kind: "BMW special",
+        purpose: "Checks 3.5 bar delivery pressure and tests injectors for bleed-down.",
+        evidence: "tisFuelPressure",
+      },
+      {
+        name: "Hose clamp pliers",
+        spec: "13 3 010",
+        kind: "BMW special",
+        purpose: "Releases and seats intake and fuel line clamps without nicking rubber boots.",
+        evidence: "tisFuelPressure",
+      },
+      {
+        name: "BMW diagnostic tool",
+        kind: "Specialist",
+        purpose:
+          "Resets MS43 throttle adaptations after replacement and reads live short- and long-term fuel trims.",
+        evidence: "tisThrottle",
+      },
+      {
+        name: "Torque wrench and Torx bits",
+        spec: "10 to 22 Nm",
+        kind: "Ordinary",
+        purpose: "Removes the DISA screws (10 Nm) and torques manifold nuts and fuel rail bolts.",
+        evidence: "ecsDisa",
+      },
+    ],
+    spares: [
+      {
+        name: "Intake manifold profile gasket set",
+        number: "11 61 1 436 631",
+        quantity: "1",
+        source: "catIntake",
+      },
+      {
+        name: "DISA adjuster unit",
+        number: "11 61 7 544 806",
+        quantity: "1",
+        source: "catIntake",
+      },
+      {
+        name: "Throttle housing profile gasket",
+        number: "13 54 7 504 728",
+        quantity: "1",
+        note: "75.5 mm",
+        source: "catThrottle",
+      },
+      {
+        name: "Idle control valve grommet",
+        number: "11 61 1 437 453",
+        quantity: "1",
+        source: "catIntake",
+      },
+      {
+        name: "Upper rubber intake boot",
+        number: "13 54 1 705 209",
+        quantity: "1",
+        source: "catMaf",
+      },
+      {
+        name: "Lower intake elbow boot",
+        number: "13 54 1 435 627",
+        quantity: "1",
+        source: "catMaf",
+      },
+      {
+        name: "Fuel injector, Siemens",
+        number: "13 53 7 546 244",
+        quantity: "6",
+        source: "catInjectors",
+      },
+      {
+        name: "Injector O-ring, upper",
+        number: "13 64 1 437 487",
+        quantity: "6",
+        note: "7.52×3.52",
+        source: "catInjectors",
+      },
+      {
+        name: "Injector O-ring, lower",
+        number: "13 64 1 437 486",
+        quantity: "6",
+        note: "9.2×2.8",
+        source: "catInjectors",
+      },
+    ],
+    sources: [
+      "bmwX5Engine",
+      "bmwMs43Alt",
+      "tisManifoldTorque",
+      "tisInjectorTorque",
+      "disaFailing",
+      "catIntake",
+      "catMaf",
+      "catThrottle",
+      "catInjectors",
+    ],
+  },
 ];

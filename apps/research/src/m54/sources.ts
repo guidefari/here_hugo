@@ -178,6 +178,46 @@ export const sources = {
     href: "https://www.diyauto.com/manufacturers/bmw/generations/5-series-e39/diys/how-to-test-the-bmw-e39-pressure-controlled-crankcase-ventilation-system-ccv-by-bluebee",
     kind: "Owner guide",
   },
+  bmwMs43Alt: {
+    title: "BMW Technical Training ST055: MS42 and MS43 Fuel, Idle and DISA Systems",
+    href: `${training}/ST055%20Engine%20Electronics%20%28Archive%201%29/3%20MS42%20MS43.pdf`,
+    kind: "BMW document",
+  },
+  tisIcv: tisSaloon(
+    "2_repair_instructions/13__fuel_system_(m54)/41__speed_governor/1_ra__replacing_idle_speed_control_valve_(m52tu_m54)/page_819/",
+    "replacing the idle speed control valve",
+  ),
+  tisThrottle: tisSaloon(
+    "2_repair_instructions/13__fuel_system_(m54)/54__throttle_and_operation/1_ra__removing_and_installing_sealing_throttle_assembly_(m54)/page_831/",
+    "sealing and resetting the throttle assembly",
+  ),
+  tisFuelRail: tisSaloon(
+    "2_repair_instructions/13__fuel_system_(m54)/53__injection_nozzle_and_lines/1_ra__replacing_complete_injection_pipe_(m54)/page_824/",
+    "replacing the fuel injection rail",
+  ),
+  tisFuelPressure: tisSaloon(
+    "2_repair_instructions/13__fuel_system_(m54)/31__fuel_pump_with_drive_and_line/2_ra__checking_fuel_pump_delivery_pressure_(m54)/page_809/",
+    "checking fuel delivery pressure (M54)",
+  ),
+  tisInjectorTorque: tisSaloon(
+    "4_tightening_torques/13__fuel_system_(m54)/64__start_valves/1_azd__fuel_injectors/",
+    "fuel injector rail tightening torque",
+  ),
+  ecsDisa: {
+    title: "ECS Tuning: BMW M54 DISA valve installation and failure inspection",
+    href: "https://blog.ecstuning.com/bmw-m54-disa-valve-installation-instructions/",
+    kind: "Retailer guide",
+  },
+  disaFailing: {
+    title: "BMWTuning: Failing M54 DISA valve symptoms and seals",
+    href: "https://bmwtuning.co/failing-disa-valve/",
+    kind: "Secondary source",
+  },
+  e46VaultVacuum: {
+    title: "E46 Vault: M54 vacuum leaks and intake boots",
+    href: "https://catatwo.github.io/e46vault/problems/vacuum-leaks",
+    kind: "Owner guide",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -470,6 +510,22 @@ export const sources = {
   catRadiator: catalogueSource("cooling_unit", "radiator", "radiator"),
   catWaterHoses: catalogueSource("cooling_system_water_hoses", "cooling hoses", "radiator"),
   catCcv: catalogueSource("crankcase_ventilation_oil_separator", "crankcase ventilation"),
+  catIntake: catalogueSource("intake_manifold_system", "intake manifold and DISA"),
+  catMaf: catalogueSource(
+    "hot_film_air_mass_meter",
+    "air mass meter and intake boots",
+    "fuel_preparation_system",
+  ),
+  catThrottle: catalogueSource(
+    "throttle_housing_assy",
+    "throttle housing",
+    "fuel_preparation_system",
+  ),
+  catInjectors: catalogueSource(
+    "valves_pipes_of_fuel_injection_system",
+    "fuel rail and injectors",
+    "fuel_preparation_system",
+  ),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

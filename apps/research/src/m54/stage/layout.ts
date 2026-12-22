@@ -61,6 +61,7 @@ export const explodedOffset: Readonly<Record<PartId, Offset3>> = {
   vanos: [-255, 360, 0],
   cooling: [-340, 0, 0],
   breathing: [0, 120, 175],
+  "intake-fuel": [0, 210, 290],
 };
 
 export const panGasketLift = -65;
@@ -140,5 +141,11 @@ export const focuses: Readonly<Record<PartId, Focus>> = {
     direction: [-0.45, 0.28, 1],
     radius: 260,
     company: ["block", "valve-cover", "oil-pan"],
+  },
+  "intake-fuel": {
+    target: [-35, 225, 165],
+    direction: [-0.45, 0.3, 1],
+    radius: 320,
+    company: ["head", "breathing", "valve-cover"],
   },
 };
