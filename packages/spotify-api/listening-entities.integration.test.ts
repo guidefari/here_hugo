@@ -297,11 +297,15 @@ it("adds proven artist refs to track ranks only, matching the displayed credit",
     undefined,
   ]);
   expect(tracks.items[0]).not.toHaveProperty("albumRef");
-  for (const kind of ["artists", "albums"]) {
+  for (const [kind, expected] of [
+    ["artists", ["listening:hidden"]],
+    ["albums", ["listening:hidden", "spotify:likes:v1", artistCreditsKey]],
+  ] as const) {
     const { current, reads } = likedStore();
     const result = await page(`kind=${kind}&month=2026-12`, current);
     expect(result.items.every((item) => item.artistRefs === undefined)).toBe(true);
-    expect(reads).toEqual(["listening:hidden"]);
+    expect(result.items.every((item) => item.albumRef === undefined)).toBe(true);
+    expect(reads).toEqual(expected);
   }
   const empty = likedStore();
   await page("kind=tracks&month=2026-11", empty.current);

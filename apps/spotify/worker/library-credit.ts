@@ -13,7 +13,13 @@ import { LibraryAlbumRef, savedPageSize } from "../../../packages/spotify-api/sa
 import { CreditNames, splitSpotifyCredit } from "../shared/credit-split";
 import { CreditTarget, CreditTrack } from "../shared/library-credit";
 import type { LibraryCreditPage } from "../shared/library-credit";
-import { distinctArtistRefs, optionalArtistCredits, withArtistRefs } from "./library-artists";
+import {
+  commaNamesIn,
+  creditSplitter,
+  distinctArtistRefs,
+  optionalArtistCredits,
+  withArtistRefs,
+} from "./library-artists";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 
@@ -31,48 +37,40 @@ const parseHistory = Schema.decodeUnknownSync(
   ),
 );
 const topTracks = 20;
+const albumTracks = 100;
 type Target = typeof CreditTarget.Type;
 type Page = typeof LibraryCreditPage.Type;
 type Hidden = typeof ListeningVisibility.Type;
-type Index = Effect.Success<ReturnType<typeof optionalArtistCredits>>;
 
-function commaNamesIn(index: Index, excluded: (trackId: string) => boolean) {
-  const names = new Set<string>();
-  for (const [trackId, credits] of Object.entries(index?.tracks ?? {})) {
-    if (!excluded(trackId)) {
-      for (const credit of credits) {
-        if (credit.name.includes(", ")) {
-          names.add(credit.name);
-        }
-      }
+function creditMatcher(
+  targets: ReadonlyArray<string>,
+  split: ReturnType<typeof creditSplitter>,
+  hidden: Hidden,
+) {
+  return (uri: string, artist: string) => {
+    const names = split(uri, artist);
+    return (
+      names.some((name) => targets.includes(name)) &&
+      !names.some((name) => hidden.artists.includes(name))
+    );
+  };
+}
+
+function albumArtists(songs: ReadonlyMap<string, ReadonlyArray<string>>) {
+  const counts = new Map<string, number>();
+  for (const names of songs.values()) {
+    for (const name of new Set(names)) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
     }
   }
-  return [...names].sort();
+  const everywhere = [...counts].filter(([, count]) => count === songs.size);
+  const chosen = everywhere.length
+    ? everywhere
+    : [...counts].sort((a, b) => b[1] - a[1]).slice(0, 1);
+  return chosen.map(([name]) => name);
 }
 
-function creditSplitter(index: Index) {
-  const commaNames = commaNamesIn(index, () => false);
-  return (uri: string, artist: string): ReadonlyArray<string> => {
-    if (!uri.startsWith("spotify:")) {
-      return [artist];
-    }
-    const credits = index?.tracks[uri.slice(14)];
-    if (credits && credits.map((credit) => credit.name).join(", ") === artist) {
-      return credits.map((credit) => credit.name);
-    }
-    return splitSpotifyCredit(artist, commaNames);
-  };
-}
-
-function creditMatcher(artist: string, index: Index, hidden: Hidden) {
-  const split = creditSplitter(index);
-  return (uri: string, text: string) => {
-    const names = split(uri, text);
-    return names.includes(artist) && !names.some((name) => hidden.artists.includes(name));
-  };
-}
-
-function aggregate(rows: ReturnType<typeof parseHistory>): Page["history"] {
+function aggregate(rows: ReturnType<typeof parseHistory>, limit: number): Page["history"] {
   const tracks = new Map<string, ReturnType<typeof parseHistory>[number]>();
   for (const row of rows) {
     const track = tracks.get(row.uri);
@@ -99,7 +97,7 @@ function aggregate(rows: ReturnType<typeof parseHistory>): Page["history"] {
     plays: ranked.reduce((total, track) => total + track.plays, 0),
     first: ranked.length ? Math.min(...ranked.map((track) => track.first)) : null,
     last: ranked.length ? Math.max(...ranked.map((track) => track.last)) : null,
-    tracks: ranked.slice(0, topTracks).map(({ uri, title, artist, album, plays: total, last }) => ({
+    tracks: ranked.slice(0, limit).map(({ uri, title, artist, album, plays: total, last }) => ({
       title,
       artist,
       album,
@@ -137,20 +135,35 @@ function readHistory(
         .where(
           and(
             eq(plays.accountId, owner),
-            or(
-              eq(plays.artist, target.artist),
-              sql`instr(', ' || ${plays.artist} || ', ', ${`, ${target.artist}, `}) > 0`,
-            ),
-            target.album === null ? undefined : eq(plays.album, target.album),
+            target.album === null
+              ? or(
+                  eq(plays.artist, target.artist),
+                  sql`instr(', ' || ${plays.artist} || ', ', ${`, ${target.artist}, `}) > 0`,
+                )
+              : eq(plays.album, target.album),
             ...notHidden(hidden),
           ),
         )
         .groupBy(plays.uri, plays.artist, plays.album)
         .orderBy(plays.uri, plays.artist, plays.album);
-      return aggregate(parseHistory(raw).filter((row) => matches(row.uri, row.artist)));
+      const rows = parseHistory(raw).filter((row) => matches(row.uri, row.artist));
+      return {
+        rows,
+        history: aggregate(rows, target.album === null ? topTracks : albumTracks),
+      };
     },
     catch: () => new ListeningUnavailable(),
   });
+}
+
+function rememberedCommaNames(current: Store) {
+  return Effect.tryPromise(() => current.get(commaArtistsKey)).pipe(
+    Effect.flatMap((raw) =>
+      raw === null ? Effect.succeed({ names: [] }) : decodeCommaArtists(raw),
+    ),
+    Effect.map(({ names }) => names.map(({ name }) => name)),
+    Effect.catch(() => Effect.succeed([])),
+  );
 }
 
 function playedCommaNames(current: Store, hidden: Hidden) {
@@ -249,10 +262,20 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
   const selected = target.value;
   const read = Effect.fn("Listening.libraryCredit")(function* () {
     const hidden = yield* listeningVisibility(current);
+    const index = yield* optionalArtistCredits(current);
+    const commaNames = [
+      ...commaNamesIn(index, () => false),
+      ...(selected.album === null ? [] : yield* rememberedCommaNames(current)),
+    ];
+    const split = creditSplitter(index, commaNames);
+    const targets =
+      selected.album === null
+        ? [selected.artist]
+        : [selected.artist, ...splitSpotifyCredit(selected.artist, commaNames)];
     if (
-      hidden.artists.includes(selected.artist) ||
+      targets.some((name) => hidden.artists.includes(name)) ||
       hidden.albums.some(
-        (album) => album.artist === selected.artist && album.album === selected.album,
+        (album) => targets.includes(album.artist) && album.album === selected.album,
       )
     ) {
       return new Response(null, { status: 404, headers });
@@ -268,9 +291,8 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
     if (snapshot.completed <= 0) {
       return yield* Effect.fail(new ListeningUnavailable());
     }
-    const index = yield* optionalArtistCredits(current);
-    const matches = creditMatcher(selected.artist, index, hidden);
-    const tracks = snapshot.tracks
+    const matches = creditMatcher(targets, split, hidden);
+    const saved = snapshot.tracks
       .filter((track) => {
         const uri = `spotify:track:${track.trackId}`;
         return (
@@ -285,8 +307,8 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
           return order;
         }
         return a.trackId < b.trackId ? 1 : -1;
-      })
-      .map((track) => withArtistRefs(track, index, hidden));
+      });
+    const tracks = saved.map((track) => withArtistRefs(track, index, hidden));
     const confirmedArtists = distinctArtistRefs(
       tracks.flatMap((track) => track.artistRefs ?? []),
     ).filter((ref) => ref.name === selected.artist);
@@ -324,7 +346,13 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
     if (offset > items.length || (expectedRevision !== null && expectedRevision !== revision)) {
       return new Response(null, { status: 409, headers });
     }
-    const history = yield* readHistory(binding, selected, matches, hidden);
+    const { history, rows } = yield* readHistory(binding, selected, matches, hidden);
+    const songs = new Map(
+      [
+        ...saved.map((track) => ({ uri: `spotify:track:${track.trackId}`, artist: track.artist })),
+        ...rows,
+      ].map(({ uri, artist }) => [uri, split(uri, artist)]),
+    );
     const end = Math.min(offset + savedPageSize, items.length);
     const page: Page = {
       ...selected,
@@ -337,7 +365,10 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
       offset,
       nextOffset: end < items.length ? end : null,
     };
-    return Response.json(page, { headers });
+    return Response.json(
+      selected.album === null ? page : { ...page, albumCredits: albumArtists(songs) },
+      { headers },
+    );
   });
   return read().pipe(
     Effect.catch(() => Effect.succeed(new Response(null, { status: 503, headers }))),

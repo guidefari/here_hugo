@@ -350,6 +350,72 @@ it("excludes hidden tracks, albums and individual credits from saves and history
   expect(hiddenAlbum.history.plays).toBe(4);
 });
 
+it("finds every song on an album by any of the joined artists", async () => {
+  const album = "hang in there";
+  await play(3000, 201, "MIKE, Sideshow", album);
+  await play(3001, 202, "MIKE", album);
+  await play(3002, 203, "MIKE", album);
+  await play(3003, 204, "Stranger", album);
+  await play(3004, 205, "MIKE", "Elsewhere");
+  const saved = [track(206, "Sideshow", album), track(207, "Stranger", album)];
+  const page = await load(cache(saved, {}), { artist: "MIKE, Sideshow", album });
+  expect(page.items.map((item) => item.title)).toEqual(["Song 206"]);
+  expect(page.history.tracks.map((row) => row.title).sort()).toEqual([
+    "Song 201",
+    "Song 202",
+    "Song 203",
+  ]);
+  expect(page.albumCredits).toEqual(["MIKE"]);
+  expect(JSON.stringify(page)).not.toContain("Stranger");
+  const everyone = await load(cache([], {}), { artist: "Sideshow", album });
+  expect(everyone.albumCredits).toEqual(["MIKE", "Sideshow"]);
+  expect((await load(cache(), { artist: "MIKE, Sideshow" })).history.plays).toBe(0);
+  expect(await load(cache(), { artist: "MIKE" })).not.toHaveProperty("albumCredits");
+});
+
+it("keeps hidden rules for joined album targets", async () => {
+  const album = "Hidden rules";
+  await play(3100, 211, "MIKE, Sideshow", album);
+  await play(3101, 212, "MIKE", album);
+  await play(3102, 213, "MIKE, Guest", album);
+  const query = { artist: "MIKE, Sideshow", album };
+  for (const hidden of [
+    { ...visibleListening, artists: ["Sideshow"] },
+    { ...visibleListening, albums: [{ artist: "Sideshow", album }] },
+    { ...visibleListening, albums: [{ artist: "MIKE, Sideshow", album }] },
+  ]) {
+    const response = await libraryCredit(request(query), db, cache([], {}, hidden));
+    expect(response.status).toBe(404);
+  }
+  const page = await load(cache([], {}, { ...visibleListening, artists: ["Guest"] }), query);
+  expect(page.history.plays).toBe(2);
+  expect(JSON.stringify(page)).not.toContain("Guest");
+});
+
+it("splits joined album targets around remembered comma names", async () => {
+  const name = "Tyler, The Creator";
+  const album = "Comma album";
+  await play(3200, 221, name, album);
+  await play(3201, 222, "The Creator", album);
+  const current = cache([], {});
+  current.values.set(
+    commaArtistsKey,
+    JSON.stringify({ names: [{ name, tracks: [{ uri: uri(221), artist: name, album }] }] }),
+  );
+  const page = await load(current, { artist: `Guest, ${name}`, album });
+  expect(page.history.plays).toBe(1);
+  expect(page.albumCredits).toEqual([name]);
+});
+
+it("returns up to 100 history tracks for an album", async () => {
+  for (let n = 0; n < 101; n++) {
+    await play(4000 + n, 300 + n, "Maker", "Long album");
+  }
+  const page = await load(cache(), { artist: "Maker", album: "Long album" });
+  expect(page.history.plays).toBe(101);
+  expect(page.history.tracks).toHaveLength(100);
+});
+
 it("caps history at the 20 most played tracks while totalling every play", async () => {
   for (let n = 0; n < 22; n++) {
     await play(1000 + n, 100 + n, "Prolific");

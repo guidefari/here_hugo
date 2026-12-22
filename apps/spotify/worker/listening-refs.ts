@@ -4,7 +4,12 @@ import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-a
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { LibraryAlbumRef } from "../../../packages/spotify-api/saved-library";
 import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
-import { artistRefsFor, optionalArtistCredits } from "./library-artists";
+import {
+  artistRefsFor,
+  commaNamesIn,
+  creditSplitter,
+  optionalArtistCredits,
+} from "./library-artists";
 import type { Store } from "./poll";
 
 type Hidden = typeof ListeningVisibility.Type;
@@ -18,8 +23,12 @@ export type PlayRefs = {
   readonly artistRefs?: ReadonlyArray<ArtistRef>;
 };
 
+type AlbumLike = { readonly albumId: string; readonly names: ReadonlyArray<string> };
+
 export type LikeAssociations = {
   readonly likes: ReadonlyMap<string, Like>;
+  readonly albums: ReadonlyMap<string, ReadonlyArray<AlbumLike>>;
+  readonly split: ReturnType<typeof creditSplitter>;
   readonly index: NonNullable<Index>;
   readonly hidden: Hidden;
 };
@@ -42,40 +51,88 @@ export function loadLikeAssociations(current: Store, hidden: Hidden) {
       return null;
     }
     const likes = new Map<string, Like>();
+    const albums = new Map<string, Array<AlbumLike>>();
+    const split = creditSplitter(
+      index,
+      commaNamesIn(index, () => false),
+    );
     for (const track of snapshot.tracks) {
-      const url = listeningLink(`spotify:track:${track.trackId}`);
-      if (!hiddenListeningTrack({ ...track, url }, hidden)) {
+      const uri = `spotify:track:${track.trackId}`;
+      if (!hiddenListeningTrack({ ...track, url: listeningLink(uri) }, hidden)) {
         likes.set(track.trackId, { album: track.album, albumId: track.albumId ?? null });
+        const names = split(uri, track.artist);
+        if (track.albumId && !names.some((name) => hidden.artists.includes(name))) {
+          const known = albums.get(track.album) ?? [];
+          known.push({ albumId: track.albumId, names });
+          albums.set(track.album, known);
+        }
       }
     }
-    return { likes, index, hidden } satisfies LikeAssociations;
+    return { likes, albums, split, index, hidden } satisfies LikeAssociations;
   }).pipe(Effect.option, Effect.map(Option.getOrNull));
 }
 
-export function playRefs(
-  play: { readonly uri: string; readonly artist: string; readonly album: string },
-  associations: LikeAssociations | null,
-): PlayRefs {
+type Play = { readonly uri: string; readonly artist: string; readonly album: string };
+
+const decodeAlbum = Schema.decodeUnknownOption(LibraryAlbumRef);
+
+function soleAlbumId(play: Play, { albums, split, hidden }: LikeAssociations) {
+  const names = split(play.uri, play.artist);
+  if (
+    names.some((name) => hidden.artists.includes(name)) ||
+    hidden.albums.some((album) => album.album === play.album && names.includes(album.artist))
+  ) {
+    return null;
+  }
+  const ids = new Set(
+    (albums.get(play.album) ?? [])
+      .filter((like) => like.names.some((name) => names.includes(name)))
+      .map((like) => like.albumId),
+  );
+  const [id, other] = ids;
+  return other === undefined ? (id ?? null) : null;
+}
+
+function albumRefFor(play: Play, like: Like | undefined, associations: LikeAssociations) {
+  if (play.album === "") {
+    return null;
+  }
+  if (like?.albumId && like.album !== play.album) {
+    return null;
+  }
+  const id = like?.albumId ?? soleAlbumId(play, associations);
+  return Option.getOrNull(decodeAlbum({ service: "spotify", id }));
+}
+
+export function playRefs(play: Play, associations: LikeAssociations | null): PlayRefs {
   const trackId = spotifyTrack.exec(play.uri)?.[1];
-  const like = trackId === undefined ? undefined : associations?.likes.get(trackId);
-  if (!associations || trackId === undefined || !like) {
+  if (!associations || trackId === undefined) {
     return {};
   }
-  const artistRefs = artistRefsFor(
-    { trackId, artist: play.artist },
-    associations.index,
-    associations.hidden,
-  );
-  const album = Schema.decodeUnknownOption(LibraryAlbumRef)({
-    service: "spotify",
-    id: like.albumId,
-  });
-  const albumRef =
-    Option.isSome(album) && like.album === play.album && play.album !== "" ? album.value : null;
+  const like = associations.likes.get(trackId);
+  const artistRefs = like
+    ? artistRefsFor({ trackId, artist: play.artist }, associations.index, associations.hidden)
+    : [];
+  const albumRef = albumRefFor(play, like, associations);
   if (artistRefs.length > 0) {
     return albumRef ? { artistRefs, albumRef } : { artistRefs };
   }
   return albumRef ? { albumRef } : {};
+}
+
+export function withAlbumRankRefs<
+  T extends { readonly title: string; readonly detail: string; readonly sample: string | null },
+>(
+  ranks: ReadonlyArray<T>,
+  associations: LikeAssociations | null,
+): ReadonlyArray<T & Pick<PlayRefs, "albumRef">> {
+  return ranks.map((rank) => {
+    const { albumRef } = playRefs(
+      { uri: rank.sample ?? "", artist: rank.detail, album: rank.title },
+      associations,
+    );
+    return albumRef ? { ...rank, albumRef } : rank;
+  });
 }
 
 export function withPlayRefs<

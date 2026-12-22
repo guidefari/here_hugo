@@ -86,7 +86,9 @@ await play(day + 6, "lastfm:one", "Artist, Guest", "Album");
 await play(day + 7, uri(5), "Artist", "Album");
 
 function store(options: {
-  tracks?: ReadonlyArray<ReturnType<typeof like>>;
+  tracks?: ReadonlyArray<
+    Omit<ReturnType<typeof like>, "albumId"> & { readonly albumId: string | null }
+  >;
   completed?: number;
   likes?: boolean;
   credits?: boolean;
@@ -178,10 +180,40 @@ it.each(loaders)("%s links only proven artists and albums from current likes", a
   expect(albumMismatch).toHaveProperty("artistRefs");
   expect(albumMismatch).not.toHaveProperty("albumRef");
   expect(byUri(rows, uri(6))).not.toHaveProperty("artistRefs");
-  expect(byUri(rows, uri(6))).not.toHaveProperty("albumRef");
+  expect(byUri(rows, uri(6))).toHaveProperty("albumRef", { service: "spotify", id: albumId });
+  expect(byUri(rows, uri(3))).toHaveProperty("albumRef", { service: "spotify", id: albumId });
   expect(byUri(rows, uri(5))).not.toHaveProperty("artistRefs");
   expect(byUri(rows, "lastfm:one")).not.toHaveProperty("artistRefs");
   expect(byUri(rows, "lastfm:one")).not.toHaveProperty("albumRef");
+});
+
+it.each(loaders)("%s links an unliked play only to a unique liked album", async (_, read) => {
+  const other = { ...like(2, "Artist"), albumId: id(91) };
+  const ambiguous = await read(store({ tracks: [like(1, "Artist, Guest"), other] }));
+  expect(byUri(ambiguous, uri(6))).not.toHaveProperty("albumRef");
+  expect(byUri(ambiguous, uri(1))).toHaveProperty("albumRef", { service: "spotify", id: albumId });
+  const unrelated = { ...like(3, "Secret"), albumId: id(91) };
+  const unique = await read(store({ tracks: [like(2, "Artist"), unrelated] }));
+  expect(byUri(unique, uri(6))).toHaveProperty("albumRef", { service: "spotify", id: albumId });
+  expect(byUri(unique, uri(3))).toHaveProperty("albumRef", { service: "spotify", id: id(91) });
+  const unidentified = await read(
+    store({ tracks: [{ ...like(1, "Artist, Guest"), albumId: null }, other] }),
+  );
+  expect(byUri(unidentified, uri(1))).toHaveProperty("albumRef", {
+    service: "spotify",
+    id: id(91),
+  });
+});
+
+it("links albums on the albums chart", async () => {
+  const page = await legacy(store({}));
+  const chart = page.albums.filter((rank) => rank.title === "Album");
+  expect(chart.find((rank) => rank.detail === "Artist")).toHaveProperty("albumRef", {
+    service: "spotify",
+    id: albumId,
+  });
+  expect(chart.find((rank) => rank.detail === "Someone Else")).toHaveProperty("albumRef");
+  expect(page.albums.find((rank) => rank.title === "Other album")).not.toHaveProperty("albumRef");
 });
 
 it.each(loaders)("%s hides refs for a hidden individual artist", async (_, read) => {

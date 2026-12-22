@@ -133,8 +133,14 @@ it("omits artist refs when an individual artist is hidden", async () => {
   expect(body).not.toHaveProperty("track.artistRefs");
 });
 
+it("links the album of an unliked track that shares an artist with a liked album", async () => {
+  const { body } = await read({ track: { ...track, url: url(2), artist: "Guest" } });
+  expect(body).toHaveProperty("track.albumRef", { service: "spotify", id: id(90) });
+  expect(body).not.toHaveProperty("track.artistRefs");
+});
+
 it.each([
-  ["an unliked track", { track: { ...track, url: url(2) } }],
+  ["an unliked track by another artist", { track: { ...track, url: url(2), artist: "Stranger" } }],
   ["missing likes", { likes: null }],
   ["missing credits", { credits: null }],
   ["malformed likes", { likes: "{" }],

@@ -5,7 +5,7 @@ import { EntityCursor, EntityKind, monthRange } from "../../../packages/spotify-
 import type { EntityPage, ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
 import { listeningVisibility } from "./listening-visibility";
-import { loadLikeAssociations, playRefs } from "./listening-refs";
+import { loadLikeAssociations, playRefs, withAlbumRankRefs } from "./listening-refs";
 import { artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 
@@ -20,19 +20,22 @@ function withRankRefs(
   current: Store,
   hidden: typeof ListeningVisibility.Type,
 ) {
-  if (page.kind !== "tracks" || page.items.length === 0) {
+  if (page.kind === "artists" || page.items.length === 0) {
     return Effect.succeed(page);
   }
   return loadLikeAssociations(current, hidden).pipe(
     Effect.map((associations) => ({
       ...page,
-      items: page.items.map((item) => {
-        const { artistRefs } = playRefs(
-          { uri: item.uri ?? "", artist: item.detail, album: "" },
-          associations,
-        );
-        return artistRefs ? { ...item, artistRefs } : item;
-      }),
+      items:
+        page.kind === "albums"
+          ? withAlbumRankRefs(page.items, associations)
+          : page.items.map((item) => {
+              const { artistRefs } = playRefs(
+                { uri: item.uri ?? "", artist: item.detail, album: "" },
+                associations,
+              );
+              return artistRefs ? { ...item, artistRefs } : item;
+            }),
     })),
   );
 }

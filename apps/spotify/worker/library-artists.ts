@@ -4,6 +4,7 @@ import { LibraryArtistRef, savedTrackUri } from "../../../packages/spotify-api/s
 import type { LibraryItem } from "../../../packages/spotify-api/saved-library";
 import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
+import { splitSpotifyCredit } from "../shared/credit-split";
 import type { Store } from "./poll";
 
 type Index = typeof ArtistCreditIndex.Type;
@@ -26,6 +27,33 @@ export function optionalArtistCredits(current: Store) {
 }
 
 type Hidden = typeof ListeningVisibility.Type;
+
+export function commaNamesIn(index: Index | null, excluded: (trackId: string) => boolean) {
+  const names = new Set<string>();
+  for (const [trackId, credits] of Object.entries(index?.tracks ?? {})) {
+    if (!excluded(trackId)) {
+      for (const credit of credits) {
+        if (credit.name.includes(", ")) {
+          names.add(credit.name);
+        }
+      }
+    }
+  }
+  return [...names].sort();
+}
+
+export function creditSplitter(index: Index | null, commaNames: ReadonlyArray<string>) {
+  return (uri: string, artist: string): ReadonlyArray<string> => {
+    if (!uri.startsWith("spotify:")) {
+      return [artist];
+    }
+    const credits = index?.tracks[uri.slice(14)];
+    if (credits && credits.map((credit) => credit.name).join(", ") === artist) {
+      return credits.map((credit) => credit.name);
+    }
+    return splitSpotifyCredit(artist, commaNames);
+  };
+}
 
 export function artistRefsFor(
   track: { readonly trackId: string; readonly artist: string },

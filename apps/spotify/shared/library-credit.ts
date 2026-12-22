@@ -24,6 +24,7 @@ export const CreditTrack = Schema.Struct({
 
 export const LibraryCreditPage = Schema.Struct({
   ...CreditTarget.fields,
+  albumCredits: Schema.optionalKey(Schema.Array(Schema.String)),
   confirmedArtists: Schema.Array(LibraryArtistRef),
   confirmedAlbums: Schema.Array(LibraryAlbumRef),
   history: Schema.Struct({
