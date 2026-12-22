@@ -25,7 +25,7 @@ const texts = {
 const Header = Room.fragment((h, { page, commaNames }: Input) =>
   PageHeader(h, {
     title: page.title,
-    art: { front: pickArt(reminderArtwork(page.image), page, null), behind: "record" },
+    art: { front: pickArt(reminderArtwork(page.image), page, null) },
     credit: AlbumCredits(h, { names: page.credits, refs: page.artistRefs, commaNames }),
     meta: `${count(page.total, "saved song")} from this edition`,
     note: "Songs saved in your library, not the full album tracklist.",

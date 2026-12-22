@@ -13,7 +13,8 @@ it("places every routable view in exactly one section or in the utilities", () =
       view !== "album" &&
       view !== "artist" &&
       view !== "credit" &&
-      view !== "upcoming"
+      view !== "upcoming" &&
+      view !== "now"
     ) {
       expect(section?.views.some((link) => link.view === view)).toBe(true);
     }

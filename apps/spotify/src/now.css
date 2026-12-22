@@ -1,0 +1,133 @@
+:root:has(.now-screen) {
+  background: var(--now-tone, var(--bg));
+}
+.now-screen {
+  --edge: clamp(var(--space-4), 3vw, var(--space-10));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100dvh;
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--edge)
+    calc(var(--edge) + env(safe-area-inset-bottom));
+  background: var(--now-tone, var(--bg));
+  color: var(--now-ink, var(--ink));
+  outline: none;
+  transition:
+    background-color 600ms var(--ease),
+    color 600ms var(--ease);
+}
+.now-screen:not(:has(.sleeve img)) {
+  background: var(--bg);
+  color: var(--ink);
+}
+.now-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--space-14);
+}
+.now-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--t-small);
+  font-weight: 650;
+}
+.now-screen .lamp {
+  flex: none;
+  background: currentColor;
+}
+.now-close {
+  display: grid;
+  place-items: center;
+  width: var(--space-11);
+  height: var(--space-11);
+  margin-right: calc(-1 * var(--space-3));
+}
+.now-close svg {
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+}
+.now-screen a:hover {
+  color: inherit;
+}
+.now-screen :focus-visible {
+  outline-color: currentColor;
+}
+.now-body {
+  display: grid;
+  grid-template-columns: min(56vw, 100dvh - 9rem) minmax(0, 1fr);
+  gap: clamp(var(--space-6), 4vw, var(--space-16));
+  align-items: end;
+  align-content: end;
+}
+.now-body .sleeve {
+  box-shadow: 0 24px 48px -20px var(--now-shadow);
+  font-size: var(--t-glyph-huge);
+}
+.now-text {
+  container-type: inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.now-text h1 {
+  font: 800 min(var(--t-poster), calc(100cqi / (var(--letters) * 0.76))) / 1 var(--display);
+  font-stretch: var(--wide);
+  letter-spacing: -0.03em;
+}
+.now-text h1.is-long {
+  font-size: min(var(--t-poster-long), calc(100cqi / (var(--letters) * 0.76)));
+  line-height: 1.05;
+}
+.now-artist {
+  margin-top: var(--space-5);
+  font-size: var(--t-subheading);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.now-album {
+  margin-top: var(--space-1);
+  font-size: var(--t-title);
+}
+.now-text a:where(:not(.button)) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.now-text a:where(:not(.button)):hover {
+  text-decoration-color: currentColor;
+}
+.now-text h1 a {
+  text-decoration-color: transparent;
+}
+.now-actions {
+  margin-top: var(--space-7);
+}
+.now-screen .button {
+  border-color: currentColor;
+  background: transparent;
+}
+.now-screen .button:hover {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+@media (max-width: 780px), (orientation: portrait) {
+  .now-body {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-6);
+  }
+  .now-body .sleeve {
+    width: min(100%, 58dvh);
+  }
+  .now-artist {
+    margin-top: var(--space-3);
+  }
+  .now-text h1 {
+    font-size: min(var(--t-poster-small), calc(100cqi / (var(--letters) * 0.76)));
+  }
+  .now-text h1.is-long {
+    font-size: min(var(--t-poster-small-long), calc(100cqi / (var(--letters) * 0.76)));
+  }
+}

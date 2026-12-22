@@ -193,7 +193,7 @@ export const RecordingView = Room.fragment((h, m: typeof Model.Type) =>
           h.div.children(
             PageHeader(h, {
               title: page.title,
-              art: { front: reminderArtwork(page.image), behind: "record" },
+              art: { front: reminderArtwork(page.image) },
               credit: ArtistCredit(
                 h,
                 page.artist,

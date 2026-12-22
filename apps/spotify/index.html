@@ -22,7 +22,7 @@
         background: light-dark(#e9e9e6, #121110);
         color: light-dark(#1c1915, #f2eee8);
       }
-      #app:has(header) + #startup {
+      #app:has(header, main) + #startup {
         display: none;
       }
       #startup {
@@ -38,12 +38,9 @@
         height: 68px;
         padding-inline: calc((100% - var(--w)) / 2);
         background: light-dark(#ffffff, #1b1a18);
-        border-bottom: 2px solid light-dark(#1c1915, #f2eee8);
+        border-bottom: 1px solid light-dark(#d6d2ca, #312e2a);
         font-weight: 800;
         font-size: 1.25rem;
-      }
-      #startup .bar img {
-        border-radius: 50%;
       }
       #startup .stand {
         display: grid;
@@ -97,7 +94,6 @@
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        #startup .bar img,
         .refreshing svg {
           animation: spin 1.6s linear infinite;
         }
@@ -112,14 +108,13 @@
     <div id="app"></div>
     <main id="startup">
       <div class="bar">
-        <img src="/favicon.svg" width="34" height="34" alt="" />
         <span>Listening room</span>
       </div>
       <div class="stand">
         <div class="sleeve"></div>
         <div class="lines">
           <span></span><span></span><span></span>
-          <p role="status">Checking what’s on the deck… <a href="/">Reload</a></p>
+          <p role="status">Checking what’s playing… <a href="/">Reload</a></p>
           <noscript>Live playback requires JavaScript.</noscript>
         </div>
       </div>

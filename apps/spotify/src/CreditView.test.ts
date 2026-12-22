@@ -123,7 +123,6 @@ it("reads like an album page with one merged song list", async () => {
   for (const text of [
     'class="listening-home library-credit library-album"',
     'class="page-header has-art"',
-    'class="disc"',
     "<h1>Record #1</h1>",
     `<li><a href="#/credit?artist=Echo+%26+Co">Echo &amp; Co</a></li><li><a href="#/credit?artist=Guest">Guest</a></li>`,
     "21 saved songs · 4 plays",

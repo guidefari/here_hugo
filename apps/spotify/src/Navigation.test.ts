@@ -22,6 +22,7 @@ it("renders one main and one h1 on every content route, Playlists included", asy
     "#/labels",
     "#/saved",
     "#/playlists",
+    "#/now",
   ]) {
     const html = await render(hash);
     expect(count(html, /<main[ >]/g), hash).toBe(1);

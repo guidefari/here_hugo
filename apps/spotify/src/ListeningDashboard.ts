@@ -6,7 +6,7 @@ import { ListeningStatus } from "./ListeningStatus";
 import { ListeningControls } from "./ListeningControls";
 import { recentFeed } from "./recent-feed";
 import { Forgotten } from "./Forgotten";
-import { Rotation, Stand } from "./NowSpinning";
+import { Rotation, Stand } from "./Stand";
 
 export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
   const page = m.listening;

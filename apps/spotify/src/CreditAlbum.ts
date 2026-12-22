@@ -48,7 +48,7 @@ export const CreditAlbumHeader = Room.fragment((h, { target, page, commaNames }:
     (page.savedTotal > 0 || page.history.tracks.some((track) => isSpotifyUrl(track.url)));
   return PageHeader(h, {
     title: target.album,
-    art: { front: page ? artOf(page) : null, behind: "record" },
+    art: { front: page ? artOf(page) : null },
     credit: AlbumCredits(h, {
       names: creditsOf(page, target.artist),
       refs: page?.confirmedArtists,
