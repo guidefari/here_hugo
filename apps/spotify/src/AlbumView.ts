@@ -29,7 +29,7 @@ const Header = Room.fragment((h, { page, commaNames }: Input) =>
     credit: AlbumCredits(h, { names: page.credits, refs: page.artistRefs, commaNames }),
     meta: `${count(page.total, "saved song")} from this edition`,
     note: "Songs saved in your library, not the full album tracklist.",
-    actions: OpenIn(h, page.url),
+    actions: [OpenIn(h, page.url), OpenIn(h, page.bandcampUrl ?? null, "Bandcamp")],
   }),
 );
 

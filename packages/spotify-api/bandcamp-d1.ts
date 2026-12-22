@@ -2,9 +2,9 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
-import { bandcampArtwork, bandcampUri } from "./bandcamp";
+import { BandcampAlbumLink, bandcampArtwork, bandcampUri } from "./bandcamp";
 import type { BandcampPlay } from "./bandcamp";
-import { bandcampPlays, historySync, listeningPlays } from "./history-schema";
+import { bandcampPlays, historySync, libraryEntries, listeningPlays } from "./history-schema";
 
 export class BandcampStorageError extends Schema.TaggedError<BandcampStorageError>()(
   "BandcampStorageError",
@@ -118,4 +118,32 @@ export const readBandcampReleases = Effect.fn("Bandcamp.readReleases")(function*
       ),
     ),
   } satisfies BandcampReleases;
+});
+
+const isAlbumLink = Schema.is(BandcampAlbumLink);
+
+export const readSavedBandcampAlbums = Effect.fn("Bandcamp.readSavedAlbums")(function* (
+  binding: D1Database,
+) {
+  const accountId = yield* ownerId(binding);
+  const rows = yield* attempt("read", () =>
+    drizzle(binding)
+      .select({
+        title: libraryEntries.title,
+        artist: libraryEntries.artist,
+        url: libraryEntries.url,
+      })
+      .from(libraryEntries)
+      .where(
+        and(
+          eq(libraryEntries.accountId, accountId),
+          eq(libraryEntries.service, "bandcamp"),
+          eq(libraryEntries.kind, "album"),
+        ),
+      )
+      .orderBy(libraryEntries.entryId),
+  );
+  return rows.flatMap(({ title, artist, url }) =>
+    isAlbumLink(url) ? [{ title, artist, url }] : [],
+  );
 });

@@ -1,3 +1,4 @@
+import type { D1Database } from "@cloudflare/workers-types";
 import { Effect, Option, Schema } from "effect";
 import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
@@ -5,6 +6,7 @@ import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1
 import { savedPageSize } from "../../../packages/spotify-api/saved-library";
 import { AlbumTarget } from "../shared/library-album";
 import type { LibraryAlbumPage } from "../shared/library-album";
+import { bandcampAlbumUrl } from "./bandcamp-albums";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 import { distinctArtistRefs, optionalArtistCredits, withArtistRefs } from "./library-artists";
@@ -12,7 +14,7 @@ import { distinctArtistRefs, optionalArtistCredits, withArtistRefs } from "./lib
 const parseTarget = Schema.decodeUnknownOption(AlbumTarget);
 const parseSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(LikedSnapshot));
 
-export function libraryAlbum(request: Request, current: Store) {
+export function libraryAlbum(request: Request, current: Store, binding?: D1Database) {
   const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   if (request.method !== "GET") {
     return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
@@ -91,10 +93,16 @@ export function libraryAlbum(request: Request, current: Store) {
       return new Response(null, { status: 409, headers });
     }
     const end = Math.min(offset + savedPageSize, tracks.length);
+    const credits = [...new Set(tracks.map((track) => track.artist))];
+    const bandcampUrl = yield* bandcampAlbumUrl(current, binding, {
+      title,
+      artists: credits,
+      hidden,
+    });
     const page: typeof LibraryAlbumPage.Type = {
       ...selected,
       title,
-      credits: [...new Set(tracks.map((track) => track.artist))],
+      credits,
       url: `https://open.spotify.com/album/${selected.id}`,
       image: null,
       revision,
@@ -117,7 +125,8 @@ export function libraryAlbum(request: Request, current: Store) {
       }),
       nextOffset: end < tracks.length ? end : null,
     };
-    return Response.json(artistRefs.length > 0 ? { ...page, artistRefs } : page, { headers });
+    const linked = bandcampUrl === null ? page : { ...page, bandcampUrl };
+    return Response.json(artistRefs.length > 0 ? { ...linked, artistRefs } : linked, { headers });
   });
   return read().pipe(
     Effect.catch(() => Effect.succeed(new Response(null, { status: 503, headers }))),

@@ -61,10 +61,11 @@ export const CreditAlbumHeader = Room.fragment((h, { target, page, commaNames }:
         )
       : null,
     note: "Songs you’ve saved or played, not the full tracklist.",
-    actions:
-      page && others.length
-        ? Editions(h, page)
-        : OpenIn(h, only ? `https://open.spotify.com/album/${only.id}` : null),
+    actions: [
+      ...(page && others.length ? Editions(h, page) : []),
+      others.length ? null : OpenIn(h, only ? `https://open.spotify.com/album/${only.id}` : null),
+      OpenIn(h, page?.bandcampUrl ?? null, "Bandcamp"),
+    ],
   });
 });
 

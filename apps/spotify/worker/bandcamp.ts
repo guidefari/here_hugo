@@ -6,6 +6,7 @@ import { BandcampNowPlaying, BandcampPlay } from "../../../packages/spotify-api/
 import { saveBandcampPlay } from "../../../packages/spotify-api/bandcamp-d1";
 import type { Store } from "../../../packages/spotify-api/token-store";
 import { saveBandcampPlaying } from "./bandcamp-playing";
+import { rememberPlayedAlbum } from "./bandcamp-albums";
 import { rememberPlayedLabel } from "./bandcamp-played-labels";
 import { accessKeys, BandcampAccess, requireOwner } from "./bandcamp-access";
 
@@ -88,6 +89,11 @@ const recordPlay = Effect.fn("Bandcamp.recordPlay")(function* (
     yield* rememberPlayedLabel(store, play, now).pipe(
       Effect.catchTag("PlayedLabelsError", () =>
         Effect.logWarning("Bandcamp play label could not be saved"),
+      ),
+    );
+    yield* rememberPlayedAlbum(store, play).pipe(
+      Effect.catchTag("PlayedAlbumsError", () =>
+        Effect.logWarning("Bandcamp album link could not be saved"),
       ),
     );
   }
