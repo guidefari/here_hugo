@@ -14,6 +14,7 @@ export const sectionOf: Record<ViewName, SectionId | null> = {
   artists: "charts",
   albums: "charts",
   tracks: "charts",
+  forgotten: "charts",
   history: "history",
   saved: "library",
   playlists: "library",
@@ -47,6 +48,7 @@ export const sections: ReadonlyArray<{
       { view: "artists", label: "Artists" },
       { view: "albums", label: "Albums" },
       { view: "tracks", label: "Tracks" },
+      { view: "forgotten", label: "Remember" },
     ],
   },
   {

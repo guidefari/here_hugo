@@ -144,7 +144,6 @@ it("keeps one choice through the day and changes it the next", async () => {
   expect(await read(current, now + 3_600_000)).toEqual(today);
   const all = await forgottenAlbums(new Request(`${request.url}?list=all`), current, now);
   const everything = Schema.decodeUnknownSync(ForgottenPage)(await all.json());
-  expect(everything.total).toBe(60);
   expect(everything.albums).toHaveLength(60);
   expect(everything.albums.slice(0, forgottenPicks)).toEqual(today);
   expect(await read(current, now + day)).not.toEqual(today);

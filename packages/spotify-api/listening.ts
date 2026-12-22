@@ -42,7 +42,6 @@ export const ForgottenAlbum = Schema.Struct({ ...ListeningRank.fields, last: Sch
 export const forgottenPicks = 24;
 export const ForgottenPage = Schema.Struct({
   albums: Schema.Array(ForgottenAlbum),
-  total: Schema.optionalKey(Schema.Int),
 });
 export const ListeningSummary = Schema.Struct({
   plays: Schema.Int,

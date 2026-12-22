@@ -399,7 +399,7 @@ A label page is a wall of small covers (`thumbs` layout, 132px minimum, three ac
 
 ### Remember These
 
-Home offers eight albums the owner once played often and has left alone for six months, as one `rack` row between On rotation and the log. "Show others" in the divider swaps the row in place. The choice changes daily. Its space is held while it loads so the log never moves, and the whole section disappears when there is nothing to suggest.
+Home offers eight albums the owner once played often and has left alone for six months, as one `rack` row between On rotation and the log. "Show others" in the divider swaps the row in place. The choice changes daily. "See all" opens the Remember page under Charts: today's picks first, then every forgotten album by the year it was last played, each year with its own link. Its space is held while it loads so the log never moves, and the whole section disappears when there is nothing to suggest.
 
 ### Label Crates
 

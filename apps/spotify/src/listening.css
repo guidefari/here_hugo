@@ -148,7 +148,7 @@ select.field {
   .month-nav .month-picker {
     display: inline-block;
   }
-  .month-nav a {
+  .month-nav:not(.is-years) a {
     display: none;
   }
 }

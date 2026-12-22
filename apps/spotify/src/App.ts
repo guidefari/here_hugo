@@ -10,6 +10,7 @@ import {
   LoadAppleDay,
   LoadRotation,
   LoadForgotten,
+  LoadEveryForgotten,
   LoadRecording,
   LoadAlbum,
   LoadArtist,
@@ -41,6 +42,7 @@ import { RecordingView } from "./RecordingView";
 import { AlbumView } from "./AlbumView";
 import { ArtistView } from "./ArtistView";
 import { CreditView } from "./CreditView";
+import { ForgottenView } from "./ForgottenView";
 import { LabelsView } from "./LabelsView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
@@ -60,6 +62,7 @@ import {
   localDay,
   labelName,
   labelRelease,
+  forgottenYear,
   parseRoute,
   recordingId,
   routeHref,
@@ -300,6 +303,9 @@ export const App = Room.make({
       rotation: null,
       forgotten: null,
       forgottenTurn: 0,
+      forgottenYear: forgottenYear(location.hash),
+      everyForgotten: null,
+      everyForgottenFailed: false,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
@@ -354,6 +360,7 @@ export const App = Room.make({
         shelved.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
       ),
       Match.when("recent", () => shelved.run(LoadForgotten.make({}))),
+      Match.when("forgotten", () => shelved.run(LoadEveryForgotten.make({}))),
       Match.whenOr("history", "playlists", "upcoming", () => shelved),
       Match.exhaustive,
     );
@@ -432,6 +439,17 @@ export const App = Room.make({
             return next.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({}));
           }
           return sameLabel ? next.viewTransition(["release"]) : next;
+        }),
+        Match.when("forgotten", () => {
+          const next = step.evolve({
+            forgottenYear: target.forgottenYear,
+            everyForgottenFailed: false,
+          });
+          const shown =
+            $.model.view === "forgotten"
+              ? next
+              : next.run(ShowRecord.make({}).pipe(Command.asNoop));
+          return $.model.everyForgotten ? shown : shown.run(LoadEveryForgotten.make({}));
         }),
         Match.when("recording", () => {
           const next = step
@@ -835,6 +853,10 @@ export const App = Room.make({
     },
     LoadedRotation: ($, { page }) => (page ? $.evolve({ rotation: page }) : $),
     LoadedForgotten: ($, { page }) => $.evolve({ forgotten: page }),
+    LoadedEveryForgotten: ($, { page }) =>
+      $.evolve({ everyForgotten: page, everyForgottenFailed: page === null }),
+    RetryEveryForgotten: ($) =>
+      $.evolve({ everyForgottenFailed: false }).run(LoadEveryForgotten.make({})),
     TurnedForgotten: ($) => $.evolve({ forgottenTurn: (turn) => turn + 1 }),
     LoadedAppleDay: ($, { day, observations }) =>
       $.evolve({ appleSeen: (seen) => ({ ...seen, [day]: observations }) }),
@@ -1099,6 +1121,7 @@ export const App = Room.make({
             .attr("tabindex", "-1")
         : null,
       m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
+      m.access === "private" && m.view === "forgotten" ? ForgottenView(h, m) : null,
       m.access === "private" && m.view === "saved" ? SavedView(h, m) : null,
       m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,
       m.view === "upcoming" ? h.div.key("upcoming").attr("id", "upcoming") : null,

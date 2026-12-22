@@ -104,6 +104,7 @@ it("suggests forgotten albums a shelf at a time and stays quiet without any", as
   expect(first).toContain("Remember these?");
   expect(first.match(/>Old album \d<\/a>/g)).toHaveLength(8);
   expect(first).toContain("40 plays");
+  expect(first).toContain('href="#/forgotten"');
   expect(first).toContain("Last in May 2022");
   expect(first).toContain('href="#/credit?artist=Singer&amp;album=Old+album+0"');
   expect(first).toContain(`/api/covers/spotify/track/${id}`);

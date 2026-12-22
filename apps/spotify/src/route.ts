@@ -11,6 +11,7 @@ export const View = Schema.Literals([
   "artists",
   "albums",
   "tracks",
+  "forgotten",
   "labels",
   "recording",
   "album",
@@ -108,6 +109,15 @@ export function labelHref(name: string, release: string | null = null) {
   const label = `#/labels?name=${encodeURIComponent(name)}`;
   return release ? `${label}&release=${encodeURIComponent(release)}` : label;
 }
+
+export function forgottenYear(hash: string) {
+  const [path, query] = hash.split("?");
+  const year = new URLSearchParams(query).get("year") ?? "";
+  return path === "#/forgotten" && /^\d{4}$/.test(year) ? year : null;
+}
+
+export const forgottenHref = (year: string | null = null) =>
+  year ? `#/forgotten?year=${year}` : "#/forgotten";
 
 export function recordingId(hash: string) {
   const id = new URLSearchParams(hash.split("?")[1]).get("id");

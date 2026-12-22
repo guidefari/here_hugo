@@ -359,6 +359,9 @@
   .sub-tabs {
     flex: 1;
   }
+  .sub-tabs a {
+    padding-inline: var(--space-2);
+  }
   .log-clock {
     flex-basis: 100%;
     padding-bottom: var(--space-1);

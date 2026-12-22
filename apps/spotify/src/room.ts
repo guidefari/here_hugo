@@ -21,6 +21,7 @@ import {
   knownRoute,
   labelName,
   labelRelease,
+  forgottenYear,
   parseRoute,
   recordingId,
   timelineDay,
@@ -90,6 +91,9 @@ export const Model = Schema.Struct({
   rotation: Schema.NullOr(ListeningPage),
   forgotten: Schema.NullOr(ForgottenPage),
   forgottenTurn: Schema.Int,
+  forgottenYear: Schema.NullOr(Schema.String),
+  everyForgotten: Schema.NullOr(ForgottenPage),
+  everyForgottenFailed: Schema.Boolean,
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
@@ -123,6 +127,7 @@ export const Message = UiSchema.TaggedEnum({
     id: Schema.NullOr(Schema.String),
     labelName: Schema.NullOr(Schema.String),
     labelRelease: Schema.NullOr(Schema.String),
+    forgottenYear: Schema.NullOr(Schema.String),
     albumTarget: Schema.NullOr(AlbumTarget),
     artistTarget: Schema.NullOr(ArtistTarget),
     creditTarget: Schema.NullOr(CreditTarget),
@@ -167,6 +172,8 @@ export const Message = UiSchema.TaggedEnum({
   MoreTimeline: {},
   LoadedForgotten: { page: ForgottenPage },
   TurnedForgotten: {},
+  LoadedEveryForgotten: { page: Schema.NullOr(ForgottenPage) },
+  RetryEveryForgotten: {},
   LoadedRotation: { page: Schema.NullOr(ListeningPage) },
   LoadedAppleDay: { day: Schema.String, observations: Schema.Array(Observation) },
   LoadedEntities: { page: EntityPage, append: Schema.Boolean },
@@ -343,16 +350,29 @@ export const LoadRotation = Command.make("room/LoadRotation", { args: {}, mode: 
     }),
   ),
 );
-export const LoadForgotten = Command.make("room/LoadForgotten", { args: {}, mode: "switch" }, () =>
+const readForgotten = (query: string) =>
   Effect.tryPromise(async (signal) => {
-    const response = await fetch("/api/listening/forgotten", {
+    const response = await fetch(`/api/listening/forgotten${query}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
     });
     if (!response.ok) {
       throw Error("Forgotten albums unavailable");
     }
     return Schema.decodeUnknownSync(ForgottenPage)(await response.json());
-  }).pipe(
+  });
+export const LoadEveryForgotten = Command.make(
+  "room/LoadEveryForgotten",
+  { args: {}, mode: "switch" },
+  () =>
+    readForgotten("?list=all").pipe(
+      Effect.match({
+        onSuccess: (page) => Message.LoadedEveryForgotten({ page }),
+        onFailure: () => Message.LoadedEveryForgotten({ page: null }),
+      }),
+    ),
+);
+export const LoadForgotten = Command.make("room/LoadForgotten", { args: {}, mode: "switch" }, () =>
+  readForgotten("").pipe(
     Effect.match({
       onSuccess: (page) => Message.LoadedForgotten({ page }),
       onFailure: () => Message.LoadedForgotten({ page: { albums: [] } }),
@@ -495,6 +515,7 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
             id: recordingId(location.hash),
             labelName: labelName(location.hash),
             labelRelease: labelRelease(location.hash),
+            forgottenYear: forgottenYear(location.hash),
             albumTarget: albumTarget(location.hash),
             artistTarget: artistTarget(location.hash),
             creditTarget: creditTarget(location.hash),

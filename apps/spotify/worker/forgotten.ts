@@ -71,7 +71,6 @@ export function forgottenAlbums(request: Request, current: Store, now: number) {
     const links = albums.length ? yield* loadLikeAssociations(current, hidden) : null;
     const page = ForgottenPage.make({
       albums: withAlbumRankRefs(albums, links),
-      total: ranked.length,
     });
     return Response.json(page, { headers });
   }).pipe(

@@ -1,15 +1,11 @@
-import { ArtistCredit } from "./ArtistCredit";
 import { CoverTile, TileGrid } from "./CoverTile";
-import { count } from "./counts";
-import { pickArt } from "./cover-url";
-import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
+import { ForgottenTile, LastPlayed } from "./ForgottenTile";
 import { Section } from "./PageSection";
-import { albumHref } from "./route";
+import { forgottenHref } from "./route";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
 
 const forgottenShown = 8;
-const month = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
 
 const heading = {
   title: "Remember these?",
@@ -18,8 +14,6 @@ const heading = {
   class: "forgotten",
 } as const;
 const blank = "\u00a0";
-
-const lastPlayed = Room.fragment((h, text: string) => h.span.class("tile-meta").children(text));
 
 const Waiting = Room.fragment((h) =>
   TileGrid(
@@ -32,7 +26,7 @@ const Waiting = Room.fragment((h) =>
         art: null,
         credit: blank,
         meta: blank,
-        extra: lastPlayed(h, blank),
+        extra: LastPlayed(h, blank),
       }),
     ),
     "rack",
@@ -54,34 +48,23 @@ export const Forgotten = Room.fragment((h, m: typeof Model.Type) => {
     h,
     {
       ...heading,
-      action:
-        albums.length > forgottenShown
-          ? h.button
-              .class("divider-action")
-              .attr("type", "button")
-              .on("click", Message.TurnedForgotten())
-              .children("Show others")
-          : null,
+      action: h.div
+        .class("divider-actions")
+        .children(
+          turns > 1
+            ? h.button
+                .class("divider-action")
+                .attr("type", "button")
+                .on("click", Message.TurnedForgotten())
+                .children("Show others")
+            : null,
+          h.a.class("divider-action").attr("href", forgottenHref()).children("See all"),
+        ),
     },
     [
       TileGrid(
         h,
-        shown.map((album) =>
-          CoverTile(h, {
-            key: `${album.sample}:${album.title}`,
-            title: album.title,
-            href: albumHref(album.albumRef) ?? albumCreditHref(album.detail, album.title),
-            art: pickArt(null, album.albumRef, album.sample),
-            credit: ArtistCredit(
-              h,
-              album.detail,
-              undefined,
-              namesFor(isSpotifySample(album.sample), m.creditNames),
-            ),
-            meta: count(album.plays, "play"),
-            extra: lastPlayed(h, `Last in ${month.format(album.last)}`),
-          }),
-        ),
+        shown.map((album) => ForgottenTile(h, { album, commaNames: m.creditNames })),
         "rack",
       ),
     ],

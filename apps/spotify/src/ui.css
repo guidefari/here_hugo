@@ -141,10 +141,16 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
 .section > .divider + .tiles {
   margin-top: var(--space-5);
 }
-.divider > .divider-action {
+.divider-actions {
+  display: flex;
   flex: none;
-  min-height: var(--space-9);
+  gap: var(--space-2);
   margin-left: auto;
+}
+.divider-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-9);
   padding: 0 var(--space-2);
   border: 0;
   color: var(--ink);
