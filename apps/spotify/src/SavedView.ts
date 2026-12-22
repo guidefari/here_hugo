@@ -7,6 +7,7 @@ import {
   savedTrackUri,
 } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
+import { albumRefOf } from "./cover-url";
 import { safeLink } from "./data";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
@@ -59,6 +60,7 @@ function savedRow(
     art:
       appleArtwork(page?.artwork[item.url ?? ""]) ??
       artFor(page?.artwork ?? {}, savedTrackUri(item.url) ?? item.url),
+    albumRef: filter.service === "spotify" ? (item.albumRef ?? albumRefOf(item.url)) : null,
     credit: item.artist && item.artist !== item.title ? item.artist : "",
     artistRefs:
       filter.kind === "track" && filter.service === "spotify" ? item.artistRefs : undefined,

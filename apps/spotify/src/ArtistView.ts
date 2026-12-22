@@ -2,7 +2,6 @@ import { Match } from "effect";
 import type { LibraryArtistPage } from "../shared/library-artist";
 import { BackLink } from "./BackLink";
 import { ArtistAlbums, ArtistCollaborators } from "./ArtistCollections";
-import { libraryAlbumArtwork } from "./library-artwork";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
 import { albumHref } from "./route";
@@ -50,7 +49,8 @@ const Songs = Room.fragment((h, page: Page, m: typeof Model.Type) =>
             kind: "track",
             title: item.title || "Untitled",
             href: item.url,
-            art: libraryAlbumArtwork(item.albumRef, m.saved, m.album),
+            art: null,
+            albumRef: item.albumRef,
             credit: item.artist,
             artistRefs: item.artistRefs,
             commaNames: m.creditNames,
@@ -113,7 +113,7 @@ export const ArtistView = Room.fragment((h, m: typeof Model.Type) =>
       m.artistTarget
         ? Notice(h, m)
         : h.p.attr("role", "status").children("This artist link is unavailable."),
-      m.artist ? ArtistAlbums(h, m.artist, m) : null,
+      m.artist ? ArtistAlbums(h, m.artist) : null,
       m.artist ? Songs(h, m.artist, m) : null,
       m.artist ? ArtistCollaborators(h, m.artist) : null,
     ),

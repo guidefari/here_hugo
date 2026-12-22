@@ -101,7 +101,7 @@ it("renders a distinct native album link only for saved Spotify tracks with a re
   ).not.toContain('href="#/album');
 });
 
-it("shows exact stored credits, saved-only scope, provider and recording links without ordinals or invented art", async () => {
+it("shows exact stored credits, saved-only scope, provider and recording links without ordinals, covered by the exact album", async () => {
   const { model } = await initial();
   const html = await render({ ...model, album: page, albumStatus: "ready" });
   expect(html).toContain(`<h1>${page.title}</h1>`);
@@ -115,46 +115,29 @@ it("shows exact stored credits, saved-only scope, provider and recording links w
   expect(html).toContain(`href="#/recording?id=${id}"`);
   expect(html).toContain("Load more saved songs");
   expect(html).not.toContain("log-lead");
-  expect(html).not.toContain("<img");
+  expect(html).toContain(`src="/api/covers/spotify/album/${id}?size=640"`);
   expect(html).not.toContain('href="#/album');
 });
 
-it("reuses only safe known saved-song artwork from the exact edition for the heading and rows", async () => {
+it("prefers the edition's own artwork and otherwise uses the exact album cover", async () => {
   const { model } = await initial();
   const image = `https://i.scdn.co/image/${"a".repeat(40)}`;
-  for (const key of [item.url, `spotify:track:${id}`]) {
-    const html = await render({
-      ...model,
-      album: page,
-      albumStatus: "ready",
-      saved: { items: [item], artwork: { [key]: image }, nextCursor: null },
-    });
-    expect(html.match(new RegExp(`src="${image}"`, "g"))).toHaveLength(2);
-  }
-  for (const source of [
-    { ...item, albumRef: { ...target, id: "b".repeat(22) } },
-    { ...item, albumRef: null },
-  ]) {
-    const html = await render({
-      ...model,
-      album: page,
-      albumStatus: "ready",
-      saved: { items: [source], artwork: { [item.url]: image }, nextCursor: null },
-    });
-    expect(html).not.toContain("<img");
-    expect(html).not.toContain(image);
-  }
+  const known = await render({
+    ...model,
+    album: { ...page, image },
+    albumStatus: "ready",
+  });
+  expect(
+    known.match(new RegExp(`src="/api/covers/image\\?src=${encodeURIComponent(image)}`, "g")),
+  ).toHaveLength(2);
+  expect(known).not.toContain("/api/covers/spotify/");
   const unsafe = await render({
     ...model,
-    album: page,
+    album: { ...page, image: "https://i.scdn.co.evil.org/image.jpg" },
     albumStatus: "ready",
-    saved: {
-      items: [item],
-      artwork: { [item.url]: `https://i.scdn.co.evil.org/image/${"a".repeat(40)}` },
-      nextCursor: null,
-    },
   });
-  expect(unsafe).not.toContain("<img");
+  expect(unsafe).not.toContain("evil.org");
+  expect(unsafe).toContain(`src="/api/covers/spotify/album/${id}?size=300"`);
 });
 
 it("distinguishes loading, malformed links, missing saves, cache unready and read failure with retry", async () => {

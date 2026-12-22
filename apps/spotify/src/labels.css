@@ -111,7 +111,7 @@
   grid-column: 1 / -1;
   margin-top: var(--space-2);
 }
-.label-card a {
+.label-card > a {
   display: grid;
   gap: var(--space-0-5);
   color: var(--ink);
@@ -125,16 +125,17 @@
   color: var(--muted);
   font-size: var(--t-small);
 }
-.label-card a:hover {
+.label-card > a:hover {
   color: var(--ink);
 }
-.label-card a:hover .crate {
+.label-card > a:hover .crate {
   transform: translateY(-3px);
   box-shadow:
     0 1px 1px var(--sleeve-edge),
     0 14px 24px -10px var(--shadow);
 }
 .crate {
+  position: relative;
   display: grid;
   aspect-ratio: 1;
   overflow: hidden;
@@ -146,6 +147,7 @@
     box-shadow var(--quick) var(--ease);
 }
 .crate img {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -163,10 +165,12 @@
   grid-template-columns: 2fr 1fr;
   grid-template-rows: 1fr 1fr;
 }
-.crate-3 img:first-child {
+.crate-3 img:first-of-type {
   grid-row: 1 / -1;
 }
 .crate-letter {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
   color: var(--muted);

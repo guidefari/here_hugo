@@ -2,7 +2,7 @@ import { HtmlServer } from "@effect/ui/html";
 import { Story } from "@effect/ui/testing";
 import { Effect } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
-import { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
+import { LibraryAlbumRef, LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
 import { LibraryCreditPage } from "../shared/library-credit";
 import { App } from "./App";
 import { readCredit } from "./credit-client";
@@ -66,21 +66,23 @@ const receive = (
   result: Parameters<typeof Message.ReceivedCredit>[0]["result"],
 ) => Message.ReceivedCredit({ target, request, offset, result });
 
-it("opens in the library section with the name-match note", async () => {
+it("opens artist name pages in the library section with the name-match note", async () => {
+  const { html: artistHtml } = await initial(creditHref(target.artist) ?? "");
+  expect(artistHtml).toContain("Name match: songs credited exactly as “Echo &amp; Co”.");
   const { model, html } = await initial();
   expect(currentSection("credit")?.id).toBe("library");
   expect(model.creditTarget).toEqual(target);
   expect(html).toContain("Loading this credit");
-  expect(html).toContain("Name match: songs credited exactly as “Echo &amp; Co”.");
+  expect(html).toContain("<h1>Record #1</h1>");
+  expect(html).not.toContain("Name match");
   expect((await initial("#/credit")).html).toContain("credit link is unavailable");
 });
 
-it("shows confirmed homonyms, history, top tracks and saved songs", async () => {
-  const { model } = await initial();
-  const html = await render({ ...model, credit: page, creditStatus: "ready" });
+it("shows confirmed homonyms, history, top tracks and saved songs on artist names", async () => {
+  const { model } = await initial(creditHref(target.artist) ?? "");
+  const html = await render({ ...model, credit: { ...page, album: null }, creditStatus: "ready" });
   for (const text of [
-    '<h1><a href="#/credit?artist=Echo+%26+Co">Echo &amp; Co</a></h1>',
-    "Record #1",
+    "<h1>Echo &amp; Co</h1>",
     "2 different Spotify artists",
     `href="#/artist?service=spotify&amp;id=${id}">Confirmed artist 1: Echo &amp; Co</a>`,
     `href="#/album?service=spotify&amp;id=${"c".repeat(22)}">Confirmed album edition</a>`,
@@ -88,9 +90,74 @@ it("shows confirmed homonyms, history, top tracks and saved songs", async () => 
     `href="#/recording?id=${id}">Top song</a>`,
     "21 saved songs",
     "Load more saved songs",
+    `src="/api/covers/spotify/track/${id}?size=300"`,
   ]) {
     expect(html).toContain(text);
   }
+  const single = await render({
+    ...model,
+    credit: { ...page, album: null, confirmedArtists: [ref] },
+    creditStatus: "ready",
+  });
+  expect(single).toContain(`href="#/artist?service=spotify&amp;id=${id}">Open artist page</a>`);
+});
+
+it("reads like an album page with one merged song list", async () => {
+  const { model } = await initial();
+  const other = `https://open.spotify.com/track/${"z".repeat(22)}`;
+  const html = await render({
+    ...model,
+    creditStatus: "ready",
+    credit: {
+      ...page,
+      albumCredits: [target.artist, "Guest"],
+      history: {
+        ...page.history,
+        tracks: [
+          { ...item, title: "Saved song", plays: 3, last: null },
+          { ...item, title: "Played only", url: other, plays: 1, last: null },
+        ],
+      },
+      items: [item, { ...item, title: "Saved only", url: null }],
+    },
+  });
+  for (const text of [
+    'class="listening-home library-credit library-album"',
+    'class="recording-heading"',
+    'class="disc"',
+    "<h1>Record #1</h1>",
+    `<li><a href="#/credit?artist=Echo+%26+Co">Echo &amp; Co</a></li><li><a href="#/credit?artist=Guest">Guest</a></li>`,
+    "21 saved songs · 4 plays",
+    "Songs you've saved or played from this album, not the full tracklist.",
+    `href="https://open.spotify.com/album/${"c".repeat(22)}" target="_blank"`,
+    `src="/api/covers/spotify/album/${"c".repeat(22)}?size=640"`,
+    'aria-label="3 plays"',
+    'aria-label="Saved 1 Dec 2026"',
+    "Load more saved songs",
+  ]) {
+    expect(html).toContain(text);
+  }
+  expect(html.match(/<li class="log-row/g)).toHaveLength(3);
+  expect(html.match(/>Saved song<\/a>/g)).toHaveLength(1);
+  expect(html).not.toContain("Name match");
+  expect(html).not.toContain("Listening history");
+});
+
+it("takes the album cover from confirmed editions, then saved songs, then plays", async () => {
+  const { model } = await initial();
+  const from = async (credit: typeof page) =>
+    (await render({ ...model, credit, creditStatus: "ready" })).match(
+      /src="(\/api\/covers\/[^"?]+)\?size=640"/,
+    )?.[1];
+  const albumRef = LibraryAlbumRef.make({ service: "spotify", id: "d".repeat(22) });
+  const unconfirmed = { ...page, confirmedAlbums: [] };
+  expect(await from({ ...page, items: [{ ...item, albumRef }] })).toBe(
+    `/api/covers/spotify/album/${"c".repeat(22)}`,
+  );
+  expect(await from({ ...unconfirmed, items: [{ ...item, albumRef }] })).toBe(
+    `/api/covers/spotify/album/${"d".repeat(22)}`,
+  );
+  expect(await from({ ...unconfirmed, items: [] })).toBe(`/api/covers/spotify/track/${id}`);
 });
 
 it("separates an empty credit from unavailable data", async () => {

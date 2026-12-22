@@ -1,5 +1,6 @@
 import { Room, Message, Cover, Icon, date, number, initial } from "./room";
 import type { Model } from "./room";
+import { coverUrl, pickArt } from "./cover-url";
 import { safeLink } from "./data";
 import { ArtistCredit } from "./ArtistCredit";
 import { CreditName } from "./CreditName";
@@ -35,21 +36,24 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
     );
   }
   const link = safeLink(song.url);
+  const art = pickArt(song.artwork, null, song.url);
+  const wash = coverUrl(art, 640);
+  const label = coverUrl(art);
   const move = (delta: number) =>
     Message.SteppedRecord({ index: (m.index + delta + items.length) % items.length });
   return h.section
     .class("feature")
     .attr("aria-label", "Selected track")
     .children(
-      song.artwork ? h.img.class("wash").attr("src", song.artwork).attr("alt", "") : null,
+      wash ? h.img.key(wash).class("wash").attr("src", wash).attr("alt", "") : null,
       h.div.class("feature-inner").children(
         h.div
           .class("pressing")
           .children(
             h.div
               .class("disc")
-              .children(song.artwork ? h.img.attr("src", song.artwork).attr("alt", "") : null),
-            Cover(h, song.artwork, song.title, true),
+              .children(label ? h.img.key(label).attr("src", label).attr("alt", "") : null),
+            Cover(h, art, song.title, true),
           ),
         h.div
           .class("notes")
@@ -208,7 +212,7 @@ export const Shelf = Room.fragment((h, m: typeof Model.Type) => {
                   .attr("aria-label", `Select ${song.title}`)
                   .attr("aria-pressed", index === m.index ? "true" : "false")
                   .on("click", Message.SelectedRecord({ index })),
-                Cover(h, song.artwork, song.title),
+                Cover(h, pickArt(song.artwork, null, song.url), song.title),
                 h.span
                   .class("caption")
                   .children(

@@ -3,6 +3,7 @@ import type { ListeningRank } from "../../../packages/spotify-api/listening";
 import { safeLink } from "./data";
 import { icons } from "./icons";
 import { artFor } from "./listening-art";
+import { pickArt } from "./cover-url";
 import { providerName } from "./provider";
 import type { RecentEntry, RecentRow } from "./recent-feed";
 import { albumHref, recordingHref } from "./route";
@@ -49,7 +50,7 @@ const spinOf = (m: typeof Model.Type, rows: ReadonlyArray<RecentRow>): Spin => {
       albumHref: albumHref(now.track.albumRef),
       spotify:
         now.service !== "Apple Music" && !now.track.url?.startsWith("https://music.apple.com/"),
-      art: now.track.artwork,
+      art: pickArt(now.track.artwork, now.track.albumRef, now.track.url),
       url: now.track.url,
       service: now.service ?? null,
       when: null,
@@ -65,7 +66,7 @@ const spinOf = (m: typeof Model.Type, rows: ReadonlyArray<RecentRow>): Spin => {
       artistRefs: last.artistRefs,
       albumHref: albumHref(last.albumRef),
       spotify: last.source === "spotify",
-      art: last.art,
+      art: last.source === "spotify" ? pickArt(last.art, last.albumRef, last.href) : last.art,
       url: last.href,
       service: last.source === "lastfm" ? "Last.fm" : "Spotify",
       when: hm.format(last.playedAt),
@@ -215,7 +216,7 @@ export const Stand = Room.fragment(
 
 const RackTitle = Room.fragment((h, album: typeof ListeningRank.Type) => {
   const title = album.title || "Untitled";
-  const href = albumCreditHref(album.detail, album.title);
+  const href = albumHref(album.albumRef) ?? albumCreditHref(album.detail, album.title);
   if (href) {
     return h.a.attr("href", href).attr("title", title).children(title);
   }
@@ -252,7 +253,12 @@ export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
             .key(`${album.uri}:${album.title}`)
             .class("rack-item")
             .children(
-              Cover(h, artFor(page.artwork, album.sample), album.title || "Untitled", index < 4),
+              Cover(
+                h,
+                pickArt(artFor(page.artwork, album.sample), album.albumRef, album.sample),
+                album.title || "Untitled",
+                index < 4,
+              ),
               h.div
                 .class("rack-caption")
                 .children(

@@ -23,6 +23,7 @@ import {
   recordingId,
   timelineDay,
 } from "./route";
+import { coverUrl, isOwnCover } from "./cover-url";
 import { AlbumTarget, LibraryAlbumPage } from "../shared/library-album";
 import { AlbumResult, AlbumStatus, readAlbum } from "./album-client";
 import { ArtistTarget, LibraryArtistPage } from "../shared/library-artist";
@@ -296,7 +297,6 @@ export const LoadRecording = Command.make(
       }),
     ),
 );
-const RecordingImage = Schema.Struct({ image: Schema.NullOr(Schema.String) });
 export const LoadRotation = Command.make("room/LoadRotation", { args: {}, mode: "switch" }, () =>
   Effect.tryPromise(async (signal) => {
     const options = { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) };
@@ -325,31 +325,6 @@ export const LoadRotation = Command.make("room/LoadRotation", { args: {}, mode: 
       const art = match?.sample ? shelf.artwork[match.sample] : undefined;
       if (album.sample && !artwork[album.sample] && art) {
         artwork[album.sample] = art;
-      }
-    }
-    const missing = page.albums
-      .slice(0, 8)
-      .flatMap((album) =>
-        album.sample && !artwork[album.sample] && album.sample.startsWith("spotify:track:")
-          ? [album.sample]
-          : [],
-      );
-    const found = await Promise.all(
-      missing.map(async (sample): Promise<readonly [string, string | null]> => {
-        const response = await fetch(
-          `/api/listening/recording?id=${sample.slice("spotify:track:".length)}`,
-          options,
-        ).catch(() => null);
-        const decoded = response?.ok
-          ? Schema.decodeUnknownOption(RecordingImage)(await response.json())
-          : null;
-        const image = decoded?._tag === "Some" ? decoded.value.image : null;
-        return [sample, image?.replace("ab67616d00004851", "ab67616d00001e02") ?? null];
-      }),
-    );
-    for (const [sample, image] of found) {
-      if (image) {
-        artwork[sample] = image;
       }
     }
     return { ...page, artwork };
@@ -602,24 +577,23 @@ export const date = (s: string) =>
 export const Icon = Room.fragment((h, path: string) =>
   h.svg.attr("viewBox", "0 0 24 24").attr("aria-hidden", "true").children(h.path.attr("d", path)),
 );
-export const Cover = Room.fragment((h, art: string | null, title: string, featured = false) =>
-  h.span.class("sleeve").children(
+export const Cover = Room.fragment((h, art: string | null, title: string, featured = false) => {
+  const src = coverUrl(art, featured ? 640 : 300);
+  return h.span.class("sleeve").children(
     h.span.attr("aria-hidden", "true").children(title.slice(0, 1)),
-    art
+    src
       ? h.img
-          .key(art)
-          .attr("src", art)
+          .key(src)
+          .attr("src", src)
           .attr("alt", "")
           .attr("referrerpolicy", "no-referrer")
           .attr("decoding", "async")
           .attr("loading", featured ? "eager" : "lazy")
           .attr(
             "srcset",
-            art.startsWith("https://i.scdn.co/image/ab67616d00001e02")
-              ? `${art} 300w, ${art.replace("ab67616d00001e02", "ab67616d0000b273")} 640w`
-              : undefined,
+            isOwnCover(src) ? `${coverUrl(src, 300)} 300w, ${coverUrl(src, 640)} 640w` : undefined,
           )
           .attr("sizes", featured ? "(max-width:780px) 59vw, 390px" : "auto, 200px")
       : null,
-  ),
-);
+  );
+});

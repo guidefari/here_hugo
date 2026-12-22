@@ -1,12 +1,11 @@
 import type { LibraryArtistPage } from "../shared/library-artist";
-import { libraryAlbumArtwork } from "./library-artwork";
+import { albumCover } from "./cover-url";
 import { albumHref, artistHref } from "./route";
 import { Cover, Room, number } from "./room";
-import type { Model } from "./room";
 
 type Page = typeof LibraryArtistPage.Type;
 
-const Albums = Room.fragment((h, albums: Page["albums"], m: typeof Model.Type) =>
+const Albums = Room.fragment((h, albums: Page["albums"]) =>
   h.ol.class("album-grid artist-albums").children(
     ...albums.map((album) =>
       h.li
@@ -16,7 +15,7 @@ const Albums = Room.fragment((h, albums: Page["albums"], m: typeof Model.Type) =
           h.a
             .attr("href", albumHref(album.ref) ?? "")
             .children(
-              Cover(h, libraryAlbumArtwork(album.ref, m.saved, m.album), album.title),
+              Cover(h, albumCover(album.ref), album.title),
               h.span
                 .class("album-caption")
                 .children(
@@ -31,7 +30,7 @@ const Albums = Room.fragment((h, albums: Page["albums"], m: typeof Model.Type) =
   ),
 );
 
-export const ArtistAlbums = Room.fragment((h, page: Page, m: typeof Model.Type) =>
+export const ArtistAlbums = Room.fragment((h, page: Page) =>
   h.section
     .class("artist-collection")
     .children(
@@ -42,14 +41,14 @@ export const ArtistAlbums = Room.fragment((h, page: Page, m: typeof Model.Type) 
           "Counts include your saved songs credited to this artist, not full album tracklists.",
         ),
       page.albums.length
-        ? Albums(h, page.albums.slice(0, 6), m)
+        ? Albums(h, page.albums.slice(0, 6))
         : h.p.children("No album edition references are available for these saved songs."),
       page.albums.length > 6
         ? h.details
             .class("artist-more")
             .children(
               h.summary.children(`Show ${number(page.albums.length - 6)} more saved editions`),
-              Albums(h, page.albums.slice(6), m),
+              Albums(h, page.albums.slice(6)),
             )
         : null,
     ),

@@ -1,5 +1,6 @@
 import { reminderInstants, zonedTime } from "./time";
 import { reminderArtwork } from "../../shared/reminder-artwork";
+import { coverUrl } from "../cover-url";
 
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -42,7 +43,7 @@ export function musicLink(title: string, url: string) {
 }
 
 export function sleeve(value: string | null, title: string) {
-  const url = reminderArtwork(value);
+  const url = coverUrl(reminderArtwork(value));
   const frame = element("span", "reminder-sleeve", Array.from(title.trim())[0] ?? "♪");
   frame.setAttribute("aria-hidden", "true");
   if (url) {

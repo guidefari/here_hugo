@@ -30,6 +30,7 @@ import {
 } from "./room";
 import type { Model } from "./room";
 import { Shelf } from "./Shelf";
+import { coverUrl, pickArt } from "./cover-url";
 import { featured, PublicShelf } from "./PublicShelf";
 import { publicInitial } from "./playlists";
 import { icons } from "./icons";
@@ -160,9 +161,10 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
       ? (albumHref(track.albumRef) ?? albumCreditHref(track.artist, track.album))
       : null;
   const link = safeLink(track?.url ?? pick?.url ?? null);
-  const artwork = track?.artwork ?? pick?.artwork;
+  const artwork = pickArt(track?.artwork ?? pick?.artwork, track?.albumRef, track?.url);
+  const wash = coverUrl(artwork, 640);
   return h.main.class("feature").children(
-    artwork ? h.img.class("wash").attr("src", artwork).attr("alt", "") : null,
+    wash ? h.img.key(wash).class("wash").attr("src", wash).attr("alt", "") : null,
     h.div.class("feature-inner").children(
       h.div
         .class("pressing")

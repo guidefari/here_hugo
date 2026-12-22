@@ -12,7 +12,6 @@ import { LoadArtist, Message, Room } from "./room";
 import type { Model } from "./room";
 import { artistHref, artistTarget, parseRoute } from "./route";
 import { currentSection } from "./section";
-import { libraryAlbumArtwork } from "./library-artwork";
 
 const id = "0123456789ABCDEFGHIJKL";
 const ref = LibraryArtistRef.make({ service: "spotify", id, name: "Earth, Wind & Fire" });
@@ -227,7 +226,7 @@ it("shows scoped saved songs, distinct edition identities and shared-credit coun
     expect(html).toContain(text);
   }
   expect(html.match(/<strong>Shared edition title<\/strong>/g)).toHaveLength(2);
-  expect(html).not.toContain("<img");
+  expect(html).not.toContain('src="http');
   expect(html).not.toContain("Biography");
   expect(html).not.toContain("discography");
   expect(html).not.toContain("featured");
@@ -257,35 +256,13 @@ it("keeps larger edition and collaborator collections reachable behind bounded n
   expect(html.match(/<details/g)).toHaveLength(2);
 });
 
-it("reuses edition covers only from exact known references and safe artwork, never same-title editions", async () => {
+it("covers songs and edition tiles by their exact Spotify ids", async () => {
   const { model } = await initial();
-  const image = `https://i.scdn.co/image/${"a".repeat(40)}`;
-  const saved = { items: [item], artwork: { [`spotify:track:${id}`]: image }, nextCursor: null };
-  expect(libraryAlbumArtwork(album, saved)).toBe(image);
-  expect(libraryAlbumArtwork(secondAlbum, saved)).toBeNull();
-  expect(libraryAlbumArtwork(null, saved)).toBeNull();
-  expect(
-    libraryAlbumArtwork(album, {
-      ...saved,
-      artwork: { [item.url]: "https://evil.org/image.jpg" },
-    }),
-  ).toBeNull();
-  const html = await render({ ...model, saved, artist: page, artistStatus: "ready" });
-  expect(html.match(new RegExp(`src="${image}"`, "g"))).toHaveLength(2);
-  const loaded = {
-    ...secondAlbum,
-    title: item.album,
-    credits: [],
-    image,
-    total: 1,
-    offset: 0,
-    url: `https://open.spotify.com/album/${secondAlbum.id}`,
-    revision: page.revision,
-    items: [],
-    nextOffset: null,
-  };
-  expect(libraryAlbumArtwork(secondAlbum, null, loaded)).toBe(image);
-  expect(libraryAlbumArtwork(album, null, loaded)).toBeNull();
+  const html = await render({ ...model, artist: page, artistStatus: "ready" });
+  for (const edition of page.albums) {
+    expect(html).toContain(`src="/api/covers/spotify/album/${edition.ref.id}?size=300"`);
+  }
+  expect(html).toContain(`src="/api/covers/spotify/album/${album.id}?size=300"`);
 });
 
 it("uses revision append and retry, clears unavailable data and restarts conflicts under a new generation", async () => {

@@ -159,7 +159,7 @@ it("deep links to complete release groups with artwork, credits and recording li
   const html = await render(labelHref(track.label.toLowerCase()));
   expect(html.match(/<section/g)).toHaveLength(2);
   for (const value of [
-    track.image,
+    encodeURIComponent(track.image ?? ""),
     track.release,
     track.url,
     track.artist,

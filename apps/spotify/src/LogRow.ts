@@ -1,3 +1,4 @@
+import { pickArt } from "./cover-url";
 import { safeLink } from "./data";
 import { icons } from "./icons";
 import { providerName } from "./provider";
@@ -10,7 +11,10 @@ import { Unlogged } from "./Unlogged";
 import { ArtistCredit } from "./ArtistCredit";
 import { albumCreditHref } from "./credit-links";
 import type { CommaNames } from "./credit-links";
-import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
+import type {
+  LibraryAlbumRef,
+  LibraryArtistRef,
+} from "../../../packages/spotify-api/saved-library";
 
 export type RowTime =
   | { readonly kind: "at"; readonly at: number; readonly clock: Intl.DateTimeFormat }
@@ -34,6 +38,7 @@ export type LogRowInput = {
   readonly titleCredit?: string;
   readonly commaNames: CommaNames;
   readonly art: string | null;
+  readonly albumRef?: typeof LibraryAlbumRef.Type | null | undefined;
   readonly credit: string;
   readonly artistRefs?: ReadonlyArray<typeof LibraryArtistRef.Type> | undefined;
   readonly release: string;
@@ -126,6 +131,15 @@ const Title = Room.fragment(
   },
 );
 
+const rowArt = (row: LogRowInput, external: string | null) => {
+  if (row.tag === "no-cover") {
+    return null;
+  }
+  return row.source === "apple" || row.source === "lastfm"
+    ? row.art
+    : pickArt(row.art, row.albumRef, external);
+};
+
 export const LogRow = Room.fragment((h, row: LogRowInput) => {
   const external = safeLink(row.href);
   const recording = recordingHref(row.href);
@@ -138,7 +152,7 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
     )
     .children(
       row.lead === null ? null : h.span.class("log-lead").children(String(row.lead)),
-      Cover(h, row.art, row.release || row.title),
+      Cover(h, rowArt(row, external), row.release || row.title),
       h.div
         .class("log-name")
         .children(

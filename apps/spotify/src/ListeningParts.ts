@@ -2,6 +2,7 @@ import { Room, Cover, number } from "./room";
 import { listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningRank } from "../../../packages/spotify-api/listening";
 import { artFor } from "./listening-art";
+import { pickArt } from "./cover-url";
 import type { RecentEntry, RecentHeading, RecentRow } from "./recent-feed";
 import { ReminderAction } from "./ReminderAction";
 import { albumHref } from "./route";
@@ -34,6 +35,7 @@ export const feedRow = (
   title: row.title,
   href: row.href,
   art: row.art,
+  albumRef: row.albumRef,
   credit: row.artist,
   artistRefs: row.artistRefs,
   commaNames: namesFor(row.source === "spotify", commaNames),
@@ -140,13 +142,18 @@ export const AlbumGrid = Room.fragment(
           .key(`${entry.sample}:${entry.title}:${entry.detail}`)
           .class("album-tile")
           .children(
-            Cover(h, artFor(input.artwork, entry.sample), entry.title || "Untitled", index < 6),
+            Cover(
+              h,
+              pickArt(artFor(input.artwork, entry.sample), entry.albumRef, entry.sample),
+              entry.title || "Untitled",
+              index < 6,
+            ),
             h.div.class("album-caption").children(
               h.strong.children(
                 CreditName(
                   h,
                   entry.title || "Untitled",
-                  albumCreditHref(entry.detail, entry.title),
+                  albumHref(entry.albumRef) ?? albumCreditHref(entry.detail, entry.title),
                 ),
               ),
               h.span.children(
@@ -191,7 +198,7 @@ export const rankRows = (
       href: link,
       titleCredit: kind === "artist" ? entry.title : "",
       commaNames: namesFor(isSpotifySample(entry.sample), commaNames),
-      art: artFor(artwork, entry.sample),
+      art: pickArt(artFor(artwork, entry.sample), entry.albumRef, entry.sample),
       credit: entry.detail,
       artistRefs: entry.artistRefs,
       release: "",

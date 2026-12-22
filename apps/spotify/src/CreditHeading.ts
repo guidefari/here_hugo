@@ -1,8 +1,6 @@
 import type { LibraryCreditPage } from "../shared/library-credit";
-import { ArtistCredit } from "./ArtistCredit";
 import { albumHref, artistHref } from "./route";
 import { Room } from "./room";
-import type { CommaNames } from "./credit-links";
 
 type Page = typeof LibraryCreditPage.Type;
 
@@ -11,7 +9,7 @@ const numbered = (label: string, index: number, total: number) =>
 
 type Link = { readonly href: string; readonly label: string };
 
-const Links = Room.fragment((h, links: ReadonlyArray<Link>) =>
+export const Links = Room.fragment((h, links: ReadonlyArray<Link>) =>
   h.ul
     .class("credit-confirmed")
     .children(
@@ -21,19 +19,26 @@ const Links = Room.fragment((h, links: ReadonlyArray<Link>) =>
     ),
 );
 
-const Confirmed = Room.fragment((h, page: Page) => {
-  const { confirmedArtists, confirmedAlbums } = page;
-  const artists = confirmedArtists.flatMap((ref, index) => {
-    const href = artistHref(ref);
-    const label = numbered("Confirmed artist", index, confirmedArtists.length);
-    return href ? [{ href, label: `${label}: ${ref.name}` }] : [];
-  });
-  const albums = confirmedAlbums.flatMap((ref, index) => {
+export const editionLinks = ({ confirmedAlbums }: Page): ReadonlyArray<Link> =>
+  confirmedAlbums.flatMap((ref, index) => {
     const href = albumHref(ref);
     const label = numbered("Confirmed album edition", index, confirmedAlbums.length);
     return href ? [{ href, label }] : [];
   });
-  const links = [...artists, ...albums];
+
+const artistLinks = ({ confirmedArtists }: Page): ReadonlyArray<Link> =>
+  confirmedArtists.flatMap((ref, index) => {
+    const href = artistHref(ref);
+    const label =
+      confirmedArtists.length === 1
+        ? "Open artist page"
+        : `Confirmed artist ${index + 1}: ${ref.name}`;
+    return href ? [{ href, label }] : [];
+  });
+
+const Confirmed = Room.fragment((h, page: Page) => {
+  const artists = artistLinks(page);
+  const links = [...artists, ...editionLinks(page)];
   return h.div.children(
     artists.length > 1
       ? h.p
@@ -46,31 +51,18 @@ const Confirmed = Room.fragment((h, page: Page) => {
   );
 });
 
-type HeadingInput = {
-  target: { artist: string; album: string | null };
-  page: Page | null;
-  commaNames: CommaNames;
-};
+type HeadingInput = { artist: string; page: Page | null };
 
-export const CreditHeading = Room.fragment((h, { target, page, commaNames }: HeadingInput) => {
-  return h.div
+export const CreditHeading = Room.fragment((h, { artist, page }: HeadingInput) =>
+  h.div
     .class("artist-heading")
     .children(
-      h.div
-        .class("view-heading")
-        .children(
-          h.h1.children(
-            target.album === null
-              ? target.artist
-              : ArtistCredit(h, target.artist, undefined, commaNames),
-          ),
-        ),
-      target.album === null ? null : h.p.class("credit-album").children(target.album),
+      h.div.class("view-heading").children(h.h1.children(artist)),
       h.p
         .class("view-note")
         .children(
-          `Name match: songs credited exactly as “${target.artist}”. Different artists can share a name.`,
+          `Name match: songs credited exactly as “${artist}”. Different artists can share a name.`,
         ),
       page ? Confirmed(h, page) : null,
-    );
-});
+    ),
+);

@@ -191,6 +191,8 @@
   font-size: var(--t-small);
 }
 .log-credit .log-release::before {
+  display: inline-block;
+  white-space: pre;
   content: " · ";
 }
 .log-time {
@@ -508,6 +510,29 @@ select.field {
 .log-block:not(.rank-block) > .log-captions span:nth-child(2) {
   grid-column: 3;
   text-align: right;
+}
+.counted > .log-captions,
+.counted .log-row {
+  grid-template-columns: 52px minmax(0, 1fr) minmax(5.5rem, auto) minmax(7rem, 12rem) 44px;
+}
+.counted .log-row {
+  grid-template-areas: "cover name time count actions";
+}
+.counted > .log-captions span:nth-child(3) {
+  grid-column: 4;
+  text-align: right;
+}
+@media (max-width: 650px) {
+  .counted > .log-captions {
+    display: none;
+  }
+  .counted .log-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto 40px;
+    grid-template-areas:
+      "cover name time actions"
+      "cover count count actions";
+    row-gap: var(--space-1);
+  }
 }
 @media (max-width: 480px) {
   .log-time .source-mark {

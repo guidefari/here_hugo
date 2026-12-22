@@ -126,7 +126,7 @@ it("links local timeline days while labelling UTC counts and partial listening t
     }),
   );
   for (const text of [
-    page.image,
+    encodeURIComponent(page.image ?? ""),
     url,
     "Rotation",
     "3 plays",

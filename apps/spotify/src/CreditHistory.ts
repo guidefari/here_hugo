@@ -43,7 +43,7 @@ const TopTracks = Room.fragment((h, { history: { tracks }, commaNames }: Input) 
 
 export const CreditHistory = Room.fragment((h, { history, commaNames }: Input) =>
   h.section
-    .class("artist-collection log-block")
+    .class("artist-collection log-block counted")
     .attr("aria-label", "Listening history")
     .children(
       h.div.class("divider").attr("data-tone", "2").children(h.h2.children("Listening history")),

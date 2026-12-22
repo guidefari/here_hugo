@@ -8,6 +8,7 @@ import "./playlists.css";
 import { BrowserHost } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 import { App } from "./App";
+import { settleFailedImage } from "./cover-fallback";
 import { production, remindersEnabled } from "./data";
 import { mountReminders } from "./reminders";
 import { watchPlaylistScroll } from "./playlist-scroll";
@@ -27,9 +28,9 @@ if (root) {
   root.addEventListener(
     "error",
     (event) => {
-      for (const image of root.querySelectorAll("img[srcset]")) {
+      for (const image of root.querySelectorAll("img")) {
         if (image === event.target) {
-          image.removeAttribute("srcset");
+          settleFailedImage(image);
         }
       }
     },

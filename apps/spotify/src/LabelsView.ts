@@ -1,5 +1,6 @@
 import { labelKey } from "../shared/labels";
 import type { LabelFacts, LabelLibrary } from "../shared/labels";
+import { coverUrl } from "./cover-url";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { remindersEnabled, safeLink } from "./data";
 import { CreditName } from "./CreditName";
@@ -72,22 +73,23 @@ const Roster = Room.fragment((h, artists: ReadonlyArray<string>) =>
 );
 
 const Mosaic = Room.fragment((h, input: { label: Label; size: "small" | "large" }) => {
-  const covers = coversOf(input.label, 4);
+  const sources = coversOf(input.label, 4);
+  const size = input.size === "large" && sources.length === 1 ? 640 : 300;
+  const covers = sources.flatMap((source) => coverUrl(source, size) ?? []);
   return h.span
     .class(`crate crate-${input.size} crate-${Math.max(1, covers.length)}`)
     .attr("aria-hidden", "true")
     .children(
-      ...(covers.length
-        ? covers.map((cover) =>
-            h.img
-              .key(cover)
-              .attr("src", cover)
-              .attr("alt", "")
-              .attr("loading", "lazy")
-              .attr("decoding", "async")
-              .attr("referrerpolicy", "no-referrer"),
-          )
-        : [h.span.class("crate-letter").children(input.label.name.slice(0, 1))]),
+      h.span.class("crate-letter").children(input.label.name.slice(0, 1)),
+      ...covers.map((cover) =>
+        h.img
+          .key(cover)
+          .attr("src", cover)
+          .attr("alt", "")
+          .attr("loading", "lazy")
+          .attr("decoding", "async")
+          .attr("referrerpolicy", "no-referrer"),
+      ),
     );
 });
 
