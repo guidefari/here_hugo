@@ -65,7 +65,7 @@ const make = Effect.gen(function* () {
 
   return {
     lookup,
-    check: () => send(HttpClientRequest.get(resource)),
+    check: () => send(HttpClientRequest.post(resource)),
     submit: (play: BandcampPlay) =>
       send(
         HttpClientRequest.post(`${resource}/plays`).pipe(HttpClientRequest.bodyJsonUnsafe(play)),

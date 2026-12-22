@@ -4,7 +4,7 @@ import manifest from "./manifest.json";
 
 const root = import.meta.dir;
 const out = process.env.EXTENSION_OUT ?? `${root}/dist`;
-const { BANDCAMP_RESOURCE = "", BANDCAMP_API = "" } = process.env;
+const { BANDCAMP_RESOURCE = "", BANDCAMP_API = "", BANDCAMP_ISSUER = "" } = process.env;
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
@@ -18,6 +18,7 @@ const result = await Bun.build({
   minify: true,
   define: {
     "process.env.BANDCAMP_RESOURCE": JSON.stringify(BANDCAMP_RESOURCE),
+    "process.env.BANDCAMP_ISSUER": JSON.stringify(BANDCAMP_ISSUER),
     "process.env.BANDCAMP_API": JSON.stringify(BANDCAMP_API),
   },
 });

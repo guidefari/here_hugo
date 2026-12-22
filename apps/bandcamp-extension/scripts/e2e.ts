@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { Schema } from "effect";
 import puppeteer from "puppeteer-core";
 import type { Page } from "puppeteer-core";
-import { BandcampPlay, bandcampExtensionCallback } from "../../../packages/spotify-api/bandcamp";
+import {
+  bandcampAccessIssuer,
+  bandcampConnectPath,
+  BandcampPlay,
+  bandcampExtensionCallback,
+} from "../../../packages/spotify-api/bandcamp";
+import { bandcampConnect } from "../../spotify/worker/bandcamp-connect";
 
 declare global {
   interface Window {
@@ -16,7 +22,6 @@ const [extension = "dist", shots = ""] = process.argv.slice(2);
 const executablePath = process.env.BROWSER ?? "/Applications/Helium.app/Contents/MacOS/Helium";
 const port = 4597;
 const origin = `http://127.0.0.1:${port}`;
-const resource = `${origin}/api/bandcamp`;
 const trackId = "3899650420";
 const extensionId = new URL(bandcampExtensionCallback).hostname.split(".")[0];
 
@@ -80,18 +85,7 @@ const server = Bun.serve({
       return new Response(null, { status: 503 });
     }
     switch (url.pathname) {
-      case "/.well-known/cloudflare-access-protected-resource/api/bandcamp":
-        return Response.json({ resource, authorization_servers: [origin] });
-      case "/.well-known/oauth-authorization-server":
-        return Response.json({
-          issuer: origin,
-          authorization_endpoint: `${origin}/authorize`,
-          token_endpoint: `${origin}/token`,
-          registration_endpoint: `${origin}/register`,
-        });
-      case "/register":
-        return Response.json({ client_id: "client" });
-      case "/authorize": {
+      case "/cdn-cgi/access/oauth/authorization": {
         challenge = url.searchParams.get("code_challenge") ?? "";
         signedOut = false;
         const back = new URL(url.searchParams.get("redirect_uri") ?? "");
@@ -101,14 +95,20 @@ const server = Bun.serve({
         }).toString();
         return Response.redirect(back.href, 302);
       }
-      case "/token":
-        return token(request);
+      case "/cdn-cgi/access/oauth/token":
+        return request.headers.has("origin")
+          ? Response.json({ error: "invalid_client" }, { status: 401 })
+          : token(request);
+      case bandcampConnectPath:
+        return bandcampConnect(request, (input, init) =>
+          fetch(input.replace(bandcampAccessIssuer, origin), init),
+        );
       case "/api/bandcamp":
       case "/api/bandcamp/plays": {
         if (request.headers.get("Authorization") !== `Bearer ${accepted}`) {
           return new Response(null, { status: 401 });
         }
-        if (request.method === "POST") {
+        if (url.pathname.endsWith("/plays")) {
           plays.push(Schema.decodeUnknownSync(BandcampPlay)(await request.json()));
         }
         return Response.json({ status: "ready" });

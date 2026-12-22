@@ -1,12 +1,18 @@
 import { Clock, Context, Effect, Layer, Redacted, Schema, Semaphore } from "effect";
 import { Base64Url } from "effect/encoding";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { resource } from "./settings";
+import {
+  bandcampClientId,
+  BandcampGrant,
+  bandcampResource,
+} from "../../../packages/spotify-api/bandcamp";
+import type { BandcampGrantRequest } from "../../../packages/spotify-api/bandcamp";
+import { connectUrl, issuer } from "./settings";
 import { LiveStore, SavedStore } from "./state";
 
 export class SignInNeeded extends Schema.TaggedError<SignInNeeded>()("SignInNeeded", {}) {}
 export class SignInFailed extends Schema.TaggedError<SignInFailed>()("SignInFailed", {
-  step: Schema.Literals(["discover", "register", "authorize", "token"]),
+  step: Schema.Literals(["authorize", "token"]),
 }) {}
 export class AccessOffline extends Schema.TaggedError<AccessOffline>()("AccessOffline", {}) {}
 
@@ -18,38 +24,9 @@ export class SignInWindow extends Context.Service<
   }
 >()("bandcamp/SignInWindow") {}
 
-const Opaque = Schema.String.check(
-  Schema.isMaxLength(8192),
-  Schema.isPattern(/^[\u0021-\u007e]+$/),
-);
-const Protected = Schema.Struct({
-  resource: Schema.Literal(resource),
-  authorization_servers: Schema.Tuple([Schema.String]),
+const NotAccepted = Schema.Struct({
+  error: Schema.Literals(["invalid_grant", "invalid_client"]),
 });
-const Server = Schema.Struct({
-  issuer: Schema.String,
-  authorization_endpoint: Schema.String,
-  token_endpoint: Schema.String,
-  registration_endpoint: Schema.String,
-});
-type Server = typeof Server.Type;
-const Client = Schema.Struct({ client_id: Opaque });
-const Grant = Schema.Struct({
-  access_token: Opaque,
-  refresh_token: Schema.optionalKey(Opaque),
-  expires_in: Schema.Finite.check(Schema.isGreaterThan(0)),
-});
-type Grant = typeof Grant.Type;
-const InvalidGrant = Schema.Struct({ error: Schema.Literal("invalid_grant") });
-
-const isTrustedIssuer = (issuer: string) => {
-  const url = URL.parse(issuer);
-  return (
-    url?.origin === issuer &&
-    (url.origin === new URL(resource).origin ||
-      (url.protocol === "https:" && url.hostname.endsWith(".cloudflareaccess.com")))
-  );
-};
 
 const random = Effect.sync(() => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -76,62 +53,15 @@ const make = Effect.gen(function* () {
   const signIn = yield* SignInWindow;
   const refreshing = yield* Semaphore.make(1);
 
-  const read = <A, I>(address: string, schema: Schema.Codec<A, I>) =>
-    http.get(address).pipe(
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)),
-      Effect.mapError(() => new SignInFailed({ step: "discover" })),
-    );
-
-  const discover = Effect.fn("Access.discover")(function* () {
-    const url = new URL(resource);
-    const guarded = yield* read(
-      `${url.origin}/.well-known/cloudflare-access-protected-resource${url.pathname}`,
-      Protected,
-    );
-    const [issuer] = guarded.authorization_servers;
-    if (!isTrustedIssuer(issuer)) {
-      return yield* new SignInFailed({ step: "discover" });
-    }
-    const server = yield* read(`${issuer}/.well-known/oauth-authorization-server`, Server);
-    const endpoints = [
-      server.authorization_endpoint,
-      server.token_endpoint,
-      server.registration_endpoint,
-    ];
-    if (server.issuer !== issuer || endpoints.some((end) => URL.parse(end)?.origin !== issuer)) {
-      return yield* new SignInFailed({ step: "discover" });
-    }
-    return server;
-  });
-
-  const register = Effect.fn("Access.register")((server: Server) =>
-    HttpClientRequest.post(server.registration_endpoint).pipe(
-      HttpClientRequest.bodyJsonUnsafe({
-        client_name: "Listening room for Bandcamp",
-        resource,
-        redirect_uris: [signIn.callback],
-        token_endpoint_auth_method: "none",
-        grant_types: ["authorization_code", "refresh_token"],
-        response_types: ["code"],
-      }),
-      http.execute,
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.flatMap(HttpClientResponse.schemaBodyJson(Client)),
-      Effect.map((client) => client.client_id),
-      Effect.mapError(() => new SignInFailed({ step: "register" })),
-    ),
-  );
-
-  const authorize = Effect.fn("Access.authorize")(function* (server: Server, clientId: string) {
+  const authorize = Effect.fn("Access.authorize")(function* () {
     const { verifier, challenge } = yield* proofKey;
     const state = yield* random;
-    const url = new URL(server.authorization_endpoint);
+    const url = new URL(`${issuer}/cdn-cgi/access/oauth/authorization`);
     url.search = new URLSearchParams({
-      client_id: clientId,
+      client_id: bandcampClientId,
       redirect_uri: signIn.callback,
       response_type: "code",
-      resource,
+      resource: bandcampResource,
       state,
       code_challenge: challenge,
       code_challenge_method: "S256",
@@ -143,42 +73,37 @@ const make = Effect.gen(function* () {
       !code ||
       `${returned.origin}${returned.pathname}` !== signIn.callback ||
       returned.searchParams.get("state") !== state ||
-      (returned.searchParams.get("iss") ?? server.issuer) !== server.issuer
+      (returned.searchParams.get("iss") ?? issuer) !== issuer
     ) {
       return yield* new SignInFailed({ step: "authorize" });
     }
     return { code, verifier };
   });
 
-  const requestGrant = Effect.fn("Access.requestGrant")(
-    (server: Server, fields: Record<string, string>) =>
-      HttpClientRequest.post(server.token_endpoint).pipe(
-        HttpClientRequest.bodyUrlParams({ ...fields, resource }),
-        http.execute,
-        Effect.mapError(() => new AccessOffline()),
-        Effect.flatMap(
-          HttpClientResponse.matchStatus({
-            "2xx": (response) =>
-              HttpClientResponse.schemaBodyJson(Grant)(response).pipe(
-                Effect.mapError(() => new SignInFailed({ step: "token" })),
-              ),
-            "5xx": () => Effect.fail(new AccessOffline()),
-            429: () => Effect.fail(new AccessOffline()),
-            orElse: (response) =>
-              HttpClientResponse.schemaBodyJson(InvalidGrant)(response).pipe(
-                Effect.mapError(() => new SignInFailed({ step: "token" })),
-                Effect.flatMap(() => Effect.fail(new SignInNeeded())),
-              ),
-          }),
-        ),
+  const requestGrant = Effect.fn("Access.requestGrant")((grant: BandcampGrantRequest) =>
+    HttpClientRequest.post(connectUrl).pipe(
+      HttpClientRequest.bodyJsonUnsafe(grant),
+      http.execute,
+      Effect.mapError(() => new AccessOffline()),
+      Effect.flatMap(
+        HttpClientResponse.matchStatus({
+          "2xx": (response) =>
+            HttpClientResponse.schemaBodyJson(BandcampGrant)(response).pipe(
+              Effect.mapError(() => new SignInFailed({ step: "token" })),
+            ),
+          "5xx": () => Effect.fail(new AccessOffline()),
+          429: () => Effect.fail(new AccessOffline()),
+          orElse: (response) =>
+            HttpClientResponse.schemaBodyJson(NotAccepted)(response).pipe(
+              Effect.mapError(() => new SignInFailed({ step: "token" })),
+              Effect.flatMap(() => Effect.fail(new SignInNeeded())),
+            ),
+        }),
       ),
+    ),
   );
 
-  const keep = Effect.fn("Access.keepGrant")(function* (
-    grant: Grant,
-    clientId: string,
-    previous?: string,
-  ) {
+  const keep = Effect.fn("Access.keepGrant")(function* (grant: BandcampGrant, previous?: string) {
     const refreshToken = grant.refresh_token ?? previous;
     if (!refreshToken) {
       return yield* new SignInFailed({ step: "token" });
@@ -186,7 +111,7 @@ const make = Effect.gen(function* () {
     yield* saved.update((state) => ({
       ...state,
       phase: "connected",
-      credential: { clientId, refreshToken },
+      credential: { refreshToken },
     }));
     const now = yield* Clock.currentTimeMillis;
     yield* live.update((state) => ({
@@ -197,17 +122,8 @@ const make = Effect.gen(function* () {
   });
 
   const connect = Effect.fn("Access.connect")(function* () {
-    const server = yield* discover();
-    const clientId = yield* register(server);
-    const { code, verifier } = yield* authorize(server, clientId);
-    const grant = yield* requestGrant(server, {
-      client_id: clientId,
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: signIn.callback,
-      code_verifier: verifier,
-    });
-    yield* keep(grant, clientId);
+    const { code, verifier } = yield* authorize();
+    yield* keep(yield* requestGrant({ grant: "code", code, verifier }));
   });
 
   const signedOut = Effect.all([
@@ -225,13 +141,11 @@ const make = Effect.gen(function* () {
     if (!credential) {
       return yield* new SignInNeeded();
     }
-    const server = yield* discover().pipe(Effect.mapError(() => new AccessOffline()));
-    const grant = yield* requestGrant(server, {
-      client_id: credential.clientId,
-      grant_type: "refresh_token",
-      refresh_token: credential.refreshToken,
+    const grant = yield* requestGrant({
+      grant: "refresh",
+      refreshToken: credential.refreshToken,
     }).pipe(Effect.tapErrorTag("SignInNeeded", () => signedOut));
-    return yield* keep(grant, credential.clientId, credential.refreshToken);
+    return yield* keep(grant, credential.refreshToken);
   }, refreshing.withPermits(1));
 
   const forgetToken = live.update((state) => ({ ...state, access: null }));

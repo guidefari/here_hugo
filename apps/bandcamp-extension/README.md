@@ -18,10 +18,15 @@ app are not covered.
 
 `bun run test` checks the counting rules. `bun scripts/e2e.ts <built extension folder>` runs the whole
 flow in Helium with a temporary profile against a local stand-in, muted. Build for it with
-`BANDCAMP_RESOURCE=http://127.0.0.1:4597/api/bandcamp`.
+`BANDCAMP_RESOURCE=http://127.0.0.1:4597/api/bandcamp BANDCAMP_ISSUER=http://127.0.0.1:4597`.
 
 ## Sign-in
 
 Only `/api/bandcamp` is behind Cloudflare Access. Its application is `infra/music-access.run.ts`,
 deployed by hand with `MUSIC_OWNER_EMAIL` set. The Worker checks the token again using the
 `BANDCAMP_ACCESS_ISSUER` and `BANDCAMP_ACCESS_AUDIENCE` GitHub variables.
+
+Access refuses registration and token requests that carry a browser `Origin`. So the client was
+registered once from outside the browser (`bandcampClientId`, which is public), and token requests go
+through `/api/connect/bandcamp`. If Cloudflare ever forgets the client, register it again with the
+same callback and update the ID.

@@ -18,9 +18,7 @@ export const Saved = Schema.Struct({
   phase: Schema.Literals(["new", "connected", "signed-out"]),
   enabled: Schema.Boolean,
   tested: Schema.Boolean,
-  credential: Schema.NullOr(
-    Schema.Struct({ clientId: Schema.NonEmptyString, refreshToken: Schema.NonEmptyString }),
-  ),
+  credential: Schema.NullOr(Schema.Struct({ refreshToken: Schema.NonEmptyString })),
   outbox: Schema.Array(Pending),
   refused: Milliseconds,
 });
