@@ -10,7 +10,11 @@ const using = (pattern: RegExp, extension: string) =>
     .filter((name) => pattern.test(read(name)));
 
 it.each([
-  { part: "page titles", pattern: /\bh\.h1\b/, owners: ["App.ts", "PageHeader.ts", "Shelf.ts"] },
+  {
+    part: "page titles",
+    pattern: /\bh\.h1\b/,
+    owners: ["App.ts", "NowView.ts", "PageHeader.ts", "Shelf.ts"],
+  },
   { part: "section tabs", pattern: /class\("divider"\)/, owners: ["PageSection.ts"] },
   { part: "cover tiles", pattern: /class\("tile"\)/, owners: ["CoverTile.ts"] },
   { part: "song rows", pattern: /log-row/, owners: ["LogRow.ts"] },

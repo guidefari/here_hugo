@@ -14,6 +14,9 @@ const onKey = (event: KeyboardEvent) => {
   if (event.key === "[" || event.key === "]") {
     step(event.key);
   }
+  if (event.key === "Escape") {
+    document.querySelector<HTMLAnchorElement>("#app .now-close")?.click();
+  }
 };
 
 export function watchDayKeys(target: Document) {

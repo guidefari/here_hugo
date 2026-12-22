@@ -38,7 +38,6 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
   const link = safeLink(song.url);
   const art = pickArt(song.artwork, null, song.url);
   const wash = coverUrl(art, 640);
-  const label = coverUrl(art);
   const move = (delta: number) =>
     Message.SteppedRecord({ index: (m.index + delta + items.length) % items.length });
   return h.section
@@ -47,14 +46,7 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
     .children(
       wash ? h.img.key(wash).class("wash").attr("src", wash).attr("alt", "") : null,
       h.div.class("feature-inner").children(
-        h.div
-          .class("pressing")
-          .children(
-            h.div
-              .class("disc")
-              .children(label ? h.img.key(label).attr("src", label).attr("alt", "") : null),
-            Cover(h, art, song.title, true),
-          ),
+        h.div.class("pressing").children(Cover(h, art, song.title, true)),
         h.div
           .class("notes")
           .attr("aria-live", "polite")

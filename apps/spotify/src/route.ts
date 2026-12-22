@@ -20,6 +20,7 @@ export const View = Schema.Literals([
   "saved",
   "playlists",
   "upcoming",
+  "now",
 ]);
 export function artistTarget(hash: string): typeof ArtistTarget.Type | null {
   const [path, query] = hash.split("?");

@@ -1,10 +1,8 @@
-:is(main, .onair-track)
-  a:where(:not(.button)):is([href^="#/artist?"], [href^="#/album?"], [href^="#/credit?"]) {
+main a:where(:not(.button)):is([href^="#/artist?"], [href^="#/album?"], [href^="#/credit?"]) {
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
 }
-:is(main, .onair-track)
-  a:where(:not(.button)):is([href^="#/artist?"], [href^="#/album?"], [href^="#/credit?"]):hover {
+main a:where(:not(.button)):is([href^="#/artist?"], [href^="#/album?"], [href^="#/credit?"]):hover {
   color: var(--ink);
   text-decoration-color: currentColor;
 }
@@ -61,6 +59,9 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
   display: grid;
   grid-template-columns: var(--art) minmax(0, 1fr);
   align-items: center;
+  gap: var(--space-8);
+}
+.page-header.has-art:has(.bin) {
   gap: calc(var(--art) * 0.36 + var(--space-6));
 }
 .page-header.has-art h1 {
@@ -102,9 +103,6 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-2);
-}
-.page-header .deck .disc {
-  translate: 28% 0;
 }
 .bin .sleeve:not(:last-child) {
   position: absolute;
@@ -279,6 +277,9 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
 @media (max-width: 650px) {
   .page-header.has-art {
     --art: 112px;
+    gap: var(--space-4);
+  }
+  .page-header.has-art:has(.bin) {
     gap: calc(var(--art) * 0.32 + var(--space-3));
   }
   .page-header.has-art h1 {

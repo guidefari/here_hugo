@@ -68,6 +68,6 @@ export const UpcomingLink = Room.fragment((h, m: typeof Model.Type) =>
     : null,
 );
 
-export const Utilities = Room.fragment((h, input: { m: typeof Model.Type; class: string }) =>
-  h.div.class(`utilities ${input.class}`).children(UpcomingLink(h, input.m), AboutButton(h)),
+export const Utilities = Room.fragment((h, m: typeof Model.Type) =>
+  h.div.class("utilities").children(UpcomingLink(h, m), AboutButton(h)),
 );

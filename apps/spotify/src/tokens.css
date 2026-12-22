@@ -16,14 +16,7 @@
   --shadow: light-dark(#1c191526, #000000b3);
   --shelf: 0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px var(--shadow);
   --sleeve-edge: light-dark(#1c19151a, #ffffff1a);
-  --vinyl-edge: #0d0c0b;
-  --vinyl-black: #10100f;
-  --vinyl-sheen: #4b4844;
-  --vinyl-deep: #0a0a0a;
-  --vinyl-groove: #171615;
-  --vinyl-glint: #514e4b;
-  --vinyl-shadow: #090909;
-  --stamp-ink: #ffffff;
+  --now-shadow: #00000080;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23857e74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
   --divider-1: light-dark(#e0a024, #e9b445);
   --divider-1-ink: #231a06;
@@ -48,6 +41,10 @@
   --t-display: clamp(2.125rem, 3.6vw, 3.5rem);
   --t-hero: clamp(3rem, 5.6vw, 5.5rem);
   --t-hero-compact: clamp(2.3125rem, 9vw, 3.4375rem);
+  --t-poster: 6rem;
+  --t-poster-long: 3.5rem;
+  --t-poster-small: 4rem;
+  --t-poster-small-long: 2.25rem;
   --t-glyph: 2rem;
   --t-glyph-large: 2.5rem;
   --t-glyph-huge: 4rem;

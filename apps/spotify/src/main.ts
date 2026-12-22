@@ -12,6 +12,7 @@ import { BrowserHost } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 import { App } from "./App";
 import { settleFailedImage } from "./cover-fallback";
+import { paintTone } from "./cover-tone";
 import { production, remindersEnabled } from "./data";
 import { mountReminders } from "./reminders";
 import { watchPlaylistScroll } from "./playlist-scroll";
@@ -36,6 +37,17 @@ if (root) {
       for (const image of root.querySelectorAll("img")) {
         if (image === event.target) {
           settleFailedImage(image);
+        }
+      }
+    },
+    true,
+  );
+  root.addEventListener(
+    "load",
+    (event) => {
+      for (const image of root.querySelectorAll<HTMLImageElement>(".now-screen img")) {
+        if (image === event.target) {
+          paintTone(image);
         }
       }
     },

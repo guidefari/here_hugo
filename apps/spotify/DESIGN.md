@@ -26,7 +26,6 @@ colors:
   stamp-dark: "#ff6a5c"
   ok: "#1d6b62"
   ok-dark: "#5cc2b4"
-  vinyl-edge: "#0d0c0b"
   divider-1: "#e0a024"
   divider-1-dark: "#e9b445"
   divider-1-ink: "#231a06"
@@ -205,13 +204,6 @@ components:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.card}"
     padding: "24px 28px 24px 24px"
-  onair-playing:
-    backgroundColor: "{colors.stamp}"
-    textColor: "#ffffff"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "2px 10px 2px 8px"
-    height: "28px"
   batch-group:
     backgroundColor: "{colors.surface-2}"
     rounded: "{rounded.row}"
@@ -237,7 +229,7 @@ The world refuses both the dark streaming dashboard and the spreadsheet log. It 
 - Crate-divider tabs in ochre, teal, cobalt, plum and orange head every group.
 - Archivo only: wide (115%) heavy signage headings, normal-width entries, tabular figures.
 - Square sleeves with a 3px corner and a soft shelf shadow; real artwork only.
-- The vinyl slides out of the sleeve while something plays, and turns.
+- What is playing gets a full screen of its own, in the cover's own colour. No drawn records, no spinning.
 
 ## Colors
 
@@ -250,7 +242,7 @@ A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and
 
 ### Secondary
 
-- **Stamp Red** (stamp): the on-air pill while playing (solid, white text), the paused pill (14% wash), the "Now spinning" line under the stand title, the blinking lamp, and delayed-sync or error flags (12% wash). Nothing else.
+- **Stamp Red** (stamp): the "Now playing" line under the stand title, the blinking lamp, and delayed-sync or error flags (12% wash). Nothing else.
 
 ### Tertiary
 
@@ -265,7 +257,6 @@ A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and
 - **Warm Ink** (ink): text, the header rule, the active section tab and active segment fill.
 - **Pencil** (muted): secondary text, captions, inactive tabs, credits.
 - **Shelf Line** (line) and **Shelf Edge** (line-strong): row separators and the outline of buttons, selects and inputs.
-- **Vinyl Edge** (vinyl-edge): the rim of the record disc in both themes.
 
 ### Named Rules
 
@@ -286,14 +277,14 @@ A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and
 ### Hierarchy
 
 - **Display** (800, clamp(1.875rem, 3.4vw, 2.75rem), 1.05, -0.02em, wide): view headings, the "Just played" bin title, label and recording page titles. Drops to 1.625rem for the bin title on phones.
-- **Headline** (800, clamp(1.5rem, 2.4vw, 2.125rem), 1.08, wide): the now-spinning title only. Falls back to normal width and container-scaled size when the title is a long code string.
+- **Headline** (800, clamp(1.5rem, 2.4vw, 2.125rem), 1.08, wide): the now-playing title only. Falls back to normal width and container-scaled size when the title is a long code string.
 - **Title** (800, 1.25rem, 1.2, wide): block captions, rotation head, dialog heads, release headings, the brand.
 - **Tab** (700, 1rem, 1, wide): section tabs; 0.75rem in the phone tab bar.
 - **Divider** (750, 0.875rem, 1.2, +0.01em, wide): text on crate-divider tabs and letter-jump buttons.
 - **Entry** (650, 1rem): track titles in log rows, album and rack captions.
 - **Body** (400, 1rem, 1.5): prose and notes, max 70ch.
 - **Small** (0.875rem): credits, meta, controls, captions.
-- **Label** (650 to 700, 0.75rem): column captions, source marks, the on-air pill.
+- **Label** (650 to 700, 0.75rem): column captions, source marks.
 
 ### Named Rules
 
@@ -305,11 +296,11 @@ A quiet stone-and-paper neutral set carrying one orange voice, one red stamp and
 
 A single centred column, `min(100% - 2 * gutter, 1160px)`, with a fluid gutter of 16px to 32px. Views open with a 28px top margin and leave 88px at the foot.
 
-The Listening home is a counter: the now-spinning stand and the on-rotation rack sit side by side at 11fr to 10fr with a 40px gap; below it, after 44px, the just-played bin runs full width. At 1020px and below the counter stacks and the rack becomes a horizontal, scroll-snapped row of up to eight sleeves. At 650px and below the stand compacts (112px sleeve, 14px padding, album, open button and week strip hidden), the rack bleeds to the screen edge, and the bin starts in the first viewport.
+The Listening home is a counter: the now-playing stand and the on-rotation rack sit side by side at 11fr to 10fr with a 40px gap; below it, after 44px, the just-played bin runs full width. At 1020px and below the counter stacks and the rack becomes a horizontal, scroll-snapped row of up to eight sleeves. At 650px and below the stand compacts (112px sleeve, 14px padding, album, open button and week strip hidden), the rack bleeds to the screen edge, and the bin starts in the first viewport.
 
 Log rows are a four-column grid: 52px sleeve, flexible name, a right-aligned time column (min 5.5rem), and a 44px action. Rank lists add a 2.75rem lead column and a count column with a 5px bar; other lists write the count as text, never a bar. A list without a cover, time or count drops that column. Every tile grid is `auto-fill` at 168px minimum and two columns on phones.
 
-The header is a sticky 68px bar that wraps its on-air line under the tabs at 900px. At 650px it becomes a 56px top bar (mark, on-air state, utilities) and the section tabs move to a fixed 60px bottom tab bar that respects the safe-area inset.
+The header is one sticky 68px row: wordmark, four plain section links, what is playing, utilities. At 650px it becomes a 56px top bar holding only what is playing and the utilities, and the section links move to a fixed 60px bottom bar that respects the safe-area inset.
 
 Rhythm: 4px hairline gaps, 8px within a group, 14 to 16px between siblings, 28px between blocks, 44px between major regions.
 
@@ -322,7 +313,7 @@ Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall w
 - **Shelf** (`box-shadow: 0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px var(--shadow)`): resting sleeves, crates, the stand, hovered log rows, label link chips.
 - **Sleeve edge** (`box-shadow: inset 0 0 0 1px light-dark(#1c19151a, #ffffff1a)`): the inner rim on every sleeve.
 - **Lifted** (`box-shadow: 0 1px 1px var(--sleeve-edge), 0 14px 24px -10px var(--shadow)`): hovered album tiles and crates.
-- **Deck** (`box-shadow: 0 1px 2px var(--sleeve-edge), 0 18px 30px -14px var(--shadow)`): the large now-spinning sleeve.
+- **Deck** (`box-shadow: 0 1px 2px var(--sleeve-edge), 0 18px 30px -14px var(--shadow)`): the large now-playing sleeve.
 - **Menu** (`box-shadow: 0 16px 32px -10px var(--shadow)`): row action menu.
 - **Dialog** (`box-shadow: 0 24px 48px -12px var(--shadow)`): about dialog.
 
@@ -332,7 +323,7 @@ Depth is physical and low. Sleeves, crates, rows and the stand sit on the wall w
 
 ## Shapes
 
-Small, honest corners graded by object. Sleeves are nearly square (3px) because records are square; crates 4px; controls 6px; hovered rows and group boxes 8px; menus 10px; dialogs 12px; the stand card 14px (12px on phones). Tabs round only their top corners (10px 10px 0 0; letter-jump 8px 8px 0 0) and always sit on a rule: the 2px ink rule under the header and the letter jump, or the 2px tone rule under a divider. The record disc is a full circle with a 5px vinyl-black rim (3px on the deck), fine grooves and a centre label. The on-air state is the only pill.
+Small, honest corners graded by object. Sleeves are nearly square (3px) because records are square; crates 4px; controls 6px; hovered rows and group boxes 8px; menus 10px; dialogs 12px; the stand card 14px (12px on phones). Tabs round only their top corners (10px 10px 0 0; letter-jump 8px 8px 0 0) and always sit on a rule: the 2px ink rule under the letter jump, or the 2px tone rule under a divider.
 
 ## Components
 
@@ -349,7 +340,7 @@ Build pages from these parts. A new page should need no new heading, tile, row o
 
 ### Page Header
 
-Sleeve on the left (160 to 280px, 112px on phones), wide display title, then artist, release, counts, one quiet caveat and actions. What sits behind the sleeve says what the page is: a **record** for one release or recording, **more sleeves** for an artist, label or name. Hover fans the sleeves out slightly.
+Sleeve on the left (160 to 280px, 112px on phones), wide display title, then artist, release, counts, one quiet caveat and actions. One release or recording shows its sleeve alone; an artist, label or name shows **more sleeves** behind it. Hover fans them out slightly.
 
 ### Section Colours
 
@@ -368,10 +359,10 @@ Titles (song, album tile, release heading) are bold with no underline until hove
 
 ### Section Tabs
 
-- **Style:** wide 700 text, 46px tall, top corners 10px, set on the 2px ink header rule.
-- **States:** muted at rest; back-room fill and ink text on hover; the current section is a solid ink tab with sleeve-stock text, like a tab cut from the rule itself.
+- **Style:** plain 600 body text the full height of the header.
+- **States:** muted at rest, ink on hover; the current section is ink with a 2px ink underline sitting on the header's edge. Never a filled tab.
 - **Sub-tabs:** plain small text, 44px tall; current sub-tab gets ink text and a 2px orange underline.
-- **Mobile:** the four section tabs become a fixed bottom bar with icon above caption; the current one is the same ink tab.
+- **Mobile:** a fixed bottom bar with icon above caption; the current one has a bold ink caption and a heavier orange icon.
 
 ### Crate-Divider Tabs (signature)
 
@@ -385,9 +376,9 @@ Grid of sleeve (52px, 3px corner, shelf shadow), name (title at 650 linking to i
 
 When Apple Music songs arrive together, a back-room box (8px corner, 10px 14px padding) states what the group is in small 750 text with a caption beneath, and the rows that follow join it: square inner corners, a 55% back-room wash, 14px left inset, and the last row closing the box with 8px bottom corners. No separators inside the group.
 
-### Now-Spinning Stand
+### Now-Playing Stand
 
-A sleeve-stock card (14px corner, shelf shadow) holding the deck and the notes. The deck is the large sleeve with a vinyl disc behind it: the disc slides 38% out while playing or paused and 14% for last played, and turns once every 4s while playing. The notes carry the headline title (with a blinking stamp-red lamp while live), artist at title size, release in muted, a secondary "Open in Spotify" button, then a meta line ("Now spinning at 14:02 on Spotify") whose state word is stamp red while playing, and a sync line that flags delay in a red wash. A week strip runs under both columns.
+A sleeve-stock card (14px corner, shelf shadow) holding the large sleeve and the notes. The sleeve opens the full screen. The notes carry the headline title (with a blinking stamp-red lamp while live), artist at title size, release in muted, a secondary "Open in" button, a status line ("Now playing on Bandcamp", stamp red while playing), and a sync line that flags delay in a red wash beside the refresh button. A week strip runs under both columns.
 
 ### Cover Tiles
 
@@ -415,13 +406,17 @@ Period and month choices: 40px options, 6px corners, muted small text; back-room
 - **Selects:** native select with `appearance: none`, 34px right padding and a 16px stroked chevron (warm grey) drawn as an inline SVG background at right 10px.
 - **Focus:** the global 2px orange outline at 3px offset.
 
-### On-Air State
+### What's Playing in the Header
 
-A 28px pill in caption 700 beside the header tabs: muted on back room when idle, solid stamp red with white text while playing, a 14% red wash with red text while paused, struck through when disconnected. The brand mark spins while the app is checking.
+A 44px sleeve, the title on one line and the artist on one line, both cut with an ellipsis, at most 240px wide. A stamp-red lamp marks a live song; otherwise the second line starts with "Last played" or "Paused". The whole thing is one link to the full screen. No pill, no provider name, no extra buttons.
+
+### Full Screen
+
+`#/now` replaces the whole page. The ground is the cover's main colour, sampled in `cover-tone.ts` and nudged until black or white text reaches 5.5:1. The sleeve fills the height, the title is set as large as its longest word allows (96px at most), then artist, release and one "Open in" button, all in the same ink. Close or Escape goes back to where you were. Narrow and portrait screens stack it.
 
 ### Motion
 
-Every state change uses one curve and one speed: 160ms on an expo ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) for colour, background, border, shadow and transform. Views arrive over 320ms (fade from 0 and rise 6px). The disc slide takes 900ms on the same curve; the turn is 4s linear. The lamp pulses at 1.6s and loading sleeves breathe at 1.4s. Under `prefers-reduced-motion: reduce` every transition and animation is clamped to 1ms and a single iteration, so the disc lands in place without turning and nothing loops.
+Every state change uses one curve and one speed: 160ms on an expo ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) for colour, background, border, shadow and transform. Views arrive over 320ms (fade from 0 and rise 6px). The full screen changes colour over 600ms. The lamp pulses at 1.6s and loading sleeves breathe at 1.4s. Under `prefers-reduced-motion: reduce` every transition and animation is clamped to 1ms and a single iteration, so nothing loops.
 
 ## Do's and Don'ts
 
@@ -443,6 +438,7 @@ Every state change uses one curve and one speed: 160ms on an expo ease-out (`cub
 - **Don't** fabricate listening, artwork, historical coverage or library completeness.
 - **Don't** give Apple Music songs a play time, or read their missing times as zero plays.
 - **Don't** convert UTC month counts into local months.
+- **Don't** draw records, discs or turntables, or spin anything except a refresh icon that is working.
 - **Don't** put a kicker or eyebrow line above a heading.
 - **Don't** add a coloured side bar or left border to a rounded box.
 - **Don't** write raw radius, spacing, font-size or colour values outside `src/tokens.css`. Use `--radius-*`, `--space-*` (a 4px scale named by multiples), `--t-*` and the colour tokens, and add a step to `tokens.css` when the scale lacks one. `tokens.css` holds only custom properties; base rules live in `base.css`. The oxlint rules `design-tokens/stylesheet-uses-tokens` and `design-tokens/inline-style-uses-tokens` (in `tools/oxlint/design-tokens`) enforce this on every imported stylesheet and inline style.

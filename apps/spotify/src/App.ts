@@ -70,6 +70,7 @@ import {
 } from "./route";
 import { validDay } from "../shared/timeline";
 import { isReturning } from "./scroll-memory";
+import { NowView } from "./NowView";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
@@ -194,9 +195,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   return h.main.class("feature").children(
     wash ? h.img.key(wash).class("wash").attr("src", wash).attr("alt", "") : null,
     h.div.class("feature-inner").children(
-      h.div
-        .class("pressing")
-        .children(h.div.class("disc"), Cover(h, artwork ?? "/icon-512.png", title, true)),
+      h.div.class("pressing").children(Cover(h, artwork ?? "/icon-512.png", title, true)),
       h.div
         .class("notes")
         .attr("aria-live", "polite")
@@ -361,7 +360,7 @@ export const App = Room.make({
       ),
       Match.when("recent", () => shelved.run(LoadForgotten.make({}))),
       Match.when("forgotten", () => shelved.run(LoadEveryForgotten.make({}))),
-      Match.whenOr("history", "playlists", "upcoming", () => shelved),
+      Match.whenOr("history", "playlists", "upcoming", "now", () => shelved),
       Match.exhaustive,
     );
     return broadcast ? ready : ready.run(LoadArchive.make({}));
@@ -476,6 +475,7 @@ export const App = Room.make({
                 .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
                 .run(LoadEntities.make({ kind, month, cursor: null, append: false })),
         ),
+        Match.when("now", () => step.run(FocusMain.make({}).pipe(Command.asNoop))),
         Match.whenOr("recent", "history", "playlists", "upcoming", () => {
           const next =
             view === "recent" && !$.model.forgotten ? step.run(LoadForgotten.make({})) : step;
@@ -1009,7 +1009,7 @@ export const App = Room.make({
       if (
         $.model.listeningLoading ||
         $.model.listeningAppend ||
-        $.model.view !== "recent" ||
+        ($.model.view !== "recent" && $.model.view !== "now") ||
         Date.now() - ($.model.listening?.until ?? 0) < 300_000
       ) {
         return step;
@@ -1067,63 +1067,63 @@ export const App = Room.make({
     ToggledStats: ($) => $.evolve({ stats: (v) => !v }),
     ToggledList: ($) => $.evolve({ list: (v) => !v }),
   },
-  view: (h, m) =>
-    h.div.children(
-      h.button
-        .class("skip-link")
-        .attr("type", "button")
-        .on("click", Message.SkippedToContent())
-        .children("Skip to content"),
-      h.header.class("station").children(
-        h.a
-          .class(m.checking ? "brand checking" : "brand")
-          .attr("href", "/")
+  view: (h, m) => {
+    if (m.view === "now") {
+      return h.div.key("now").children(NowView(h, m));
+    }
+    return h.div
+      .key("room")
+      .children(
+        h.button
+          .class("skip-link")
+          .attr("type", "button")
+          .on("click", Message.SkippedToContent())
+          .children("Skip to content"),
+        h.header
+          .class("station")
           .children(
-            h.img.class("mark").attr("src", "/favicon.svg").attr("alt", ""),
-            h.span.children("Listening room"),
+            h.a.class("brand").attr("href", "/").children("Listening room"),
+            SectionTabs(h, m),
+            Playback(h, m),
+            Utilities(h, m),
           ),
-        SectionTabs(h, m),
-        Playback(h, m),
-        Utilities(h, { m, class: "utilities-header" }),
-      ),
-      h.div
-        .class("station-sub")
-        .children(SubTabs(h, m), Utilities(h, { m, class: "utilities-sub" }), LogClock(h, m)),
-      TabBar(h, m),
-      About(h),
-      m.notFound
-        ? h.p
-            .class("route-notice")
-            .attr("role", "status")
-            .children("That page doesn’t exist. Showing Listening.")
-        : null,
-      (m.access === "ready" || m.access === "loading") && !m.stats ? Shelf(h, m) : null,
-      m.archive && m.stats ? Stats(h, m) : null,
-      m.access === "failed"
-        ? h.button
-            .class("empty")
-            .on("click", Message.ClickedRefresh())
-            .children("Archive unavailable. Try again")
-        : null,
-      m.access === "private" && !broadcast ? Broadcast(h, m) : null,
-      m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
-      m.access === "private" && m.view === "timeline" ? TimelineView(h, m) : null,
-      m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
-      m.access === "private" && m.view === "album" ? AlbumView(h, m) : null,
-      m.access === "private" && m.view === "artist" ? ArtistView(h, m) : null,
-      m.access === "private" && m.view === "credit" ? CreditView(h, m) : null,
-      m.access === "private" && m.view === "labels" ? LabelsView(h, m) : null,
-      m.access === "private" && m.view === "history"
-        ? h.main
-            .key("history")
-            .class("listening-home atlas")
-            .attr("id", "listening-history")
-            .attr("tabindex", "-1")
-        : null,
-      m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
-      m.access === "private" && m.view === "forgotten" ? ForgottenView(h, m) : null,
-      m.access === "private" && m.view === "saved" ? SavedView(h, m) : null,
-      m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,
-      m.view === "upcoming" ? h.div.key("upcoming").attr("id", "upcoming") : null,
-    ),
+        h.div.class("station-sub").children(SubTabs(h, m), LogClock(h, m)),
+        TabBar(h, m),
+        About(h),
+        m.notFound
+          ? h.p
+              .class("route-notice")
+              .attr("role", "status")
+              .children("That page doesn’t exist. Showing Listening.")
+          : null,
+        (m.access === "ready" || m.access === "loading") && !m.stats ? Shelf(h, m) : null,
+        m.archive && m.stats ? Stats(h, m) : null,
+        m.access === "failed"
+          ? h.button
+              .class("empty")
+              .on("click", Message.ClickedRefresh())
+              .children("Archive unavailable. Try again")
+          : null,
+        m.access === "private" && !broadcast ? Broadcast(h, m) : null,
+        m.access === "private" && m.view === "recent" ? RecentView(h, m) : null,
+        m.access === "private" && m.view === "timeline" ? TimelineView(h, m) : null,
+        m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
+        m.access === "private" && m.view === "album" ? AlbumView(h, m) : null,
+        m.access === "private" && m.view === "artist" ? ArtistView(h, m) : null,
+        m.access === "private" && m.view === "credit" ? CreditView(h, m) : null,
+        m.access === "private" && m.view === "labels" ? LabelsView(h, m) : null,
+        m.access === "private" && m.view === "history"
+          ? h.main
+              .key("history")
+              .class("listening-home atlas")
+              .attr("id", "listening-history")
+              .attr("tabindex", "-1")
+          : null,
+        m.access === "private" && isEntityView(m.view) ? EntityView(h, m) : null,
+        m.access === "private" && m.view === "forgotten" ? ForgottenView(h, m) : null,
+        m.access === "private" && m.view === "saved" ? SavedView(h, m) : null,
+        m.access === "private" && m.view === "playlists" ? PublicShelf(h, m) : null,
+        m.view === "upcoming" ? h.div.key("upcoming").attr("id", "upcoming") : null,
+      );
+  },
 });

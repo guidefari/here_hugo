@@ -5,22 +5,18 @@ import type { Slot } from "./slot";
 
 type Art = {
   readonly front: string | null;
-  readonly behind: "record" | ReadonlyArray<string>;
+  readonly behind?: ReadonlyArray<string>;
 };
 
 const peeking = 4;
 
-const Stack = Room.fragment((h, { front, behind }: Art, title: string) =>
-  behind === "record"
-    ? h.div
-        .class("deck")
-        .children(h.div.class("disc").attr("aria-hidden", "true"), Cover(h, front, title, true))
-    : h.div
-        .class("deck bin")
-        .children(
-          ...behind.slice(0, peeking).map((art) => Cover(h, art, "")),
-          Cover(h, front, title, true),
-        ),
+const Stack = Room.fragment((h, { front, behind = [] }: Art, title: string) =>
+  h.div
+    .class(behind.length ? "cover-stack bin" : "cover-stack")
+    .children(
+      ...behind.slice(0, peeking).map((art) => Cover(h, art, "")),
+      Cover(h, front, title, true),
+    ),
 );
 
 export const binOf = (covers: ReadonlyArray<string | null>): Art => {
