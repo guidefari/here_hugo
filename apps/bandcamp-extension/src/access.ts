@@ -61,6 +61,12 @@ const challengeOf = (verifier: string) =>
     Effect.map((digest) => Base64Url.encode(new Uint8Array(digest))),
   );
 
+// Cloudflare Access can refuse a PKCE challenge that starts with "-" or "_".
+const proofKey = Effect.gen(function* () {
+  const verifier = yield* random;
+  return { verifier, challenge: yield* challengeOf(verifier) };
+}).pipe(Effect.repeat({ until: ({ challenge }) => /^[A-Za-z0-9]/.test(challenge) }));
+
 const refreshEarlyMs = 30_000;
 
 const make = Effect.gen(function* () {
@@ -118,7 +124,7 @@ const make = Effect.gen(function* () {
   );
 
   const authorize = Effect.fn("Access.authorize")(function* (server: Server, clientId: string) {
-    const verifier = yield* random;
+    const { verifier, challenge } = yield* proofKey;
     const state = yield* random;
     const url = new URL(server.authorization_endpoint);
     url.search = new URLSearchParams({
@@ -127,7 +133,7 @@ const make = Effect.gen(function* () {
       response_type: "code",
       resource,
       state,
-      code_challenge: yield* challengeOf(verifier),
+      code_challenge: challenge,
       code_challenge_method: "S256",
     }).toString();
     const returned = URL.parse(yield* signIn.open(url.href));

@@ -1,5 +1,3 @@
-import { qualifiesForScrobble } from "@planetaryescape/opensound";
-
 export type Moment = {
   readonly mediaMs: number;
   readonly clockMs: number;
@@ -33,5 +31,7 @@ export function advance(listen: Listen, now: Moment): Listen {
 export const countsAt = (durationMs: number) =>
   durationMs > 30_000 ? Math.min(durationMs / 2, 240_000) : null;
 
-export const counts = (listen: Pick<Listen, "durationMs" | "listenedMs">) =>
-  qualifiesForScrobble(Math.round(listen.durationMs), Math.round(listen.listenedMs)) === true;
+export function counts(listen: Pick<Listen, "durationMs" | "listenedMs">) {
+  const needed = countsAt(Math.round(listen.durationMs));
+  return needed !== null && Math.round(listen.listenedMs) >= needed;
+}
