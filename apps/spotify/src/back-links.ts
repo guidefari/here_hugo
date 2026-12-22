@@ -3,6 +3,18 @@ import { Option, Schema } from "effect";
 const Entry = Schema.Struct({ depth: Schema.Int });
 const decodeEntry = Schema.decodeUnknownOption(Entry);
 
+function isBackLink(target: EventTarget | null): target is HTMLAnchorElement {
+  return (
+    target !== null &&
+    "tagName" in target &&
+    target.tagName === "A" &&
+    "dataset" in target &&
+    typeof target.dataset === "object" &&
+    target.dataset !== null &&
+    "back" in target.dataset
+  );
+}
+
 export function watchBackLinks(view: Window) {
   let depth = 0;
   const track = (next: number) => {
@@ -20,13 +32,7 @@ export function watchBackLinks(view: Window) {
     if (depth === 0 || event.defaultPrevented || event.button !== 0 || modified) {
       return;
     }
-    const target = event.target;
-    if (
-      target !== null &&
-      "matches" in target &&
-      typeof target.matches === "function" &&
-      target.matches("a[data-back]")
-    ) {
+    if (isBackLink(event.target)) {
       event.preventDefault();
       view.history.back();
     }
