@@ -37,7 +37,7 @@ export const likedPage = Schema.Struct({
 });
 const PrivateSong = LikedTrack;
 type Song = typeof PrivateSong.Type;
-const snapshot = Schema.decodeUnknownSync(
+const decodeSnapshot = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({
       checked: Schema.Int,
@@ -46,6 +46,17 @@ const snapshot = Schema.decodeUnknownSync(
     }),
   ),
 );
+let cachedSnapshotRaw: string | null = null;
+let cachedSnapshotValue: ReturnType<typeof decodeSnapshot> | undefined;
+function snapshot(raw: string) {
+  if (cachedSnapshotRaw === raw && cachedSnapshotValue !== undefined) {
+    return cachedSnapshotValue;
+  }
+  const parsed = decodeSnapshot(raw);
+  cachedSnapshotRaw = raw;
+  cachedSnapshotValue = parsed;
+  return parsed;
+}
 const progress = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({

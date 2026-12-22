@@ -38,17 +38,18 @@ export function listeningArchive(
   }
   return listeningVisibility(current).pipe(
     Effect.flatMap((hidden) =>
-      readListeningArchive(binding, { cursor: cursor.value, now, hidden }).pipe(
-        Effect.flatMap((page) =>
-          visibleApple(current, hidden).pipe(
-            Effect.map((apple) => (apple?.songs.length ? { ...page, apple } : page)),
-          ),
-        ),
-        Effect.flatMap((page) =>
-          loadLikeAssociations(current, hidden).pipe(
-            Effect.map((links) => ({ ...page, recent: withPlayRefs(page.recent, links) })),
-          ),
-        ),
+      Effect.all(
+        [
+          readListeningArchive(binding, { cursor: cursor.value, now, hidden }),
+          visibleApple(current, hidden),
+          loadLikeAssociations(current, hidden),
+        ],
+        { concurrency: "unbounded" },
+      ).pipe(
+        Effect.map(([page, apple, links]) => {
+          const withRefs = { ...page, recent: withPlayRefs(page.recent, links) };
+          return apple?.songs.length ? { ...withRefs, apple } : withRefs;
+        }),
       ),
     ),
     Effect.flatMap((page) =>

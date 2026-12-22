@@ -13,6 +13,7 @@ import { readLabelPlays } from "./label-plays";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { bandcampLabels } from "./bandcamp-labels";
 import { enrichmentStatus } from "./label-enrichment";
+import { memoizeByRaw } from "./hot-cache";
 
 export const indexKey = "labels:v1";
 const Credit = Schema.Struct({
@@ -29,7 +30,7 @@ const Index = Schema.Struct({
   next: Schema.Int,
   turn: Schema.Int,
 });
-const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Index));
+const decode = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Index)));
 export async function readIndex(store: Store) {
   const raw = await store.get(indexKey);
   return raw
@@ -54,19 +55,22 @@ export async function releaseMetadata(store: Store, editions: ReadonlyArray<Edit
     };
   });
 }
-const likes = Schema.decodeUnknownSync(
-  Schema.fromJsonString(
-    Schema.Struct({
-      tracks: Schema.Array(
-        Schema.Struct({
-          ...SavedTrack.fields,
-          albumId: Schema.optionalKey(Schema.NullOr(SavedTrack.fields.trackId)),
-        }),
-      ),
-    }),
+const likes = memoizeByRaw(
+  Schema.decodeUnknownSync(
+    Schema.fromJsonString(
+      Schema.Struct({
+        tracks: Schema.Array(
+          Schema.Struct({
+            ...SavedTrack.fields,
+            albumId: Schema.optionalKey(Schema.NullOr(SavedTrack.fields.trackId)),
+          }),
+        ),
+      }),
+    ),
   ),
 );
-const apple = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
+const appleSongs = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot)));
+const appleAlbums = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot)));
 export const spotifyAlbum = (id: string) => `https://open.spotify.com/album/${id}`;
 export async function library(store: Store) {
   const [songs, albums, saved, hidden] = await Promise.all([
@@ -86,13 +90,13 @@ export async function library(store: Store) {
       }
     }
   }
-  for (const song of songs ? apple(songs).items : []) {
+  for (const song of songs ? appleSongs(songs).items : []) {
     const entry = appleEdition(song);
     if (entry && visible(entry, hidden)) {
       entries.set(entry.url, entry);
     }
   }
-  for (const album of albums ? apple(albums).items : []) {
+  for (const album of albums ? appleAlbums(albums).items : []) {
     const { url, title, artist, image } = album;
     if (!url?.includes("/album/")) {
       continue;

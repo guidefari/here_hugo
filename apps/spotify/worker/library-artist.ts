@@ -7,10 +7,18 @@ import { ArtistTarget } from "../shared/library-artist";
 import type { LibraryArtistPage } from "../shared/library-artist";
 import { readArtistCredits, withArtistRefs } from "./library-artists";
 import { listeningVisibility } from "./listening-visibility";
+import { memoizeByRaw } from "./hot-cache";
 import type { Store } from "./poll";
 
 const parseTarget = Schema.decodeUnknownOption(ArtistTarget);
-const parseSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(LikedSnapshot));
+const parseSnapshotSync = memoizeByRaw(
+  Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)),
+);
+const parseSnapshot = (raw: string) =>
+  Effect.try({
+    try: () => parseSnapshotSync(raw),
+    catch: () => new ListeningUnavailable(),
+  });
 type Page = typeof LibraryArtistPage.Type;
 
 export function libraryArtist(request: Request, current: Store) {

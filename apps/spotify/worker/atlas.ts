@@ -32,6 +32,7 @@ export function visibleAtlas(data: Atlas, hidden: typeof ListeningVisibility.Typ
 }
 
 const cursor = Schema.decodeUnknownOption(Schema.fromJsonString(ListeningCursor));
+const atlasCache = new Map<string, { raw: string; data: Atlas }>();
 export async function readAtlas(store: Pick<Store, "get">, year: string) {
   if (!atlasYears.includes(year)) {
     return null;
@@ -40,9 +41,15 @@ export async function readAtlas(store: Pick<Store, "get">, year: string) {
   if (!raw) {
     return null;
   }
+  const cached = atlasCache.get(year);
+  if (cached && cached.raw === raw) {
+    return cached.data;
+  }
   const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return decodeAtlas(await new Response(stream).json());
+  const data = decodeAtlas(await new Response(stream).json());
+  atlasCache.set(year, { raw, data });
+  return data;
 }
 export async function atlasResponse(request: Request, store: Store, db?: D1Database) {
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };

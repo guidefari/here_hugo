@@ -88,9 +88,13 @@ export const readBandcampReleases = Effect.fn("Bandcamp.readReleases")(function*
   if (ids.size === 0) {
     return noBandcampReleases;
   }
-  const accountId = yield* ownerId(binding);
+  const db = drizzle(binding);
+  const owner = db
+    .select({ accountId: historySync.accountId })
+    .from(historySync)
+    .where(eq(historySync.source, "spotify"));
   const rows = yield* attempt("read", () =>
-    drizzle(binding)
+    db
       .selectDistinct({
         trackId: bandcampPlays.trackId,
         url: bandcampPlays.url,
@@ -99,7 +103,7 @@ export const readBandcampReleases = Effect.fn("Bandcamp.readReleases")(function*
       .from(bandcampPlays)
       .where(
         and(
-          eq(bandcampPlays.accountId, accountId),
+          eq(bandcampPlays.accountId, owner),
           sql`${bandcampPlays.trackId} in (select value from json_each(${JSON.stringify([...ids])}))`,
         ),
       ),
@@ -125,9 +129,13 @@ const isAlbumLink = Schema.is(BandcampAlbumLink);
 export const readSavedBandcampAlbums = Effect.fn("Bandcamp.readSavedAlbums")(function* (
   binding: D1Database,
 ) {
-  const accountId = yield* ownerId(binding);
+  const db = drizzle(binding);
+  const owner = db
+    .select({ accountId: historySync.accountId })
+    .from(historySync)
+    .where(eq(historySync.source, "spotify"));
   const rows = yield* attempt("read", () =>
-    drizzle(binding)
+    db
       .select({
         title: libraryEntries.title,
         artist: libraryEntries.artist,
@@ -136,7 +144,7 @@ export const readSavedBandcampAlbums = Effect.fn("Bandcamp.readSavedAlbums")(fun
       .from(libraryEntries)
       .where(
         and(
-          eq(libraryEntries.accountId, accountId),
+          eq(libraryEntries.accountId, owner),
           eq(libraryEntries.service, "bandcamp"),
           eq(libraryEntries.kind, "album"),
         ),

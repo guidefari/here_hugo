@@ -24,16 +24,20 @@ import {
 } from "./recording-directory";
 import type { Edition } from "./recording-directory";
 import { releaseMetadata } from "./record-labels";
+import { memoizeByRaw } from "./hot-cache";
 
 const part = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
 );
 const item = Schema.decodeUnknownSync(ArchiveItem);
-const decodeLikes = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.Struct({ tracks: Schema.Array(SavedTrack) })),
+const decodeLikes = memoizeByRaw(
+  Schema.decodeUnknownSync(
+    Schema.fromJsonString(Schema.Struct({ tracks: Schema.Array(SavedTrack) })),
+  ),
 );
-const decodeCatalogue = Schema.decodeUnknownSync(Schema.fromJsonString(Catalogue));
-const decodeApple = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
+const decodeCatalogue = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Catalogue)));
+const decodeApple = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot)));
+const decodeDirectoryCached = memoizeByRaw(decodeDirectory);
 const recent = Schema.decodeUnknownSync(Schema.fromJsonString(AppleRecent));
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const empty = (status: number) => new Response(null, { status, headers });
@@ -237,7 +241,7 @@ async function page(id: string, store: Store, db: D1Database, now: number, art?:
     Effect.runPromise(listeningVisibility(store)),
     store.get(directoryKey),
   ]);
-  const directory = raw ? decodeDirectory(raw) : null;
+  const directory = raw ? decodeDirectoryCached(raw) : null;
   const group = directory?.groups.find((items) => items.some((e) => e.id === id)) ?? [];
   const editions = new Map(group.filter((e) => visible(e, hidden)).map((e) => [e.id, e]));
   if (group.length && !editions.has(id)) {

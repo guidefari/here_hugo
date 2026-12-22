@@ -5,11 +5,19 @@ import type { LibraryItem } from "../../../packages/spotify-api/saved-library";
 import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { splitSpotifyCredit } from "../shared/credit-split";
+import { memoizeByRaw } from "./hot-cache";
 import type { Store } from "./poll";
 
 type Index = typeof ArtistCreditIndex.Type;
 type Ref = typeof LibraryArtistRef.Type;
-const parseIndex = Schema.decodeUnknownEffect(Schema.fromJsonString(ArtistCreditIndex));
+const parseIndexSync = memoizeByRaw(
+  Schema.decodeUnknownSync(Schema.fromJsonString(ArtistCreditIndex)),
+);
+const parseIndex = (raw: string) =>
+  Effect.try({
+    try: () => parseIndexSync(raw),
+    catch: () => new ListeningUnavailable(),
+  });
 
 export const readArtistCredits = Effect.fn("Listening.artistCredits")(function* (current: Store) {
   const raw = yield* Effect.tryPromise({

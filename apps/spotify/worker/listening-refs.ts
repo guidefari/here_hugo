@@ -4,12 +4,9 @@ import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-a
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { LibraryAlbumRef } from "../../../packages/spotify-api/saved-library";
 import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
-import {
-  artistRefsFor,
-  commaNamesIn,
-  creditSplitter,
-  optionalArtistCredits,
-} from "./library-artists";
+import { artistCreditsKey, ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
+import { memoizeByRaw } from "./hot-cache";
+import { artistRefsFor, commaNamesIn, creditSplitter } from "./library-artists";
 import type { Store } from "./poll";
 
 type Hidden = typeof ListeningVisibility.Type;
@@ -33,23 +30,41 @@ export type LikeAssociations = {
   readonly hidden: Hidden;
 };
 
-const parseSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(LikedSnapshot));
+const decodeSnapshot = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)));
+const decodeCredits = memoizeByRaw(
+  Schema.decodeUnknownSync(Schema.fromJsonString(ArtistCreditIndex)),
+);
 const spotifyTrack = /^spotify:track:([a-zA-Z0-9]{22})$/;
+
+let cachedAssocKey: { likes: string; credits: string; hidden: string } | null = null;
+let cachedAssocValue: LikeAssociations | null = null;
 
 export function loadLikeAssociations(current: Store, hidden: Hidden) {
   return Effect.gen(function* () {
-    const raw = yield* Effect.tryPromise(() => current.get("spotify:likes:v1"));
-    if (raw === null) {
+    const [rawLikes, rawCredits] = yield* Effect.all(
+      [
+        Effect.tryPromise(() => current.get("spotify:likes:v1")),
+        Effect.tryPromise(() => current.get(artistCreditsKey)),
+      ],
+      { concurrency: "unbounded" },
+    );
+    if (rawLikes === null || rawCredits === null) {
       return null;
     }
-    const snapshot = yield* parseSnapshot(raw);
+    const hiddenKey = JSON.stringify(hidden);
+    if (
+      cachedAssocKey !== null &&
+      cachedAssocKey.likes === rawLikes &&
+      cachedAssocKey.credits === rawCredits &&
+      cachedAssocKey.hidden === hiddenKey
+    ) {
+      return cachedAssocValue;
+    }
+    const snapshot = yield* Effect.try(() => decodeSnapshot(rawLikes));
     if (snapshot.completed <= 0) {
       return null;
     }
-    const index = yield* optionalArtistCredits(current);
-    if (!index) {
-      return null;
-    }
+    const index = yield* Effect.try(() => decodeCredits(rawCredits));
     const likes = new Map<string, Like>();
     const albums = new Map<string, Array<AlbumLike>>();
     const split = creditSplitter(
@@ -68,7 +83,10 @@ export function loadLikeAssociations(current: Store, hidden: Hidden) {
         }
       }
     }
-    return { likes, albums, split, index, hidden } satisfies LikeAssociations;
+    const built = { likes, albums, split, index, hidden } satisfies LikeAssociations;
+    cachedAssocKey = { likes: rawLikes, credits: rawCredits, hidden: hiddenKey };
+    cachedAssocValue = built;
+    return built;
   }).pipe(Effect.option, Effect.map(Option.getOrNull));
 }
 

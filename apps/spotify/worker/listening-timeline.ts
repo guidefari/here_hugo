@@ -140,11 +140,12 @@ export async function listeningTimeline(
     if (cursor) {
       observedThrough = cursor.uri === "" ? cursor.at - 1 : cursor.at;
     }
-    const [plays, windows] = await Promise.all([
+    const [plays, windows, links] = await Promise.all([
       Effect.runPromise(
         readListeningArchive(db, { hidden, since, now: until, cursor, limit: pageSize + 1 }),
       ),
       observations(db, hidden, since, observedThrough),
+      Effect.runPromise(loadLikeAssociations(current, hidden)),
     ]);
     const merged = [
       ...plays.recent.map(
@@ -153,9 +154,6 @@ export async function listeningTimeline(
       ...windows,
     ].sort((a, b) => position(b).at - position(a).at);
     const pageEntries = merged.slice(0, pageSize);
-    const links = pageEntries.some((entry) => entry.kind === "play")
-      ? await Effect.runPromise(loadLikeAssociations(current, hidden))
-      : null;
     const uris = pageEntries.map((entry) => (entry.kind === "play" ? entry.uri : null));
     const [releases, labels] = await Promise.all([
       Effect.runPromise(bandcampReleases(db, uris)),

@@ -10,9 +10,17 @@ import { bandcampAlbumUrl } from "./bandcamp-albums";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 import { distinctArtistRefs, optionalArtistCredits, withArtistRefs } from "./library-artists";
+import { memoizeByRaw } from "./hot-cache";
 
 const parseTarget = Schema.decodeUnknownOption(AlbumTarget);
-const parseSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(LikedSnapshot));
+const parseSnapshotSync = memoizeByRaw(
+  Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)),
+);
+const parseSnapshot = (raw: string) =>
+  Effect.try({
+    try: () => parseSnapshotSync(raw),
+    catch: () => new ListeningUnavailable(),
+  });
 
 export function libraryAlbum(request: Request, current: Store, binding?: D1Database) {
   const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };

@@ -24,11 +24,26 @@ import {
   withArtistRefs,
 } from "./library-artists";
 import { listeningVisibility } from "./listening-visibility";
+import { memoizeByRaw } from "./hot-cache";
 import type { Store } from "./poll";
 
 const parseTarget = Schema.decodeUnknownOption(CreditTarget);
-const parseSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(LikedSnapshot));
-const parseIndex = Schema.decodeUnknownEffect(Schema.fromJsonString(ArtistCreditIndex));
+const parseSnapshotSync = memoizeByRaw(
+  Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)),
+);
+const parseSnapshot = (raw: string) =>
+  Effect.try({
+    try: () => parseSnapshotSync(raw),
+    catch: () => new ListeningUnavailable(),
+  });
+const parseIndexSync = memoizeByRaw(
+  Schema.decodeUnknownSync(Schema.fromJsonString(ArtistCreditIndex)),
+);
+const parseIndex = (raw: string) =>
+  Effect.try({
+    try: () => parseIndexSync(raw),
+    catch: () => new ListeningUnavailable(),
+  });
 const parseHistory = Schema.decodeUnknownSync(
   Schema.Array(
     Schema.Struct({

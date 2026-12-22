@@ -38,6 +38,7 @@ import { loadLikeAssociations, playRefs } from "./listening-refs";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
 import { handleListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
+import { createHotStore, edgeCached, isLiveKv, memoizeByRaw } from "./hot-cache";
 
 interface Environment extends ListenerEnv, BandcampEnv {
   readonly CURRENT: Store;
@@ -68,6 +69,58 @@ async function observeRequest(
 const idle = { state: "idle", track: null };
 const spotifyTrackUrl = /^https:\/\/open\.spotify\.com\/track\/([a-zA-Z0-9]{22})$/;
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(NowPlaying));
+const decodeCatalogue = memoizeByRaw(Schema.decodeUnknownOption(Schema.fromJsonString(Catalogue)));
+const decodeEnrichment = memoizeByRaw(
+  Schema.decodeUnknownOption(Schema.fromJsonString(Enrichment)),
+);
+
+function hashText(value: string) {
+  let hash = 2_166_136_261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16_777_619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+async function visibilityStamp(store: Store) {
+  const raw = await store.get("listening:hidden").catch(() => null);
+  return raw === null ? "0" : hashText(raw);
+}
+
+function edgeTtl(pathname: string, url: URL, now: number): number {
+  if (pathname === "/api/listening/credit-names" || pathname === "/api/listening/forgotten") {
+    return 300;
+  }
+  if (pathname === "/api/listening/labels" || pathname === "/api/playlists") {
+    return 120;
+  }
+  if (pathname === "/api/listening") {
+    return 45;
+  }
+  if (pathname === "/api/listening/archive") {
+    return 15;
+  }
+  if (pathname === "/api/listening/timeline") {
+    const day = url.searchParams.get("day") ?? "";
+    const yesterday = new Date(now - 86_400_000).toISOString().slice(0, 10);
+    return day && day < yesterday ? 3600 : 15;
+  }
+  if (pathname === "/api/listening/entities") {
+    const month = url.searchParams.get("month") ?? "";
+    const currentMonth = new Date(now).toISOString().slice(0, 7);
+    return month && month < currentMonth ? 300 : 45;
+  }
+  if (
+    pathname === "/api/listening/recording" ||
+    pathname === "/api/listening/library/album" ||
+    pathname === "/api/listening/library/artist" ||
+    pathname === "/api/listening/library/credit"
+  ) {
+    return 60;
+  }
+  return 0;
+}
 const snapshot = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Struct({
@@ -103,6 +156,8 @@ export default {
   ) {
     const url = new URL(request.url);
     const { pathname } = url;
+    const liveKv = isLiveKv(env.CURRENT);
+    const current = liveKv ? createHotStore(env.CURRENT, { kvEdgeTtl: true }) : env.CURRENT;
     const artwork: ArtworkLookup = {
       fetch: (input, init) => fetch(input, init),
       archive: artworkArchive(env.COVERS, (task) => ctx?.waitUntil(task)),
@@ -126,113 +181,132 @@ export default {
       return bandcampConnect(request, (input, init) => fetch(input, init));
     }
     if (pathname === "/api/bandcamp" || pathname.startsWith("/api/bandcamp/")) {
-      return bandcamp(request, env, Date.now());
+      return bandcamp(request, { ...env, CURRENT: current }, Date.now());
     }
     if (pathname === "/api/health") {
       return historyHealth(request, env.HISTORY, Date.now());
     }
     if (pathname === "/api/auth/spotify/callback") {
-      return connect(request, env.CURRENT);
+      return connect(request, current);
     }
     if (pathname.startsWith("/api/listener/") || pathname.startsWith("/api/auth/gbfm/")) {
       if (env.LISTENER_STATE) {
-        return handleListener(request, env);
+        return handleListener(request, { ...env, CURRENT: current });
       }
       return Response.json(
         { kind: "unavailable" },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
+    const now = Date.now();
+    const cached = async (produce: () => Promise<Response>) => {
+      const ttlSeconds = liveKv && request.method === "GET" ? edgeTtl(pathname, url, now) : 0;
+      if (ttlSeconds <= 0) {
+        return produce();
+      }
+      const v = await visibilityStamp(current);
+      const dayKey =
+        pathname === "/api/listening/forgotten"
+          ? `&d=${new Date(now).toISOString().slice(0, 10)}`
+          : "";
+      const cacheKey = `https://music-edge.invalid${pathname}${url.search}${url.search ? "&" : "?"}v=${v}${dayKey}`;
+      return edgeCached({ cacheName: "music-api-v1", cacheKey, ttlSeconds, ctx }, produce);
+    };
     if (pathname === "/api/listening/history/summary") {
-      return historySummary(request, env.CURRENT);
+      return historySummary(request, current);
     }
     if (pathname === "/api/listening/history") {
-      return atlasResponse(request, env.CURRENT, env.HISTORY);
+      return atlasResponse(request, current, env.HISTORY);
     }
     if (pathname === "/api/listening/labels") {
-      return labelLibrary(request, env.CURRENT, env.HISTORY);
+      return cached(() => labelLibrary(request, current, env.HISTORY));
     }
     if (pathname === "/api/listening/recording") {
-      return observeRequest("listening.recording", ctx, () =>
-        recording(request, env.HISTORY, env.CURRENT, Date.now(), {
-          fetch: (input, init) => fetch(input, init),
-        }),
+      return cached(() =>
+        observeRequest("listening.recording", ctx, () =>
+          recording(request, env.HISTORY, current, now, {
+            fetch: (input, init) => fetch(input, init),
+          }),
+        ),
       );
     }
     if (pathname === "/api/listening/timeline") {
-      return observeRequest("listening.timeline", ctx, () =>
-        listeningTimeline(request, env.HISTORY, env.CURRENT, Date.now(), artwork),
+      return cached(() =>
+        observeRequest("listening.timeline", ctx, () =>
+          listeningTimeline(request, env.HISTORY, current, now, artwork),
+        ),
       );
     }
     if (pathname === "/api/listening/archive") {
-      return listeningArchive(request, env.HISTORY, env.CURRENT, Date.now(), artwork);
+      return cached(() => listeningArchive(request, env.HISTORY, current, now, artwork));
     }
     if (pathname === "/api/listening/saved") {
-      return savedLibrary(request, env.HISTORY, env.CURRENT, artwork);
+      return savedLibrary(request, env.HISTORY, current, artwork);
     }
     if (pathname === "/api/listening/library/album") {
-      return libraryAlbum(request, env.CURRENT, env.HISTORY);
+      return cached(() => libraryAlbum(request, current, env.HISTORY));
     }
     if (pathname === "/api/listening/library/artist") {
-      return libraryArtist(request, env.CURRENT);
+      return cached(() => libraryArtist(request, current));
     }
     if (pathname === "/api/listening/library/credit") {
-      return libraryCredit(request, env.HISTORY, env.CURRENT);
+      return cached(() => libraryCredit(request, env.HISTORY, current));
     }
     if (pathname === "/api/listening/credit-names") {
-      return creditNames(request, env.CURRENT);
+      return cached(() => creditNames(request, current));
     }
     if (pathname === "/api/listening/entities") {
-      return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), artwork);
+      return cached(() => listeningEntities(request, env.HISTORY, current, now, artwork));
     }
     if (pathname === "/api/listening/forgotten") {
-      return forgottenAlbums(request, env.CURRENT, Date.now());
+      return cached(() => forgottenAlbums(request, current, now));
     }
     if (pathname === "/api/listening") {
-      return listening(request, env.HISTORY, env.CURRENT, Date.now(), artwork);
+      return cached(() => listening(request, env.HISTORY, current, now, artwork));
     }
     if (pathname === "/api/playlists" && request.method === "GET") {
-      const headers = { "Cache-Control": "no-store" };
-      const raw = await env.CURRENT.get("catalogue:public");
-      const value = Schema.decodeUnknownOption(Schema.fromJsonString(Catalogue))(raw);
-      if (Option.isNone(value)) {
-        return new Response(null, { status: 503, headers });
-      }
-      const extra = await env.CURRENT.get("catalogue:enrichment").catch(() => null);
-      const enrichment = extra
-        ? Schema.decodeUnknownOption(Schema.fromJsonString(Enrichment))(extra)
-        : Option.none();
-      const catalogue = Option.isSome(enrichment)
-        ? applyEnrichment(value.value, enrichment.value)
-        : value.value;
-      const page = cataloguePage(catalogue, url.searchParams);
-      return Response.json(page.data, { status: page.status, headers });
+      return cached(async () => {
+        const headers = { "Cache-Control": "no-store" };
+        const [raw, extra] = await Promise.all([
+          current.get("catalogue:public"),
+          current.get("catalogue:enrichment").catch(() => null),
+        ]);
+        const value = raw === null ? Option.none() : decodeCatalogue(raw);
+        if (Option.isNone(value)) {
+          return new Response(null, { status: 503, headers });
+        }
+        const enrichment = extra ? decodeEnrichment(extra) : Option.none();
+        const catalogue = Option.isSome(enrichment)
+          ? applyEnrichment(value.value, enrichment.value)
+          : value.value;
+        const page = cataloguePage(catalogue, url.searchParams);
+        return Response.json(page.data, { status: page.status, headers });
+      });
     }
     if (pathname !== "/api/now-playing") {
       return new Response(null, { status: 403 });
     }
     if (request.method === "GET") {
       const job = musicJob("spotify.feed", "snapshot");
-      const current = await env.CURRENT.get(key).catch(() => undefined);
-      const saved = current ? Option.getOrUndefined(snapshot(current)) : undefined;
+      const rawCurrent = await current.get(key).catch(() => undefined);
+      const saved = rawCurrent ? Option.getOrUndefined(snapshot(rawCurrent)) : undefined;
       const fresh = !!saved && saved.observed > Date.now() - 90_000;
-      ctx?.waitUntil(job.finish(current !== undefined && (!current || !!saved)));
-      if (current === undefined) {
+      ctx?.waitUntil(job.finish(rawCurrent !== undefined && (!rawCurrent || !!saved)));
+      if (rawCurrent === undefined) {
         return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
       }
       const spotify =
         saved?.state === "playing" && saved.track && fresh
           ? { service: saved.service, state: saved.state, track: saved.track }
           : idle;
-      const state = await latestPlayback(
-        env.CURRENT,
-        { current: spotify, playing: spotify !== idle, since: saved?.since },
-        Date.now(),
-      );
-      const visibility = await listeningVisibility(env.CURRENT).pipe(
-        Effect.option,
-        Effect.runPromise,
-      );
+      const [state, visibility] = await Promise.all([
+        latestPlayback(
+          current,
+          { current: spotify, playing: spotify !== idle, since: saved?.since },
+          Date.now(),
+        ),
+        listeningVisibility(current).pipe(Effect.option, Effect.runPromise),
+      ]);
       if (Option.isNone(visibility)) {
         return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
       }
@@ -240,7 +314,7 @@ export default {
         return Response.json(idle, { headers: { "Cache-Control": "no-store" } });
       }
       if (!state.track && url.searchParams.get("recent") === "apple") {
-        const recentApple = await recentAppleTrack(env.CURRENT, visibility.value, Date.now());
+        const recentApple = await recentAppleTrack(current, visibility.value, Date.now());
         if (recentApple) {
           return Response.json(
             { ...idle, recentApple },
@@ -248,7 +322,7 @@ export default {
           );
         }
       }
-      const body = await playbackRefs(state, env.CURRENT, visibility.value);
+      const body = await playbackRefs(state, current, visibility.value);
       return Response.json(body, { headers: { "Cache-Control": "no-store" } });
     }
     if (

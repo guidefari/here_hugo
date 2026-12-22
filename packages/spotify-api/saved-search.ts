@@ -19,6 +19,23 @@ function normalize(text: string) {
     .trim();
 }
 
+type NormalizedFields = readonly [string, string, string];
+const fieldCache = new WeakMap<Searchable, NormalizedFields>();
+
+function normalizedFields(item: Searchable): NormalizedFields {
+  const cached = fieldCache.get(item);
+  if (cached) {
+    return cached;
+  }
+  const fields: NormalizedFields = [
+    normalize(item.title),
+    normalize(item.artist),
+    normalize(item.album),
+  ];
+  fieldCache.set(item, fields);
+  return fields;
+}
+
 export function savedSearch(query: string) {
   const phrase = normalize(query);
   const terms = [...new Set(phrase.split(" ").filter(Boolean))];
@@ -29,14 +46,22 @@ export function savedSearch(query: string) {
     if (terms.length === 0) {
       return null;
     }
-    const fields = [item.title, item.artist, item.album].map(normalize);
-    if (!terms.every((term) => fields.some((field) => field.includes(term)))) {
+    const fields = normalizedFields(item);
+    if (
+      !terms.every(
+        (term) => fields[0].includes(term) || fields[1].includes(term) || fields[2].includes(term),
+      )
+    ) {
       return null;
     }
-    if (fields.includes(phrase)) {
+    if (fields[0] === phrase || fields[1] === phrase || fields[2] === phrase) {
       return 0;
     }
-    const words = new Set(fields.flatMap((field) => field.split(" ")));
+    const words = new Set([
+      ...fields[0].split(" "),
+      ...fields[1].split(" "),
+      ...fields[2].split(" "),
+    ]);
     return terms.every((term) => words.has(term)) ? 1 : 2;
   };
 }

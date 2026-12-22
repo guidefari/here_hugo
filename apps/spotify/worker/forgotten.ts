@@ -49,11 +49,16 @@ export function forgottenAlbums(request: Request, current: Store, now: number) {
   const everything = new URL(request.url).searchParams.get("list") === "all";
   const day = new Date(now).toISOString().slice(0, 10);
   return Effect.gen(function* () {
-    const hidden = yield* listeningVisibility(current);
-    const raw = yield* Effect.tryPromise({
-      try: () => current.get(forgottenKey),
-      catch: () => new ListeningUnavailable(),
-    });
+    const [hidden, raw] = yield* Effect.all(
+      [
+        listeningVisibility(current),
+        Effect.tryPromise({
+          try: () => current.get(forgottenKey),
+          catch: () => new ListeningUnavailable(),
+        }),
+      ],
+      { concurrency: "unbounded" },
+    );
     const saved = Option.getOrNull(decodeSaved(raw));
     const ranked = (saved?.albums ?? [])
       .filter(

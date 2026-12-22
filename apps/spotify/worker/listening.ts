@@ -43,16 +43,18 @@ export async function listening(
   }
   return listeningVisibility(current).pipe(
     Effect.flatMap((hidden) =>
-      readListening(binding, { days: days.value, cursor: cursor.value, now, hidden }).pipe(
-        Effect.flatMap((page) =>
-          loadLikeAssociations(current, hidden).pipe(
-            Effect.map((links) => ({
-              ...page,
-              recent: withPlayRefs(page.recent, links),
-              albums: withAlbumRankRefs(page.albums, links),
-            })),
-          ),
-        ),
+      Effect.all(
+        [
+          readListening(binding, { days: days.value, cursor: cursor.value, now, hidden }),
+          loadLikeAssociations(current, hidden),
+        ],
+        { concurrency: "unbounded" },
+      ).pipe(
+        Effect.map(([page, links]) => ({
+          ...page,
+          recent: withPlayRefs(page.recent, links),
+          albums: withAlbumRankRefs(page.albums, links),
+        })),
       ),
     ),
     Effect.flatMap((page) =>

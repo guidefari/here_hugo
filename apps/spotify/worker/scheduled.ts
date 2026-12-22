@@ -26,6 +26,7 @@ import { reporter } from "./monitor/collectors";
 import { poll } from "./poll";
 import type { Store } from "./poll";
 import { spotifyCooling } from "../../../packages/spotify-api/cooldown";
+import { invalidateHotKey } from "./hot-cache";
 
 interface Collectors extends ListenerEnv {
   readonly CURRENT: Store;
@@ -73,7 +74,24 @@ export async function scheduled(
   { scheduledTime: now }: { readonly scheduledTime: number },
   env: Collectors,
 ) {
-  const { CURRENT: store, HISTORY: db } = env;
+  const baseStore: Store = {
+    get: (key) => env.CURRENT.get(key),
+    put: async (key, value, options) => {
+      invalidateHotKey(key);
+      await env.CURRENT.put(key, value, options);
+    },
+  };
+  const remove = env.CURRENT.delete;
+  const store: Store = remove
+    ? {
+        ...baseStore,
+        delete: async (key) => {
+          invalidateHotKey(key);
+          await remove.call(env.CURRENT, key);
+        },
+      }
+    : baseStore;
+  const { HISTORY: db } = env;
   const report = reporter(env.MONITOR, now);
   const minute = Math.floor(now / 60_000);
   const everyFiveMinutes = new Map<number, () => Promise<void>>([
