@@ -27,7 +27,11 @@ const TrackId = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-zA-Z0-9]{2
 export const SavedCursor = Schema.Struct({
   ...SavedFilter.fields,
   after: Schema.Union([
-    Schema.Struct({ savedAt: SavedAt, trackId: TrackId }),
+    Schema.Struct({
+      savedAt: SavedAt,
+      trackId: TrackId,
+      rank: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))),
+    }),
     Schema.Struct({ offset: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))) }),
   ]),
 });

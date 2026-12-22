@@ -1,7 +1,7 @@
 import { Schema } from "effect";
-import { hiddenListeningTrack, listeningLink } from "./listening";
 import type { ListeningVisibility } from "./listening";
-import { SavedTrack, savedPageSize } from "./saved-library";
+import { SavedTrack } from "./saved-library";
+import { savedTrackPage } from "./saved-search";
 import type { SavedCursor, SavedFilter } from "./saved-library";
 import type { Store } from "./token-store";
 import { LikedTrack } from "./liked-metadata";
@@ -182,32 +182,5 @@ export async function liveLikes(
   if (!raw) {
     return null;
   }
-  const after = cursor?.after;
-  const q = filter.q.toLowerCase();
-  const items = [];
-  let nextCursor = null;
-  for (const song of snapshot(raw).tracks) {
-    if (
-      after &&
-      "trackId" in after &&
-      (song.savedAt > after.savedAt ||
-        (song.savedAt === after.savedAt && song.trackId >= after.trackId))
-    ) {
-      continue;
-    }
-    const { trackId, title, artist, album, savedAt } = song;
-    if (q && ![song.title, song.artist, song.album].some((s) => s.toLowerCase().includes(q))) {
-      continue;
-    }
-    const item = { title, artist, album, savedAt, url: listeningLink(`spotify:track:${trackId}`) };
-    if (hiddenListeningTrack(item, hidden)) {
-      continue;
-    }
-    if (items.length === savedPageSize) {
-      return { items, nextCursor, artwork: {} };
-    }
-    items.push(item);
-    nextCursor = JSON.stringify({ ...filter, after: { trackId, savedAt: song.savedAt } });
-  }
-  return { items, nextCursor: null, artwork: {} };
+  return savedTrackPage(snapshot(raw).tracks, filter, cursor, hidden);
 }

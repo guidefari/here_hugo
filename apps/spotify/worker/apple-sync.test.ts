@@ -96,6 +96,51 @@ it("rejects repeated IDs and a changed final head", async () => {
   expect(await store.get(snapshotKey("track"))).toBeNull();
 });
 
+it("searches and ranks the full Apple snapshot before pagination, preserving privacy and artwork", async () => {
+  const store = storage();
+  await store.put(
+    snapshotKey("track"),
+    JSON.stringify({
+      checked: 1,
+      items: Array.from({ length: 45 }, (_, n) => ({
+        title: n < 22 ? "Déjà-vu reprise" : "Déjà-vu",
+        artist: "Beyoncé",
+        album: "Été",
+        url: `https://music.apple.com/za/song/${n + 1}`,
+        savedAt: null,
+        image: "https://is1.mzstatic.com/image/a/240x240.jpg",
+        isrc: "PRIVATE",
+        durationMs: 180_000,
+      })),
+    }),
+  );
+  const hidden = { ...visibleListening, tracks: ["apple:song:23"] };
+  const selected = { ...filter, q: "deja vu" };
+  const first = await liveApple(store, selected, null, hidden);
+  expect(first?.items).toHaveLength(20);
+  expect(first?.items[0]?.url).toBe("https://music.apple.com/za/song/24");
+  expect(first?.items.every((item) => item.title === "Déjà-vu")).toBe(true);
+  const cursor = Schema.decodeUnknownSync(Schema.fromJsonString(SavedCursor))(first?.nextCursor);
+  const last = await liveApple(store, selected, cursor, hidden);
+  expect(last?.items).toHaveLength(20);
+  const finalCursor = Schema.decodeUnknownSync(Schema.fromJsonString(SavedCursor))(
+    last?.nextCursor,
+  );
+  const final = await liveApple(store, selected, finalCursor, hidden);
+  const items = [...(first?.items ?? []), ...(last?.items ?? []), ...(final?.items ?? [])];
+  expect(items).toHaveLength(44);
+  expect(new Set(items.map((item) => item.url)).size).toBe(44);
+  expect(final?.nextCursor).toBeNull();
+  expect(Object.keys(first?.artwork ?? {})).toHaveLength(20);
+  expect(JSON.stringify(items)).not.toMatch(/isrc|PRIVATE|durationMs/);
+  expect(
+    (await liveApple(store, { ...filter, q: "beyonce ete deja" }, null, hidden))?.items,
+  ).toHaveLength(20);
+  expect((await liveApple(store, { ...filter, q: "beyonce absent" }, null, hidden))?.items).toEqual(
+    [],
+  );
+});
+
 it("requires explicit playlist visibility and a single catalog identity, and expires stale views", async () => {
   const store = storage();
   const playlist = SavedFilter.make({ ...filter, kind: "playlist" });

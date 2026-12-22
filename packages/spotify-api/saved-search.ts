@@ -1,0 +1,120 @@
+import { savedPageSize } from "./saved-library";
+import type { SavedCursor, SavedFilter, SavedTrack } from "./saved-library";
+import { hiddenListeningTrack, listeningLink } from "./listening";
+import type { ListeningVisibility } from "./listening";
+
+type Searchable = {
+  readonly title: string;
+  readonly artist: string;
+  readonly album: string;
+};
+
+function normalize(text: string) {
+  return text
+    .normalize("NFKD")
+    .replaceAll(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+export function savedSearch(query: string) {
+  const phrase = normalize(query);
+  const terms = [...new Set(phrase.split(" ").filter(Boolean))];
+  return (item: Searchable): number | null => {
+    if (!query.trim()) {
+      return 0;
+    }
+    if (terms.length === 0) {
+      return null;
+    }
+    const fields = [item.title, item.artist, item.album].map(normalize);
+    if (!terms.every((term) => fields.some((field) => field.includes(term)))) {
+      return null;
+    }
+    if (fields.includes(phrase)) {
+      return 0;
+    }
+    const words = new Set(fields.flatMap((field) => field.split(" ")));
+    return terms.every((term) => words.has(term)) ? 1 : 2;
+  };
+}
+
+export function searchSavedItems<T extends Searchable>(items: ReadonlyArray<T>, query: string) {
+  const relevance = savedSearch(query);
+  return items
+    .flatMap((item) => {
+      const rank = relevance(item);
+      return rank === null ? [] : [{ item, rank }];
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ item }) => item);
+}
+
+export function savedTrackPage(
+  tracks: ReadonlyArray<typeof SavedTrack.Type>,
+  filter: typeof SavedFilter.Type,
+  cursor: typeof SavedCursor.Type | null,
+  hidden: typeof ListeningVisibility.Type,
+) {
+  const relevance = savedSearch(filter.q);
+  const after = cursor?.after;
+  const matches: Array<{
+    track: typeof SavedTrack.Type;
+    rank: number;
+    url: string | null;
+  }> = [];
+  for (const track of tracks) {
+    const rank = relevance(track);
+    const url = listeningLink(`spotify:track:${track.trackId}`);
+    if (rank === null || hiddenListeningTrack({ ...track, url }, hidden)) {
+      continue;
+    }
+    if (after && "trackId" in after) {
+      const alreadySaved =
+        track.savedAt > after.savedAt ||
+        (track.savedAt === after.savedAt && track.trackId >= after.trackId);
+      if (after.rank === undefined && alreadySaved) {
+        continue;
+      }
+      if (
+        after.rank !== undefined &&
+        (rank < after.rank || (rank === after.rank && alreadySaved))
+      ) {
+        continue;
+      }
+    }
+    matches.push({ track, rank, url });
+    if (!filter.q.trim() && matches.length > savedPageSize) {
+      break;
+    }
+  }
+  if (filter.q.trim()) {
+    matches.sort((a, b) => {
+      const order = a.rank - b.rank || b.track.savedAt - a.track.savedAt;
+      if (order || a.track.trackId === b.track.trackId) {
+        return order;
+      }
+      return a.track.trackId < b.track.trackId ? 1 : -1;
+    });
+  }
+  const page = matches.slice(0, savedPageSize);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ track: { title, artist, album, savedAt }, url }) => ({
+      title,
+      artist,
+      album,
+      savedAt,
+      url,
+    })),
+    nextCursor:
+      matches.length > savedPageSize && last
+        ? JSON.stringify({
+            ...filter,
+            after: { trackId: last.track.trackId, savedAt: last.track.savedAt, rank: last.rank },
+          })
+        : null,
+    artwork: {},
+  };
+}

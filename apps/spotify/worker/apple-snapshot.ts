@@ -3,6 +3,7 @@ import type { LibraryResource, LibraryKind } from "@planetaryescape/opensound/ap
 import { Schema } from "effect";
 import { LibraryItem, savedPageSize } from "../../../packages/spotify-api/saved-library";
 import type { SavedCursor, SavedFilter } from "../../../packages/spotify-api/saved-library";
+import { searchSavedItems } from "../../../packages/spotify-api/saved-search";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
@@ -86,11 +87,10 @@ export async function liveApple(
     return { items: [], artwork: {}, nextCursor: null };
   }
   const offset = cursor && "offset" in cursor.after ? cursor.after.offset : 0;
-  const q = filter.q.toLowerCase();
   const artwork: Record<string, string> = {};
   const items: Array<typeof LibraryItem.Type> = [];
   let index = 0;
-  for (const item of snapshot.items) {
+  for (const item of searchSavedItems(snapshot.items, filter.q)) {
     const { artist, album, title, url, savedAt, image } = item;
     const song = url?.match(/\/song\/(\d+)$/)?.[1];
     if (
@@ -98,8 +98,7 @@ export async function liveApple(
       (url && hidden.tracks.includes(url)) ||
       (song &&
         (hidden.tracks.includes(`apple:song:${song}`) ||
-          hidden.tracks.includes(`https://music.apple.com/song/${song}`))) ||
-      (q && ![artist, album, title].some((text) => text.toLowerCase().includes(q)))
+          hidden.tracks.includes(`https://music.apple.com/song/${song}`)))
     ) {
       continue;
     }

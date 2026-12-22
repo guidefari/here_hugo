@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import type { D1Database } from "@cloudflare/workers-types";
 import { Schema } from "effect";
 import { Miniflare } from "miniflare";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -160,6 +161,9 @@ it("searches the entire catalogue by literal title, artist or album and binds th
   }
   expect((await savedPage({ q: "Only save 0" })).items.map((item) => item.title)).toEqual([
     "Only save 0",
+    "Only save 30",
+    "Only save 20",
+    "Only save 10",
   ]);
   expect((await savedPage({ q: "hidden" })).items).toEqual([]);
   const first = await savedPage({ q: "only save" });
@@ -200,4 +204,142 @@ it("paginates the play archive past the 90-day window and keeps old snapshot cur
   const last = await archivePage(first.nextCursor, now + 3 * 86_400_000);
   expect(last.recent.map((track) => track.uri)).toEqual([uri(0)]);
   expect(last.nextCursor).toBeNull();
+});
+
+it("combines and normalizes search terms in the D1 fallback before ranking and pagination", async () => {
+  const rows = Array.from({ length: 44 }, (_, n) => ({
+    id: id(1000 + n),
+    title: n < 22 ? "Uthando reprise" : "Uthando",
+  }));
+  try {
+    await database.batch(
+      rows.map((row) =>
+        database
+          .prepare("INSERT INTO saved_tracks VALUES (?, ?, ?, ?, ?, ?)")
+          .bind("owner", row.id, row.title, "Sjáva", "Isina Muva", historical),
+      ),
+    );
+    expect((await savedPage({ q: "sjava uthando" })).items).toHaveLength(20);
+    expect((await savedPage({ q: "MUVA uthando SJAVA" })).items).toHaveLength(20);
+    expect((await savedPage({ q: "sjava absent" })).items).toEqual([]);
+    const first = await savedPage({ q: "uthando" });
+    expect(first.items.every((item) => item.title === "Uthando")).toBe(true);
+    const second = await savedPage({ q: "uthando", cursor: first.nextCursor ?? "" });
+    const third = await savedPage({ q: "uthando", cursor: second.nextCursor ?? "" });
+    const items = [...first.items, ...second.items, ...third.items];
+    expect(items).toHaveLength(44);
+    expect(new Set(items.map((item) => item.url)).size).toBe(44);
+    expect(third.nextCursor).toBeNull();
+    expect((await savedRequest({ q: "sjava", cursor: first.nextCursor ?? "" })).status).toBe(400);
+    const withHidden: Store = {
+      ...current,
+      get: async (key) =>
+        key === "listening:hidden"
+          ? JSON.stringify({ tracks: [], artists: ["Sjáva"], albums: [] })
+          : null,
+    };
+    const hidden = await savedRequest({ q: "sjava uthando" }, withHidden);
+    expect(hidden.status).toBe(200);
+    expect(Schema.decodeUnknownSync(SavedPage)(await hidden.json()).items).toEqual([]);
+  } finally {
+    await database.batch(
+      rows.map((row) =>
+        database.prepare("DELETE FROM saved_tracks WHERE track_id = ?").bind(row.id),
+      ),
+    );
+  }
+});
+
+it("uses the same search rules for imported albums and keeps other accounts excluded", async () => {
+  try {
+    await database.batch(
+      ["owner", "other"].map((account) =>
+        database
+          .prepare("INSERT INTO library_entries VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(
+            account,
+            "tidal",
+            "album",
+            "search-test",
+            "Déjà-vu",
+            "Beyoncé",
+            "Été",
+            "https://tidal.com/album/search-test",
+          ),
+      ),
+    );
+    const page = await savedPage({ service: "tidal", kind: "album", q: "beyonce deja ete" });
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]?.title).toBe("Déjà-vu");
+    expect(JSON.stringify(page)).not.toMatch(/account_id|entry_id|other/);
+  } finally {
+    await database.prepare("DELETE FROM library_entries WHERE entry_id = 'search-test'").run();
+  }
+});
+
+it("keeps a library-sized fallback search to one scoped indexed read", async () => {
+  const statements: Array<string> = [];
+  const counted: D1Database = {
+    prepare(query) {
+      statements.push(query);
+      return database.prepare(query);
+    },
+    batch: database.batch.bind(database),
+    exec: database.exec.bind(database),
+    withSession: database.withSession.bind(database),
+    dump: database.dump.bind(database),
+  };
+  try {
+    await database
+      .prepare(
+        `WITH RECURSIVE fixture(n) AS (
+          SELECT 1 UNION ALL SELECT n + 1 FROM fixture WHERE n < 16215
+        )
+        INSERT INTO saved_tracks (account_id, track_id, title, artist, album, saved_at)
+        SELECT 'owner', printf('%022d', n + 100000), 'Benchmark catalogue',
+          'Fixture artist', 'Fixture album', n FROM fixture`,
+      )
+      .run();
+    const response = await savedLibrary(
+      new Request("https://music.example/api/listening/saved?q=catalogue%20fixture"),
+      counted,
+      { ...current, get: async () => null },
+    );
+    expect(response.status).toBe(200);
+    const page = Schema.decodeUnknownSync(SavedPage)(await response.json());
+    expect(page.items).toHaveLength(20);
+    expect(page.nextCursor).not.toBeNull();
+    expect(statements).toHaveLength(1);
+    const query = statements[0];
+    expect(query).toBeDefined();
+    const plan = await database
+      .prepare(`EXPLAIN QUERY PLAN ${query}`)
+      .bind("spotify", "[]", "[]", "[]", 50_001)
+      .all<{ detail: string }>();
+    expect(plan.results.map((row) => row.detail).join("\n")).toContain("saved_tracks_page");
+  } finally {
+    await database.prepare("DELETE FROM saved_tracks WHERE title = 'Benchmark catalogue'").run();
+  }
+});
+
+it("fails explicitly rather than returning incomplete search results above the fallback scan budget", async () => {
+  try {
+    await database
+      .prepare(
+        `WITH RECURSIVE fixture(n) AS (
+          SELECT 1 UNION ALL SELECT n + 1 FROM fixture WHERE n < 50001
+        )
+        INSERT INTO library_entries
+          (account_id, service, kind, entry_id, title, artist, album, url)
+        SELECT 'owner', 'bandcamp', 'artist', 'budget-' || n,
+          'Budget artist', '', '', null FROM fixture`,
+      )
+      .run();
+    const response = await savedRequest({ service: "bandcamp", kind: "artist", q: "budget" });
+    expect(response.status).toBe(503);
+  } finally {
+    await database
+      .prepare("DELETE FROM library_entries WHERE service = 'bandcamp' AND kind = 'artist'")
+      .run();
+  }
 });

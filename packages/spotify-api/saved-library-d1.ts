@@ -1,6 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import type { SQLWrapper } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
 import { historySync, libraryEntries, savedTracks as saved } from "./history-schema";
@@ -9,13 +8,9 @@ import type { ListeningVisibility } from "./listening";
 import { ListeningUnavailable, notHiddenTrack } from "./listening-d1";
 import { LibraryItem, SavedPage, SavedTrack, savedPageSize } from "./saved-library";
 import type { SavedCursor, SavedFilter } from "./saved-library";
+import { savedTrackPage, searchSavedItems } from "./saved-search";
 
-const search = (q: string, columns: Readonly<Record<"title" | "artist" | "album", SQLWrapper>>) =>
-  q
-    ? sql`(instr(lower(${columns.title}), lower(${q})) > 0
-        or instr(lower(${columns.artist}), lower(${q})) > 0
-        or instr(lower(${columns.album}), lower(${q})) > 0)`
-    : undefined;
+const searchScanLimit = 50_000;
 
 export function readSavedLibrary(
   binding: D1Database,
@@ -61,13 +56,16 @@ export function readSavedLibrary(
               eq(entries.service, service),
               eq(entries.kind, kind),
               ...notHiddenTrack({ artist, album }, hidden),
-              search(q, entries),
             ),
           )
           .orderBy(asc(sql`${entries.title} collate nocase`), asc(entries.entryId))
-          .limit(savedPageSize + 1)
-          .offset(offset);
-        const items = Schema.decodeUnknownSync(Schema.Array(LibraryItem))(rows);
+          .limit(q ? searchScanLimit + 1 : savedPageSize + 1)
+          .offset(q ? 0 : offset);
+        if (q && rows.length > searchScanLimit) {
+          throw new ListeningUnavailable();
+        }
+        const decoded = Schema.decodeUnknownSync(Schema.Array(LibraryItem))(rows);
+        const items = q ? searchSavedItems(decoded, q).slice(offset) : decoded;
         return SavedPage.make({
           items: items.slice(0, savedPageSize),
           nextCursor:
@@ -97,15 +95,20 @@ export function readSavedLibrary(
               },
               hidden,
             ),
-            search(q, saved),
-            after && "trackId" in after
+            !q && after && "trackId" in after
               ? sql`(${saved.savedAt}, ${saved.trackId}) < (${after.savedAt}, ${after.trackId})`
               : undefined,
           ),
         )
         .orderBy(desc(saved.savedAt), desc(saved.trackId))
-        .limit(savedPageSize + 1);
+        .limit(q ? searchScanLimit + 1 : savedPageSize + 1);
+      if (q && rows.length > searchScanLimit) {
+        throw new ListeningUnavailable();
+      }
       const decoded = Schema.decodeUnknownSync(Schema.Array(SavedTrack))(rows);
+      if (q) {
+        return savedTrackPage(decoded, filter, cursor, hidden);
+      }
       const items = decoded.slice(0, savedPageSize);
       const last = items.at(-1);
       return SavedPage.make({
