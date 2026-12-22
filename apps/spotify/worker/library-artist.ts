@@ -1,5 +1,4 @@
 import { Effect, Option, Schema } from "effect";
-import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
 import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1";
 import { LibraryAlbumRef, savedPageSize } from "../../../packages/spotify-api/saved-library";
@@ -7,16 +6,13 @@ import { ArtistTarget } from "../shared/library-artist";
 import type { LibraryArtistPage } from "../shared/library-artist";
 import { readArtistCredits, withArtistRefs } from "./library-artists";
 import { listeningVisibility } from "./listening-visibility";
-import { memoizeByRaw } from "./hot-cache";
+import { parseLikedSnapshot } from "./parsed-cache";
 import type { Store } from "./poll";
 
 const parseTarget = Schema.decodeUnknownOption(ArtistTarget);
-const parseSnapshotSync = memoizeByRaw(
-  Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)),
-);
 const parseSnapshot = (raw: string) =>
   Effect.try({
-    try: () => parseSnapshotSync(raw),
+    try: () => parseLikedSnapshot(raw),
     catch: () => new ListeningUnavailable(),
   });
 type Page = typeof LibraryArtistPage.Type;
@@ -59,22 +55,26 @@ export function libraryArtist(request: Request, current: Store) {
     }
     const index = yield* readArtistCredits(current);
     const tracks = snapshot.tracks
-      .filter(
-        (track) =>
+      .filter((track) => {
+        const credits = index.tracks[track.trackId];
+        return (
+          credits !== undefined &&
+          credits.some((ref) => ref.id === selected.id) &&
           !hiddenListeningTrack(
             { ...track, url: listeningLink(`spotify:track:${track.trackId}`) },
             hidden,
-          ),
-      )
+          )
+        );
+      })
+      .map((track) => withArtistRefs(track, index, hidden))
+      .filter((track) => track.artistRefs?.some((ref) => ref.id === selected.id))
       .sort((a, b) => {
         const order = b.savedAt - a.savedAt;
         if (order || a.trackId === b.trackId) {
           return order;
         }
         return a.trackId < b.trackId ? 1 : -1;
-      })
-      .map((track) => withArtistRefs(track, index, hidden))
-      .filter((track) => track.artistRefs?.some((ref) => ref.id === selected.id));
+      });
     const name = tracks[0]?.artistRefs?.find((ref) => ref.id === selected.id)?.name;
     if (name === undefined) {
       return new Response(null, { status: 404, headers });

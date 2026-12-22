@@ -9,6 +9,7 @@ import {
   listeningLink,
 } from "../../../packages/spotify-api/listening";
 import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1";
+import { memoizeByRaw } from "./hot-cache";
 import { listeningVisibility } from "./listening-visibility";
 import { loadLikeAssociations, withAlbumRankRefs } from "./listening-refs";
 import type { Store } from "./poll";
@@ -19,7 +20,8 @@ const daily = 86_400_000;
 const Saved = Schema.fromJsonString(
   Schema.Struct({ computed: Schema.Int, albums: Schema.Array(ForgottenAlbum) }),
 );
-const decodeSaved = Schema.decodeUnknownOption(Saved);
+const decodeSavedRaw = memoizeByRaw(Schema.decodeUnknownOption(Saved));
+const decodeSaved = (raw: string | null) => (raw === null ? Option.none() : decodeSavedRaw(raw));
 
 export async function findForgottenAlbums(store: Store, db: D1Database, now: number) {
   const saved = decodeSaved(await store.get(forgottenKey));

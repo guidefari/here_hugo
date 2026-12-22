@@ -1,6 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { Effect, Option, Schema } from "effect";
-import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
 import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1";
 import { savedPageSize } from "../../../packages/spotify-api/saved-library";
@@ -10,15 +9,12 @@ import { bandcampAlbumUrl } from "./bandcamp-albums";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 import { distinctArtistRefs, optionalArtistCredits, withArtistRefs } from "./library-artists";
-import { memoizeByRaw } from "./hot-cache";
+import { parseLikedSnapshot } from "./parsed-cache";
 
 const parseTarget = Schema.decodeUnknownOption(AlbumTarget);
-const parseSnapshotSync = memoizeByRaw(
-  Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)),
-);
 const parseSnapshot = (raw: string) =>
   Effect.try({
-    try: () => parseSnapshotSync(raw),
+    try: () => parseLikedSnapshot(raw),
     catch: () => new ListeningUnavailable(),
   });
 

@@ -9,6 +9,9 @@ import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 
 export function visibleAtlas(data: Atlas, hidden: typeof ListeningVisibility.Type): Atlas {
+  if (!hidden.tracks.length && !hidden.artists.length && !hidden.albums.length) {
+    return data;
+  }
   const tracks: Array<Atlas["tracks"][number]> = [];
   const ids = data.tracks.map((track) => {
     const [uri, , artist, album] = track;

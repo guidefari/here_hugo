@@ -1,21 +1,19 @@
-import { Effect, Option, Schema } from "effect";
-import { ArtistCreditIndex, artistCreditsKey } from "../../../packages/spotify-api/artist-credits";
+import { Effect, Option } from "effect";
+import { artistCreditsKey } from "../../../packages/spotify-api/artist-credits";
+import type { ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
 import { LibraryArtistRef, savedTrackUri } from "../../../packages/spotify-api/saved-library";
 import type { LibraryItem } from "../../../packages/spotify-api/saved-library";
 import { ListeningUnavailable } from "../../../packages/spotify-api/listening-d1";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { splitSpotifyCredit } from "../shared/credit-split";
-import { memoizeByRaw } from "./hot-cache";
+import { parseArtistCredits } from "./parsed-cache";
 import type { Store } from "./poll";
 
 type Index = typeof ArtistCreditIndex.Type;
 type Ref = typeof LibraryArtistRef.Type;
-const parseIndexSync = memoizeByRaw(
-  Schema.decodeUnknownSync(Schema.fromJsonString(ArtistCreditIndex)),
-);
 const parseIndex = (raw: string) =>
   Effect.try({
-    try: () => parseIndexSync(raw),
+    try: () => parseArtistCredits(raw),
     catch: () => new ListeningUnavailable(),
   });
 

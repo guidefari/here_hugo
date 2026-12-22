@@ -2,13 +2,12 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { and, eq, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Option, Schema } from "effect";
-import { artistCreditsKey, ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
+import { artistCreditsKey } from "../../../packages/spotify-api/artist-credits";
 import { commaArtistsKey, decodeCommaArtists } from "../../../packages/spotify-api/comma-artists";
 import type { BandcampReleases } from "../../../packages/spotify-api/bandcamp-d1";
 import { bandcampAlbumUrl } from "./bandcamp-albums";
 import { bandcampReleases } from "./bandcamp-releases";
 import { historySync, listeningPlays as plays } from "../../../packages/spotify-api/history-schema";
-import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { ListeningUnavailable, notHidden } from "../../../packages/spotify-api/listening-d1";
@@ -24,24 +23,18 @@ import {
   withArtistRefs,
 } from "./library-artists";
 import { listeningVisibility } from "./listening-visibility";
-import { memoizeByRaw } from "./hot-cache";
+import { parseArtistCredits, parseLikedSnapshot } from "./parsed-cache";
 import type { Store } from "./poll";
 
 const parseTarget = Schema.decodeUnknownOption(CreditTarget);
-const parseSnapshotSync = memoizeByRaw(
-  Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)),
-);
 const parseSnapshot = (raw: string) =>
   Effect.try({
-    try: () => parseSnapshotSync(raw),
+    try: () => parseLikedSnapshot(raw),
     catch: () => new ListeningUnavailable(),
   });
-const parseIndexSync = memoizeByRaw(
-  Schema.decodeUnknownSync(Schema.fromJsonString(ArtistCreditIndex)),
-);
 const parseIndex = (raw: string) =>
   Effect.try({
-    try: () => parseIndexSync(raw),
+    try: () => parseArtistCredits(raw),
     catch: () => new ListeningUnavailable(),
   });
 const parseHistory = Schema.decodeUnknownSync(

@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { metadataCatalogLayer } from "../../../packages/spotify-api/catalog-client";
 import type { D1Database } from "@cloudflare/workers-types";
 import { SavedTrack } from "../../../packages/spotify-api/saved-library";
-import { Snapshot, snapshotKey } from "./apple-snapshot";
+import { snapshotKey } from "./apple-snapshot";
 import { appleEdition, spotifyEdition, visible } from "./recording-directory";
 import type { Edition } from "./recording-directory";
 import { listeningVisibility } from "./listening-visibility";
@@ -16,6 +16,7 @@ import { reminderArtwork } from "../shared/reminder-artwork";
 import { bandcampLabels } from "./bandcamp-labels";
 import { enrichmentStatus } from "./label-enrichment";
 import { memoizeByRaw } from "./hot-cache";
+import { parseAppleSnapshot } from "./parsed-cache";
 
 export const indexKey = "labels:v1";
 const Credit = Schema.Struct({
@@ -71,8 +72,6 @@ const likes = memoizeByRaw(
     ),
   ),
 );
-const appleSongs = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot)));
-const appleAlbums = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot)));
 export const spotifyAlbum = (id: string) => `https://open.spotify.com/album/${id}`;
 export async function library(store: Store) {
   const [songs, albums, saved, hidden] = await Promise.all([
@@ -92,13 +91,13 @@ export async function library(store: Store) {
       }
     }
   }
-  for (const song of songs ? appleSongs(songs).items : []) {
+  for (const song of songs ? parseAppleSnapshot("track", songs).items : []) {
     const entry = appleEdition(song);
     if (entry && visible(entry, hidden)) {
       entries.set(entry.url, entry);
     }
   }
-  for (const album of albums ? appleAlbums(albums).items : []) {
+  for (const album of albums ? parseAppleSnapshot("album", albums).items : []) {
     const { url, title, artist, image } = album;
     if (!url?.includes("/album/")) {
       continue;

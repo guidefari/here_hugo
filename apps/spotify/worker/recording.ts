@@ -37,7 +37,16 @@ const decodeLikes = memoizeByRaw(
 );
 const decodeCatalogue = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Catalogue)));
 const decodeApple = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot)));
-const decodeDirectoryCached = memoizeByRaw(decodeDirectory);
+const decodeDirectoryIndexed = memoizeByRaw((raw: string) => {
+  const directory = decodeDirectory(raw);
+  const byId = new Map<string, (typeof directory.groups)[number]>();
+  for (const items of directory.groups) {
+    for (const edition of items) {
+      byId.set(edition.id, items);
+    }
+  }
+  return { directory, byId };
+});
 const recent = Schema.decodeUnknownSync(Schema.fromJsonString(AppleRecent));
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const empty = (status: number) => new Response(null, { status, headers });
@@ -241,8 +250,9 @@ async function page(id: string, store: Store, db: D1Database, now: number, art?:
     Effect.runPromise(listeningVisibility(store)),
     store.get(directoryKey),
   ]);
-  const directory = raw ? decodeDirectoryCached(raw) : null;
-  const group = directory?.groups.find((items) => items.some((e) => e.id === id)) ?? [];
+  const indexed = raw ? decodeDirectoryIndexed(raw) : null;
+  const directory = indexed?.directory ?? null;
+  const group = indexed?.byId.get(id) ?? [];
   const editions = new Map(group.filter((e) => visible(e, hidden)).map((e) => [e.id, e]));
   if (group.length && !editions.has(id)) {
     return empty(404);

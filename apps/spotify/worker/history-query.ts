@@ -265,15 +265,21 @@ export async function historyQuery(request: Request, store: Store, db?: D1Databa
     rawGroup === "Albums" ? "Albums" : rawGroup === "Tracks" ? "Tracks" : "Artists";
 
   try {
-    const [hidden, ...loaded] = await Promise.all([
-      Effect.runPromise(listeningVisibility(store)),
-      ...atlasYears.map((year) => readAtlas(store, year)),
+    const targetYear = period > 9999 ? Math.floor(period / 100) : period;
+    const yearsToLoad =
+      slice !== null && targetYear > 0
+        ? atlasYears.filter((year) => Math.abs(Number(year) - targetYear) <= 1)
+        : atlasYears;
+    const needLive = slice === null || targetYear === 0 || targetYear >= 2026;
+    const hidden = await Effect.runPromise(listeningVisibility(store));
+    const [live, ...loaded] = await Promise.all([
+      needLive ? readLiveAtlas(db, hidden).catch(() => null) : Promise.resolve(null),
+      ...yearsToLoad.map((year) => readAtlas(store, year)),
     ]);
     if (loaded.some((atlas) => atlas === null)) {
       return new Response(null, { status: 503, headers });
     }
     const visible = loaded.flatMap((atlas) => (atlas ? [visibleAtlas(atlas, hidden)] : []));
-    const live = await readLiveAtlas(db, hidden).catch(() => null);
     if (live && live.rows.length > 0) {
       visible.push(live);
     }

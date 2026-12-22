@@ -1,12 +1,11 @@
 import { Effect, Option, Schema } from "effect";
-import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { LibraryAlbumRef } from "../../../packages/spotify-api/saved-library";
 import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
-import { artistCreditsKey, ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
-import { memoizeByRaw } from "./hot-cache";
+import { artistCreditsKey } from "../../../packages/spotify-api/artist-credits";
 import { artistRefsFor, commaNamesIn, creditSplitter } from "./library-artists";
+import { parseArtistCredits, parseLikedSnapshot } from "./parsed-cache";
 import type { Store } from "./poll";
 
 type Hidden = typeof ListeningVisibility.Type;
@@ -30,10 +29,6 @@ export type LikeAssociations = {
   readonly hidden: Hidden;
 };
 
-const decodeSnapshot = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)));
-const decodeCredits = memoizeByRaw(
-  Schema.decodeUnknownSync(Schema.fromJsonString(ArtistCreditIndex)),
-);
 const spotifyTrack = /^spotify:track:([a-zA-Z0-9]{22})$/;
 
 let cachedAssocKey: { likes: string; credits: string; hidden: string } | null = null;
@@ -60,11 +55,11 @@ export function loadLikeAssociations(current: Store, hidden: Hidden) {
     ) {
       return cachedAssocValue;
     }
-    const snapshot = yield* Effect.try(() => decodeSnapshot(rawLikes));
+    const snapshot = yield* Effect.try(() => parseLikedSnapshot(rawLikes));
     if (snapshot.completed <= 0) {
       return null;
     }
-    const index = yield* Effect.try(() => decodeCredits(rawCredits));
+    const index = yield* Effect.try(() => parseArtistCredits(rawCredits));
     const likes = new Map<string, Like>();
     const albums = new Map<string, Array<AlbumLike>>();
     const split = creditSplitter(

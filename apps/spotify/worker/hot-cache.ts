@@ -31,7 +31,7 @@ const keyTtls = new Map<string, number>([
 ]);
 
 export function ttlForKey(key: string): number {
-  if (key.startsWith("atlas:v1:")) {
+  if (key.startsWith("atlas:v1:") || key.startsWith("recordings:v1:")) {
     return 3_600_000;
   }
   return keyTtls.get(key) ?? 0;
