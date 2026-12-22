@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { BandcampAlbumLink } from "../../../packages/spotify-api/bandcamp";
 import {
   LibraryAlbumRef,
   LibraryArtistRef,
@@ -26,6 +27,7 @@ export const CreditTrack = Schema.Struct({
 export const LibraryCreditPage = Schema.Struct({
   ...CreditTarget.fields,
   albumCredits: Schema.optionalKey(Schema.Array(Schema.String)),
+  bandcampUrl: Schema.optionalKey(BandcampAlbumLink),
   confirmedArtists: Schema.Array(LibraryArtistRef),
   confirmedAlbums: Schema.Array(LibraryAlbumRef),
   history: Schema.Struct({

@@ -161,7 +161,7 @@ export default {
       return savedLibrary(request, env.HISTORY, env.CURRENT, artwork);
     }
     if (pathname === "/api/listening/library/album") {
-      return libraryAlbum(request, env.CURRENT);
+      return libraryAlbum(request, env.CURRENT, env.HISTORY);
     }
     if (pathname === "/api/listening/library/artist") {
       return libraryArtist(request, env.CURRENT);

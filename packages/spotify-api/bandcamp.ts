@@ -36,7 +36,7 @@ const Id = Schema.String.check(Schema.isPattern(/^[1-9][0-9]{0,15}$/));
 export const BandcampTrackId = Id.pipe(Schema.brand("BandcampTrackId"));
 export type BandcampTrackId = typeof BandcampTrackId.Type;
 
-const isReleaseLink = (value: string) => {
+const isReleaseLink = (path: RegExp) => (value: string) => {
   const url = URL.parse(value);
   return (
     url?.protocol === "https:" &&
@@ -45,9 +45,18 @@ const isReleaseLink = (value: string) => {
     !url.password &&
     !url.search &&
     !url.hash &&
-    /^\/(?:album|track)\/[^/]+$/.test(url.pathname)
+    path.test(url.pathname)
   );
 };
+
+const ReleaseLink = Schema.String.check(
+  Schema.isMaxLength(1000),
+  Schema.makeFilter(isReleaseLink(/^\/(?:album|track)\/[^/]+$/)),
+);
+export const BandcampAlbumLink = Schema.String.check(
+  Schema.isMaxLength(1000),
+  Schema.makeFilter(isReleaseLink(/^\/album\/[^/]+$/)),
+);
 
 export const BandcampLabel = Schema.Struct({ id: Id, name: Text });
 
@@ -56,7 +65,8 @@ export const BandcampTrack = Schema.Struct({
   title: Text,
   artist: Text,
   album: Schema.String.check(Schema.isMaxLength(500)),
-  url: Schema.String.check(Schema.isMaxLength(1000), Schema.makeFilter(isReleaseLink)),
+  url: ReleaseLink,
+  albumUrl: Schema.optionalKey(BandcampAlbumLink),
   artId: Schema.NullOr(Id),
   label: Schema.optionalKey(Schema.NullOr(BandcampLabel)),
   durationMs: Milliseconds,

@@ -73,6 +73,7 @@ it("routes cached album detail without D1, assets, provider reads or storage wri
   );
   expect(page.revision).toBe(ordered.revision);
   expect(current.reads.sort()).toEqual([
+    "bandcamp:played-albums:v1",
     "listening:hidden",
     "spotify:artist-credits:v1",
     "spotify:likes:v1",

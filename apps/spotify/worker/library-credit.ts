@@ -5,6 +5,7 @@ import { Effect, Option, Schema } from "effect";
 import { artistCreditsKey, ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
 import { commaArtistsKey, decodeCommaArtists } from "../../../packages/spotify-api/comma-artists";
 import type { BandcampReleases } from "../../../packages/spotify-api/bandcamp-d1";
+import { bandcampAlbumUrl } from "./bandcamp-albums";
 import { bandcampReleases } from "./bandcamp-releases";
 import { historySync, listeningPlays as plays } from "../../../packages/spotify-api/history-schema";
 import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
@@ -370,10 +371,17 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
       offset,
       nextOffset: end < items.length ? end : null,
     };
-    return Response.json(
-      selected.album === null ? page : { ...page, albumCredits: albumArtists(songs) },
-      { headers },
-    );
+    if (selected.album === null) {
+      return Response.json(page, { headers });
+    }
+    const albumCredits = albumArtists(songs);
+    const bandcampUrl = yield* bandcampAlbumUrl(current, binding, {
+      title: selected.album,
+      artists: [selected.artist, ...albumCredits],
+      hidden,
+    });
+    const album = { ...page, albumCredits };
+    return Response.json(bandcampUrl === null ? album : { ...album, bandcampUrl }, { headers });
   });
   return read().pipe(
     Effect.catch(() => Effect.succeed(new Response(null, { status: 503, headers }))),

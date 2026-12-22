@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { BandcampAlbumLink } from "../../../packages/spotify-api/bandcamp";
 import {
   LibraryAlbumRef,
   LibraryArtistRef,
@@ -17,6 +18,7 @@ export const LibraryAlbumPage = Schema.Struct({
   url: Schema.String.check(
     Schema.isPattern(/^https:\/\/open\.spotify\.com\/album\/[a-zA-Z0-9]{22}$/),
   ),
+  bandcampUrl: Schema.optionalKey(BandcampAlbumLink),
   image: Schema.NullOr(Schema.String),
   revision: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
   total: Count,

@@ -54,7 +54,7 @@ export const PageHeader = Room.fragment((h, input: Input) =>
     ),
 );
 
-export const OpenIn = Room.fragment((h, url: string | null) => {
+export const OpenIn = Room.fragment((h, url: string | null, service?: string) => {
   const link = safeLink(url);
   return link
     ? h.a
@@ -62,6 +62,6 @@ export const OpenIn = Room.fragment((h, url: string | null) => {
         .attr("href", link)
         .attr("target", "_blank")
         .attr("rel", "noreferrer")
-        .children(`Open in ${providerName(link) ?? "a new tab"}`)
+        .children(`Open in ${service ?? providerName(link) ?? "a new tab"}`)
     : null;
 });
