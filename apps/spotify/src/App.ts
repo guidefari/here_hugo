@@ -11,6 +11,7 @@ import {
   LoadRotation,
   LoadForgotten,
   LoadEveryForgotten,
+  LoadOnThisDay,
   LoadRecording,
   LoadAlbum,
   LoadArtist,
@@ -305,6 +306,7 @@ export const App = Room.make({
       forgottenYear: forgottenYear(location.hash),
       everyForgotten: null,
       everyForgottenFailed: false,
+      onThisDay: null,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
@@ -361,7 +363,9 @@ export const App = Room.make({
         shelved.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
       ),
       Match.when("recent", () => shelved.run(LoadForgotten.make({}))),
-      Match.when("forgotten", () => shelved.run(LoadEveryForgotten.make({}))),
+      Match.when("forgotten", () =>
+        shelved.run(LoadEveryForgotten.make({})).run(LoadOnThisDay.make({})),
+      ),
       Match.whenOr("history", "playlists", "upcoming", "now", () => shelved),
       Match.exhaustive,
     );
@@ -450,7 +454,10 @@ export const App = Room.make({
             $.model.view === "forgotten"
               ? next
               : next.run(ShowRecord.make({}).pipe(Command.asNoop));
-          return $.model.everyForgotten ? shown : shown.run(LoadEveryForgotten.make({}));
+          const withAlbums = $.model.everyForgotten
+            ? shown
+            : shown.run(LoadEveryForgotten.make({}));
+          return $.model.onThisDay ? withAlbums : withAlbums.run(LoadOnThisDay.make({}));
         }),
         Match.when("recording", () => {
           const next = step
@@ -861,6 +868,7 @@ export const App = Room.make({
     LoadedForgotten: ($, { page }) => $.evolve({ forgotten: page }),
     LoadedEveryForgotten: ($, { page }) =>
       $.evolve({ everyForgotten: page, everyForgottenFailed: page === null }),
+    LoadedOnThisDay: ($, { page }) => (page ? $.evolve({ onThisDay: page }) : $),
     RetryEveryForgotten: ($) =>
       $.evolve({ everyForgottenFailed: false }).run(LoadEveryForgotten.make({})),
     TurnedForgotten: ($) => $.evolve({ forgottenTurn: (turn) => turn + 1 }),

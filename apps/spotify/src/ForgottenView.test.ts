@@ -56,6 +56,35 @@ it("says when the list is loading or failed", async () => {
   expect(await render(forgottenHref(), failed)).toContain("Retry");
 });
 
+it("renders On this day sections with timeline links when available", async () => {
+  const html = await render(forgottenHref(), {
+    onThisDay: {
+      monthDay: "12-22",
+      zone: "UTC",
+      years: [
+        {
+          year: 2024,
+          day: "2024-12-22",
+          plays: 14,
+          albums: [
+            {
+              title: "Winter Record",
+              detail: "Season Artist",
+              sample: "spotify:track:1111111111111111111111",
+              plays: 6,
+            },
+          ],
+        },
+      ],
+    },
+  });
+  expect(html).toContain("On 22 December, 2024");
+  expect(html).toContain("14 plays");
+  expect(html).toContain("#/timeline?day=2024-12-22");
+  expect(html).toContain("Winter Record");
+  expect(html).toContain("Season Artist");
+});
+
 it("reads only a real year from the address", () => {
   expect(forgottenYear("#/forgotten?year=2022")).toBe("2022");
   for (const hash of ["#/forgotten", "#/forgotten?year=22", "#/albums?year=2022"]) {

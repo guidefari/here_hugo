@@ -33,6 +33,7 @@ import { libraryArtist } from "./library-artist";
 import { creditNames, libraryCredit } from "./library-credit";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { forgottenAlbums } from "./forgotten";
+import { onThisDay } from "./on-this-day";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { loadLikeAssociations, playRefs } from "./listening-refs";
@@ -90,6 +91,9 @@ async function visibilityStamp(store: Store) {
 }
 
 function edgeTtl(pathname: string, url: URL, now: number): number {
+  if (pathname === "/api/listening/on-this-day") {
+    return 3600;
+  }
   if (pathname === "/api/listening/credit-names" || pathname === "/api/listening/forgotten") {
     return 300;
   }
@@ -270,6 +274,9 @@ export default {
     }
     if (pathname === "/api/listening/forgotten") {
       return cached(() => forgottenAlbums(request, current, now));
+    }
+    if (pathname === "/api/listening/on-this-day") {
+      return cached(() => onThisDay(request, current, now));
     }
     if (pathname === "/api/listening") {
       return cached(() => listening(request, env.HISTORY, current, now, artwork));

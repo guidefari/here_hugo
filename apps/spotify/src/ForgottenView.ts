@@ -4,6 +4,7 @@ import { TileGrid } from "./CoverTile";
 import { count } from "./counts";
 import { ForgottenTile } from "./ForgottenTile";
 import { Notice } from "./Notice";
+import { OnThisDay } from "./OnThisDay";
 import { PageHeader } from "./PageHeader";
 import { Section } from "./PageSection";
 import { forgottenHref } from "./route";
@@ -77,5 +78,6 @@ export const ForgottenView = Room.fragment((h, m: typeof Model.Type) => {
               retry: Message.RetryEveryForgotten(),
             })
           : Notice(h, { state: "loading", text: "Loading…" }),
+      m.forgottenYear ? null : OnThisDay(h, m),
     );
 });

@@ -35,6 +35,7 @@ import { CreditTarget, LibraryCreditPage } from "../shared/library-credit";
 import { CreditResult, CreditStatus, readCredit } from "./credit-client";
 import { loadCreditNames } from "./credit-names-client";
 import { LabelLibrary } from "../shared/labels";
+import { OnThisDayPage } from "../shared/on-this-day";
 import { readLabels } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
 import { Observation, TimelinePage } from "../shared/timeline";
@@ -94,6 +95,7 @@ export const Model = Schema.Struct({
   forgottenYear: Schema.NullOr(Schema.String),
   everyForgotten: Schema.NullOr(ForgottenPage),
   everyForgottenFailed: Schema.Boolean,
+  onThisDay: Schema.NullOr(OnThisDayPage),
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
@@ -173,6 +175,7 @@ export const Message = UiSchema.TaggedEnum({
   LoadedForgotten: { page: ForgottenPage },
   TurnedForgotten: {},
   LoadedEveryForgotten: { page: Schema.NullOr(ForgottenPage) },
+  LoadedOnThisDay: { page: Schema.NullOr(OnThisDayPage) },
   RetryEveryForgotten: {},
   LoadedRotation: { page: Schema.NullOr(ListeningPage) },
   LoadedAppleDay: { day: Schema.String, observations: Schema.Array(Observation) },
@@ -376,6 +379,26 @@ export const LoadForgotten = Command.make("room/LoadForgotten", { args: {}, mode
     Effect.match({
       onSuccess: (page) => Message.LoadedForgotten({ page }),
       onFailure: () => Message.LoadedForgotten({ page: { albums: [] } }),
+    }),
+  ),
+);
+export const LoadOnThisDay = Command.make("room/LoadOnThisDay", { args: {}, mode: "switch" }, () =>
+  Effect.tryPromise(async (signal) => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const now = new Date();
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const response = await fetch(
+      `/api/listening/on-this-day?${new URLSearchParams({ day, zone })}`,
+      { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) },
+    );
+    if (!response.ok) {
+      throw Error("On this day unavailable");
+    }
+    return Schema.decodeUnknownSync(OnThisDayPage)(await response.json());
+  }).pipe(
+    Effect.match({
+      onSuccess: (page) => Message.LoadedOnThisDay({ page }),
+      onFailure: () => Message.LoadedOnThisDay({ page: null }),
     }),
   ),
 );
