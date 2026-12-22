@@ -122,6 +122,47 @@ it("lists every entity in the month across pages, ordered by plays then key, wit
   expect(titles).toEqual(titles.slice().sort());
 });
 
+it("counts an album once however its songs credit guests", async () => {
+  await database.batch([
+    insert(december + 1, 1, "Lead", "Record"),
+    insert(december + 2, 2, "Lead, Guest", "Record"),
+    insert(december + 3, 3, "Lead, Other Guest", "Record"),
+    insert(december + 4, 4, "Leader", "Record"),
+    insert(december + 5, 5, "Someone, Lead", "Record"),
+    insert(december + 6, 6, "Lead", "Second record"),
+    insert(december + 7, 7, "Tyler, The Creator", "Third"),
+    insert(december + 8, 8, "Tyler, The Creator, Guest", "Third"),
+    insert(december + 9, 9, "Pair, One", "Fourth"),
+    insert(december + 10, 10, "Pair, Two", "Fourth"),
+  ]);
+  const albums = await page("kind=albums&month=2026-12");
+  expect(albums.items.map(({ title, detail, plays }) => [title, detail, plays])).toEqual([
+    ["Record", "Lead", 3],
+    ["Fourth", "Pair", 2],
+    ["Third", "Tyler, The Creator", 2],
+    ["Second record", "Lead", 1],
+    ["Record", "Leader", 1],
+    ["Record", "Someone, Lead", 1],
+  ]);
+  expect(albums).toMatchObject({ plays: 10, total: 6 });
+  expect((await page("kind=artists&month=2026-12")).total).toBe(9);
+});
+
+it("pages merged albums without repeating or dropping one", async () => {
+  const count = entityPageSize + 5;
+  await database.batch(
+    Array.from({ length: count * 2 }, (_, index) => {
+      const lead = `Artist ${String(index % count).padStart(3, "0")}`;
+      return insert(december + index, index + 1, index < count ? lead : `${lead}, Guest`, "Same");
+    }),
+  );
+  const { items, pages } = await everything("albums");
+  expect(pages).toBe(2);
+  expect(items).toHaveLength(count);
+  expect(new Set(items.map((item) => item.detail)).size).toBe(count);
+  expect(items.every((item) => item.plays === 2)).toBe(true);
+});
+
 it("orders by play count first and breaks ties deterministically", async () => {
   await database.batch([
     insert(december + 1, 1, "Tie B", "Z"),

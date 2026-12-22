@@ -33,11 +33,22 @@ export const notHiddenTrack = (
 
 export const notHidden = (hidden: typeof ListeningVisibility.Type) => notHiddenTrack(plays, hidden);
 
+export const leadArtist = sql<string>`substr(${plays.artist}, 1, instr(${plays.artist} || ', ', ', ') - 1)`;
+export const albumCount = sql<number>`count(distinct json_array(${leadArtist}, ${plays.album}))`;
+export const albumSample = sql<string>`coalesce(min(case when ${plays.uri} like 'spotify:track:%' then ${plays.uri} end), min(${plays.uri}))`;
+
+export function sharedCredit(first: string, last: string) {
+  const names = last.split(", ");
+  const parts = first.split(", ");
+  const end = parts.findIndex((name, index) => name !== names[index]);
+  return parts.slice(0, end === -1 ? parts.length : end).join(", ");
+}
+
 const Rows = Schema.Tuple([
   Schema.Array(ListeningSummary),
   Schema.Array(ListeningPlay),
   Schema.Array(ListeningRank),
-  Schema.Array(ListeningRank),
+  Schema.Array(Schema.Struct({ ...ListeningRank.fields, detailEnd: Schema.String })),
   Schema.Array(ListeningRank),
   Schema.Array(ListeningHealth),
 ]);
@@ -83,7 +94,7 @@ export function readListening(
             plays: count,
             tracks: sql<number>`count(distinct ${plays.uri})`,
             artists: sql<number>`count(distinct ${plays.artist})`,
-            albums: sql<number>`count(distinct json_array(${plays.artist}, ${plays.album}))`,
+            albums: albumCount,
             firstAt: sql<number | null>`min(${plays.playedAt})`,
           })
           .from(plays)
@@ -116,15 +127,16 @@ export function readListening(
         db
           .select({
             title: plays.album,
-            detail: plays.artist,
+            detail: sql<string>`min(${plays.artist})`.as("credit_start"),
+            detailEnd: sql<string>`max(${plays.artist})`.as("credit_end"),
             uri: sql<null>`null`,
-            sample: sql<string>`min(${plays.uri})`,
+            sample: albumSample.as("album_sample"),
             plays: count,
           })
           .from(plays)
           .where(scope)
-          .groupBy(plays.artist, plays.album)
-          .orderBy(desc(count), asc(plays.album), asc(plays.artist))
+          .groupBy(leadArtist, plays.album)
+          .orderBy(desc(count), asc(plays.album), asc(leadArtist))
           .limit(10),
         db
           .select({
@@ -162,7 +174,10 @@ export function readListening(
             ? JSON.stringify({ at: last.playedAt, uri: last.uri, until })
             : null,
         artists,
-        albums,
+        albums: albums.map(({ detailEnd, ...album }) => ({
+          ...album,
+          detail: sharedCredit(album.detail, detailEnd),
+        })),
         tracks,
         health: health[0] ?? { lastSuccessAt: null, coverageWarningAt: null },
         artwork: {},

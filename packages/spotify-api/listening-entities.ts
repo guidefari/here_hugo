@@ -3,11 +3,22 @@ import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
 import { historySync, listeningPlays as plays } from "./history-schema";
-import { notHidden, ListeningUnavailable } from "./listening-d1";
+import {
+  albumCount,
+  albumSample,
+  leadArtist,
+  ListeningUnavailable,
+  notHidden,
+  sharedCredit,
+} from "./listening-d1";
 import { EntityPage, ListeningRank, entityPageSize } from "./listening";
 import type { EntityCursor, EntityKind, ListeningVisibility } from "./listening";
 
-const Row = Schema.Struct({ ...ListeningRank.fields, key: Schema.String });
+const Row = Schema.Struct({
+  ...ListeningRank.fields,
+  key: Schema.String,
+  detailEnd: Schema.String,
+});
 const Rows = Schema.Tuple([
   Schema.Array(Schema.Struct({ plays: Schema.Int, total: Schema.Int })),
   Schema.Array(Row),
@@ -40,8 +51,8 @@ export function readEntities(
       const grouped = {
         artists: { key: () => sql<string>`min(${plays.artist})`, by: [plays.artist] },
         albums: {
-          key: () => sql<string>`json_array(${plays.artist}, ${plays.album})`,
-          by: [plays.artist, plays.album],
+          key: () => sql<string>`json_array(${leadArtist}, ${plays.album})`,
+          by: [leadArtist, plays.album],
         },
         tracks: { key: () => sql<string>`min(${plays.uri})`, by: [plays.uri] },
       }[input.kind];
@@ -64,7 +75,7 @@ export function readEntities(
       }[input.kind];
       const distinct = {
         artists: sql<number>`count(distinct ${plays.artist})`,
-        albums: sql<number>`count(distinct json_array(${plays.artist}, ${plays.album}))`,
+        albums: albumCount,
         tracks: sql<number>`count(distinct ${plays.uri})`,
       }[input.kind];
       const cursor = input.cursor;
@@ -80,8 +91,11 @@ export function readEntities(
           .select({
             title: fields.title.as("entity_title"),
             detail: fields.detail.as("entity_detail"),
+            detailEnd: sql<string>`max(${plays.artist})`.as("entity_detail_end"),
             uri: fields.uri.as("entity_uri"),
-            sample: sql<string>`min(${plays.uri})`.as("entity_sample"),
+            sample: (input.kind === "albums" ? albumSample : sql<string>`min(${plays.uri})`).as(
+              "entity_sample",
+            ),
             plays: count,
             key: grouped.key().as("group_key"),
           })
@@ -110,7 +124,7 @@ export function readEntities(
         total: totals[0]?.total ?? 0,
         items: shown.map((row) => ({
           title: row.title,
-          detail: row.detail,
+          detail: input.kind === "albums" ? sharedCredit(row.detail, row.detailEnd) : row.detail,
           uri: row.uri,
           sample: row.sample,
           plays: row.plays,

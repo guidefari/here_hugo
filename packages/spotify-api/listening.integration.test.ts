@@ -136,6 +136,20 @@ it("pages across equal timestamps without duplicates and keeps a fixed time wind
   expect(third.nextCursor).toBeNull();
 });
 
+it("ranks an album once when some songs credit guests", async () => {
+  await seed(8);
+  await database
+    .prepare("UPDATE listening_plays SET artist = artist || ', Guest' WHERE uri = ?")
+    .bind(uri(0))
+    .run();
+  const page = await read();
+  expect(page.summary).toMatchObject({ artists: 3, albums: 2 });
+  expect(page.albums.map(({ detail, plays }) => [detail, plays])).toEqual([
+    ["Artist 0", 4],
+    ["Artist 1", 4],
+  ]);
+});
+
 it("returns accurate empty and exact-boundary pages", async () => {
   expect((await read()).summary.plays).toBe(0);
   expect((await read()).nextCursor).toBeNull();
