@@ -31,6 +31,14 @@ export default Stack(
       },
       policies: [{ name: "Owner only", decision: "allow", include: [{ email: ownerEmail }] }],
     });
-    return { audience: application.aud };
+    const ownerPlayer = yield* Access.Application("OwnerPlayer", {
+      type: "self_hosted",
+      name: "Listening room owner playback",
+      domain: `${resource.host}/api/owner/player`,
+      appLauncherVisible: false,
+      sessionDuration: "24h",
+      policies: [{ name: "Owner only", decision: "allow", include: [{ email: ownerEmail }] }],
+    });
+    return { audience: application.aud, ownerAudience: ownerPlayer.aud };
   }),
 );

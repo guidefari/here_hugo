@@ -64,6 +64,8 @@ jobs:
         env: &listening_env
           BANDCAMP_ACCESS_ISSUER: ${{ vars.BANDCAMP_ACCESS_ISSUER }}
           BANDCAMP_ACCESS_AUDIENCE: ${{ vars.BANDCAMP_ACCESS_AUDIENCE }}
+          OWNER_ACCESS_ISSUER: ${{ vars.OWNER_ACCESS_ISSUER }}
+          OWNER_ACCESS_AUDIENCE: ${{ vars.OWNER_ACCESS_AUDIENCE }}
           LISTENER_MODE: ${{ vars.LISTENER_MODE || 'off' }}
           GBFM_CLIENT_ID: ${{ vars.GBFM_CLIENT_ID }}
           GBFM_OAUTH_ISSUER: https://api.goosebumps.fm/auth
