@@ -1,30 +1,16 @@
+import { Schema } from "effect";
 import { listeningLink } from "../../../../packages/spotify-api/listening";
 import { atlasYears } from "../../shared/atlas";
-import { loadHistory, summarize } from "./events";
-import type { Play } from "./events";
+import { HistoryQueryResponse } from "../../shared/history-query";
+import type { HistoryEvent, HistoryRank } from "../../shared/history-query";
 import template from "./browser.html?raw";
 import "./history.css";
 import { remindersEnabled } from "../data";
 import { icons } from "../icons";
-import { historyPages } from "./virtual-pages";
 import { rankName, trackCredit } from "./credit-nodes";
 import { knownCreditNames, loadCreditNames } from "../credit-names-client";
-import { HistorySummary } from "../../shared/history-summary";
-import { Schema } from "effect";
 
-const decodeSummary = Schema.decodeUnknownOption(HistorySummary);
-
-async function loadSummary(signal: AbortSignal) {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const response = await fetch(`/api/listening/history/summary?${new URLSearchParams({ zone })}`, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
-  }).catch(() => null);
-  if (!response?.ok) {
-    return null;
-  }
-  const decoded = decodeSummary(await response.json().catch(() => null));
-  return decoded._tag === "Some" ? decoded.value : null;
-}
+const decodeQuery = Schema.decodeUnknownOption(HistoryQueryResponse);
 
 const numbers = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 const number = (n: number) => numbers.format(n);
@@ -36,11 +22,13 @@ const label = (period: number) =>
   period > 9999
     ? month(new Date(Math.floor(period / 100), (period % 100) - 1, 1))
     : String(period || "All years");
+
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
   const el = document.createElement(tag);
   el.textContent = text;
   return el;
 }
+
 function remind(title: string, kind: string, url: string | null) {
   const action = node("button");
   action.type = "button";
@@ -60,7 +48,8 @@ function remind(title: string, kind: string, url: string | null) {
   action.setAttribute("aria-haspopup", "dialog");
   return action;
 }
-function eventRow({ at, track, ms, flags }: Play) {
+
+function eventRow({ at, track, ms, flags }: HistoryEvent) {
   const row = node("article");
   const url = listeningLink(track.uri);
   const title = node("strong", track.title || "Untitled");
@@ -95,6 +84,46 @@ function eventRow({ at, track, ms, flags }: Play) {
   return row;
 }
 
+function appendMoreButton(
+  parent: HTMLElement,
+  remaining: number,
+  auto: boolean,
+  requestSignal: AbortSignal,
+  onLoad: () => Promise<HTMLElement | null>,
+) {
+  if (remaining <= 0) {
+    return;
+  }
+  const more = node("button", `Show more (${number(remaining)} left)`);
+  more.type = "button";
+  more.className = "history-more";
+  more.dataset.autoLoad = String(auto);
+  more.onclick = async () => {
+    if (requestSignal.aborted || !parent.contains(more)) {
+      return;
+    }
+    const focused = more === document.activeElement;
+    more.disabled = true;
+    more.textContent = "Loading…";
+    try {
+      const next = await onLoad();
+      if (requestSignal.aborted) {
+        return;
+      }
+      more.remove();
+      if (focused) {
+        next?.querySelector<HTMLElement>("a,button")?.focus({ preventScroll: true });
+      }
+    } catch {
+      if (!requestSignal.aborted) {
+        more.disabled = false;
+        more.textContent = "Try again";
+      }
+    }
+  };
+  parent.append(more);
+}
+
 export function mountHistory(root: HTMLElement, signal: AbortSignal) {
   root.innerHTML = template;
   function get<T extends HTMLElement = HTMLElement>(selector: string) {
@@ -109,62 +138,173 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
   const input = get<HTMLInputElement>("input");
   const grid = get(".atlas-grid");
   const results = get("#history-results");
+  const ranksContainer = get("#history-ranks");
+  const eventsContainer = get("#history-events");
   const cells = new Map<number, HTMLButtonElement>();
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let period = 0;
-  let events: Array<Play> = [];
   let timer = 0;
-  let lists = new AbortController();
-  let dirty = false;
-  let summary: HistorySummary | null = null;
-  let live: Array<Play> = [];
-  let loaded = false;
-  function render() {
-    if (dirty) {
-      events.sort((a, b) => b.at - a.at);
-      dirty = false;
+  let active = new AbortController();
+  let lastData: HistoryQueryResponse | null = null;
+  let topRankValue = 1;
+
+  function queryParams(extra?: {
+    offset?: number;
+    rankOffset?: number;
+    slice?: "events" | "ranks";
+  }) {
+    const params = new URLSearchParams({
+      zone,
+      period: String(period),
+      q: input.value.trim(),
+      flag: value("#event-filter"),
+      measure: value("#measure"),
+      breakdown: value("#breakdown"),
+    });
+    if (extra?.offset) {
+      params.set("offset", String(extra.offset));
     }
+    if (extra?.rankOffset) {
+      params.set("rankOffset", String(extra.rankOffset));
+    }
+    if (extra?.slice) {
+      params.set("slice", extra.slice);
+    }
+    return params;
+  }
+
+  async function fetchSlice(
+    requestSignal: AbortSignal,
+    extra?: { offset?: number; rankOffset?: number; slice?: "events" | "ranks" },
+  ) {
+    const response = await fetch(`/api/listening/history/query?${queryParams(extra)}`, {
+      signal: AbortSignal.any([requestSignal, AbortSignal.timeout(25_000)]),
+    });
+    if (!response.ok) {
+      throw Error("History unavailable");
+    }
+    const decoded = decodeQuery(await response.json());
+    if (decoded._tag === "None") {
+      throw Error("Invalid history response");
+    }
+    return decoded.value;
+  }
+
+  function rankRow(rank: HistoryRank, group: string, unit: (n: number) => string) {
+    const row = node("div");
+    row.style.setProperty("--share", `${(100 * rank.value) / (topRankValue || 1)}%`);
+    row.append(
+      rankName(rank.key, group, rank.credit, knownCreditNames()),
+      node("strong", unit(rank.value)),
+    );
+    if (remindersEnabled) {
+      row.append(remind(rank.key, group.slice(0, -1).toLowerCase(), listeningLink(rank.target)));
+    }
+    return row;
+  }
+
+  function renderRanks(
+    ranks: ReadonlyArray<HistoryRank>,
+    totalRanks: number,
+    nextRankOffset: number | null,
+    hours: boolean,
+    group: string,
+    unit: (n: number) => string,
+    requestSignal: AbortSignal,
+    append: boolean,
+  ) {
+    if (!append) {
+      ranksContainer.replaceChildren();
+      topRankValue = ranks[0]?.value || 1;
+      if (!ranks.length) {
+        const empty = node(
+          "p",
+          hours
+            ? "No measured listening time. Switch to Plays to count them."
+            : "No matching plays.",
+        );
+        empty.className = "history-empty";
+        ranksContainer.append(empty);
+        return null;
+      }
+    }
+    const page = node("section");
+    page.className = "history-page";
+    page.replaceChildren(...ranks.map((rank) => rankRow(rank, group, unit)));
+    ranksContainer.append(page);
+    if (nextRankOffset !== null) {
+      appendMoreButton(
+        ranksContainer,
+        totalRanks - nextRankOffset,
+        false,
+        requestSignal,
+        async () => {
+          const more = await fetchSlice(requestSignal, {
+            rankOffset: nextRankOffset,
+            slice: "ranks",
+          });
+          return renderRanks(
+            more.ranks,
+            more.totalRanks,
+            more.nextRankOffset,
+            hours,
+            group,
+            unit,
+            requestSignal,
+            true,
+          );
+        },
+      );
+    }
+    return page;
+  }
+
+  function renderEvents(
+    events: ReadonlyArray<HistoryEvent>,
+    totalEvents: number,
+    nextOffset: number | null,
+    requestSignal: AbortSignal,
+    append: boolean,
+  ) {
+    if (!append) {
+      eventsContainer.replaceChildren();
+      if (!events.length) {
+        const empty = node("p", "No matching plays. Try another month or clear filters.");
+        empty.className = "history-empty";
+        eventsContainer.append(empty);
+        return null;
+      }
+    }
+    const page = node("section");
+    page.className = "history-page";
+    page.replaceChildren(...events.map(eventRow));
+    eventsContainer.append(page);
+    if (nextOffset !== null) {
+      appendMoreButton(eventsContainer, totalEvents - nextOffset, true, requestSignal, async () => {
+        const more = await fetchSlice(requestSignal, { offset: nextOffset, slice: "events" });
+        return renderEvents(more.events, more.totalEvents, more.nextOffset, requestSignal, true);
+      });
+    }
+    return page;
+  }
+
+  function paint(data: HistoryQueryResponse, requestSignal: AbortSignal) {
+    lastData = data;
     const hours = value("#measure") === "Hours";
     const unit = (n: number) => (hours ? `${number(n / 3_600_000)} h` : number(n));
     const group = value("#breakdown");
-    const { selected, months, artists, skips, duration, ranks, measured, targets, credits } =
-      summarize(events, input.value, Number(value("#event-filter")), period, hours, group);
-    const early =
-      !loaded && summary !== null && !input.value.trim() && value("#event-filter") === "0";
-    if (early && summary) {
-      const recent = summarize(live, "", 0, period, hours, group);
-      for (const [key, plays, ms] of summary.months) {
-        months.set(key, (recent.months.get(key) ?? 0) + (hours ? ms : plays));
-      }
-    }
-    const shown =
-      early && summary && period === 0
-        ? {
-            plays: summary.plays + live.length,
-            duration: summary.ms + live.reduce((sum, play) => sum + (play.ms ?? 0), 0),
-            measured: summary.measured + live.filter((play) => play.ms !== null).length,
-            skips: summary.skips + live.reduce((sum, play) => sum + (play.flags & 1), 0),
-            artists: `${number(summary.artists)}+`,
-          }
-        : {
-            plays: selected.length,
-            duration,
-            measured,
-            skips,
-            artists: number(artists),
-          };
+    const months = new Map(data.months);
+
     get("#history-total").textContent =
-      root.classList.contains("is-loading") && !events.length && !early
-        ? "Counting…"
-        : hours && !shown.measured
-          ? "No timed plays"
-          : unit(hours ? shown.duration : shown.plays);
+      hours && !data.measured ? "No timed plays" : unit(hours ? data.ms : data.plays);
     get("#history-summary").textContent = [
       label(period),
-      `${number(shown.plays)} plays`,
-      `${number(Math.round(shown.duration / 60_000))} measured minutes`,
-      `${shown.artists} artists`,
-      `${number(shown.skips)} marked skipped`,
+      `${number(data.plays)} plays`,
+      `${number(Math.round(data.ms / 60_000))} measured minutes`,
+      `${number(data.artists)} artists`,
+      `${number(data.skips)} marked skipped`,
     ].join(" · ");
+
     const max = Math.max(1, ...Array.from(months, ([key, n]) => (key > 9999 ? n : 0)));
     get("#matrix-hint").textContent =
       `Darker means more ${hours ? "hours" : "plays"}. Busiest month: ${unit(max)}. Select a year or month to filter.`;
@@ -178,46 +318,62 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
         button.style.setProperty("--strength", `${100 * Math.sqrt(n / max)}%`);
       }
     }
-    lists.abort();
-    lists = new AbortController();
-    historyPages(
-      get("#history-ranks"),
-      ranks,
-      ([key, n]) => {
-        const row = node("div");
-        row.style.setProperty("--share", `${(100 * n) / (ranks[0]?.[1] || 1)}%`);
-        row.append(
-          rankName(key, group, credits.get(key), knownCreditNames()),
-          node("strong", unit(n)),
-        );
-        if (remindersEnabled) {
-          row.append(
-            remind(key, group.slice(0, -1).toLowerCase(), listeningLink(targets.get(key) ?? null)),
-          );
-        }
-        return row;
-      },
-      hours ? "No measured listening time. Switch to Plays to count them." : "No matching plays.",
-      lists.signal,
+
+    renderRanks(
+      data.ranks,
+      data.totalRanks,
+      data.nextRankOffset,
+      hours,
+      group,
+      unit,
+      requestSignal,
       false,
     );
-    historyPages(
-      get("#history-events"),
-      selected,
-      eventRow,
-      "No matching plays. Try another month or clear filters.",
-      lists.signal,
-    );
+    renderEvents(data.events, data.totalEvents, data.nextOffset, requestSignal, false);
   }
+
+  function load() {
+    active.abort();
+    active = new AbortController();
+    const requestSignal = AbortSignal.any([signal, active.signal]);
+    results.hidden = false;
+    root.classList.add("is-loading");
+    status.hidden = false;
+    status.textContent = "Loading history…";
+    if (!lastData) {
+      get("#history-total").textContent = "Counting…";
+    }
+    void fetchSlice(requestSignal)
+      .then((data) => {
+        if (requestSignal.aborted) {
+          return;
+        }
+        status.textContent = "";
+        status.hidden = true;
+        root.classList.remove("is-loading");
+        paint(data, requestSignal);
+      })
+      .catch(() => {
+        if (requestSignal.aborted) {
+          return;
+        }
+        const retry = node("button", "Try again");
+        retry.onclick = load;
+        status.replaceChildren("Couldn’t load listening history. ", retry);
+        root.classList.remove("is-loading");
+      });
+  }
+
   function addCell(key: number, text = "") {
     const button = node("button", text);
     button.onclick = () => {
       period = period === key ? 0 : key;
-      render();
+      load();
     };
     cells.set(key, button);
     grid.append(button);
   }
+
   function setup() {
     grid.append(node("span"), ..."JFMAMJJASOND".split("").map((s) => node("small", s)));
     const last = new Date().getFullYear();
@@ -228,98 +384,36 @@ export function mountHistory(root: HTMLElement, signal: AbortSignal) {
       }
     }
   }
-  let frame = 0;
-  function scheduleRender() {
-    if (frame) {
-      return;
-    }
-    frame = window.setTimeout(() => {
-      frame = 0;
-      if (!signal.aborted) {
-        render();
-      }
-    }, 450);
-  }
+
   input.oninput = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(render, 180);
+    timer = window.setTimeout(load, 220);
   };
   signal.addEventListener(
     "abort",
     () => {
       window.clearTimeout(timer);
-      window.clearTimeout(frame);
-      lists.abort();
+      active.abort();
     },
     { once: true },
   );
   for (const select of root.querySelectorAll("select")) {
     if (!select.classList.contains("atlas-mode")) {
-      select.onchange = render;
+      select.onchange = load;
     }
   }
   get("#clear-history").onclick = () => {
     input.value = "";
     get<HTMLSelectElement>("#event-filter").value = "0";
     period = 0;
-    render();
+    load();
   };
-  function start() {
-    events = [];
-    live = [];
-    loaded = false;
-    dirty = false;
-    void loadSummary(signal).then((result) => {
-      if (result && !signal.aborted) {
-        summary = result;
-        render();
-      }
-    });
-    results.hidden = false;
-    root.classList.add("is-loading");
-    status.hidden = false;
-    status.textContent = `Loading history · 0 of ${atlasYears.length + 1} years`;
-    render();
-    void loadHistory(signal, (complete, chunk, year) => {
-      if (chunk.length) {
-        for (const event of chunk) {
-          events.push(event);
-          if (year === "live") {
-            live.push(event);
-          }
-        }
-        dirty = true;
-        scheduleRender();
-      }
-      status.textContent = `Loading history · ${complete} of ${atlasYears.length + 1} years. Totals will grow until it finishes.`;
-    })
-      .then(() => {
-        if (signal.aborted) {
-          return;
-        }
-        window.clearTimeout(frame);
-        frame = 0;
-        loaded = true;
-        status.textContent = "";
-        status.hidden = true;
-        root.classList.remove("is-loading");
-        render();
-      })
-      .catch(() => {
-        if (signal.aborted) {
-          return;
-        }
-        const retry = node("button", "Try again");
-        retry.onclick = start;
-        status.replaceChildren("Couldn’t load the full history. Totals cover what loaded. ", retry);
-        root.classList.remove("is-loading");
-      });
-  }
+
   setup();
-  start();
+  load();
   void loadCreditNames().then(() => {
-    if (!signal.aborted) {
-      render();
+    if (!signal.aborted && lastData) {
+      paint(lastData, AbortSignal.any([signal, active.signal]));
     }
   });
 }

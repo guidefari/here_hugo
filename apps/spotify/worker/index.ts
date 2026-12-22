@@ -5,6 +5,7 @@ import { NowPlaying } from "../src/data";
 import { recentAppleTrack } from "./apple";
 import { scheduled } from "./scheduled";
 import { atlasResponse } from "./atlas";
+import { historyQuery } from "./history-query";
 import { historySummary } from "./history-summary";
 import { connect } from "./connect";
 import type { Store } from "./poll";
@@ -91,6 +92,12 @@ async function visibilityStamp(store: Store) {
 function edgeTtl(pathname: string, url: URL, now: number): number {
   if (pathname === "/api/listening/credit-names" || pathname === "/api/listening/forgotten") {
     return 300;
+  }
+  if (pathname === "/api/listening/history/query") {
+    const period = Number(url.searchParams.get("period") ?? "0");
+    const currentYear = new Date(now).getUTCFullYear();
+    const targetYear = period > 9999 ? Math.floor(period / 100) : period;
+    return targetYear > 0 && targetYear < currentYear ? 3600 : 120;
   }
   if (pathname === "/api/listening/labels" || pathname === "/api/playlists") {
     return 120;
@@ -214,6 +221,9 @@ export default {
     };
     if (pathname === "/api/listening/history/summary") {
       return historySummary(request, current);
+    }
+    if (pathname === "/api/listening/history/query") {
+      return cached(() => historyQuery(request, current, env.HISTORY));
     }
     if (pathname === "/api/listening/history") {
       return atlasResponse(request, current, env.HISTORY);
