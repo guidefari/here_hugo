@@ -7,6 +7,7 @@ import { AlbumTarget } from "../shared/library-album";
 import type { LibraryAlbumPage } from "../shared/library-album";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
+import { distinctArtistRefs, optionalArtistCredits, withArtistRefs } from "./library-artists";
 
 const parseTarget = Schema.decodeUnknownOption(AlbumTarget);
 const parseSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(LikedSnapshot));
@@ -73,13 +74,11 @@ export function libraryAlbum(request: Request, current: Store) {
     if (offset > tracks.length) {
       return new Response(null, { status: 409, headers });
     }
-    const publicTracks = tracks.map(({ trackId, title, artist, album, savedAt }) => ({
-      trackId,
-      title,
-      artist,
-      album,
-      savedAt,
-    }));
+    const index = yield* optionalArtistCredits(current);
+    const publicTracks = tracks.map(({ trackId, title, artist, album, savedAt }) =>
+      withArtistRefs({ trackId, title, artist, album, savedAt }, index, hidden),
+    );
+    const artistRefs = distinctArtistRefs(publicTracks.flatMap((track) => track.artistRefs ?? []));
     const digest = yield* Effect.tryPromise({
       try: () =>
         crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(publicTracks))),
@@ -101,17 +100,24 @@ export function libraryAlbum(request: Request, current: Store) {
       revision,
       total: tracks.length,
       offset,
-      items: publicTracks.slice(offset, end).map(({ title, artist, album, savedAt, trackId }) => ({
-        title,
-        artist,
-        album,
-        savedAt,
-        url: listeningLink(`spotify:track:${trackId}`),
-        albumRef: selected,
-      })),
+      items: publicTracks.slice(offset, end).map((track) => {
+        const { title, artist, album, savedAt, trackId } = track;
+        const item = {
+          title,
+          artist,
+          album,
+          savedAt,
+          url: listeningLink(`spotify:track:${trackId}`),
+          albumRef: selected,
+        };
+        if (track.artistRefs) {
+          return { ...item, artistRefs: track.artistRefs };
+        }
+        return item;
+      }),
       nextOffset: end < tracks.length ? end : null,
     };
-    return Response.json(page, { headers });
+    return Response.json(artistRefs.length > 0 ? { ...page, artistRefs } : page, { headers });
   });
   return read().pipe(
     Effect.catch(() => Effect.succeed(new Response(null, { status: 503, headers }))),

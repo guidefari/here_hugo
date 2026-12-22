@@ -7,6 +7,8 @@ import { RowActions } from "./RowActions";
 import { recordingHref } from "./route";
 import { Cover, Icon, Room, number } from "./room";
 import { Unlogged } from "./Unlogged";
+import { ArtistCredit } from "./ArtistCredit";
+import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
 
 export type RowTime =
   | { readonly kind: "at"; readonly at: number; readonly clock: Intl.DateTimeFormat }
@@ -28,6 +30,7 @@ export type LogRowInput = {
   readonly href: string | null;
   readonly art: string | null;
   readonly credit: string;
+  readonly artistRefs?: ReadonlyArray<typeof LibraryArtistRef.Type> | undefined;
   readonly release: string;
   readonly releaseHref?: string | null;
   readonly source: RecentSource | null;
@@ -133,7 +136,7 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
             ? h.span
                 .class("log-credit")
                 .children(
-                  row.credit,
+                  ArtistCredit(h, row.credit, row.artistRefs),
                   row.release && (row.release !== row.title || row.releaseHref)
                     ? Release(h, row)
                     : null,

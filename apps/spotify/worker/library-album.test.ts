@@ -72,7 +72,11 @@ it("routes cached album detail without D1, assets, provider reads or storage wri
     await (await libraryAlbum(request(), store([track(0), track(1), track(2)]))).json(),
   );
   expect(page.revision).toBe(ordered.revision);
-  expect(current.reads.sort()).toEqual(["listening:hidden", "spotify:likes:v1"]);
+  expect(current.reads.sort()).toEqual([
+    "listening:hidden",
+    "spotify:artist-credits:v1",
+    "spotify:likes:v1",
+  ]);
   expect(JSON.stringify(page)).not.toMatch(/PRIVATE|isrc|durationMs|accountId|trackId/);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
 });

@@ -29,6 +29,12 @@ export const LibraryAlbumRef = Schema.Struct({
   id: TrackId,
 });
 
+export const LibraryArtistRef = Schema.Struct({
+  service: Schema.Literal("spotify"),
+  id: TrackId,
+  name: Schema.String.check(Schema.isPattern(/\S/)),
+});
+
 export const SavedCursor = Schema.Struct({
   ...SavedFilter.fields,
   after: Schema.Union([
@@ -54,6 +60,7 @@ export const LibraryItem = Schema.Struct({
   url: Schema.NullOr(Schema.String),
   savedAt: Schema.NullOr(SavedAt),
   albumRef: Schema.optionalKey(Schema.NullOr(LibraryAlbumRef)),
+  artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
 });
 export const SavedPage = Schema.Struct({
   items: Schema.Array(LibraryItem),

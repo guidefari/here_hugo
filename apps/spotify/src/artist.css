@@ -1,0 +1,54 @@
+.library-artist {
+  overflow-wrap: anywhere;
+}
+.artist-heading > p + p {
+  margin-top: var(--space-2);
+}
+.artist-heading > .button {
+  margin-top: var(--space-4);
+}
+.artist-collection {
+  margin-top: var(--space-10);
+}
+.artist-albums .album-tile {
+  display: block;
+}
+.artist-albums .album-tile > a {
+  display: block;
+}
+.artist-more {
+  margin-top: var(--space-5);
+}
+.artist-more summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: var(--space-3);
+  text-decoration: underline;
+}
+.artist-collaborators {
+  list-style: none;
+  padding: 0;
+  margin-top: var(--space-4);
+}
+.artist-collaborators li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-2);
+}
+.artist-collaborators span {
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.artist-collaborators a,
+.log-credit a:not(.log-release),
+.album-credits a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+}
+.artist-collaborators a:hover,
+.log-credit a:not(.log-release):hover,
+.album-credits a:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}

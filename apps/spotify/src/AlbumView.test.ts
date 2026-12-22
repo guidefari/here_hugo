@@ -352,6 +352,7 @@ it("appends paging only to its active request and ignores stale navigation respo
       id: null,
       labelName: null,
       albumTarget: { service: "spotify", id: "a".repeat(22) },
+      artistTarget: null,
     }),
   );
   for (const pending of story.pending) {
@@ -371,6 +372,7 @@ it("appends paging only to its active request and ignores stale navigation respo
       id: null,
       labelName: null,
       albumTarget: target,
+      artistTarget: null,
     }),
   );
   for (const pending of story.pending) {

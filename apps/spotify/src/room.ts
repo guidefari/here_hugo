@@ -15,6 +15,7 @@ import { readListeningPage } from "./listening-client";
 import {
   View,
   albumTarget,
+  artistTarget,
   knownRoute,
   labelName,
   parseRoute,
@@ -23,6 +24,8 @@ import {
 } from "./route";
 import { AlbumTarget, LibraryAlbumPage } from "../shared/library-album";
 import { AlbumResult, AlbumStatus, readAlbum } from "./album-client";
+import { ArtistTarget, LibraryArtistPage } from "../shared/library-artist";
+import { ArtistResult, ArtistStatus, readArtist } from "./artist-client";
 import { LabelLibrary } from "../shared/labels";
 import { readLabels } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
@@ -57,6 +60,10 @@ export const Model = Schema.Struct({
   album: Schema.NullOr(LibraryAlbumPage),
   albumStatus: AlbumStatus,
   albumRequest: Schema.Int,
+  artistTarget: Schema.NullOr(ArtistTarget),
+  artist: Schema.NullOr(LibraryArtistPage),
+  artistStatus: ArtistStatus,
+  artistRequest: Schema.Int,
   day: Schema.String,
   timeline: Schema.NullOr(TimelinePage),
   timelineStatus: Schema.Literals(["loading", "ready", "failed"]),
@@ -101,7 +108,16 @@ export const Message = UiSchema.TaggedEnum({
     id: Schema.NullOr(Schema.String),
     labelName: Schema.NullOr(Schema.String),
     albumTarget: Schema.NullOr(AlbumTarget),
+    artistTarget: Schema.NullOr(ArtistTarget),
   },
+  ReceivedArtist: {
+    target: ArtistTarget,
+    request: Schema.Int,
+    offset: Schema.Int,
+    result: ArtistResult,
+  },
+  MoreArtist: {},
+  RetryArtist: {},
   ReceivedAlbum: {
     target: AlbumTarget,
     request: Schema.Int,
@@ -164,6 +180,31 @@ export const Message = UiSchema.TaggedEnum({
   JumpedToApple: {},
 });
 export const Room = Html.component({ name: "ListeningRoom", model: Model, message: Message });
+export const LoadArtist = Command.make(
+  "room/LoadArtist",
+  {
+    args: {
+      target: Schema.NullOr(ArtistTarget),
+      request: Schema.Int,
+      offset: Schema.Int,
+      revision: Schema.optionalKey(LibraryArtistPage.fields.revision),
+    },
+    mode: "switch",
+  },
+  ({ target, request, offset, revision }) =>
+    Effect.gen(function* () {
+      if (!target) {
+        return Component.noop;
+      }
+      return yield* readArtist(target, offset, undefined, revision).pipe(
+        Effect.match({
+          onSuccess: (result) => Message.ReceivedArtist({ target, request, offset, result }),
+          onFailure: () =>
+            Message.ReceivedArtist({ target, request, offset, result: { status: "failed" } }),
+        }),
+      );
+    }),
+);
 export const LoadAlbum = Command.make(
   "room/LoadAlbum",
   {
@@ -408,6 +449,7 @@ export const WatchRoute = Command.make("room/WatchRoute", { args: {}, mode: "swi
             id: recordingId(location.hash),
             labelName: labelName(location.hash),
             albumTarget: albumTarget(location.hash),
+            artistTarget: artistTarget(location.hash),
           }),
         ),
       );

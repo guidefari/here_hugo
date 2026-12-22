@@ -1,5 +1,9 @@
 import { Schema } from "effect";
-import { LibraryAlbumRef, LibraryItem } from "../../../packages/spotify-api/saved-library";
+import {
+  LibraryAlbumRef,
+  LibraryArtistRef,
+  LibraryItem,
+} from "../../../packages/spotify-api/saved-library";
 
 export const AlbumTarget = LibraryAlbumRef;
 
@@ -9,6 +13,7 @@ export const LibraryAlbumPage = Schema.Struct({
   ...AlbumTarget.fields,
   title: Schema.NonEmptyString,
   credits: Schema.Array(Schema.String),
+  artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
   url: Schema.String.check(
     Schema.isPattern(/^https:\/\/open\.spotify\.com\/album\/[a-zA-Z0-9]{22}$/),
   ),

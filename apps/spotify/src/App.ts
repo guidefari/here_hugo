@@ -11,6 +11,7 @@ import {
   LoadRotation,
   LoadRecording,
   LoadAlbum,
+  LoadArtist,
   LoadLabels,
   LoadSaved,
   LoadEntities,
@@ -34,6 +35,7 @@ import { RecentView } from "./ListeningDashboard";
 import { TimelineView } from "./TimelineView";
 import { RecordingView } from "./RecordingView";
 import { AlbumView } from "./AlbumView";
+import { ArtistView } from "./ArtistView";
 import { LabelsView } from "./LabelsView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
@@ -43,6 +45,7 @@ import { LogClock } from "./LogClock";
 import {
   isEntityView,
   albumTarget,
+  artistTarget,
   knownRoute,
   localDay,
   labelName,
@@ -204,6 +207,7 @@ export const App = Room.make({
     const day = timelineDay(location.hash, new Date());
     const id = route.view === "recording" ? recordingId(location.hash) : null;
     const target = route.view === "album" ? albumTarget(location.hash) : null;
+    const artist = route.view === "artist" ? artistTarget(location.hash) : null;
     const start = $.set({
       view: visibleView(route.view),
       notFound: !knownRoute(location.hash),
@@ -220,6 +224,10 @@ export const App = Room.make({
       album: null,
       albumStatus: target ? "loading" : "unavailable",
       albumRequest: 0,
+      artistTarget: artist,
+      artist: null,
+      artistStatus: artist ? "loading" : "unavailable",
+      artistRequest: 0,
       day,
       timeline: null,
       timelineStatus: "loading",
@@ -270,6 +278,9 @@ export const App = Room.make({
       Match.when("album", () =>
         target ? shelved.run(LoadAlbum.make({ target, request: 0, offset: 0 })) : shelved,
       ),
+      Match.when("artist", () =>
+        artist ? shelved.run(LoadArtist.make({ target: artist, request: 0, offset: 0 })) : shelved,
+      ),
       Match.when("timeline", () => shelved.run(LoadTimeline.make({ day, cursor: null }))),
       Match.when("saved", () =>
         shelved.run(LoadSaved.make({ filter: savedInitial, cursor: null, append: false })),
@@ -283,18 +294,35 @@ export const App = Room.make({
     return broadcast ? ready : ready.run(LoadArchive.make({}));
   },
   update: {
-    Navigated: ($, { view, notFound, month, day, id, labelName, albumTarget }) => {
+    Navigated: ($, { view, notFound, month, day, id, labelName, albumTarget, artistTarget }) => {
       const request = $.model.albumRequest + 1;
+      const artistRequest = $.model.artistRequest + 1;
       const step = $.evolve({
         view: visibleView(view),
         notFound,
-        month: view === "recording" || view === "album" ? $.model.month : month,
+        month:
+          view === "recording" || view === "album" || view === "artist" ? $.model.month : month,
         albumRequest: request,
+        artistRequest,
       })
         .run(WatchRoute.make({}))
-        .run(LoadAlbum.make({ target: null, request, offset: 0 }));
+        .run(LoadAlbum.make({ target: null, request, offset: 0 }))
+        .run(LoadArtist.make({ target: null, request: artistRequest, offset: 0 }));
       const { saved, savedFilter, savedLoading, savedError, entities } = $.model;
       return Match.value(view).pipe(
+        Match.when("artist", () => {
+          const next = step
+            .evolve({
+              artistTarget,
+              artist: null,
+              artistStatus: artistTarget ? "loading" : "unavailable",
+            })
+            .run(ShowRecord.make({}).pipe(Command.asNoop))
+            .run(FocusMain.make({}).pipe(Command.asNoop));
+          return artistTarget
+            ? next.run(LoadArtist.make({ target: artistTarget, request: artistRequest, offset: 0 }))
+            : next;
+        }),
         Match.when("album", () => {
           const next = step
             .evolve({
@@ -366,6 +394,77 @@ export const App = Room.make({
       return id && $.model.view === "recording"
         ? $.evolve({ recording: { status: "loading" } }).run(LoadRecording.make({ id }))
         : $;
+    },
+    ReceivedArtist: ($, { target, request, offset, result }) => {
+      const model = $.model;
+      if (
+        model.view !== "artist" ||
+        model.artistTarget?.id !== target.id ||
+        model.artistTarget.service !== target.service ||
+        model.artistRequest !== request ||
+        (offset !== 0 && model.artist?.nextOffset !== offset)
+      ) {
+        return $;
+      }
+      return Match.value(result).pipe(
+        Match.when({ status: "changed" }, () => {
+          const nextRequest = model.artistRequest + 1;
+          return $.evolve({
+            artist: null,
+            artistStatus: "loading",
+            artistRequest: nextRequest,
+          }).run(LoadArtist.make({ target, request: nextRequest, offset: 0 }));
+        }),
+        Match.whenOr({ status: "unavailable" }, { status: "syncing" }, ({ status }) =>
+          $.evolve({ artist: null, artistStatus: status }),
+        ),
+        Match.when({ status: "failed" }, () => $.evolve({ artistStatus: "failed" })),
+        Match.when({ status: "ready" }, ({ page }) =>
+          $.evolve({
+            artist: {
+              ...page,
+              items: [...(offset ? (model.artist?.items ?? []) : []), ...page.items],
+            },
+            artistStatus: "ready",
+          }),
+        ),
+        Match.exhaustive,
+      );
+    },
+    MoreArtist: ($) => {
+      const { artist, artistTarget, artistStatus, artistRequest, view } = $.model;
+      if (
+        view !== "artist" ||
+        !artistTarget ||
+        !artist ||
+        artist.nextOffset === null ||
+        artistStatus !== "ready"
+      ) {
+        return $;
+      }
+      return $.evolve({ artistStatus: "loading", artistRequest: artistRequest + 1 }).run(
+        LoadArtist.make({
+          target: artistTarget,
+          request: artistRequest + 1,
+          offset: artist.nextOffset,
+          revision: artist.revision,
+        }),
+      );
+    },
+    RetryArtist: ($) => {
+      const { artist, artistTarget, artistStatus, artistRequest, view } = $.model;
+      if (view !== "artist" || !artistTarget || artistStatus === "loading") {
+        return $;
+      }
+      const step = $.evolve({ artistStatus: "loading", artistRequest: artistRequest + 1 });
+      const args = {
+        target: artistTarget,
+        request: artistRequest + 1,
+        offset: artist?.nextOffset ?? 0,
+      };
+      return artist && artist.nextOffset !== null
+        ? step.run(LoadArtist.make({ ...args, revision: artist.revision }))
+        : step.run(LoadArtist.make(args));
     },
     ReceivedAlbum: ($, { target, request, offset, result }) => {
       const model = $.model;
@@ -810,6 +909,7 @@ export const App = Room.make({
       m.access === "private" && m.view === "timeline" ? TimelineView(h, m) : null,
       m.access === "private" && m.view === "recording" ? RecordingView(h, m) : null,
       m.access === "private" && m.view === "album" ? AlbumView(h, m) : null,
+      m.access === "private" && m.view === "artist" ? ArtistView(h, m) : null,
       m.access === "private" && m.view === "labels" ? LabelsView(h, m) : null,
       m.access === "private" && m.view === "history"
         ? h.main

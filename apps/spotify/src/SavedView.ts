@@ -48,6 +48,8 @@ function savedRow(
       appleArtwork(page?.artwork[item.url ?? ""]) ??
       artFor(page?.artwork ?? {}, savedTrackUri(item.url) ?? item.url),
     credit: item.artist && item.artist !== item.title ? item.artist : "",
+    artistRefs:
+      filter.kind === "track" && filter.service === "spotify" ? item.artistRefs : undefined,
     release: item.album && (item.album !== item.title || releaseHref) ? item.album : "",
     releaseHref,
     source: null,

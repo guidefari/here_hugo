@@ -4,6 +4,7 @@ import { reminderArtwork } from "../shared/reminder-artwork";
 import { savedTrackUri } from "../../../packages/spotify-api/saved-library";
 import { artFor } from "./listening-art";
 import { safeLink } from "./data";
+import { ArtistCredit } from "./ArtistCredit";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
 import { Cover, Message, Room, date, number } from "./room";
@@ -33,41 +34,39 @@ function albumArtwork(page: Page, saved: typeof Model.Type.saved) {
 }
 
 const Heading = Room.fragment((h, page: Page, image: string | null) =>
-  h.div
-    .class("recording-heading")
-    .children(
-      h.div
-        .class("deck")
-        .children(
-          h.div.class("disc").attr("aria-hidden", "true"),
-          Cover(h, image, page.title, true),
-        ),
-      h.div
-        .class("view-heading")
-        .children(
-          h.h1.children(page.title),
-          page.credits.length
-            ? h.div
-                .class("album-credits")
-                .children(
-                  h.p.children("Saved song credits"),
-                  h.ul.children(...page.credits.map((credit) => h.li.key(credit).children(credit))),
-                )
-            : null,
-          h.p.children(
-            `${number(page.total)} saved ${page.total === 1 ? "song" : "songs"} from this edition`,
-          ),
-          h.p.children("Only songs saved in your library, not the full album tracklist."),
-          safeLink(page.url)
-            ? h.a
-                .class("button")
-                .attr("href", page.url)
-                .attr("target", "_blank")
-                .attr("rel", "noreferrer")
-                .children("Open in Spotify")
-            : null,
-        ),
+  h.div.class("recording-heading").children(
+    h.div
+      .class("deck")
+      .children(h.div.class("disc").attr("aria-hidden", "true"), Cover(h, image, page.title, true)),
+    h.div.class("view-heading").children(
+      h.h1.children(page.title),
+      page.credits.length
+        ? h.div.class("album-credits").children(
+            h.p.children("Saved song credits"),
+            h.ul.children(
+              ...page.credits.map((credit) => {
+                const refs = page.artistRefs?.filter((ref) => ref.name === credit);
+                return h.li
+                  .key(credit)
+                  .children(ArtistCredit(h, credit, refs?.length === 1 ? refs : undefined));
+              }),
+            ),
+          )
+        : null,
+      h.p.children(
+        `${number(page.total)} saved ${page.total === 1 ? "song" : "songs"} from this edition`,
+      ),
+      h.p.children("Only songs saved in your library, not the full album tracklist."),
+      safeLink(page.url)
+        ? h.a
+            .class("button")
+            .attr("href", page.url)
+            .attr("target", "_blank")
+            .attr("rel", "noreferrer")
+            .children("Open in Spotify")
+        : null,
     ),
+  ),
 );
 
 const Songs = Room.fragment((h, page: Page, image: string | null) =>
@@ -87,6 +86,7 @@ const Songs = Room.fragment((h, page: Page, image: string | null) =>
             href: item.url,
             art: image,
             credit: item.artist,
+            artistRefs: item.artistRefs,
             release: "",
             source: null,
             time: savedAt

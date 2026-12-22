@@ -20,6 +20,7 @@ import { recording } from "./recording";
 import { labelLibrary } from "./record-labels";
 import { savedLibrary } from "./saved-library";
 import { libraryAlbum } from "./library-album";
+import { libraryArtist } from "./library-artist";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
@@ -119,6 +120,9 @@ export default {
     }
     if (pathname === "/api/listening/library/album") {
       return libraryAlbum(request, env.CURRENT);
+    }
+    if (pathname === "/api/listening/library/artist") {
+      return libraryArtist(request, env.CURRENT);
     }
     if (pathname === "/api/listening/entities") {
       return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), {

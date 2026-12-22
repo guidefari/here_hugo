@@ -15,6 +15,7 @@ import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
 import { appleLibrary } from "./apple-library";
 import { liveApple } from "./apple-snapshot";
+import { artistLibraryItems, optionalArtistCredits } from "./library-artists";
 import type { Store } from "./poll";
 
 const decodeCursor = Schema.decodeUnknownOption(Schema.fromJsonString(SavedCursor));
@@ -89,7 +90,18 @@ export function savedLibrary(
       return Effect.tryPromise({
         try: () => liveLikes(current, filter, cursor.value, hidden),
         catch: () => new ListeningUnavailable(),
-      }).pipe(Effect.flatMap((page) => (page ? Effect.succeed(page) : archive)));
+      }).pipe(
+        Effect.flatMap((page) => {
+          if (!page) {
+            return archive;
+          }
+          return optionalArtistCredits(current).pipe(
+            Effect.map((index) =>
+              index ? { ...page, items: artistLibraryItems(page.items, index, hidden) } : page,
+            ),
+          );
+        }),
+      );
     }),
     Effect.flatMap((page) => {
       if (!artwork || filter.service !== "spotify") {
