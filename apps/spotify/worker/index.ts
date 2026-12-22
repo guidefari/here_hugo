@@ -15,6 +15,7 @@ import { applyEnrichment } from "../../../packages/spotify-api/apply-enrichment"
 import type { D1Database } from "@cloudflare/workers-types";
 import { bandcamp } from "./bandcamp";
 import type { BandcampEnv } from "./bandcamp";
+import { latestPlayback } from "./bandcamp-playing";
 import { bandcampConnect } from "./bandcamp-connect";
 import { bandcampConnectPath } from "../../../packages/spotify-api/bandcamp";
 import { artworkArchive, covers } from "./covers";
@@ -67,7 +68,13 @@ const idle = { state: "idle", track: null };
 const spotifyTrackUrl = /^https:\/\/open\.spotify\.com\/track\/([a-zA-Z0-9]{22})$/;
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(NowPlaying));
 const snapshot = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Struct({ ...NowPlaying.fields, observed: Schema.Number })),
+  Schema.fromJsonString(
+    Schema.Struct({
+      ...NowPlaying.fields,
+      observed: Schema.Number,
+      since: Schema.optionalKey(Schema.Number),
+    }),
+  ),
 );
 
 async function playbackRefs<
@@ -203,10 +210,15 @@ export default {
       if (current === undefined) {
         return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
       }
-      const state =
+      const spotify =
         saved?.state === "playing" && saved.track && fresh
           ? { service: saved.service, state: saved.state, track: saved.track }
           : idle;
+      const state = await latestPlayback(
+        env.CURRENT,
+        { current: spotify, playing: spotify !== idle, since: saved?.since },
+        Date.now(),
+      );
       const visibility = await listeningVisibility(env.CURRENT).pipe(
         Effect.option,
         Effect.runPromise,

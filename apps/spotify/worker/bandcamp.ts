@@ -2,11 +2,14 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { qualifiesForScrobble } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
 import type { JWTVerifyGetKey } from "jose";
-import { BandcampPlay } from "../../../packages/spotify-api/bandcamp";
+import { BandcampNowPlaying, BandcampPlay } from "../../../packages/spotify-api/bandcamp";
 import { saveBandcampPlay } from "../../../packages/spotify-api/bandcamp-d1";
+import type { Store } from "../../../packages/spotify-api/token-store";
+import { saveBandcampPlaying } from "./bandcamp-playing";
 import { accessKeys, BandcampAccess, requireOwner } from "./bandcamp-access";
 
 export interface BandcampEnv {
+  readonly CURRENT?: Store;
   readonly HISTORY?: D1Database;
   readonly BANDCAMP_ACCESS_ISSUER?: string;
   readonly BANDCAMP_ACCESS_AUDIENCE?: string;
@@ -27,7 +30,11 @@ const decodePlay = Schema.decodeUnknownEffect(Schema.fromJsonString(BandcampPlay
   onExcessProperty: "error",
 });
 
-const readPlay = Effect.fn("Bandcamp.readPlay")(function* (request: Request, now: number) {
+const decodePlaying = Schema.decodeUnknownEffect(Schema.fromJsonString(BandcampNowPlaying), {
+  onExcessProperty: "error",
+});
+
+const readBody = Effect.fn("Bandcamp.readBody")(function* (request: Request) {
   if (Number(request.headers.get("Content-Length")) > bodyLimit) {
     return yield* new PlayRejected({ reason: "too-large" });
   }
@@ -38,13 +45,31 @@ const readPlay = Effect.fn("Bandcamp.readPlay")(function* (request: Request, now
   if (body.length > bodyLimit) {
     return yield* new PlayRejected({ reason: "too-large" });
   }
-  const play = yield* decodePlay(body).pipe(
+  return body;
+});
+
+const readPlay = Effect.fn("Bandcamp.readPlay")(function* (request: Request, now: number) {
+  const play = yield* decodePlay(yield* readBody(request)).pipe(
     Effect.mapError(() => new PlayRejected({ reason: "invalid" })),
   );
   if (play.startedAt + play.listenedMs > now + clockSkewMs) {
     return yield* new PlayRejected({ reason: "future" });
   }
   return play;
+});
+
+const recordPlaying = Effect.fn("Bandcamp.recordPlaying")(function* (
+  request: Request,
+  store: Store,
+  now: number,
+) {
+  const playing = yield* decodePlaying(yield* readBody(request)).pipe(
+    Effect.mapError(() => new PlayRejected({ reason: "invalid" })),
+  );
+  if (playing.state === "playing" && playing.since > now + clockSkewMs) {
+    return yield* new PlayRejected({ reason: "future" });
+  }
+  yield* saveBandcampPlaying(store, playing, now);
 });
 
 const recordPlay = Effect.fn("Bandcamp.recordPlay")(function* (
@@ -73,11 +98,18 @@ export function bandcamp(request: Request, env: BandcampEnv, now: number, keys?:
     if (pathname === "/api/bandcamp" && /^(?:GET|POST)$/.test(request.method)) {
       return reply({ status: "ready" });
     }
-    if (pathname !== "/api/bandcamp/plays") {
+    if (pathname !== "/api/bandcamp/plays" && pathname !== "/api/bandcamp/now-playing") {
       return reply({ status: "not-found" }, 404);
     }
     if (request.method !== "POST") {
       return new Response(null, { status: 405, headers: { ...headers, Allow: "POST" } });
+    }
+    if (pathname === "/api/bandcamp/now-playing") {
+      if (!env.CURRENT) {
+        return yield* new BandcampUnconfigured();
+      }
+      yield* recordPlaying(request, env.CURRENT, now);
+      return reply({ status: "shown" });
     }
     if (!env.HISTORY) {
       return yield* new BandcampUnconfigured();
@@ -90,6 +122,7 @@ export function bandcamp(request: Request, env: BandcampEnv, now: number, keys?:
       AccessUnavailable: () => Effect.succeed(reply({ status: "unavailable" }, 503)),
       BandcampUnconfigured: () => Effect.succeed(reply({ status: "unavailable" }, 503)),
       BandcampStorageError: () => Effect.succeed(reply({ status: "unavailable" }, 503)),
+      PlaybackStoreError: () => Effect.succeed(reply({ status: "unavailable" }, 503)),
       PlayRejected: ({ reason }) => Effect.succeed(reply({ status: "rejected", reason }, 422)),
     }),
     Effect.runPromise,

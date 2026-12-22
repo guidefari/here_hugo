@@ -67,5 +67,15 @@ export const BandcampPlay = Schema.Struct({
 });
 export type BandcampPlay = typeof BandcampPlay.Type;
 
+export const BandcampNowPlaying = Schema.Union([
+  Schema.Struct({
+    state: Schema.Literal("playing"),
+    since: Schema.Int.check(Schema.isGreaterThanOrEqualTo(Date.UTC(2026, 11, 1))),
+    track: BandcampTrack,
+  }),
+  Schema.Struct({ state: Schema.Literal("stopped") }),
+]);
+export type BandcampNowPlaying = typeof BandcampNowPlaying.Type;
+
 export const bandcampUri = (trackId: string) => `bandcamp:track:${trackId}`;
 export const bandcampArtwork = (artId: string) => `https://f4.bcbits.com/img/a${artId}_2.jpg`;

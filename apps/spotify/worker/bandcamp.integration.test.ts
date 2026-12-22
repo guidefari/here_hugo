@@ -155,6 +155,38 @@ it("asks for a retry, not a new sign-in, when Cloudflare's keys can't be fetched
   expect((await bandcamp(request, env, now, offline)).status).toBe(503);
 });
 
+it("takes what is playing from the owner only, and rejects anything unexpected", async () => {
+  const puts: Array<string> = [];
+  const CURRENT = {
+    get: async () => null,
+    put: async (key: string) => {
+      puts.push(key);
+    },
+  };
+  const { startedAt, listenedMs: _, ...track } = play;
+  const announce = (body: string, assertion = token) =>
+    bandcamp(
+      new Request("https://music.guidefari.com/api/bandcamp/now-playing", {
+        method: "POST",
+        body,
+        headers: { "Cf-Access-Jwt-Assertion": assertion },
+      }),
+      { ...env, CURRENT },
+      now,
+      keys,
+    );
+  const playing = { state: "playing", since: startedAt, track };
+  expect((await announce(JSON.stringify(playing), "forged")).status).toBe(401);
+  expect((await announce(JSON.stringify({ ...playing, since: now + 120_000 }))).status).toBe(422);
+  expect((await announce(JSON.stringify({ ...playing, cookies: "secret" }))).status).toBe(422);
+  expect((await announce(JSON.stringify({ state: "paused" }))).status).toBe(422);
+  expect(puts).toEqual([]);
+  expect((await announce(JSON.stringify(playing))).status).toBe(200);
+  expect((await announce(JSON.stringify({ state: "stopped" }))).status).toBe(200);
+  expect(puts).toEqual(["playback:bandcamp", "playback:bandcamp"]);
+  expect(await stored("listening_plays")).toEqual([]);
+});
+
 const store = { get: async () => null, put: async () => {} };
 
 it("shows the Bandcamp link and cover in Just played and in the charts", async () => {

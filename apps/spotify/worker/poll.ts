@@ -1,3 +1,4 @@
+import { Option, Schema } from "effect";
 import type { musicJob } from "@here/telemetry/music";
 import { rememberCommaArtists } from "../../../packages/spotify-api/comma-artists";
 import type { ObservedTrack } from "../../../packages/spotify-api/comma-artists";
@@ -5,6 +6,18 @@ import { nowPlaying } from "../../../packages/spotify-api/spotify";
 import { playbackSession } from "../../../packages/spotify-api/token-store";
 import type { Store } from "../../../packages/spotify-api/token-store";
 export type { Store } from "../../../packages/spotify-api/token-store";
+
+const decodeSession = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ state: Schema.Literal("playing"), since: Schema.Finite })),
+);
+
+async function playingSince(store: Store, now: number) {
+  const previous = await store.get("playback").catch(() => null);
+  return Option.match(decodeSession(previous), {
+    onNone: () => now,
+    onSome: ({ since }) => since,
+  });
+}
 
 type Job = ReturnType<typeof musicJob>;
 export async function poll(store: Store, read = nowPlaying, job?: Job) {
@@ -18,7 +31,12 @@ export async function poll(store: Store, read = nowPlaying, job?: Job) {
   }
   const visible =
     current?.state === "playing" && current.track
-      ? { state: "playing", track: current.track, service: "Spotify" }
+      ? {
+          state: "playing",
+          track: current.track,
+          service: "Spotify",
+          since: await playingSince(store, observed),
+        }
       : { state: "idle", track: null };
   await store.put("playback", JSON.stringify({ ...visible, observed }), { expirationTtl: 90 });
   await rememberCommaArtists(store, observedTracks);
