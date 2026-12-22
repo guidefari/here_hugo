@@ -10,6 +10,7 @@ interface CoverObject {
 }
 
 export interface CoverBucket {
+  head(key: string): Promise<object | null>;
   get(key: string): Promise<CoverObject | null>;
   put(
     key: string,
@@ -51,7 +52,9 @@ const Mapping = Schema.fromJsonString(
 );
 const parseMapping = Schema.decodeUnknownOption(Mapping);
 
-type Target =
+type DistributiveOmit<T, K extends PropertyKey> = T extends object ? Omit<T, K> : never;
+
+export type CoverTarget =
   | { readonly kind: "image"; readonly source: string; readonly size: typeof Size.Type }
   | {
       readonly kind: "album" | "track";
@@ -75,7 +78,7 @@ const missing = () => empty(404, "public, max-age=3600");
 const failed = () => empty(502);
 const warn = (message: string) => Effect.runPromise(Effect.logWarning(message));
 
-function parseTarget(url: URL): Target | number {
+function parseTarget(url: URL): CoverTarget | number {
   const resource = resourcePattern.exec(url.pathname);
   if (!resource && url.pathname !== "/api/covers/image") {
     return 404;
@@ -166,7 +169,7 @@ export function artworkArchive(
 }
 
 async function findSource(
-  target: Exclude<Target, { kind: "image" }>,
+  target: Omit<Exclude<CoverTarget, { kind: "image" }>, "size">,
   bucket: CoverBucket | undefined,
   upstream: CoverUpstream,
 ): Promise<ArtworkResult> {
@@ -237,7 +240,38 @@ async function fetchImage(source: string, upstream: CoverUpstream) {
   }
 }
 
-async function load(target: Target, bucket: CoverBucket | undefined, upstream: CoverUpstream) {
+const sizedSource = (source: string, size: typeof Size.Type) =>
+  source.replace(variantPattern, `$1${variants[size]}$2`);
+
+export async function archiveCover(
+  target: DistributiveOmit<CoverTarget, "size">,
+  bucket: CoverBucket,
+  upstream: CoverUpstream,
+): Promise<"kept" | "stored" | "missing" | "failed"> {
+  const found =
+    target.kind === "image"
+      ? ({ status: "found", image: target.source } as const)
+      : await findSource(target, bucket, upstream);
+  if (found.status !== "found") {
+    return found.status;
+  }
+  let result: "kept" | "stored" = "kept";
+  for (const size of ["300", "640"] as const) {
+    const final = sizedSource(found.image, size);
+    if (await bucket.head(`images/${await digest(identityOf(final))}`)) {
+      continue;
+    }
+    const response = await load({ kind: "image", source: final, size }, bucket, upstream);
+    await response.body?.cancel();
+    if (response.status !== 200) {
+      return response.status === 404 ? "missing" : "failed";
+    }
+    result = "stored";
+  }
+  return result;
+}
+
+async function load(target: CoverTarget, bucket: CoverBucket | undefined, upstream: CoverUpstream) {
   let source: string;
   if (target.kind === "image") {
     source = target.source;
@@ -248,7 +282,7 @@ async function load(target: Target, bucket: CoverBucket | undefined, upstream: C
     }
     source = found.image;
   }
-  const final = source.replace(variantPattern, `$1${variants[target.size]}$2`);
+  const final = sizedSource(source, target.size);
   const hash = await digest(identityOf(final));
   const key = `images/${hash}`;
   const cacheControl =

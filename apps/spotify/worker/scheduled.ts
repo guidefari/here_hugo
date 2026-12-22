@@ -14,6 +14,8 @@ import { collectLabels } from "./label-sync";
 import { enrichLabels } from "./label-facts";
 import { countLabelPlays } from "./label-plays";
 import { labelCandidates, labelItems } from "./record-labels";
+import { backfillCovers } from "./cover-backfill";
+import type { CoverBucket } from "./covers";
 import { cleanupListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
 import { reporter } from "./monitor/collectors";
@@ -25,6 +27,7 @@ interface Collectors extends ListenerEnv {
   readonly CURRENT: Store;
   readonly MONITOR?: Pick<Store, "put">;
   readonly HISTORY?: D1Database;
+  readonly COVERS?: CoverBucket;
 }
 
 const warn = (message: string) => () => Effect.runPromise(Effect.logWarning(message));
@@ -103,6 +106,12 @@ export async function scheduled(
     await job.finish(playbackOk);
     await pollApple(store, now, db, report).catch(warn("Apple recent poll failed"));
     await everyFiveMinutes.get(minute % 5)?.();
+    if (env.COVERS) {
+      const upstream = { fetch: (input: string, init: RequestInit) => fetch(input, init) };
+      await backfillCovers(store, db, env.COVERS, upstream, now).catch(
+        warn("Cover backfill unavailable"),
+      );
+    }
     if (env.LISTENER_STATE && minute % 60 === 17) {
       await cleanupListener(env).catch(warn("Listener session cleanup failed"));
     }
