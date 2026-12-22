@@ -33,7 +33,7 @@ const systems: ReadonlyArray<{ readonly name: string; readonly ids: ReadonlyArra
   },
   {
     name: "Holding it together",
-    ids: ["block", "head-gasket", "oil-pan", "valve-cover", "front-end"],
+    ids: ["block", "head-gasket", "oil-pan", "valve-cover", "front-end", "back-end"],
   },
   {
     name: "Cooling, oil and air",
@@ -81,16 +81,18 @@ function overviewView(variant: VariantId, h: Builder) {
       ),
       sizesView(variant, h),
     ),
-    h.section.children(
-      h.h2.children("Still to come"),
-      h.dl
-        .class("m54-next")
-        .children(
-          nextChapters.map(({ name, question }) =>
-            h.div.key(name).children(h.dt.children(name), h.dd.children(question)),
-          ),
-        ),
-    ),
+    nextChapters.length > 0
+      ? h.section.children(
+          h.h2.children("Still to come"),
+          h.dl
+            .class("m54-next")
+            .children(
+              nextChapters.map(({ name, question }) =>
+                h.div.key(name).children(h.dt.children(name), h.dd.children(question)),
+              ),
+            ),
+        )
+      : null,
     accuracyView(h),
     sourcesView(["tisB22", "bmwE60Engine", "bmwE46Engines", "rodLength", "mahle", "valvetrain"], h),
   );
@@ -307,7 +309,7 @@ function accuracyView(h: Builder) {
         "Bore, stroke, rod length, valve size, firing order and the 2:1 cam drive use the published figures, so the motion is right. Cam timing is one fixed position from within the VANOS range. The 2.2 cam lift and duration are assumed to match the 2.5.",
       ),
       h.p.children(
-        "The castings, bore spacing, lobe profiles, chain length and sprocket sizes are simplified to show how things work. The timing case, manifolds and accessories are left off. Do not measure anything from it.",
+        "The castings, bore spacing, lobe profiles, chain lengths, belts and accessories are simplified to show how the whole engine fits together. Do not measure anything from it.",
       ),
     );
 }

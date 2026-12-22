@@ -360,6 +360,65 @@ export const sources = {
     href: "https://catatwo.github.io/e46vault/maintenance/diy/drive-belt",
     kind: "Owner guide",
   },
+  tisRearSeal: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/14__housing_cover/3_ra__replacing_crankshaft_radial_seal_(transmission_side)/page_578/",
+    "replacing the rear crankshaft radial seal",
+  ),
+  tisFlywheelData: tisSaloon(
+    "3_technical_data/11__engine_(m54)/22__flywheel/1_td__flywheel_m54/",
+    "flywheel runout limits, M54",
+  ),
+  tisFlywheelReplace: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/22__flywheel/1_ra__removing_and_installing_or_replacing_flywheel_(m52___s52___m52tu___m54___s54)/page_593/",
+    "removing and installing the flywheel",
+  ),
+  tisFlywheelTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/22__flywheel/1_azd__flywheel/",
+    "flywheel bolt tightening torques",
+  ),
+  tisClutchSac: tisSaloon(
+    "2_repair_instructions/21__clutch/21__clutch_with_driving_disc/1_t2_only_6_/page_1006/",
+    "removing and installing self-adjusting clutch (SAC)",
+  ),
+  tisClutchTorque: tisSaloon(
+    "4_tightening_torques/21__clutch/21__clutch_with_driving_disc/1_azd__clutch_disc_and_drive_plate/",
+    "clutch pressure plate bolt torques",
+  ),
+  tisClutchRelease: tisSaloon(
+    "2_repair_instructions/21__clutch/51__clutch_release_controller_w._lever/1_ra__removing_and_installing_or_replacing_clutch_release_bearing_lever/page_1010/",
+    "replacing the clutch release bearing and lever",
+  ),
+  tisClutchTrouble: tisSaloon(
+    "2_repair_instructions/21__clutch/90__troubleshooting/1_ra__troubleshooting_the_clutch/page_1024/",
+    "clutch troubleshooting",
+  ),
+  tisPilotBearing: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/21__crankshaft_with_bearing/3_ra__replacing_grooved_ball_bearing_in_crankshaft_(m52___s52___m52tu___m54___s50___s5/",
+    "replacing the crankshaft pilot bearing",
+  ),
+  tisSibSacCrack: tisSaloon(
+    "1_service_information/21__clutch/2_si__cracking_noises_when_clutch_is_operated_e36_7_e46_e39_e38_e53_with_m52_tu_m/",
+    "service bulletin: cracking noises when operating SAC clutch",
+  ),
+  tisSibDowels: tisSaloon(
+    "1_service_information/21__clutch/1_si__complaints_concerning_engine_clutch_transmission_(dowels_missing)_all_vehicles/",
+    "service bulletin: missing engine-to-gearbox locating dowels",
+  ),
+  sachsClutch: {
+    title: "Sachs Performance: E46 320i M54B22 228 mm clutch and 240 mm dual-mass flywheel data",
+    href: "https://www.sachsperformance.com/en/clutch-kit/performance-clutch-sachs/bmw-3-e46/320i-125kw?ed=1",
+    kind: "Manufacturer data",
+  },
+  bimmerworldPilot: {
+    title: "BimmerWorld: Crankshaft pilot bearing (11 21 1 720 310)",
+    href: "https://www.bimmerworld.com/Driveline-Shifter/Clutch-Parts/Pilot-Bearing-11-21-1-720-310.html",
+    kind: "Retailer listing",
+  },
+  e46VaultClutch: {
+    title: "E46 Vault: Clutch replacement and flywheel torque notes",
+    href: "https://catatwo.github.io/e46vault/transmission/clutch/replacement",
+    kind: "Owner guide",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -679,6 +738,8 @@ export const sources = {
     "main belt drive, tensioner and idler",
   ),
   catAcBelt: catalogueSource("belt_drive_climate_compressor", "A/C compressor belt drive"),
+  catFlywheel: catalogueSource("flywheel_twin_mass_flywheel", "twin-mass flywheel"),
+  catClutch: catalogueSource("clutch", "clutch disc, pressure plate and release bearing", "clutch"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

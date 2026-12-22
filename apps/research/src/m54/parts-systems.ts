@@ -1178,4 +1178,164 @@ export const systemParts: ReadonlyArray<Part> = [
       "catDamper",
     ],
   },
+  {
+    id: "back-end",
+    name: "Back of the engine",
+    summary: "Rear main seal, dual-mass flywheel, self-adjusting clutch and pilot bearing.",
+    job: [
+      "At the gearbox end of the crankshaft sits the rear main seal cover, followed by a dual-mass flywheel (240 mm outer diameter on the shared 320Ci unit) whose internal springs absorb firing pulses before they reach the transmission.",
+      "The 2.2 manual uses a 228 mm 10-spline friction disc clamped under a self-adjusting clutch (SAC) pressure plate: an internal wedge ring turns as the lining wears to keep pedal weight steady over the life of the clutch.",
+      "A sliding release bearing presses the diaphragm fingers, while a 15×32×10 pilot bearing pressed into the crankshaft nose centres the gearbox input shaft. BMW limits flywheel runout to 0.30 mm axial and 0.20 mm radial.",
+    ],
+    tryThis:
+      "Orbit behind the gearbox end and pull the Explode slider: the rear seal cover, dual-mass flywheel, 228 mm clutch disc, self-adjusting pressure plate and release bearing fan out along the crank axis.",
+    seal: "The 90×110×12 rear crankshaft radial seal is supplied fitted in its alloy end cover, backed by a steel gasket (11 14 1 432 240) to the block and sharing the oil pan gasket along the bottom with sealant at the two corners. Both the cover bolts and the eight flywheel bolts are sealant-coated because their threads enter oil spaces.",
+    failures: [
+      {
+        title: "Clutch slip from wear or oil contamination",
+        text: "Oil weeping past the rear main seal or unsealed flywheel bolts soaks the lining. BMW replaces the friction disc once lining thickness falls below 1 mm above the rivets.",
+        evidence: "tisClutchTrouble",
+      },
+      {
+        title: "Cracking noise in the last third of pedal travel",
+        text: "BMW bulletin SI 21 02 covers M54B22 cars built up to June 2003: the SAC reset ring binds and cracks. The cure is the updated exchange clutch kit (21 21 7 523 620).",
+        evidence: "tisSibSacCrack",
+      },
+      {
+        title: "Difficulty engaging gears",
+        text: "A seized crankshaft pilot bearing, a disc rusted to the input splines or a hydraulic fault keeps the input shaft spinning with the pedal pressed.",
+        evidence: "tisClutchTrouble",
+      },
+      {
+        title: "Judder or input-shaft noise after gearbox removal",
+        text: "Missing locating dowels between the engine block and bellhousing pull the transmission out of line with the crankshaft.",
+        evidence: "tisSibDowels",
+      },
+    ],
+    refit: [
+      {
+        title: "Do not touch or kink the rear main seal lip",
+        text: "Push the new cover straight onto the crank flange using only its supplied installation bush, with new sealant-coated bolts (M6 10 Nm, M8 22 Nm).",
+        evidence: "tisRearSeal",
+      },
+      {
+        title: "New micro-encapsulated flywheel bolts",
+        text: "Clean all eight crank threads and fit new M12×1.5×50 bolts. Note that BMW's E46 TIS torque table omits the M54 row (listing 105 or 120 Nm on other engines; E46 Vault quotes 105 Nm), so confirm against your manual.",
+        evidence: "tisFlywheelReplace",
+      },
+      {
+        title: "Check clutch bolt grade and SAC locking spider",
+        text: "Fit new M8 pressure plate bolts to 25 Nm (grade 8.8) or 34 Nm (grade 10.9). Remove a new SAC's transport locking piece only after bolting the cover down; a reused SAC must be reset first.",
+        evidence: "tisClutchSac",
+      },
+      {
+        title: "Never grease the guide sleeve, and check pilot bearing type",
+        text: "BMW warns not to grease the release-bearing guide sleeve, and never to fit a crankshaft pilot bearing if a replacement flywheel already contains its own needle bearing.",
+        evidence: "tisClutchRelease",
+      },
+    ],
+    tools: [
+      {
+        name: "Flywheel locking tool",
+        spec: "11 2 170",
+        kind: "BMW special",
+        purpose:
+          "Locks the starter ring gear so the crank cannot turn while loosening or torquing flywheel bolts.",
+        evidence: "tisFlywheelReplace",
+      },
+      {
+        name: "SAC clutch press and centring mandrel",
+        spec: "21 2 170 / 180 / 21 2 142",
+        kind: "BMW special",
+        purpose:
+          "Preloads the self-adjusting pressure plate evenly and centres the 10-spline friction disc.",
+        evidence: "tisClutchSac",
+      },
+      {
+        name: "14 mm hex key",
+        spec: "14 mm Allen",
+        kind: "Ordinary",
+        purpose:
+          "Unscrews the SAC transport locking piece once the pressure plate is bolted to the flywheel.",
+        evidence: "tisClutchSac",
+      },
+      {
+        name: "15 mm pilot bearing puller and drift",
+        spec: "11 2 340 / 11 2 350",
+        kind: "BMW special",
+        purpose:
+          "Pulls the 15×32×10 pilot bearing from the crank nose and seats the replacement square.",
+        evidence: "tisPilotBearing",
+      },
+    ],
+    spares: [
+      {
+        name: "Rear crankshaft lip seal",
+        number: "11 14 2 249 533",
+        quantity: "1",
+        note: "90×110×12; also in cover kit 11 14 1 438 274",
+        source: "catBlockParts",
+      },
+      {
+        name: "Rear seal cover steel gasket",
+        number: "11 14 1 432 240",
+        quantity: "1",
+        source: "catBlockParts",
+      },
+      {
+        name: "Dual-mass flywheel",
+        number: "21 21 7 512 474",
+        quantity: "1",
+        note: "240 mm outer diameter",
+        source: "catFlywheel",
+      },
+      {
+        name: "Flywheel mounting bolt",
+        number: "11 22 2 243 051",
+        quantity: "8",
+        note: "M12×1.5×50, micro-encapsulated",
+        source: "catFlywheel",
+      },
+      {
+        name: "Crankshaft pilot bearing",
+        number: "11 21 1 720 310",
+        quantity: "1",
+        note: "15×32×10",
+        source: "catFlywheel",
+      },
+      {
+        name: "Clutch kit, 228 mm",
+        number: "21 21 7 515 140",
+        quantity: "1",
+        note: "To March 2003; updated exchange 21 21 7 523 620",
+        source: "catClutch",
+      },
+      {
+        name: "Clutch release bearing",
+        number: "21 51 7 521 471",
+        quantity: "1",
+        source: "catClutch",
+      },
+      {
+        name: "Pressure plate bolt",
+        number: "07 11 9 906 045",
+        quantity: "6",
+        note: "M8×16",
+        source: "catClutch",
+      },
+    ],
+    sources: [
+      "bmwE46Engines",
+      "tisFlywheelData",
+      "tisFlywheelTorque",
+      "tisClutchTorque",
+      "tisCaseCoverTorque",
+      "sachsClutch",
+      "bimmerworldPilot",
+      "e46VaultClutch",
+      "catFlywheel",
+      "catClutch",
+      "catBlockParts",
+    ],
+  },
 ];

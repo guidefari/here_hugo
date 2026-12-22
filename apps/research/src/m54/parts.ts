@@ -26,12 +26,7 @@ export function engineSelection(path: string): EngineSelection {
   return part ? { _tag: "Part", part, index } : { _tag: "Missing" };
 }
 
-export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
-  {
-    name: "Back of the engine",
-    question: "Rear main seal, dual-mass flywheel, self-adjusting clutch and pilot bearing.",
-  },
-];
+export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [];
 
 export function engineTitle(path: string): string {
   const selection = engineSelection(path);
