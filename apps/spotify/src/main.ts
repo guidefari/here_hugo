@@ -14,11 +14,21 @@ import { App } from "./App";
 import { settleFailedImage } from "./cover-fallback";
 import { paintTone } from "./cover-tone";
 import { production, remindersEnabled } from "./data";
-import { mountReminders } from "./reminders";
 import { watchPlaylistScroll } from "./playlist-scroll";
 import { watchDayKeys } from "./day-keys";
 import { watchScroll } from "./scroll-memory";
 import { watchBackLinks } from "./back-links";
+
+function isImageElement(target: EventTarget | null): target is HTMLImageElement {
+  return target !== null && "tagName" in target && target.tagName === "IMG";
+}
+
+function startTelemetry() {
+  Effect.tryPromise(async () => {
+    const { initializeTelemetry } = await import("@here/telemetry");
+    initializeTelemetry("spotify");
+  }).pipe(Effect.ignore, Effect.runFork);
+}
 
 const root = document.getElementById("app");
 if (root) {
@@ -34,10 +44,8 @@ if (root) {
   root.addEventListener(
     "error",
     (event) => {
-      for (const image of root.querySelectorAll("img")) {
-        if (image === event.target) {
-          settleFailedImage(image);
-        }
+      if (isImageElement(event.target)) {
+        settleFailedImage(event.target);
       }
     },
     true,
@@ -45,10 +53,8 @@ if (root) {
   root.addEventListener(
     "load",
     (event) => {
-      for (const image of root.querySelectorAll<HTMLImageElement>(".now-screen img")) {
-        if (image === event.target) {
-          paintTone(image);
-        }
+      if (isImageElement(event.target) && event.target.closest(".now-screen")) {
+        paintTone(event.target);
       }
     },
     true,
@@ -83,17 +89,26 @@ if (root) {
   historyObserver.observe(root, { childList: true, subtree: true });
   syncHistory();
   if (remindersEnabled) {
-    const dispose = mountReminders(root);
+    let closed = false;
+    let dispose: (() => void) | undefined;
     window.addEventListener("pagehide", (event) => {
       if (!event.persisted) {
-        dispose();
+        closed = true;
+        dispose?.();
       }
     });
+    Effect.tryPromise(async () => {
+      const { mountReminders } = await import("./reminders");
+      if (!closed) {
+        dispose = mountReminders(root);
+      }
+    }).pipe(Effect.ignore, Effect.runFork);
   }
   if (production) {
-    Effect.tryPromise(async () => {
-      const { initializeTelemetry } = await import("@here/telemetry");
-      initializeTelemetry("spotify");
-    }).pipe(Effect.ignore, Effect.runFork);
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(startTelemetry, { timeout: 3000 });
+    } else {
+      globalThis.setTimeout(startTelemetry, 1500);
+    }
   }
 }

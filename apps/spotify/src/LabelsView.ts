@@ -114,6 +114,55 @@ function directoryFromLibrary(
   });
 }
 
+const availableLettersCache = new WeakMap<
+  ReadonlyArray<LabelDirectoryEntry>,
+  ReadonlySet<string>
+>();
+function availableLetters(entries: ReadonlyArray<LabelDirectoryEntry>) {
+  const cached = availableLettersCache.get(entries);
+  if (cached) {
+    return cached;
+  }
+  const lettersSet = new Set(entries.map((label) => letterOf(label.name)));
+  availableLettersCache.set(entries, lettersSet);
+  return lettersSet;
+}
+
+let lastDirArgs: {
+  entries: ReadonlyArray<LabelDirectoryEntry>;
+  query: string;
+  letter: string;
+  sort: "count" | "name";
+  result: ReadonlyArray<LabelDirectoryEntry>;
+} | null = null;
+
+function filterDirectory(
+  entries: ReadonlyArray<LabelDirectoryEntry>,
+  query: string,
+  letter: string,
+  sort: "count" | "name",
+) {
+  if (
+    lastDirArgs &&
+    lastDirArgs.entries === entries &&
+    lastDirArgs.query === query &&
+    lastDirArgs.letter === letter &&
+    lastDirArgs.sort === sort
+  ) {
+    return lastDirArgs.result;
+  }
+  const result = entries
+    .filter(
+      (label) => label.key.includes(query) && (letter === "" || letterOf(label.name) === letter),
+    )
+    .sort((a, b) => {
+      const difference = sort === "count" ? b.releases - a.releases : 0;
+      return difference || a.name.localeCompare(b.name);
+    });
+  lastDirArgs = { entries, query, letter, sort, result };
+  return result;
+}
+
 const Directory = Room.fragment(
   (
     h,
@@ -125,17 +174,8 @@ const Directory = Room.fragment(
   ) => {
     const { entries, m } = input;
     const query = labelKey(m.labelQuery);
-    const available = new Set(entries.map((label) => letterOf(label.name)));
-    const visible = entries
-      .filter(
-        (label) =>
-          label.key.includes(query) &&
-          (m.labelLetter === "" || letterOf(label.name) === m.labelLetter),
-      )
-      .sort((a, b) => {
-        const difference = m.labelSort === "count" ? b.releases - a.releases : 0;
-        return difference || a.name.localeCompare(b.name);
-      });
+    const available = availableLetters(entries);
+    const visible = filterDirectory(entries, query, m.labelLetter, m.labelSort);
     const pages = Math.max(1, Math.ceil(visible.length / pageSize));
     const page = Math.min(m.labelPage, pages - 1);
     const start = page * pageSize;

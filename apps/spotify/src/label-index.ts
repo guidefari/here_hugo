@@ -85,20 +85,33 @@ const people = (release: Release) =>
 const isApple = (url: string) => url.startsWith("https://music.apple.com/");
 
 function joinServices(label: Label) {
+  const byTitle = new Map<string, Array<{ release: Release; people: Set<string> }>>();
+  for (const release of label.releases.values()) {
+    if (isApple(release.url)) {
+      continue;
+    }
+    const key = albumTitle(release.album);
+    const list = byTitle.get(key) ?? [];
+    list.push({ release, people: people(release) });
+    byTitle.set(key, list);
+  }
   for (const copy of label.releases.values()) {
     if (!isApple(copy.url)) {
       continue;
     }
-    const credited = people(copy);
-    const original = [...label.releases.values()].find(
-      (release) =>
-        !release.links.some(isApple) &&
-        albumTitle(release.album) === albumTitle(copy.album) &&
-        [...people(release)].some((name) => credited.has(name)),
-    );
-    if (!original) {
+    const candidates = byTitle.get(albumTitle(copy.album));
+    if (!candidates) {
       continue;
     }
+    const credited = people(copy);
+    const match = candidates.find(
+      ({ release, people: releasePeople }) =>
+        !release.links.some(isApple) && [...releasePeople].some((name) => credited.has(name)),
+    );
+    if (!match) {
+      continue;
+    }
+    const { release: original } = match;
     original.links.push(copy.url);
     original.image ??= copy.image;
     const songs = new Set([...original.tracks.values()].map(({ title }) => songTitle(title)));

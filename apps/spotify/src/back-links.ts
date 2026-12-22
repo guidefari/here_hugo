@@ -20,8 +20,13 @@ export function watchBackLinks(view: Window) {
     if (depth === 0 || event.defaultPrevented || event.button !== 0 || modified) {
       return;
     }
-    const links = [...view.document.querySelectorAll("a[data-back]")];
-    if (links.some((link) => link === event.target)) {
+    const target = event.target;
+    if (
+      target !== null &&
+      "matches" in target &&
+      typeof target.matches === "function" &&
+      target.matches("a[data-back]")
+    ) {
       event.preventDefault();
       view.history.back();
     }
