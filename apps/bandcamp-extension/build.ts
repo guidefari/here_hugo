@@ -1,5 +1,6 @@
 import { copyFile, mkdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import manifest from "./manifest.json";
 
 const root = import.meta.dir;
 const out = process.env.EXTENSION_OUT ?? `${root}/dist`;
@@ -36,8 +37,10 @@ const files = {
 };
 await Promise.all(Object.entries(files).map(([name, from]) => copyFile(from, `${out}/${name}`)));
 
-const manifest = await Bun.file(`${root}/manifest.json`).json();
-if (BANDCAMP_RESOURCE) {
-  manifest.host_permissions.push(`${new URL(BANDCAMP_RESOURCE).origin}/*`);
-}
-await Bun.write(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
+const hosts = BANDCAMP_RESOURCE
+  ? [...manifest.host_permissions, `${new URL(BANDCAMP_RESOURCE).origin}/*`]
+  : manifest.host_permissions;
+await Bun.write(
+  `${out}/manifest.json`,
+  JSON.stringify({ ...manifest, host_permissions: hosts }, null, 2),
+);

@@ -16,7 +16,7 @@ function paint({ view }: Reply) {
   }
 }
 
-find("sign-in").addEventListener("click", async () => {
+async function connect() {
   if (connecting) {
     return;
   }
@@ -30,5 +30,7 @@ find("sign-in").addEventListener("click", async () => {
   if (reply) {
     paint(reply);
   }
-});
+}
+
+find("sign-in").addEventListener("click", () => void connect());
 keepFresh(paint);

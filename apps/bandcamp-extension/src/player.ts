@@ -97,8 +97,12 @@ function watch(media: HTMLMediaElement) {
   window.addEventListener("pagehide", () => report(false));
 }
 
-const { play } = HTMLMediaElement.prototype;
-HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-  watch(this);
-  return play.call(this);
-};
+const native: TypedPropertyDescriptor<HTMLMediaElement["play"]> | undefined =
+  Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "play");
+const play = native?.value;
+if (play) {
+  HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+    watch(this);
+    return play.call(this);
+  };
+}

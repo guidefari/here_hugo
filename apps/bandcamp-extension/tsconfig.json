@@ -1,5 +1,9 @@
 {
   "extends": "../spotify/tsconfig.json",
-  "compilerOptions": { "types": ["chrome", "bun"], "noUncheckedIndexedAccess": true },
+  "compilerOptions": {
+    "types": ["chrome", "bun"],
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true
+  },
   "include": ["src/**/*.ts", "scripts/**/*.ts", "build.ts"]
 }
