@@ -15,7 +15,7 @@
 .floor-plan-heading p { margin: 0; max-inline-size: 42ch; font-size: 0.85rem; color: var(--theme-muted-strong); }
 
 .room-tiles { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.room-tile { position: relative; display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: 1px solid var(--theme-border-strong); border-radius: 1rem; background: var(--theme-panel); transition: border-color 200ms ease, translate 300ms cubic-bezier(.2, .9, .3, 1); }
+.room-tile { --room-art-size: clamp(12rem, 24vw, 17rem); position: relative; display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: 1px solid var(--theme-border-strong); border-radius: 1rem; background: var(--theme-panel); transition: border-color 200ms ease, translate 300ms cubic-bezier(.2, .9, .3, 1); }
 .room-tile:hover { border-color: var(--theme-highlight); }
 .room-tile:has(a:focus-visible) { outline: 2px solid var(--theme-highlight); outline-offset: 3px; }
 .room-tile a:focus-visible { outline: none; }
@@ -25,12 +25,12 @@
 .room-tile-number { font: italic 400 1.15rem/1 var(--font-display); letter-spacing: 0; color: var(--theme-highlight); }
 .room-tile h3 { margin: 0.55rem 0 0.5rem; font: 400 clamp(1.7rem, 2.6vw, 2.15rem)/1.04 var(--font-display); letter-spacing: -0.005em; }
 .room-tile h3 a { color: var(--theme-white); text-decoration: none; }
-.room-tile h3 a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+.room-tile h3 a::after { content: ""; position: absolute; inset: calc(-1 * var(--room-art-size)) 0 0; z-index: 2; }
 .room-tile-blurb { max-inline-size: 48ch; margin: 0; font-size: 0.88rem; line-height: 1.55; color: var(--theme-muted-strong); }
 .room-tile-key { position: absolute; inset-block-start: 1.2rem; inset-inline-end: 1.3rem; display: flex; gap: 0.2rem; margin: 0; color: var(--theme-muted-strong); }
 @media (pointer: coarse) { .room-tile-key { display: none; } }
 
-.room-art { position: relative; block-size: clamp(12rem, 24vw, 17rem); overflow: hidden; border-block-end: 1px solid var(--theme-border-strong); }
+.room-art { position: relative; block-size: var(--room-art-size); overflow: hidden; border-block-end: 1px solid var(--theme-border-strong); }
 
 .art-strands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; block-size: 100%; padding: 1.5rem 1.5rem 0; background: var(--theme-panel-sunken); }
 .art-strand { display: flex; flex-direction: column; gap: 0.45rem; transition: translate 500ms cubic-bezier(.2, .9, .3, 1); }
