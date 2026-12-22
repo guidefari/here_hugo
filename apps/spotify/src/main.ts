@@ -9,7 +9,7 @@ import "./ui.css";
 import "./song-row.css";
 import "./credit.css";
 import { BrowserHost } from "@effect/ui/html";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { App } from "./App";
 import { settleFailedImage } from "./cover-fallback";
 import { paintTone } from "./cover-tone";
@@ -19,9 +19,7 @@ import { watchDayKeys } from "./day-keys";
 import { watchScroll } from "./scroll-memory";
 import { watchBackLinks } from "./back-links";
 
-function isImageElement(target: EventTarget | null): target is HTMLImageElement {
-  return target !== null && "tagName" in target && target.tagName === "IMG";
-}
+const isImageElement = Schema.is(Schema.instanceOf(HTMLImageElement));
 
 function startTelemetry() {
   Effect.tryPromise(async () => {

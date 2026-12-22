@@ -1,4 +1,4 @@
-import { Effect, Option, Schema } from "effect";
+import { Array as Arr, Effect, Option, Schema } from "effect";
 import { listeningLink } from "../../../packages/spotify-api/listening";
 
 export const artworkLimits = { lookups: 20, concurrency: 4, deadlineMs: 1200 };
@@ -30,12 +30,9 @@ const cf = {
 export function albumGroups(
   plays: ReadonlyArray<{ readonly uri: string; readonly artist: string; readonly album: string }>,
 ) {
-  const groups = new Map<string, Array<string>>();
-  for (const play of plays) {
-    const key = JSON.stringify([play.artist, play.album]);
-    groups.set(key, [...(groups.get(key) ?? []), play.uri]);
-  }
-  return [...groups.values()];
+  return Object.values(Arr.groupBy(plays, (play) => JSON.stringify([play.artist, play.album]))).map(
+    (group) => group.map((play) => play.uri),
+  );
 }
 
 export type ArtworkResult =

@@ -1,3 +1,4 @@
+import { Array as Arr } from "effect";
 import { create } from "./dom";
 import { parseSnapshotIndex, playgroundUrl, snapshotIndexUrl } from "./snapshot";
 import type { SnapshotSummary } from "./snapshot";
@@ -17,14 +18,13 @@ async function fetchIndex(): Promise<ReadonlyArray<SnapshotSummary>> {
 export function groupByDay(
   snapshots: ReadonlyArray<SnapshotSummary>,
 ): ReadonlyArray<{ readonly day: string; readonly snapshots: ReadonlyArray<SnapshotSummary> }> {
-  const groups = new Map<string, Array<SnapshotSummary>>();
-  for (const snapshot of snapshots) {
-    const prefix = snapshot.id.split("/")[0] ?? snapshot.id;
-    const day = /^day-0*(\d+)$/.exec(prefix)?.[1];
-    const label = day === undefined ? prefix : `Day ${day}`;
-    groups.set(label, [...(groups.get(label) ?? []), snapshot]);
-  }
-  return [...groups].map(([day, items]) => ({ day, snapshots: items }));
+  return Object.entries(
+    Arr.groupBy(snapshots, (snapshot) => {
+      const prefix = snapshot.id.split("/")[0] ?? snapshot.id;
+      const day = /^day-0*(\d+)$/.exec(prefix)?.[1];
+      return day === undefined ? prefix : `Day ${day}`;
+    }),
+  ).map(([day, items]) => ({ day, snapshots: items }));
 }
 
 function title(snapshot: SnapshotSummary): string {

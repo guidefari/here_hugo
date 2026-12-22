@@ -146,18 +146,20 @@ export function buildRediscovery(
     .map(({ entry }) => ({ ...entry, ...playRefs(entry, links) }));
 
   const seenStreakUris = new Set<string>();
-  const streaks: Array<RepeatStreak> = [...dayTrackCounts.values()]
+  const streaks: Array<RepeatStreak> = [];
+  const rankedStreaks = [...dayTrackCounts.values()]
     .filter((entry) => entry.plays >= minStreakPlays)
-    .sort((a, b) => b.plays - a.plays || b.day.localeCompare(a.day))
-    .filter((entry) => {
-      if (seenStreakUris.has(entry.uri)) {
-        return false;
-      }
-      seenStreakUris.add(entry.uri);
-      return true;
-    })
-    .slice(0, maxStreaks)
-    .map((entry) => ({ ...entry, ...playRefs(entry, links) }));
+    .sort((a, b) => b.plays - a.plays || b.day.localeCompare(a.day));
+  for (const entry of rankedStreaks) {
+    if (seenStreakUris.has(entry.uri)) {
+      continue;
+    }
+    seenStreakUris.add(entry.uri);
+    streaks.push({ ...entry, ...playRefs(entry, links) });
+    if (streaks.length >= maxStreaks) {
+      break;
+    }
+  }
 
   return RediscoveryPage.make({ tracks, streaks, eras });
 }

@@ -84,20 +84,17 @@ function rowView(model: Model, report: Report, h: HtmlBuilder<Message>) {
 }
 
 function months(reports: ReadonlyArray<Report>): ReadonlyArray<Month> {
-  const groups = new Map<string, ReadonlyArray<Report>>();
-  for (const report of reports) {
-    const key = report.date.slice(0, 7);
-    groups.set(key, [...(groups.get(key) ?? []), report]);
-  }
-  return [...groups].map(([key, entries]) => ({
-    key,
-    label: new Date(`${key}-01`).toLocaleDateString("en-GB", {
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
+  return Object.entries(Array.groupBy(reports, (report) => report.date.slice(0, 7))).map(
+    ([key, entries]) => ({
+      key,
+      label: new Date(`${key}-01`).toLocaleDateString("en-GB", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+      reports: entries,
     }),
-    reports: entries,
-  }));
+  );
 }
 
 function dayOf(date: string): string {

@@ -4,6 +4,22 @@ import { defineConfig } from "oxlint";
 import type { OxlintOverride } from "oxlint";
 
 const designTokensPlugin = "./apps/spotify/tools/oxlint/design-tokens/index.ts";
+const perfSlopPlugin = "./tools/oxlint/perf-slop/index.ts";
+const perfSlop: Array<OxlintOverride> = existsSync(new URL(perfSlopPlugin, import.meta.url))
+  ? [
+      {
+        files: ["apps/**/*.ts", "packages/**/*.ts"],
+        jsPlugins: [{ name: "perf-slop", specifier: perfSlopPlugin }],
+        rules: {
+          "perf-slop/no-sort-before-filter": "error",
+          "perf-slop/no-loop-accumulator-copy": "error",
+          "perf-slop/no-query-selector-all-in-event-listener": "error",
+          "perf-slop/no-spread-search-in-loop": "error",
+          "perf-slop/no-intl-constructor-in-loop": "error",
+        },
+      },
+    ]
+  : [];
 const designTokens: Array<OxlintOverride> = existsSync(new URL(designTokensPlugin, import.meta.url))
   ? [
       {
@@ -37,6 +53,7 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     ...designTokens,
+    ...perfSlop,
     {
       files: ["**/*.astro"],
       globals: { Astro: "readonly" },
