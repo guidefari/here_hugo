@@ -218,6 +218,57 @@ export const sources = {
     href: "https://catatwo.github.io/e46vault/problems/vacuum-leaks",
     kind: "Owner guide",
   },
+  tisOilPumpData: tisSaloon(
+    "3_technical_data/11__engine_(m54)/40__oil_supply/1_td__oil_pump_with_strainer_and_drive_m54/",
+    "oil pump regulated pressure, M54",
+  ),
+  tisOilCapacity: tisSaloon(
+    "3_technical_data/11__engine_(m54)/40__oil_supply/2_td__oil_supply_e46___m54___rear_end/",
+    "engine oil fill volume, E46 M54",
+  ),
+  tisOilFilter: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/42__oil_filter_and_lines/1_ra__removing_and_installing_complete_full-flow_oil_filter_(m52___s52___m52tu___m54_/page_686/",
+    "removing and installing the oil filter housing",
+  ),
+  tisOilFilterTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/42__oil_filter_and_lines/1_azd__oil_filter_and_pipes/",
+    "oil filter housing tightening torques",
+  ),
+  tisOilPumpTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/41__oil_pump_with_filter_and_drive/1_azd__oil_pump_with_strainer_and_drive/",
+    "oil pump tightening torques",
+  ),
+  tisOilPressureCheck: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/40__oil_supply/1_ra__checking_engine_oil_pressure/",
+    "checking engine oil pressure",
+  ),
+  tisOilSwitch: tisSaloon(
+    "2_repair_instructions/12__engine_electrical_system_(m54)/61__oil_pressure-oil_temperature-oil_gauge/2_ra__removing_and_installing_replacing_oil_pressure_switch_(m52tu_m54_m56)/",
+    "replacing the oil pressure switch",
+  ),
+  tisOilSwitchTorque: tisSaloon(
+    "4_tightening_torques/12__engine_electrical_system_(m54)/61__oil_pressure-oil_temperature-oil_gauge/1_azd__oil_pressure_oil_temperature_oil_level_display/",
+    "oil pressure switch tightening torque",
+  ),
+  tisMainBearingsSal: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/21__crankshaft_with_bearing/2_ra__replacing_all_main_crankshaft_bearing_shells_(m52___s52___m52tu___m54___m56)/",
+    "main bearing shells and B22 oil spray nozzles",
+  ),
+  bimmerworldOfhg: {
+    title: "BimmerWorld: M52/M54 oil filter housing profile gasket (11 42 1 719 855)",
+    href: "https://www.bimmerworld.com/Engine/Gaskets/Oil-Filter-Housing-Gasket-OEM-E36-E46-E39-X3-X5-Z3-Z4-11421719855.html",
+    kind: "Retailer listing",
+  },
+  autopianPumpNut: {
+    title: "The Autopian: How the BMW oil pump sprocket nut backs off",
+    href: "https://www.theautopian.com/how-one-little-nut-has-been-known-to-kill-bmws/",
+    kind: "Trade article",
+  },
+  bimmerworldPumpNut: {
+    title: "BimmerWorld: Oil pump nut with threadlocker for E46 M54",
+    href: "https://www.bimmerworld.com/Engine/Gaskets/Oil-Pump-Nut-with-Threadlocker-BMW-E46-11417897238.html",
+    kind: "Retailer listing",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -526,6 +577,7 @@ export const sources = {
     "fuel rail and injectors",
     "fuel_preparation_system",
   ),
+  catOilFilter: catalogueSource("lubrication_system_oil_filter", "oil filter housing"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

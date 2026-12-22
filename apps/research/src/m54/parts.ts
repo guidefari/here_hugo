@@ -28,10 +28,6 @@ export function engineSelection(path: string): EngineSelection {
 
 export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
   {
-    name: "Oil circuit",
-    question: "From the sump pickup through the filter housing to the last cam bearing.",
-  },
-  {
     name: "Exhaust",
     question:
       "Twin manifolds with built-in catalysts, heat-shield gaskets and four oxygen sensors.",

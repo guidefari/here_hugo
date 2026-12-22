@@ -744,4 +744,150 @@ export const systemParts: ReadonlyArray<Part> = [
       "catInjectors",
     ],
   },
+  {
+    id: "oil-circuit",
+    name: "Oil circuit",
+    summary: "From the sump pickup and chain-driven pump to the filter housing and bearings.",
+    job: [
+      "A duocentric pump bolted under the front of the block is driven by its own short chain from the crankshaft nose. It draws oil through a submerged strainer and regulates gallery pressure to 4.0 bar (0.5 bar minimum at hot idle).",
+      "Service fill with a new filter element is 6.5 litres. Pressurised oil passes through the vertical filter housing on the front intake side of the block, which splits flow to the main bearings, rods, top end and the dedicated banjo line feeding double VANOS.",
+      "Six oil spray nozzles in the block (positioned in main bearing seats 2 to 7 on the 2.2 B22) spray oil onto the undersides of the piston crowns to carry away combustion heat.",
+    ],
+    tryThis:
+      "Look beneath the front crank sprocket to see the short oil pump chain and pickup dish inside the pan, then look up the intake side of the block to the vertical filter canister and its orange gasket.",
+    seal: "A moulded rubber profile gasket (11 42 1 719 855) seals the filter housing to the block. The filter lid carries a 91×4 O-ring plus two 7×2.5 stem O-rings, the VANOS oil line uses copper banjo crush washers, and inside the sump the pickup pipe and pressure control sleeve each take an O-ring.",
+    failures: [
+      {
+        title: "Oil down the front-left of the block",
+        text: "The filter housing profile gasket hardens and shrinks with age, weeping oil down the side of the block where it mimics a pan leak. Clean the area and trace the highest fresh oil.",
+        evidence: "bimmerworldOfhg",
+      },
+      {
+        title: "Oil pump sprocket nut backing off",
+        text: "Sustained high-rpm vibration can back the nut off until the sprocket slips off its splines, dropping oil pressure instantly. Risk is highest on tracked cars, though street failures happen.",
+        evidence: "autopianPumpNut",
+      },
+      {
+        title: "Oil pressure lamp or switch doubt",
+        text: "Remove the switch at the base of the filter housing and screw in a mechanical gauge to compare against BMW's 0.5 bar hot-idle minimum and 4.0 bar governed spec.",
+        evidence: "tisOilPressureCheck",
+      },
+    ],
+    refit: [
+      {
+        title: "The oil pump sprocket nut is left-hand thread",
+        text: "Tightens anticlockwise to 25 Nm. Always inspect or safety-wire it whenever the oil pan is dropped.",
+        evidence: "tisOilPump",
+      },
+      {
+        title: "Verify locating dowels and housing torques",
+        text: "Check the two dowel sleeves on the block before bolting the housing back on. Torque the six M8 bolts to 22 Nm, the screw-on filter cap to 25 Nm, the VANOS banjo bolt to 32 Nm and the M12×1.5 pressure switch to 27 Nm.",
+        evidence: "tisOilFilter",
+      },
+      {
+        title: "Renew the pickup O-ring when the pump is out",
+        text: "A flattened 20×3 pickup O-ring allows the pump to pull air instead of solid oil.",
+        evidence: "tisOilPump",
+      },
+    ],
+    tools: [
+      {
+        name: "Oil pressure gauge adapter set",
+        spec: "11 4 050 / 13 3 061 / 063",
+        kind: "BMW special",
+        purpose:
+          "Threads into the pressure switch port to confirm real hot-idle and regulated pressure.",
+        evidence: "tisOilPressureCheck",
+      },
+      {
+        name: "Torque wrench and metric sockets",
+        spec: "22 to 32 Nm",
+        kind: "Ordinary",
+        purpose:
+          "Tightens the six M8 housing bolts (22 Nm), filter cap (25 Nm), pressure switch (27 Nm) and VANOS banjo (32 Nm).",
+        evidence: "tisOilFilterTorque",
+      },
+      {
+        name: "Left-hand torque wrench",
+        spec: "25 Nm, reverse thread",
+        kind: "Specialist",
+        purpose: "Required to torque the left-hand oil pump sprocket nut accurately.",
+        evidence: "pumpNut",
+      },
+      {
+        name: "Engine support cross member",
+        spec: "00 0 200",
+        kind: "BMW special",
+        purpose:
+          "Holds the engine while lowering the front subframe to drop the sump and reach the pump.",
+        evidence: "tisSupportBeam",
+      },
+    ],
+    spares: [
+      {
+        name: "Oil filter housing profile gasket",
+        number: "11 42 1 719 855",
+        quantity: "1",
+        source: "catOilFilter",
+      },
+      {
+        name: "Oil filter element kit",
+        number: "11 42 7 512 300",
+        quantity: "1",
+        source: "catOilFilter",
+      },
+      {
+        name: "Filter cover O-ring",
+        number: "11 42 1 741 000",
+        quantity: "1",
+        note: "91×4",
+        source: "catOilFilter",
+      },
+      {
+        name: "Filter stem O-ring",
+        number: "11 42 7 549 573",
+        quantity: "2",
+        note: "7×2.5",
+        source: "catOilFilter",
+      },
+      {
+        name: "Oil pressure switch",
+        number: "12 61 8 611 273",
+        quantity: "1",
+        note: "M12×1.5",
+        source: "catOilFilter",
+      },
+      {
+        name: "Pickup pipe O-ring",
+        number: "11 41 7 507 429",
+        quantity: "1",
+        note: "20×3",
+        source: "catPump",
+      },
+      {
+        name: "Oil pump sprocket nut",
+        number: "07 11 9 905 857",
+        quantity: "1",
+        note: "M10×1, left-hand thread",
+        source: "catPump",
+      },
+      {
+        name: "Oil pump drive chain",
+        number: "11 41 7 576 915",
+        quantity: "1",
+        source: "catPump",
+      },
+    ],
+    sources: [
+      "tisOilPumpData",
+      "tisOilCapacity",
+      "tisOilPumpTorque",
+      "tisOilSwitch",
+      "tisOilSwitchTorque",
+      "tisMainBearingsSal",
+      "bimmerworldPumpNut",
+      "catOilFilter",
+      "catPump",
+    ],
+  },
 ];
