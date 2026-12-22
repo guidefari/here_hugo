@@ -3,7 +3,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { BandcampEvidence, BandcampUrl } from "../../apps/spotify/shared/bandcamp-labels";
+import { PlayedLabels, playedLabelsKey } from "../../apps/spotify/shared/played-labels";
 import { LibraryItem } from "../../packages/spotify-api/saved-library";
+import { cloudRequest, musicBindings } from "./cloud-admin";
 
 const root = join(homedir(), ".local/share/music-label-research");
 const cooldownMs = Schema.decodeUnknownSync(
@@ -95,6 +97,24 @@ for (const kind of ["album", "track"]) {
       cursors.add(cursor);
     }
   } while (cursor);
+}
+const binding = (await musicBindings()).find((b) => b.name === "CURRENT")?.namespace_id;
+if (!binding) {
+  throw Error("Music storage missing");
+}
+const storage = `/storage/kv/namespaces/${binding}`;
+const playedKeys = Schema.decodeUnknownSync(
+  Schema.Struct({ result: Schema.Array(Schema.Struct({ name: Schema.String })) }),
+)(await (await cloudRequest(`${storage}/keys?prefix=${playedLabelsKey}`)).json());
+if (playedKeys.result.some((row) => row.name === playedLabelsKey)) {
+  const { releases } = Schema.decodeUnknownSync(Schema.fromJsonString(PlayedLabels))(
+    await (await cloudRequest(`${storage}/values/${playedLabelsKey}`)).text(),
+  );
+  for (const { label, url } of Object.values(releases)) {
+    if (label === null && valid(url)._tag === "Some") {
+      queue.add(url);
+    }
+  }
 }
 const remaining = [...queue].filter((url) => !collected.has(url));
 await writeFile(
