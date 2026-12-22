@@ -1,15 +1,21 @@
 import { Effect, Option, Schema } from "effect";
 import { listeningLink } from "../../../packages/spotify-api/listening";
 
-export const artworkLimits = { lookups: 20, concurrency: 4, deadlineMs: 4000 };
+export const artworkLimits = { lookups: 20, concurrency: 4, deadlineMs: 1200 };
 export const baseSubrequests = 2;
 export const worstCaseSubrequests = baseSubrequests + artworkLimits.lookups;
+
+export interface ArtworkArchive {
+  readonly read: (uri: string) => Promise<string | null>;
+  readonly save: (uri: string, image: string) => void;
+}
 
 export interface ArtworkLookup {
   readonly fetch: (
     input: string,
     init: { readonly signal: AbortSignal; readonly cf: object },
   ) => Promise<Response>;
+  readonly archive?: ArtworkArchive | undefined;
   readonly limits?: Partial<typeof artworkLimits>;
 }
 
@@ -64,7 +70,11 @@ export async function lookupArtwork(
 
 async function resolve(uri: string, source: ArtworkLookup, signal: AbortSignal) {
   const result = await lookupArtwork(uri, (input, init) => source.fetch(input, init), signal);
-  return result.status === "found" ? result.image : null;
+  if (result.status !== "found") {
+    return null;
+  }
+  source.archive?.save(uri, result.image);
+  return result.image;
 }
 
 export function artworkFor(groups: ReadonlyArray<ReadonlyArray<string>>, source: ArtworkLookup) {
@@ -85,13 +95,15 @@ export function artworkFor(groups: ReadonlyArray<ReadonlyArray<string>>, source:
     .slice(0, limits.lookups);
   return Effect.promise(async () => {
     const signal = AbortSignal.timeout(limits.deadlineMs);
-    const results: Array<string | null> = targets.map(() => null);
+    const results = await Promise.all(
+      targets.map((target) => source.archive?.read(target.id).catch(() => null) ?? null),
+    );
     let next = 0;
     const work = async () => {
       while (!signal.aborted && next < targets.length) {
         const index = next++;
         const target = targets[index];
-        if (target) {
+        if (target && !results[index]) {
           results[index] = await resolve(target.id, source, signal);
         }
       }

@@ -1,7 +1,7 @@
 import { Miniflare } from "miniflare";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { isCoverSource } from "../shared/cover-source";
-import { coverByteLimit, covers } from "./covers";
+import { artworkArchive, coverByteLimit, covers } from "./covers";
 import type { CoverBucket, CoverUpstream } from "./covers";
 import worker from "./index";
 
@@ -61,6 +61,23 @@ const image = (src: string, size?: string) =>
 const get = (path: string, source: CoverUpstream, init?: RequestInit) =>
   covers(request(path, init), bucket, source);
 const keys = async () => (await bucket.list()).objects.map((object) => object.key).sort();
+
+it("shares track lookups between the listening pages and the cover route", async () => {
+  const pending: Array<Promise<void>> = [];
+  const archive = artworkArchive(bucket, (task) => pending.push(task));
+  const track = `spotify:track:${id}`;
+  expect(await archive?.read(track)).toBeNull();
+  archive?.save(track, small);
+  archive?.save("lastfm:one", small);
+  await Promise.all(pending);
+  expect(pending).toHaveLength(1);
+  expect(await archive?.read(track)).toBe(small);
+  expect(await archive?.read("lastfm:one")).toBeNull();
+  const provider = upstream();
+  expect((await get(`spotify/track/${id}`, provider.source)).status).toBe(200);
+  expect(provider.calls).toEqual([small]);
+  expect(artworkArchive(undefined, () => {})).toBeUndefined();
+});
 
 it("archives an image on the first request and serves it from the bucket afterwards", async () => {
   const provider = upstream();

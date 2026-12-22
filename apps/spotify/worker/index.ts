@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import type { ArtworkLookup } from "./artwork";
 import { musicJob } from "@here/telemetry/music";
 import { NowPlaying } from "../src/data";
 import { recentAppleTrack } from "./apple";
@@ -16,7 +17,7 @@ import { bandcamp } from "./bandcamp";
 import type { BandcampEnv } from "./bandcamp";
 import { bandcampConnect } from "./bandcamp-connect";
 import { bandcampConnectPath } from "../../../packages/spotify-api/bandcamp";
-import { covers } from "./covers";
+import { artworkArchive, covers } from "./covers";
 import type { CoverBucket } from "./covers";
 import { Effect } from "effect";
 import { listening } from "./listening";
@@ -93,6 +94,10 @@ export default {
   ) {
     const url = new URL(request.url);
     const { pathname } = url;
+    const artwork: ArtworkLookup = {
+      fetch: (input, init) => fetch(input, init),
+      archive: artworkArchive(env.COVERS, (task) => ctx?.waitUntil(task)),
+    };
     if (!pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
@@ -138,20 +143,14 @@ export default {
     }
     if (pathname === "/api/listening/timeline") {
       return observeRequest("listening.timeline", ctx, () =>
-        listeningTimeline(request, env.HISTORY, env.CURRENT, Date.now(), {
-          fetch: (input, init) => fetch(input, init),
-        }),
+        listeningTimeline(request, env.HISTORY, env.CURRENT, Date.now(), artwork),
       );
     }
     if (pathname === "/api/listening/archive") {
-      return listeningArchive(request, env.HISTORY, env.CURRENT, Date.now(), {
-        fetch: (input, init) => fetch(input, init),
-      });
+      return listeningArchive(request, env.HISTORY, env.CURRENT, Date.now(), artwork);
     }
     if (pathname === "/api/listening/saved") {
-      return savedLibrary(request, env.HISTORY, env.CURRENT, {
-        fetch: (input, init) => fetch(input, init),
-      });
+      return savedLibrary(request, env.HISTORY, env.CURRENT, artwork);
     }
     if (pathname === "/api/listening/library/album") {
       return libraryAlbum(request, env.CURRENT);
@@ -166,14 +165,10 @@ export default {
       return creditNames(request, env.CURRENT);
     }
     if (pathname === "/api/listening/entities") {
-      return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), {
-        fetch: (input, init) => fetch(input, init),
-      });
+      return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), artwork);
     }
     if (pathname === "/api/listening") {
-      return listening(request, env.HISTORY, env.CURRENT, Date.now(), {
-        fetch: (input, init) => fetch(input, init),
-      });
+      return listening(request, env.HISTORY, env.CURRENT, Date.now(), artwork);
     }
     if (pathname === "/api/playlists" && request.method === "GET") {
       const headers = { "Cache-Control": "no-store" };

@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { isCoverSource } from "../shared/cover-source";
 import { lookupArtwork } from "./artwork";
-import type { ArtworkLookup, ArtworkResult } from "./artwork";
+import type { ArtworkArchive, ArtworkLookup, ArtworkResult } from "./artwork";
 
 interface CoverObject {
   readonly httpMetadata?: { readonly contentType?: string } | undefined;
@@ -118,18 +118,62 @@ async function readObject(bucket: CoverBucket | undefined, key: string) {
   }
 }
 
+async function savedSource(bucket: CoverBucket | undefined, key: string) {
+  const saved = await readObject(bucket, key);
+  const mapping = saved ? parseMapping(await saved.text()) : Option.none();
+  return Option.isSome(mapping) && isCoverSource(mapping.value.source)
+    ? mapping.value.source
+    : null;
+}
+
+async function saveSource(bucket: CoverBucket, key: string, source: string) {
+  try {
+    await bucket.put(key, JSON.stringify({ source, resolvedAt: Date.now() }), {
+      httpMetadata: { contentType: "application/json" },
+    });
+  } catch {
+    await warn("Cover mapping was not archived");
+  }
+}
+
+const mappingKey = (kind: string, id: string) => `spotify/${kind}/${id}.json`;
+const spotifyUri = /^spotify:(album|track):([a-zA-Z0-9]{22})$/;
+
+const keyOf = (uri: string) => {
+  const [, kind, id] = spotifyUri.exec(uri) ?? [];
+  return kind && id ? mappingKey(kind, id) : null;
+};
+
+export function artworkArchive(
+  bucket: CoverBucket | undefined,
+  defer: (task: Promise<void>) => void,
+): ArtworkArchive | undefined {
+  if (!bucket) {
+    return undefined;
+  }
+  return {
+    read: async (uri) => {
+      const key = keyOf(uri);
+      return key ? savedSource(bucket, key) : null;
+    },
+    save: (uri, image) => {
+      const key = keyOf(uri);
+      if (key) {
+        defer(saveSource(bucket, key, image));
+      }
+    },
+  };
+}
+
 async function findSource(
   target: Exclude<Target, { kind: "image" }>,
   bucket: CoverBucket | undefined,
   upstream: CoverUpstream,
 ): Promise<ArtworkResult> {
-  const key = `spotify/${target.kind}/${target.id}.json`;
-  const saved = await readObject(bucket, key);
+  const key = mappingKey(target.kind, target.id);
+  const saved = await savedSource(bucket, key);
   if (saved) {
-    const mapping = parseMapping(await saved.text());
-    if (Option.isSome(mapping) && isCoverSource(mapping.value.source)) {
-      return { status: "found", image: mapping.value.source };
-    }
+    return { status: "found", image: saved };
   }
   const lookup: ArtworkLookup["fetch"] = (input, init) => upstream.fetch(input, init);
   const result = await lookupArtwork(
@@ -138,13 +182,7 @@ async function findSource(
     AbortSignal.timeout(upstream.timeoutMs ?? timeoutMs),
   );
   if (result.status === "found" && bucket) {
-    try {
-      await bucket.put(key, JSON.stringify({ source: result.image, resolvedAt: Date.now() }), {
-        httpMetadata: { contentType: "application/json" },
-      });
-    } catch {
-      await warn("Cover mapping was not archived");
-    }
+    await saveSource(bucket, key, result.image);
   }
   return result;
 }
