@@ -1,4 +1,4 @@
-import { D1, KV, Worker, providers } from "@alchemy.run/cloudflare";
+import { D1, KV, R2, Worker, providers } from "@alchemy.run/cloudflare";
 import { RemovalPolicy, Stack } from "alchemy";
 import { Build } from "alchemy/Command";
 import { map } from "alchemy/Output";
@@ -67,7 +67,10 @@ export default Stack(
       name: `here-spotify-history-${stage}`,
       migrations: "./packages/spotify-api/history-migrations",
     });
-    const storage = { CURRENT: snapshot, HISTORY: history };
+    const covers = yield* R2.Bucket("Covers", {
+      name: `here-spotify-covers-${stage}`,
+    }).pipe(RemovalPolicy.protect());
+    const storage = { CURRENT: snapshot, HISTORY: history, COVERS: covers };
     const bindings = listener ? { ...storage, LISTENER_STATE: listener, ...connection } : storage;
     const site = yield* Worker("NowPlaying", {
       name: `here-spotify-${stage}`,

@@ -1,0 +1,302 @@
+import { Effect, Option, Schema } from "effect";
+import { isCoverSource } from "../shared/cover-source";
+import { lookupArtwork } from "./artwork";
+import type { ArtworkLookup, ArtworkResult } from "./artwork";
+
+interface CoverObject {
+  readonly httpMetadata?: { readonly contentType?: string } | undefined;
+  text(): Promise<string>;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+export interface CoverBucket {
+  get(key: string): Promise<CoverObject | null>;
+  put(
+    key: string,
+    value: string | ArrayBuffer,
+    options: {
+      readonly httpMetadata: { readonly contentType: string };
+      readonly customMetadata?: Record<string, string>;
+    },
+  ): Promise<object | null>;
+}
+
+export interface CoverUpstream {
+  readonly fetch: (
+    input: string,
+    init: {
+      readonly signal: AbortSignal;
+      readonly redirect?: "manual";
+      readonly cf?: object;
+    },
+  ) => Promise<Response>;
+  readonly timeoutMs?: number;
+}
+
+export const coverByteLimit = 5 * 1024 * 1024;
+const timeoutMs = 8000;
+const sourceLimit = 1024;
+const types = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
+const variants = { "300": "00001e02", "640": "0000b273" };
+const variantPattern =
+  /^(https:\/\/(?:i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image\/ab67616d)(?:00001e02|0000b273|00004851)([0-9a-f]{24})$/;
+const resourcePattern = /^\/api\/covers\/spotify\/(album|track)\/([^/]*)$/;
+const spotifyId = /^[a-zA-Z0-9]{22}$/;
+const Size = Schema.Literals(["300", "640"]);
+const parseSize = Schema.decodeUnknownOption(Size);
+const Mapping = Schema.fromJsonString(
+  Schema.Struct({ source: Schema.String, resolvedAt: Schema.Int }),
+);
+const parseMapping = Schema.decodeUnknownOption(Mapping);
+
+type Target =
+  | { readonly kind: "image"; readonly source: string; readonly size: typeof Size.Type }
+  | {
+      readonly kind: "album" | "track";
+      readonly id: string;
+      readonly size: typeof Size.Type;
+    };
+
+const securityHeaders = {
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "default-src 'none'",
+};
+
+function empty(status: number, cacheControl = "no-store", extra: Record<string, string> = {}) {
+  return new Response(null, {
+    status,
+    headers: { ...securityHeaders, "Cache-Control": cacheControl, ...extra },
+  });
+}
+
+const missing = () => empty(404, "public, max-age=3600");
+const failed = () => empty(502);
+const warn = (message: string) => Effect.runPromise(Effect.logWarning(message));
+
+function parseTarget(url: URL): Target | number {
+  const resource = resourcePattern.exec(url.pathname);
+  if (!resource && url.pathname !== "/api/covers/image") {
+    return 404;
+  }
+  const params = url.searchParams;
+  const allowed = resource ? ["size"] : ["src", "size"];
+  const size = parseSize(params.get("size") ?? "300");
+  if (
+    Option.isNone(size) ||
+    [...params.keys()].some((key) => !allowed.includes(key) || params.getAll(key).length !== 1)
+  ) {
+    return 400;
+  }
+  if (!resource) {
+    const source = params.get("src") ?? "";
+    return source.length <= sourceLimit && isCoverSource(source)
+      ? { kind: "image", source, size: size.value }
+      : 400;
+  }
+  const [, kind, id = ""] = resource;
+  if (!spotifyId.test(id)) {
+    return 400;
+  }
+  return { kind: kind === "album" ? "album" : "track", id, size: size.value };
+}
+
+async function digest(value: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function readObject(bucket: CoverBucket | undefined, key: string) {
+  try {
+    return (await bucket?.get(key)) ?? null;
+  } catch {
+    await warn("Cover archive could not be read");
+    return null;
+  }
+}
+
+async function findSource(
+  target: Exclude<Target, { kind: "image" }>,
+  bucket: CoverBucket | undefined,
+  upstream: CoverUpstream,
+): Promise<ArtworkResult> {
+  const key = `spotify/${target.kind}/${target.id}.json`;
+  const saved = await readObject(bucket, key);
+  if (saved) {
+    const mapping = parseMapping(await saved.text());
+    if (Option.isSome(mapping) && isCoverSource(mapping.value.source)) {
+      return { status: "found", image: mapping.value.source };
+    }
+  }
+  const lookup: ArtworkLookup["fetch"] = (input, init) => upstream.fetch(input, init);
+  const result = await lookupArtwork(
+    `spotify:${target.kind}:${target.id}`,
+    lookup,
+    AbortSignal.timeout(upstream.timeoutMs ?? timeoutMs),
+  );
+  if (result.status === "found" && bucket) {
+    try {
+      await bucket.put(key, JSON.stringify({ source: result.image, resolvedAt: Date.now() }), {
+        httpMetadata: { contentType: "application/json" },
+      });
+    } catch {
+      await warn("Cover mapping was not archived");
+    }
+  }
+  return result;
+}
+
+async function readCapped(response: Response) {
+  if (Number(response.headers.get("Content-Length")) > coverByteLimit || !response.body) {
+    await response.body?.cancel();
+    return null;
+  }
+  const reader = response.body.getReader();
+  const chunks: Array<Uint8Array> = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    size += value.byteLength;
+    if (size > coverByteLimit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  if (size === 0) {
+    return null;
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
+}
+
+async function fetchImage(source: string, upstream: CoverUpstream) {
+  try {
+    const response = await upstream.fetch(source, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(upstream.timeoutMs ?? timeoutMs),
+    });
+    const contentType = response.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase();
+    if (response.status !== 200 || !contentType || !types.has(contentType)) {
+      await response.body?.cancel();
+      return response.status === 404 || response.status === 410 ? missing() : failed();
+    }
+    const bytes = await readCapped(response);
+    return bytes ? { bytes, contentType } : failed();
+  } catch {
+    return failed();
+  }
+}
+
+async function load(target: Target, bucket: CoverBucket | undefined, upstream: CoverUpstream) {
+  let source: string;
+  if (target.kind === "image") {
+    source = target.source;
+  } else {
+    const found = await findSource(target, bucket, upstream);
+    if (found.status !== "found") {
+      return found.status === "missing" ? missing() : failed();
+    }
+    source = found.image;
+  }
+  const final = source.replace(variantPattern, `$1${variants[target.size]}$2`);
+  const hash = await digest(final);
+  const key = `images/${hash}`;
+  const cacheControl =
+    target.kind === "image" ? "public, max-age=31536000, immutable" : "public, max-age=2592000";
+  const respond = (bytes: ArrayBuffer, contentType: string) =>
+    new Response(bytes, {
+      headers: {
+        ...securityHeaders,
+        "Cache-Control": cacheControl,
+        "Content-Type": contentType,
+        ETag: `"${hash}"`,
+      },
+    });
+  const stored = await readObject(bucket, key);
+  const storedType = stored?.httpMetadata?.contentType;
+  if (stored && storedType) {
+    return respond(await stored.arrayBuffer(), storedType);
+  }
+  const image = await fetchImage(final, upstream);
+  if (!("contentType" in image)) {
+    return image;
+  }
+  if (bucket) {
+    try {
+      await bucket.put(key, image.bytes, {
+        httpMetadata: { contentType: image.contentType },
+        customMetadata: { source: final, archivedAt: new Date().toISOString() },
+      });
+    } catch {
+      await warn("Cover image was not archived");
+    }
+  }
+  return respond(image.bytes, image.contentType);
+}
+
+async function openCache() {
+  try {
+    return typeof caches === "undefined" ? null : await caches.open("covers");
+  } catch {
+    return null;
+  }
+}
+
+function deliver(request: Request, response: Response) {
+  const etag = response.headers.get("ETag");
+  const matches = request.headers
+    .get("If-None-Match")
+    ?.split(",")
+    .map((value) => value.trim().replace(/^W\//, ""));
+  if (etag && matches?.includes(etag)) {
+    const headers = new Headers(response.headers);
+    headers.delete("Content-Type");
+    headers.delete("Content-Length");
+    return new Response(null, { status: 304, headers });
+  }
+  return request.method === "HEAD" ? new Response(null, response) : response;
+}
+
+export async function covers(
+  request: Request,
+  bucket: CoverBucket | undefined,
+  upstream: CoverUpstream,
+  ctx?: { waitUntil(task: Promise<unknown>): void },
+) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return empty(405, "no-store", { Allow: "GET, HEAD" });
+  }
+  const url = new URL(request.url);
+  const target = parseTarget(url);
+  if (typeof target === "number") {
+    return empty(target);
+  }
+  const identity = new URLSearchParams({ size: target.size });
+  if (target.kind === "image") {
+    identity.set("src", target.source);
+  }
+  const cacheKey = new Request(`${url.origin}${url.pathname}?${identity}`);
+  const cache = await openCache();
+  const hit = await cache?.match(cacheKey).catch(() => undefined);
+  if (hit) {
+    return deliver(request, hit);
+  }
+  const response = await load(target, bucket, upstream);
+  if (cache && (response.status === 200 || response.status === 404)) {
+    const saving = cache.put(cacheKey, response.clone()).catch(() => warn("Cover was not cached"));
+    if (ctx) {
+      ctx.waitUntil(saving);
+    } else {
+      await saving;
+    }
+  }
+  return deliver(request, response);
+}

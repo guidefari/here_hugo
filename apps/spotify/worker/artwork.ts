@@ -32,19 +32,39 @@ export function albumGroups(
   return [...groups.values()];
 }
 
-async function resolve(uri: string, source: ArtworkLookup, signal: AbortSignal) {
+export type ArtworkResult =
+  | { readonly status: "found"; readonly image: string }
+  | { readonly status: "missing" }
+  | { readonly status: "failed" };
+
+export async function lookupArtwork(
+  uri: string,
+  fetcher: ArtworkLookup["fetch"],
+  signal: AbortSignal,
+): Promise<ArtworkResult> {
   try {
-    const response = await source.fetch(
+    const response = await fetcher(
       `https://open.spotify.com/oembed?url=${encodeURIComponent(uri)}`,
       { signal, cf },
     );
+    if (response.status === 400 || response.status === 404) {
+      return { status: "missing" };
+    }
     const embed = decodeEmbed(response.ok ? await response.json() : null);
-    return Option.isSome(embed) && imagePattern.test(embed.value.thumbnail_url)
-      ? embed.value.thumbnail_url
-      : null;
+    if (Option.isNone(embed)) {
+      return { status: "failed" };
+    }
+    return imagePattern.test(embed.value.thumbnail_url)
+      ? { status: "found", image: embed.value.thumbnail_url }
+      : { status: "missing" };
   } catch {
-    return null;
+    return { status: "failed" };
   }
+}
+
+async function resolve(uri: string, source: ArtworkLookup, signal: AbortSignal) {
+  const result = await lookupArtwork(uri, (input, init) => source.fetch(input, init), signal);
+  return result.status === "found" ? result.image : null;
 }
 
 export function artworkFor(groups: ReadonlyArray<ReadonlyArray<string>>, source: ArtworkLookup) {

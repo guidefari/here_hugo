@@ -12,6 +12,8 @@ import { cataloguePage } from "../../../packages/spotify-api/catalogue-page";
 import { Enrichment } from "../../../packages/spotify-api/playlist-enrichment";
 import { applyEnrichment } from "../../../packages/spotify-api/apply-enrichment";
 import type { D1Database } from "@cloudflare/workers-types";
+import { covers } from "./covers";
+import type { CoverBucket } from "./covers";
 import { Effect } from "effect";
 import { listening } from "./listening";
 import { listeningArchive } from "./listening-archive";
@@ -35,6 +37,7 @@ interface Environment extends ListenerEnv {
   readonly MONITOR?: Pick<Store, "put">;
   readonly PUBLISH_KEY?: string;
   readonly HISTORY?: D1Database;
+  readonly COVERS?: CoverBucket;
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -82,12 +85,15 @@ export default {
   async fetch(
     request: Request,
     env: Environment,
-    ctx?: { waitUntil(task: Promise<boolean>): void },
+    ctx?: { waitUntil(task: Promise<unknown>): void },
   ) {
     const url = new URL(request.url);
     const { pathname } = url;
     if (!pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
+    }
+    if (pathname.startsWith("/api/covers/")) {
+      return covers(request, env.COVERS, { fetch: (input, init) => fetch(input, init) }, ctx);
     }
     if (pathname === "/api/health") {
       return historyHealth(request, env.HISTORY, Date.now());
