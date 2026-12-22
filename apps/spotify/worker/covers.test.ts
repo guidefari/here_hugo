@@ -306,3 +306,71 @@ it("is routed by the Worker without a bucket", async () => {
   });
   expect(response.status).toBe(200);
 });
+
+const webp = (src: string, width: string) =>
+  `image?${new URLSearchParams({ src, size: width, format: "webp" })}`;
+
+function resizer(fail = false) {
+  const widths: Array<number> = [];
+  return {
+    widths,
+    images: {
+      input: (stream: ReadableStream<Uint8Array>) => ({
+        transform: ({ width }: { readonly width: number }) => ({
+          output: async () => {
+            widths.push(width);
+            await new Response(stream).arrayBuffer();
+            if (fail) {
+              throw new Error("Quota reached");
+            }
+            return { response: () => new Response(`webp-${width}`) };
+          },
+        }),
+      }),
+    },
+  };
+}
+
+it("makes a small WebP once from the large original and keeps it", async () => {
+  const provider = upstream();
+  const { images, widths } = resizer();
+  const source = { ...provider.source, images };
+  const first = await get(webp(small, "120"), source);
+  expect(await first.text()).toBe("webp-120");
+  expect(first.headers.get("Content-Type")).toBe("image/webp");
+  expect(first.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+  expect(first.headers.get("ETag")).toMatch(/^"[a-f0-9]{64}-120"$/);
+  expect(await (await get(webp(small, "120"), source)).text()).toBe("webp-120");
+  expect(await (await get(webp(large, "240"), source)).text()).toBe("webp-240");
+  expect(widths).toEqual([120, 240]);
+  expect(provider.calls).toEqual([large]);
+  expect(await keys()).toEqual([
+    expect.stringMatching(/^images\/[a-f0-9]{64}$/),
+    expect.stringMatching(/^images\/[a-f0-9]{64}\/120\.webp$/),
+    expect.stringMatching(/^images\/[a-f0-9]{64}\/240\.webp$/),
+  ]);
+});
+
+it.each([
+  ["resizing fails", resizer(true).images],
+  ["resizing is not set up", undefined],
+])("serves the original for a short while when %s", async (_, images) => {
+  const response = await get(webp(small, "120"), { ...upstream().source, images });
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe("jpeg-bytes");
+  expect(response.headers.get("Content-Type")).toBe("image/jpeg");
+  expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+  expect(await keys()).toHaveLength(1);
+});
+
+it.each([
+  image(small, "120"),
+  webp(small, "300"),
+  webp(small, "121"),
+  `${image(small, "640")}&format=avif`,
+  `${webp(small, "120")}&format=webp`,
+])("refuses the unknown size or format in %s", async (path) => {
+  const provider = upstream();
+  expect((await get(path, provider.source)).status).toBe(400);
+  expect(provider.calls).toEqual([]);
+});
