@@ -34,9 +34,9 @@ import { ArtistResult, ArtistStatus, readArtist } from "./artist-client";
 import { CreditTarget, LibraryCreditPage } from "../shared/library-credit";
 import { CreditResult, CreditStatus, readCredit } from "./credit-client";
 import { loadCreditNames } from "./credit-names-client";
-import { LabelLibrary } from "../shared/labels";
+import { LabelDirectory, LabelLibrary, labelKey } from "../shared/labels";
 import { OnThisDayPage } from "../shared/on-this-day";
-import { readLabels } from "./labels-client";
+import { readLabelDetail, readLabelDirectory } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
 import { Observation, TimelinePage } from "../shared/timeline";
 import { readEntityPage } from "./entities-client";
@@ -63,6 +63,9 @@ export const Model = Schema.Struct({
   labelPage: Schema.Int,
   labelSort: LabelSort,
   labels: Schema.NullOr(LabelLibrary),
+  labelDirectory: Schema.NullOr(LabelDirectory),
+  labelDetails: Schema.Record(Schema.String, LabelLibrary),
+  labelDetailStatus: Schema.Literals(["idle", "loading", "ready", "failed"]),
   labelsStatus: Schema.Literals(["idle", "loading", "ready", "failed"]),
   recordingId: Schema.NullOr(Schema.String),
   recording: RecordingState,
@@ -160,6 +163,9 @@ export const Message = UiSchema.TaggedEnum({
   MoreAlbum: {},
   RetryAlbum: {},
   LoadedLabels: { labels: LabelLibrary },
+  LoadedLabelDirectory: { directory: LabelDirectory },
+  LoadedLabelDetail: { key: Schema.String, detail: LabelLibrary },
+  LabelDetailFailed: { key: Schema.String },
   LabelsFailed: {},
   RetryLabels: {},
   SearchedLabels: { query: Schema.String },
@@ -297,12 +303,23 @@ export const LoadAlbum = Command.make(
     }),
 );
 export const LoadLabels = Command.make("room/LoadLabels", { args: {}, mode: "switch" }, () =>
-  readLabels().pipe(
+  readLabelDirectory().pipe(
     Effect.match({
-      onSuccess: (labels) => Message.LoadedLabels({ labels }),
+      onSuccess: (directory) => Message.LoadedLabelDirectory({ directory }),
       onFailure: () => Message.LabelsFailed(),
     }),
   ),
+);
+export const LoadLabelDetail = Command.make(
+  "room/LoadLabelDetail",
+  { args: { name: Schema.String }, mode: "switch" },
+  ({ name }) =>
+    readLabelDetail(name).pipe(
+      Effect.match({
+        onSuccess: (detail) => Message.LoadedLabelDetail({ key: labelKey(name), detail }),
+        onFailure: () => Message.LabelDetailFailed({ key: labelKey(name) }),
+      }),
+    ),
 );
 export const LoadRecording = Command.make(
   "room/LoadRecording",

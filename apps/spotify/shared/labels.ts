@@ -65,3 +65,20 @@ export const LabelLibrary = Schema.Struct({
     }),
   ),
 });
+
+export const LabelDirectoryEntry = Schema.Struct({
+  key: Schema.String,
+  name: Schema.NonEmptyString,
+  releases: Schema.Int,
+  covers: Schema.Array(Schema.String),
+  roster: Schema.Array(Schema.String),
+  plays: Schema.optionalKey(Schema.Int),
+});
+export type LabelDirectoryEntry = typeof LabelDirectoryEntry.Type;
+
+export const LabelDirectory = Schema.Struct({
+  indexing: Schema.Boolean,
+  enrichment: Schema.optionalKey(Schema.NullOr(LabelEnrichment)),
+  labels: Schema.Array(LabelDirectoryEntry),
+});
+export type LabelDirectory = typeof LabelDirectory.Type;

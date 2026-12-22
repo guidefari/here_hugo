@@ -309,3 +309,41 @@ it("persists a shared Spotify pause without blocking other catalog jobs", async 
   expect(musicBrainzLabel({ ...result, count: 2 }, barcode)).toBeNull();
   expect(musicBrainzLabel(result, "987654321012")).toBeNull();
 });
+
+it("serves a compact directory summary and single-label detail slices", async () => {
+  const { store, entries } = fixture();
+  const albumUrl = `https://open.spotify.com/album/${albumId}`;
+  entries.set(
+    indexKey,
+    JSON.stringify({
+      releases: {
+        [albumUrl]: { label: "Warp", barcode: null, image: null, checked: 1 },
+      },
+      links: {},
+      fallback: {},
+      next: 0,
+      turn: 0,
+    }),
+  );
+  const directory = await labelLibrary(
+    new Request("https://example.org/api/listening/labels?view=directory"),
+    store,
+  );
+  expect(directory.status).toBe(200);
+  expect(await directory.json()).toMatchObject({
+    labels: [{ key: "warp", name: "Warp", releases: 1, roster: ["Artist"] }],
+  });
+  const detail = await labelLibrary(
+    new Request("https://example.org/api/listening/labels?label=WARP"),
+    store,
+  );
+  expect(detail.status).toBe(200);
+  expect(await detail.json()).toMatchObject({
+    items: [{ label: "Warp" }, { label: "Warp" }],
+  });
+  const other = await labelLibrary(
+    new Request("https://example.org/api/listening/labels?label=Missing"),
+    store,
+  );
+  expect(await other.json()).toMatchObject({ items: [] });
+});

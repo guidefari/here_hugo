@@ -18,6 +18,7 @@ import {
   LoadCredit,
   LoadCreditNames,
   LoadLabels,
+  LoadLabelDetail,
   LoadSaved,
   LoadEntities,
   WatchRoute,
@@ -69,6 +70,7 @@ import {
   routeHref,
   timelineDay,
 } from "./route";
+import { labelKey } from "../shared/labels";
 import { validDay } from "../shared/timeline";
 import { isReturning } from "./scroll-memory";
 import { NowView } from "./NowView";
@@ -264,17 +266,21 @@ export const App = Room.make({
     const target = route.view === "album" ? albumTarget(location.hash) : null;
     const artist = route.view === "artist" ? artistTarget(location.hash) : null;
     const credit = route.view === "credit" ? creditTarget(location.hash) : null;
+    const initialLabel = labelName(location.hash);
     const start = $.set({
       view: visibleView(route.view),
       notFound: !knownRoute(location.hash),
-      labelName: labelName(location.hash),
+      labelName: initialLabel,
       labelRelease: labelRelease(location.hash),
       labelQuery: "",
       labelLetter: "",
       labelPage: 0,
       labelSort: "count",
       labels: null,
-      labelsStatus: route.view === "labels" ? "loading" : "idle",
+      labelDirectory: null,
+      labelDetails: {},
+      labelDetailStatus: route.view === "labels" && initialLabel ? "loading" : "idle",
+      labelsStatus: route.view === "labels" && !initialLabel ? "loading" : "idle",
       recordingId: id,
       recording: { status: id ? "loading" : "unavailable" },
       albumTarget: target,
@@ -344,7 +350,11 @@ export const App = Room.make({
           )
         : withRotation;
     const ready = Match.value(route.view).pipe(
-      Match.when("labels", () => shelved.run(LoadLabels.make({}))),
+      Match.when("labels", () =>
+        initialLabel
+          ? shelved.run(LoadLabelDetail.make({ name: initialLabel }))
+          : shelved.run(LoadLabels.make({})),
+      ),
       Match.when("recording", () => (id ? shelved.run(LoadRecording.make({ id })) : shelved)),
       Match.when("album", () =>
         target ? shelved.run(LoadAlbum.make({ target, request: 0, offset: 0 })) : shelved,
@@ -440,10 +450,21 @@ export const App = Room.make({
             : sameLabel
               ? moved
               : moved.run(ShowRecord.make({}).pipe(Command.asNoop));
-          if ($.model.labelsStatus === "idle") {
+          if (labelName) {
+            const key = labelKey(labelName);
+            const hasDetail = !!$.model.labelDetails[key] || !!$.model.labels;
+            if (!hasDetail) {
+              return next
+                .evolve({ labelDetailStatus: "loading" })
+                .run(LoadLabelDetail.make({ name: labelName }));
+            }
+            const ready = next.evolve({ labelDetailStatus: "ready" });
+            return sameLabel ? ready.viewTransition(["release"]) : ready;
+          }
+          if ($.model.labelsStatus === "idle" && !$.model.labelDirectory && !$.model.labels) {
             return next.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({}));
           }
-          return sameLabel ? next.viewTransition(["release"]) : next;
+          return next;
         }),
         Match.when("forgotten", () => {
           const next = step.evolve({
@@ -509,8 +530,25 @@ export const App = Room.make({
         ? next.run(RevealRelease.make({}).pipe(Command.asNoop))
         : next;
     },
+    LoadedLabelDirectory: ($, { directory }) =>
+      $.evolve({ labelDirectory: directory, labelsStatus: "ready" }),
+    LoadedLabelDetail: ($, { key, detail }) => {
+      const next = $.evolve({
+        labelDetails: { ...$.model.labelDetails, [key]: detail },
+        labelDetailStatus: "ready",
+      });
+      return $.model.view === "labels" && $.model.labelRelease
+        ? next.run(RevealRelease.make({}).pipe(Command.asNoop))
+        : next;
+    },
+    LabelDetailFailed: ($) => $.evolve({ labelDetailStatus: "failed" }),
     LabelsFailed: ($) => $.evolve({ labelsStatus: "failed" }),
-    RetryLabels: ($) => $.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({})),
+    RetryLabels: ($) =>
+      $.model.labelName
+        ? $.evolve({ labelDetailStatus: "loading" }).run(
+            LoadLabelDetail.make({ name: $.model.labelName }),
+          )
+        : $.evolve({ labelsStatus: "loading" }).run(LoadLabels.make({})),
     SearchedLabels: ($, { query }) => $.evolve({ labelQuery: query, labelPage: 0 }),
     LetteredLabels: ($, { letter }) => $.evolve({ labelLetter: letter, labelPage: 0 }),
     PagedLabels: ($, { page }) =>

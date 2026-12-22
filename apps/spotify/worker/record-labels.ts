@@ -7,7 +7,9 @@ import { appleEdition, spotifyEdition, visible } from "./recording-directory";
 import type { Edition } from "./recording-directory";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
-import { LabelLibrary, labelKey } from "../shared/labels";
+import { LabelDirectory, LabelLibrary, labelKey } from "../shared/labels";
+import { coversOf, labelIndex, rosterOf } from "../src/label-index";
+import { commaNamesIn, optionalArtistCredits } from "./library-artists";
 import { readFacts } from "./label-facts";
 import { readLabelPlays } from "./label-plays";
 import { reminderArtwork } from "../shared/reminder-artwork";
@@ -181,13 +183,40 @@ export async function labelLibrary(
     return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
   }
   try {
-    const filterLabel = new URL(request.url).searchParams.get("label");
+    const params = new URL(request.url).searchParams;
+    const view = params.get("view");
+    const filterLabel = params.get("label");
     const targetKey = filterLabel ? labelKey(filterLabel) : null;
-    const [{ items: allItems, indexing }, facts, plays] = await Promise.all([
+    const [{ items: allItems, indexing }, facts, plays, credits] = await Promise.all([
       labelItems(store, db),
       readFacts(store).catch(() => null),
       readLabelPlays(store).catch(() => null),
+      view === "directory"
+        ? Effect.runPromise(optionalArtistCredits(store))
+        : Promise.resolve(null),
     ]);
+    if (view === "directory") {
+      const commaNames = commaNamesIn(credits, () => false);
+      const grouped = labelIndex(LabelLibrary.make({ items: allItems, indexing }));
+      const enrichment = facts
+        ? await enrichmentStatus(allItems, facts, now).pipe(
+            Effect.provide(metadataCatalogLayer(store)),
+            Effect.runPromise,
+          )
+        : null;
+      const labels = [...grouped.entries()].map(([key, label]) => {
+        const heard = plays?.labels?.[key]?.plays;
+        const entry = {
+          key,
+          name: label.name,
+          releases: label.releases.size,
+          covers: coversOf(label, 4),
+          roster: rosterOf(label, 2, commaNames),
+        };
+        return heard && heard > 0 ? { ...entry, plays: heard } : entry;
+      });
+      return Response.json(LabelDirectory.make({ indexing, enrichment, labels }), { headers });
+    }
     const items = targetKey
       ? allItems.filter((item) => labelKey(item.label) === targetKey)
       : allItems;
