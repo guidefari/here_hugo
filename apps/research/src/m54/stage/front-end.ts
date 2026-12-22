@@ -23,7 +23,7 @@ export function buildFrontEnd({ finishes, add, group, onTurn, onExplode }: Assem
   const dark = finishes.finish("front-end", "dark", "Unfocused");
   const steel = finishes.finish("front-end", "steel", "Unfocused");
   const rubber = finishes.finish("front-end", "rubber", "Unfocused");
-  const gasket = finishes.finish("front-end", "gasket");
+  const gasket = finishes.finish("front-end", "gasket", "Unfocused");
 
   const root = group("front-end");
   const coverX = -blockLength / 2 - 36;
@@ -115,35 +115,39 @@ export function buildFrontEnd({ finishes, add, group, onTurn, onExplode }: Assem
   const mainBelt = beltLoop(
     mainBeltX,
     [
-      [-64, 0],
-      [-50, -45],
-      [0, -64],
-      [80, -42],
+      [-65, 0],
+      [-48, -46],
+      [0, -65],
+      [78, -60],
       [148, -54],
-      [202, 0],
-      [182, 74],
+      [196, -24],
+      [200, 26],
+      [186, 86],
       [174, 134],
       [146, 162],
-      [80, 174],
+      [88, 174],
       [22, 182],
-      [-34, 130],
-      [-48, 65],
+      [-26, 152],
+      [-40, 108],
+      [-58, 52],
     ],
     4.2,
   );
   const acBelt = beltLoop(
     acBeltX,
     [
-      [-62, 0],
+      [-63, 0],
       [-44, 46],
-      [0, 62],
-      [48, 42],
-      [62, -16],
-      [70, -68],
+      [0, 63],
+      [44, 44],
+      [64, 0],
+      [66, -44],
+      [70, -70],
+      [62, -110],
       [56, -132],
       [8, -180],
       [-40, -132],
-      [-52, -64],
+      [-54, -68],
     ],
     3.6,
   );

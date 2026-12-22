@@ -79,9 +79,9 @@ export type Focus = {
 };
 
 export const overviewFocus: Focus = {
-  target: [-45, 128, 0],
+  target: [-75, 132, 0],
   direction: [-0.62, 0.3, 1],
-  radius: 425,
+  radius: 515,
   company: [],
 };
 

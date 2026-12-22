@@ -32,6 +32,7 @@ export function buildOilCircuit({
   const brass = finishes.finish("oil-circuit", "brass", "Unfocused");
   const copper = finishes.finish("oil-circuit", "copper");
   const gasket = finishes.finish("oil-circuit", "gasket");
+  const gasketSide = finishes.finish("oil-circuit", "gasket", "Unfocused");
 
   const root = group("oil-circuit");
   const housingGroup = new Group();
@@ -63,7 +64,7 @@ export function buildOilCircuit({
   add(
     "oil-circuit",
     new TorusGeometry(43, 2, 8, 28).rotateX(Math.PI / 2).translate(filterX, filterY + 65, filterZ),
-    gasket,
+    gasketSide,
     housingGroup,
   );
   add(
@@ -82,7 +83,7 @@ export function buildOilCircuit({
   const housingGasket = add(
     "oil-circuit",
     new BoxGeometry(74, 88, 3).translate(filterX, filterY - 12, 61),
-    gasket,
+    gasketSide,
     housingGroup,
   );
 
