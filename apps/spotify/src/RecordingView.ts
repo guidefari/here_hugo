@@ -4,7 +4,8 @@ import type { RecordingPage } from "../shared/recording";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { remindersEnabled, safeLink } from "./data";
 import { ReminderAction } from "./ReminderAction";
-import { labelHref, localDay, monthLabel, recordingHref } from "./route";
+import { albumHref, labelHref, localDay, monthLabel, recordingHref } from "./route";
+import { ArtistCredit } from "./ArtistCredit";
 import { Cover, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import "./recording.css";
@@ -76,13 +77,23 @@ const History = Room.fragment((h, page: Page) => {
   );
 });
 
+const AlbumName = Room.fragment((h, album: string, href: string | null) =>
+  href ? h.a.attr("href", href).children(album) : album,
+);
+
+const HeadingAlbum = Room.fragment((h, page: Page) => {
+  const album = page.primaryAlbum || page.editions[0]?.album;
+  const href = page.primaryAlbum ? albumHref(page.primaryAlbumRef) : null;
+  return album && (album !== page.title || href) ? h.p.children(AlbumName(h, album, href)) : null;
+});
+
 const Editions = Room.fragment((h, page: Page) =>
   h.section.children(
     h.div.class("divider").attr("data-tone", "2").children(h.h2.children("Editions")),
     page.editions.length
       ? h.ol.children(
           ...page.editions.map((edition) => {
-            const { title, artist, album, url } = edition;
+            const { title, artist, album, url, artistRefs, albumRef } = edition;
             const link = safeLink(url);
             const provider = providerName(link) ?? "";
             return h.li
@@ -90,7 +101,11 @@ const Editions = Room.fragment((h, page: Page) =>
               .children(
                 h.div.children(
                   h.strong.children(title),
-                  h.p.children([artist, album].filter(Boolean).join(" · ")),
+                  h.p.children(
+                    ArtistCredit(h, artist, artistRefs),
+                    artist && album ? " · " : "",
+                    AlbumName(h, album, albumHref(albumRef)),
+                  ),
                   edition.label
                     ? h.p.children(
                         "Label ",
@@ -173,10 +188,10 @@ export const RecordingView = Room.fragment((h, m: typeof Model.Type) =>
                   .class("view-heading")
                   .children(
                     h.h1.children(page.title),
-                    h.p.class("recording-artist").children(page.artist),
-                    page.editions[0]?.album && page.editions[0].album !== page.title
-                      ? h.p.children(page.editions[0].album)
-                      : null,
+                    h.p
+                      .class("recording-artist")
+                      .children(ArtistCredit(h, page.artist, page.primaryArtistRefs)),
+                    HeadingAlbum(h, page),
                   ),
               ),
             History(h, page),

@@ -190,3 +190,50 @@ it("offers retry for sync delays and rejects malformed successes", async () => {
   );
   expect(result._tag).toBe("Failure");
 });
+
+const spotifyRef = (digit: string) => ({ service: "spotify", id: digit.repeat(22) });
+const singer = { ...spotifyRef("5"), name: "Singer" };
+const artistLink = `href="#/artist?service=spotify&amp;id=${singer.id}">Singer</a>`;
+const albumLink = (digit: string, album: string) =>
+  `href="#/album?service=spotify&amp;id=${digit.repeat(22)}">${album}</a>`;
+
+it("links each edition's own credits and the primary album in the heading", async () => {
+  const html = await render(
+    Response.json({
+      ...page,
+      primaryAlbum: "Reissue",
+      primaryAlbumRef: spotifyRef("2"),
+      primaryArtistRefs: [singer],
+      editions: [
+        { ...song, albumRef: spotifyRef("1"), artistRefs: [singer] },
+        { ...song, album: "Reissue", albumRef: spotifyRef("2") },
+      ],
+    }),
+  );
+  const [heading = "", editions = ""] = html.split("Editions");
+  expect(heading).toContain(artistLink);
+  expect(heading).toContain(albumLink("2", "Reissue"));
+  expect(heading).not.toContain(albumLink("1", "Album"));
+  expect(editions.split(artistLink)).toHaveLength(2);
+  expect(editions).toContain(albumLink("1", "Album"));
+  expect(editions).toContain(albumLink("2", "Reissue"));
+});
+
+it("keeps unproven credits and albums as plain text", async () => {
+  const html = await render(
+    Response.json({
+      ...page,
+      editions: [{ ...song, artistRefs: [{ ...singer, name: "Someone Else" }] }],
+    }),
+  );
+  expect(html).not.toContain("#/artist?");
+  expect(html).not.toContain("#/album?");
+  expect(html).toContain("Singer");
+  expect(html).toContain("<p>Album</p>");
+});
+
+it("never puts a primary album ref on another edition's label", async () => {
+  const html = await render(Response.json({ ...page, primaryAlbumRef: spotifyRef("2") }));
+  expect(html).toContain("<p>Album</p>");
+  expect(html).not.toContain("#/album?");
+});

@@ -4,8 +4,11 @@ import { afterAll, expect, it } from "vitest";
 import { recording } from "./recording";
 import { recordingIndex } from "./evidence";
 import { directory, directoryKey } from "./recording-directory";
-import { archiveBuilder } from "./recording-archive";
+import { archiveBuilder, bucket } from "./recording-archive";
 import { liveFrom } from "../shared/atlas";
+import { RecordingPage } from "../shared/recording";
+import { Schema } from "effect";
+import { artistCreditsKey } from "../../../packages/spotify-api/artist-credits";
 import { visibleListening } from "../../../packages/spotify-api/listening";
 
 const runtime = new Miniflare({
@@ -155,5 +158,152 @@ it("excludes either provider and its statistics when hidden and fails closed on 
 it("rejects ambiguous Apple identities and metadata-only matches", () => {
   for (const songs of [[apple, { ...apple, isrc: "USQE92100258" }], [{ ...apple, isrc: null }]]) {
     expect(directory(spotify, songs, recordingIndex(spotify, songs)).groups).toEqual([]);
+  }
+});
+
+const otherId = "c".repeat(22),
+  albumId = "d".repeat(22),
+  otherAlbumId = "e".repeat(22),
+  artistId = "f".repeat(22);
+const albumRef = { service: "spotify", id: albumId };
+const otherAlbumRef = { service: "spotify", id: otherAlbumId };
+const artistRefs = [{ service: "spotify", id: artistId, name: "Artist" }];
+const liked = (trackId: string, likedAlbumId: string, album: string) => ({
+  ...shared,
+  trackId,
+  album,
+  albumId: likedAlbumId,
+  savedAt: 1,
+});
+const bothLikes = [liked(id, albumId, "Record"), liked(otherId, otherAlbumId, "Reissue")];
+const spotifyUrl = (key: string) => `https://open.spotify.com/track/${key}`;
+
+type Options = {
+  readonly likes?: ReadonlyArray<ReturnType<typeof liked>>;
+  readonly completed?: number;
+  readonly index?: boolean;
+  readonly hiddenArtists?: ReadonlyArray<string>;
+  readonly credit?: string;
+  readonly grouped?: boolean;
+  readonly artist?: string;
+};
+
+function linked(options: Options) {
+  const { entries } = fixture();
+  const reads: Array<string> = [];
+  const artist = options.artist ?? shared.artist;
+  const editions = [
+    ...spotify.map((track) => ({ ...track, artist })),
+    { ...shared, artist, trackId: otherId, album: "Reissue", savedAt: 1 },
+  ];
+  const grouped = options.grouped === false ? [] : editions;
+  const songs = [{ ...apple, artist }];
+  entries.set(
+    directoryKey,
+    JSON.stringify(directory(grouped, songs, recordingIndex(grouped, songs))),
+  );
+  for (const track of [otherId, "g".repeat(22)]) {
+    entries.set(bucket(track), entries.get(bucket(track)) ?? "{}");
+  }
+  entries.set(
+    "spotify:likes:v1",
+    JSON.stringify({
+      checked: 1,
+      completed: options.completed ?? 1,
+      tracks: (options.likes ?? bothLikes).map((track) => ({ ...track, artist })),
+    }),
+  );
+  if (options.index !== false) {
+    const credits = (options.credit ?? artist)
+      .split(", ")
+      .map((name, i) => ({ id: i ? "h".repeat(22) : artistId, name }));
+    entries.set(
+      artistCreditsKey,
+      JSON.stringify({ version: 1, capturedAt: 1, tracks: { [id]: credits, [otherId]: credits } }),
+    );
+  }
+  entries.set(
+    "listening:hidden",
+    JSON.stringify({ ...visibleListening, artists: options.hiddenArtists ?? [] }),
+  );
+  const current = {
+    get: async (key: string) => {
+      reads.push(key);
+      return entries.get(key) ?? null;
+    },
+    put: async () => {
+      throw new Error("Recording reads must not write");
+    },
+  };
+  const read = async (key: string) => {
+    const response = await recording(
+      new Request(`https://test/api/listening/recording?id=${key}`),
+      db,
+      current,
+      liveFrom + 100,
+    );
+    expect(response.status).toBe(200);
+    return Schema.decodeUnknownSync(RecordingPage)(await response.json());
+  };
+  return { reads, read };
+}
+
+it("gives each Spotify edition its own refs and leaves Apple editions plain", async () => {
+  const { read } = linked({});
+  const page = await read(otherId);
+  expect(page).toMatchObject({
+    primaryAlbum: "Reissue",
+    primaryAlbumRef: otherAlbumRef,
+    primaryArtistRefs: artistRefs,
+  });
+  const byUrl = (url: string) => page.editions.find((edition) => edition.url === url);
+  expect(byUrl(spotifyUrl(id))).toMatchObject({ albumRef, artistRefs });
+  expect(byUrl(spotifyUrl(otherId))).toMatchObject({ albumRef: otherAlbumRef, artistRefs });
+  expect(byUrl(apple.url)).toBeDefined();
+  expect(byUrl(apple.url)).not.toHaveProperty("albumRef");
+  expect(byUrl(apple.url)).not.toHaveProperty("artistRefs");
+  const fromApple = await read("apple:123");
+  expect(fromApple.primaryAlbum).toBe("Record");
+  expect(fromApple).not.toHaveProperty("primaryAlbumRef");
+  expect(fromApple).not.toHaveProperty("primaryArtistRefs");
+});
+
+it("withholds refs for hidden artists and mismatched credits or albums", async () => {
+  const proven = await linked({ artist: "Artist, Guest" }).read(id);
+  expect(proven).toHaveProperty("primaryArtistRefs");
+  for (const options of [
+    { artist: "Artist, Guest", hiddenArtists: ["Guest"] },
+    { credit: "Someone Else" },
+  ]) {
+    const page = await linked(options).read(id);
+    expect(page).not.toHaveProperty("primaryArtistRefs");
+    for (const edition of page.editions) {
+      expect(edition).not.toHaveProperty("artistRefs");
+    }
+  }
+  const page = await linked({ likes: [liked(id, albumId, "Other album")] }).read(id);
+  expect(page).not.toHaveProperty("primaryAlbumRef");
+  expect(page).toHaveProperty("primaryArtistRefs");
+});
+
+it("leaves removed likes and missing metadata plain without changing the response", async () => {
+  const baseline = await linked({ likes: [] }).read(id);
+  expect(JSON.stringify(baseline)).not.toMatch(/albumRef|artistRefs|AlbumRef|ArtistRefs/);
+  expect(await linked({ index: false }).read(id)).toEqual(baseline);
+  expect(await linked({ completed: 0 }).read(id)).toEqual(baseline);
+  const removed = await linked({ likes: [liked(otherId, otherAlbumId, "Reissue")] }).read(id);
+  expect(removed).not.toHaveProperty("primaryAlbumRef");
+  expect(removed.editions.find((e) => e.url === spotifyUrl(id))).not.toHaveProperty("albumRef");
+});
+
+it("reads likes and credits once across editions and the saved-track fallback", async () => {
+  const saved = "g".repeat(22);
+  const group = linked({});
+  await group.read(id);
+  const fallback = linked({ grouped: false, likes: [liked(saved, albumId, "Record")] });
+  expect((await fallback.read(saved)).primaryAlbumRef).toEqual(albumRef);
+  for (const { reads } of [group, fallback]) {
+    expect(reads.filter((key) => key === "spotify:likes:v1")).toHaveLength(1);
+    expect(reads.filter((key) => key === artistCreditsKey)).toHaveLength(1);
   }
 });

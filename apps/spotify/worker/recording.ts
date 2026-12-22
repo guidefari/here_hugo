@@ -3,13 +3,15 @@ import { qualifiesForScrobble } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
 import { AppleRecent, ListeningPlay } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
-import { SavedTrack } from "../../../packages/spotify-api/saved-library";
+import { SavedTrack, savedTrackUri } from "../../../packages/spotify-api/saved-library";
 import { liveFrom } from "../shared/atlas";
 import { RecordingPage } from "../shared/recording";
 import { Catalogue } from "../src/playlists";
 import { Snapshot, snapshotKey } from "./apple-snapshot";
 import { artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
+import { loadLikeAssociations, playRefs } from "./listening-refs";
+import type { LikeAssociations } from "./listening-refs";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
 import { ArchiveItem, bucket } from "./recording-archive";
@@ -35,6 +37,46 @@ const decodeApple = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
 const recent = Schema.decodeUnknownSync(Schema.fromJsonString(AppleRecent));
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const empty = (status: number) => new Response(null, { status, headers });
+const likesKey = "spotify:likes:v1";
+
+function readingLikesOnce(store: Store): Store {
+  let likes: Promise<string | null> | undefined;
+  return {
+    get: (key) => {
+      if (key !== likesKey) {
+        return store.get(key);
+      }
+      likes ??= store.get(key);
+      return likes;
+    },
+    put: (key, value, options) => store.put(key, value, options),
+  };
+}
+
+function editionRefs(
+  edition: Pick<Edition, "url" | "artist" | "album">,
+  links: LikeAssociations | null,
+) {
+  const uri = savedTrackUri(edition.url);
+  return uri ? playRefs({ uri, artist: edition.artist, album: edition.album }, links) : {};
+}
+
+type Page = typeof RecordingPage.Type;
+type PrimaryFields = {
+  -readonly [Key in "primaryAlbum" | "primaryAlbumRef" | "primaryArtistRefs"]?: Page[Key];
+};
+
+function primaryFields(primary: Edition, links: LikeAssociations | null) {
+  const { albumRef, artistRefs } = editionRefs(primary, links);
+  const fields: PrimaryFields = { primaryAlbum: primary.album };
+  if (albumRef) {
+    fields.primaryAlbumRef = albumRef;
+  }
+  if (artistRefs) {
+    fields.primaryArtistRefs = artistRefs;
+  }
+  return fields;
+}
 
 async function appleSong(id: string, store: Store, db: D1Database) {
   const songId = id.slice(6);
@@ -206,11 +248,12 @@ async function page(id: string, store: Store, db: D1Database, now: number, art?:
     (key) => !key.startsWith("apple:"),
   );
   const data = await history(ids, store, db, hidden, now);
+  const shared = readingLikesOnce(store);
   let primary = editions.get(id) ?? data.editions.get(id);
   if (!primary && apple) {
     primary = (await appleSong(id, store, db)) ?? undefined;
   } else if (!primary) {
-    const likes = await store.get("spotify:likes:v1");
+    const likes = await shared.get(likesKey);
     const song = likes && decodeLikes(likes).tracks.find((t) => t.trackId === id);
     primary = song ? spotifyEdition(id, song) : undefined;
   }
@@ -220,9 +263,10 @@ async function page(id: string, store: Store, db: D1Database, now: number, art?:
   editions.set(id, primary);
   const list = [...editions.values()];
   const uri = `spotify:track:${ids[0]}`;
-  const [credits, playlists] = await Promise.all([
+  const [credits, playlists, links] = await Promise.all([
     releaseMetadata(store, list),
     ids.length ? publicPlaylists(store, data.playlists) : null,
+    ids.length ? Effect.runPromise(loadLikeAssociations(shared, hidden)) : null,
   ]);
   const image = list.find((e) => e.image)?.image ?? credits.find((row) => row?.image)?.image;
   const artwork =
@@ -231,8 +275,10 @@ async function page(id: string, store: Store, db: D1Database, now: number, art?:
     title: primary.title,
     artist: primary.artist,
     image: image ?? artwork?.[uri] ?? null,
-    editions: list.map(({ title, artist, album, url }, i) => {
-      const edition = { title, artist, album, url };
+    ...primaryFields(primary, links),
+    editions: list.map((entry, i) => {
+      const { title, artist, album, url } = entry;
+      const edition = { title, artist, album, url, ...editionRefs(entry, links) };
       const label = credits[i]?.label;
       return label ? { ...edition, label } : edition;
     }),
