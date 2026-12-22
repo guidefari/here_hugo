@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 import type { musicJob } from "@here/telemetry/music";
+import type { HeardTrack } from "../../../packages/spotify-api/heard";
 import { rememberCommaArtists } from "../../../packages/spotify-api/comma-artists";
 import type { ObservedTrack } from "../../../packages/spotify-api/comma-artists";
 import { spotifyBackgroundClient } from "../../../packages/spotify-api/background-client";
@@ -21,7 +22,11 @@ async function playingSince(store: Store, now: number) {
 }
 
 type Job = ReturnType<typeof musicJob>;
-export async function poll(store: Store, read = nowPlaying, job?: Job) {
+export async function poll(
+  store: Store,
+  read = nowPlaying,
+  job?: Job,
+): Promise<{ readonly track: HeardTrack; readonly at: number } | null> {
   const session = {
     ...(await playbackSession(store)),
     httpClientLayer: spotifyBackgroundClient(store),
@@ -47,4 +52,10 @@ export async function poll(store: Store, read = nowPlaying, job?: Job) {
   if (!current) {
     throw new Error("Spotify playback unavailable");
   }
+  const uri = observedTracks[0]?.uri;
+  if (current.state !== "playing" || !current.track || !uri) {
+    return null;
+  }
+  const { title, artist, album } = current.track;
+  return { track: { uri, title, artist, album }, at: observed };
 }

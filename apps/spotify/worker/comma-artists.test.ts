@@ -112,7 +112,9 @@ it("does not rewrite a known name on a known track", async () => {
 
 it("keeps the poll successful when saving fails", async () => {
   const store = memory(undefined, true);
-  await expect(run(store, band)).resolves.toBeUndefined();
+  await expect(run(store, band)).resolves.toMatchObject({
+    track: { uri: spotifyUri(1), title: "Song", artist: band, album: "Album" },
+  });
   expect(store.writes).toEqual(["playback", commaArtistsKey]);
   expect(store.values.has("playback")).toBe(true);
 });

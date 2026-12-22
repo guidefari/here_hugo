@@ -5,6 +5,7 @@ import { rememberCommaArtists } from "../../../packages/spotify-api/comma-artist
 import type { ObservedTrack } from "../../../packages/spotify-api/comma-artists";
 import { collectHistory } from "../../../packages/spotify-api/history";
 import { historyStore } from "../../../packages/spotify-api/history-d1";
+import { recordHeard } from "../../../packages/spotify-api/heard";
 import { spotifyHistory } from "../../../packages/spotify-api/history-spotify";
 import { pollApple } from "./apple";
 import { pollAppleLibrary } from "./apple-sync";
@@ -112,9 +113,12 @@ export async function scheduled(
   const job = musicJob("spotify.poll", "grant");
   let playbackOk = false;
   try {
-    await poll(store, undefined, job);
+    const heard = await poll(store, undefined, job);
     playbackOk = true;
     await report("playback");
+    if (db && heard) {
+      await recordHeard(db, heard.track, heard.at).catch(warn("Heard track was not saved"));
+    }
   } finally {
     await job.finish(playbackOk);
     await pollApple(store, now, db, report).catch(warn("Apple recent poll failed"));
