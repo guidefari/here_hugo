@@ -85,6 +85,50 @@ it("renders On this day sections with timeline links when available", async () =
   expect(html).toContain("Season Artist");
 });
 
+it("renders forgotten songs, repeat binges and listening eras on Remember", async () => {
+  const html = await render(forgottenHref(), {
+    rediscovery: {
+      tracks: [
+        {
+          uri: "spotify:track:1111111111111111111111",
+          title: "Dormant Gem",
+          artist: "Old Favorite",
+          album: "Classic LP",
+          plays: 22,
+          last: Date.UTC(2024, 5, 1),
+        },
+      ],
+      streaks: [
+        {
+          uri: "spotify:track:2222222222222222222222",
+          title: "Obsession Track",
+          artist: "Loop Artist",
+          album: "Loop LP",
+          plays: 19,
+          day: "2023-08-14",
+        },
+      ],
+      eras: [
+        {
+          year: 2023,
+          plays: 14_200,
+          hours: 820.5,
+          topArtist: "Era Artist",
+          topAlbum: "Era Record",
+          topAlbumArtist: "Era Artist",
+          sample: "spotify:track:3333333333333333333333",
+        },
+      ],
+    },
+  });
+  expect(html).toContain("Forgotten songs");
+  expect(html).toContain("Dormant Gem");
+  expect(html).toContain("Repeat binges");
+  expect(html).toContain("Obsession Track");
+  expect(html).toContain("Listening eras");
+  expect(html).toContain("2023 · Era Record");
+});
+
 it("reads only a real year from the address", () => {
   expect(forgottenYear("#/forgotten?year=2022")).toBe("2022");
   for (const hash of ["#/forgotten", "#/forgotten?year=22", "#/albums?year=2022"]) {

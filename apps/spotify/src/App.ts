@@ -12,6 +12,7 @@ import {
   LoadForgotten,
   LoadEveryForgotten,
   LoadOnThisDay,
+  LoadRediscovery,
   LoadRecording,
   LoadAlbum,
   LoadArtist,
@@ -313,6 +314,7 @@ export const App = Room.make({
       everyForgotten: null,
       everyForgottenFailed: false,
       onThisDay: null,
+      rediscovery: null,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
@@ -374,7 +376,10 @@ export const App = Room.make({
       ),
       Match.when("recent", () => shelved.run(LoadForgotten.make({}))),
       Match.when("forgotten", () =>
-        shelved.run(LoadEveryForgotten.make({})).run(LoadOnThisDay.make({})),
+        shelved
+          .run(LoadEveryForgotten.make({}))
+          .run(LoadOnThisDay.make({}))
+          .run(LoadRediscovery.make({})),
       ),
       Match.whenOr("history", "playlists", "upcoming", "now", () => shelved),
       Match.exhaustive,
@@ -478,7 +483,8 @@ export const App = Room.make({
           const withAlbums = $.model.everyForgotten
             ? shown
             : shown.run(LoadEveryForgotten.make({}));
-          return $.model.onThisDay ? withAlbums : withAlbums.run(LoadOnThisDay.make({}));
+          const withOtd = $.model.onThisDay ? withAlbums : withAlbums.run(LoadOnThisDay.make({}));
+          return $.model.rediscovery ? withOtd : withOtd.run(LoadRediscovery.make({}));
         }),
         Match.when("recording", () => {
           const next = step
@@ -938,6 +944,7 @@ export const App = Room.make({
     LoadedEveryForgotten: ($, { page }) =>
       $.evolve({ everyForgotten: page, everyForgottenFailed: page === null }),
     LoadedOnThisDay: ($, { page }) => (page ? $.evolve({ onThisDay: page }) : $),
+    LoadedRediscovery: ($, { page }) => (page ? $.evolve({ rediscovery: page }) : $),
     RetryEveryForgotten: ($) =>
       $.evolve({ everyForgottenFailed: false }).run(LoadEveryForgotten.make({})),
     TurnedForgotten: ($) => $.evolve({ forgottenTurn: (turn) => turn + 1 }),

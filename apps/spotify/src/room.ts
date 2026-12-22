@@ -36,6 +36,7 @@ import { CreditResult, CreditStatus, readCredit } from "./credit-client";
 import { loadCreditNames } from "./credit-names-client";
 import { LabelDirectory, LabelLibrary, labelKey } from "../shared/labels";
 import { OnThisDayPage } from "../shared/on-this-day";
+import { RediscoveryPage } from "../shared/rediscovery";
 import { readLabelDetail, readLabelDirectory } from "./labels-client";
 import { RecordingState, readRecording } from "./recording-client";
 import { Observation, TimelinePage } from "../shared/timeline";
@@ -99,6 +100,7 @@ export const Model = Schema.Struct({
   everyForgotten: Schema.NullOr(ForgottenPage),
   everyForgottenFailed: Schema.Boolean,
   onThisDay: Schema.NullOr(OnThisDayPage),
+  rediscovery: Schema.NullOr(RediscoveryPage),
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
@@ -182,6 +184,7 @@ export const Message = UiSchema.TaggedEnum({
   TurnedForgotten: {},
   LoadedEveryForgotten: { page: Schema.NullOr(ForgottenPage) },
   LoadedOnThisDay: { page: Schema.NullOr(OnThisDayPage) },
+  LoadedRediscovery: { page: Schema.NullOr(RediscoveryPage) },
   RetryEveryForgotten: {},
   LoadedRotation: { page: Schema.NullOr(ListeningPage) },
   LoadedAppleDay: { day: Schema.String, observations: Schema.Array(Observation) },
@@ -396,6 +399,25 @@ export const LoadOnThisDay = Command.make("room/LoadOnThisDay", { args: {}, mode
       onFailure: () => Message.LoadedOnThisDay({ page: null }),
     }),
   ),
+);
+export const LoadRediscovery = Command.make(
+  "room/LoadRediscovery",
+  { args: {}, mode: "switch" },
+  () =>
+    Effect.tryPromise(async (signal) => {
+      const response = await fetch("/api/listening/rediscovery", {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+      });
+      if (!response.ok) {
+        throw Error("Rediscovery unavailable");
+      }
+      return Schema.decodeUnknownSync(RediscoveryPage)(await response.json());
+    }).pipe(
+      Effect.match({
+        onSuccess: (page) => Message.LoadedRediscovery({ page }),
+        onFailure: () => Message.LoadedRediscovery({ page: null }),
+      }),
+    ),
 );
 export const LoadAppleDay = Command.make(
   "room/LoadAppleDay",

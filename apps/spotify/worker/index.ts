@@ -34,6 +34,7 @@ import { creditNames, libraryCredit } from "./library-credit";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { forgottenAlbums } from "./forgotten";
 import { onThisDay } from "./on-this-day";
+import { rediscovery } from "./rediscovery";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { loadLikeAssociations, playRefs } from "./listening-refs";
@@ -91,7 +92,7 @@ async function visibilityStamp(store: Store) {
 }
 
 function edgeTtl(pathname: string, url: URL, now: number): number {
-  if (pathname === "/api/listening/on-this-day") {
+  if (pathname === "/api/listening/on-this-day" || pathname === "/api/listening/rediscovery") {
     return 3600;
   }
   if (pathname === "/api/listening/credit-names" || pathname === "/api/listening/forgotten") {
@@ -220,7 +221,7 @@ export default {
       }
       const v = await visibilityStamp(current);
       const dayKey =
-        pathname === "/api/listening/forgotten"
+        pathname === "/api/listening/forgotten" || pathname === "/api/listening/rediscovery"
           ? `&d=${new Date(now).toISOString().slice(0, 10)}`
           : "";
       const cacheKey = `https://music-edge.invalid${pathname}${url.search}${url.search ? "&" : "?"}v=${v}${dayKey}`;
@@ -280,6 +281,9 @@ export default {
     }
     if (pathname === "/api/listening/on-this-day") {
       return cached(() => onThisDay(request, current, now));
+    }
+    if (pathname === "/api/listening/rediscovery") {
+      return cached(() => rediscovery(request, current, now));
     }
     if (pathname === "/api/listening") {
       return cached(() => listening(request, env.HISTORY, current, now, artwork));

@@ -6,6 +6,7 @@ import { ForgottenTile } from "./ForgottenTile";
 import { Notice } from "./Notice";
 import { OnThisDay } from "./OnThisDay";
 import { PageHeader } from "./PageHeader";
+import { Rediscovery } from "./Rediscovery";
 import { Section } from "./PageSection";
 import { forgottenHref } from "./route";
 import { Message, Room } from "./room";
@@ -79,5 +80,6 @@ export const ForgottenView = Room.fragment((h, m: typeof Model.Type) => {
             })
           : Notice(h, { state: "loading", text: "Loading…" }),
       m.forgottenYear ? null : OnThisDay(h, m),
+      m.forgottenYear ? null : Rediscovery(h, m),
     );
 });
