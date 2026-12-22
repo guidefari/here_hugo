@@ -1,7 +1,13 @@
 import { Effect, Schema } from "effect";
 import { makeSpotifyLayer, SpotifyRequest } from "@planetaryescape/opensound";
-import { collectionScopes, playbackSession } from "../../packages/spotify-api/token-store";
+import {
+  collectionScopes,
+  controlScopes,
+  playbackSession,
+} from "../../packages/spotify-api/token-store";
 import { cloudRequest, musicBindings } from "./cloud-admin";
+
+const requestedScopes = process.argv.includes("--control") ? controlScopes : collectionScopes;
 
 const namespace = (await musicBindings()).find(
   (binding) => binding.name === "CURRENT",
@@ -33,7 +39,7 @@ await cloudRequest(`${prefix}/${key}?expiration_ttl=600`, {
     clientId: session.clientId,
     verifier,
     expires,
-    scope: collectionScopes,
+    scope: requestedScopes,
     accountId: account.id,
   }),
 });
@@ -42,7 +48,7 @@ url.search = new URLSearchParams({
   response_type: "code",
   client_id: session.clientId,
   redirect_uri: redirect,
-  scope: collectionScopes,
+  scope: requestedScopes,
   state,
   code_challenge_method: "S256",
   code_challenge: Buffer.from(await digest(verifier)).toString("base64url"),

@@ -41,9 +41,11 @@ import { loadLikeAssociations, playRefs } from "./listening-refs";
 import { hiddenListeningTrack } from "../../../packages/spotify-api/listening";
 import { handleListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
+import { ownerPlayer } from "./owner-player";
+import type { OwnerPlayerEnv } from "./owner-player";
 import { createHotStore, edgeCached, isLiveKv, memoizeByRaw } from "./hot-cache";
 
-interface Environment extends ListenerEnv, BandcampEnv {
+interface Environment extends ListenerEnv, BandcampEnv, OwnerPlayerEnv {
   readonly CURRENT: Store;
   readonly MONITOR?: Pick<Store, "put">;
   readonly PUBLISH_KEY?: string;
@@ -197,6 +199,9 @@ export default {
     }
     if (pathname === "/api/bandcamp" || pathname.startsWith("/api/bandcamp/")) {
       return bandcamp(request, { ...env, CURRENT: current }, Date.now());
+    }
+    if (pathname === "/api/owner/player" || pathname.startsWith("/api/owner/player/")) {
+      return ownerPlayer(request, { ...env, CURRENT: env.CURRENT }, Date.now());
     }
     if (pathname === "/api/health") {
       return historyHealth(request, env.HISTORY, Date.now());

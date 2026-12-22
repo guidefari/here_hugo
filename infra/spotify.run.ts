@@ -45,6 +45,10 @@ export default Stack(
       BANDCAMP_ACCESS_AUDIENCE: yield* Config.String("BANDCAMP_ACCESS_AUDIENCE").pipe(
         Config.withDefault(""),
       ),
+      OWNER_ACCESS_ISSUER: yield* Config.String("OWNER_ACCESS_ISSUER").pipe(Config.withDefault("")),
+      OWNER_ACCESS_AUDIENCE: yield* Config.String("OWNER_ACCESS_AUDIENCE").pipe(
+        Config.withDefault(""),
+      ),
     };
     const build = yield* Build("ListeningRoom", {
       cwd: "apps/spotify",

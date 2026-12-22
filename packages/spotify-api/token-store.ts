@@ -9,10 +9,17 @@ export interface Store {
 
 export const playbackScope = "user-read-playback-state";
 export const historyScope = "user-read-recently-played";
+export const modifyPlaybackScope = "user-modify-playback-state";
 const recentScopes = `${playbackScope} ${historyScope}`;
 export const collectionScopes = `${recentScopes} user-library-read`;
+export const controlScopes = `${collectionScopes} ${modifyPlaybackScope}`;
 const includesHistory = (scope: string) =>
-  sameScopes(scope, recentScopes) || sameScopes(scope, collectionScopes);
+  sameScopes(scope, recentScopes) ||
+  sameScopes(scope, collectionScopes) ||
+  sameScopes(scope, controlScopes);
+export const includesCollection = (scope: string) =>
+  sameScopes(scope, collectionScopes) || sameScopes(scope, controlScopes);
+export const includesControl = (scope: string) => sameScopes(scope, controlScopes);
 export function sameScopes(actual: string, expected: string) {
   return (
     [...new Set(actual.split(/\s+/).filter(Boolean))].sort().join(" ") ===
@@ -101,10 +108,21 @@ export async function historySession(store: Store) {
   }
   return {
     accountId: grant.value.accountId,
-    library: sameScopes(grant.value.scope ?? "", collectionScopes),
+    library: includesCollection(grant.value.scope ?? ""),
     session: {
       clientId: grant.value.clientId,
       tokenStoreLayer: grantStore(store, grant.value.clientId, grant.value),
     },
+  };
+}
+
+export async function controlSession(store: Store) {
+  const grant = decode(await store.get("grant"));
+  if (Option.isNone(grant) || !includesControl(grant.value.scope ?? "")) {
+    return null;
+  }
+  return {
+    clientId: grant.value.clientId,
+    tokenStoreLayer: grantStore(store, grant.value.clientId, grant.value),
   };
 }
