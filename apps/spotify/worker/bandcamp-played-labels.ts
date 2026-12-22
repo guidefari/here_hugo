@@ -75,11 +75,14 @@ const creditedPlays = Effect.fn("BandcampLabels.creditedPlays")(function* (store
   });
 });
 
-const quietly = Effect.catchTag("PlayedLabelsError", () =>
-  Effect.logWarning("Bandcamp play labels could not be read").pipe(
-    Effect.map((): ReadonlyArray<Credited> => []),
-  ),
-);
+const quietly = <R>(work: Effect.Effect<ReadonlyArray<Credited>, PlayedLabelsError, R>) =>
+  work.pipe(
+    Effect.catchTag("PlayedLabelsError", () =>
+      Effect.logWarning("Bandcamp play labels could not be read").pipe(
+        Effect.map((): ReadonlyArray<Credited> => []),
+      ),
+    ),
+  );
 
 export const playedLabels = Effect.fn("BandcampLabels.played")(function* (
   store: Store,
