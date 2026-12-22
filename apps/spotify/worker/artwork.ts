@@ -77,7 +77,11 @@ async function resolve(uri: string, source: ArtworkLookup, signal: AbortSignal) 
   return result.image;
 }
 
-export function artworkFor(groups: ReadonlyArray<ReadonlyArray<string>>, source: ArtworkLookup) {
+export function artworkFor(
+  groups: ReadonlyArray<ReadonlyArray<string>>,
+  source: ArtworkLookup,
+  required = false,
+) {
   const limits = { ...artworkLimits, ...source.limits };
   const seen = new Set<string>();
   const targets = groups
@@ -93,6 +97,8 @@ export function artworkFor(groups: ReadonlyArray<ReadonlyArray<string>>, source:
       return [{ id, uris }];
     })
     .slice(0, limits.lookups);
+  // Track and album pages fall back to /api/covers, so only artists and required covers wait on Spotify.
+  const mayWait = (id: string) => required || !source.archive || id.startsWith("spotify:artist:");
   return Effect.promise(async () => {
     const signal = AbortSignal.timeout(limits.deadlineMs);
     const results = await Promise.all(
@@ -103,7 +109,7 @@ export function artworkFor(groups: ReadonlyArray<ReadonlyArray<string>>, source:
       while (!signal.aborted && next < targets.length) {
         const index = next++;
         const target = targets[index];
-        if (target && !results[index]) {
+        if (target && !results[index] && mayWait(target.id)) {
           results[index] = await resolve(target.id, source, signal);
         }
       }

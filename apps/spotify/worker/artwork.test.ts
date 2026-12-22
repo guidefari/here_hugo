@@ -7,6 +7,7 @@ import {
   baseSubrequests,
   worstCaseSubrequests,
 } from "./artwork";
+import type { ArtworkLookup } from "./artwork";
 
 const uri = (index: number) => `spotify:track:${String(index).padStart(22, "0")}`;
 const image = (index: number) =>
@@ -74,10 +75,10 @@ it("falls back to nothing on provider errors, bad payloads and foreign hosts", a
   expect(found).toEqual({});
 });
 
-it("answers from the archive first and saves only what it had to look up", async () => {
+it("answers from the archive first and looks up the rest only when required", async () => {
   const requested: Array<number> = [];
   const saved: Array<string> = [];
-  const found = await run(groups(3), {
+  const source: ArtworkLookup = {
     archive: {
       read: async (target) => {
         if (target === uri(2)) {
@@ -91,7 +92,13 @@ it("answers from the archive first and saves only what it had to look up", async
       requested.push(idOf(input));
       return embed(idOf(input));
     },
-  });
+  };
+  expect(await run(groups(3), source)).toEqual({ [uri(1)]: image(1) });
+  expect(requested).toEqual([]);
+  await run([["spotify:artist:" + "0".repeat(21) + "9"]], source);
+  expect(requested.splice(0)).toEqual([9]);
+  saved.length = 0;
+  const found = await run(groups(3), source, true);
   expect(requested).toEqual([2, 3]);
   expect(saved).toEqual([uri(2), uri(3)]);
   expect(found).toEqual({ [uri(1)]: image(1), [uri(2)]: image(2), [uri(3)]: image(3) });

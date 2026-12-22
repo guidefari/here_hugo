@@ -270,7 +270,7 @@ async function page(id: string, store: Store, db: D1Database, now: number, art?:
   ]);
   const image = list.find((e) => e.image)?.image ?? credits.find((row) => row?.image)?.image;
   const artwork =
-    !image && art && ids.length ? await Effect.runPromise(artworkFor([[uri]], art)) : null;
+    !image && art && ids.length ? await Effect.runPromise(artworkFor([[uri]], art, true)) : null;
   const result = RecordingPage.make({
     title: primary.title,
     artist: primary.artist,
