@@ -29,7 +29,7 @@ const systems: ReadonlyArray<{ readonly name: string; readonly ids: ReadonlyArra
   { name: "Turning force", ids: ["crankshaft", "rods", "pistons"] },
   {
     name: "Breathing, spark and timing",
-    ids: ["head", "valves", "camshafts", "timing-chain", "ignition"],
+    ids: ["head", "valves", "camshafts", "timing-chain", "vanos", "ignition"],
   },
   { name: "Holding it together", ids: ["block", "head-gasket", "oil-pan", "valve-cover"] },
 ];

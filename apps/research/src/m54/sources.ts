@@ -71,6 +71,28 @@ export const sources = {
     "2_repair_instructions/12__engine_electrical_system_(m54)/14__electronic_switching_or_contr.units/5_ra__replacing_knock_sensor_(m52tu_m54_m56)/page_747/",
     "replacing knock sensors",
   ),
+  tisVanos: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/36__variable_camshaft_timing/1_ra__removing_and_installing_or_replacing_double_vanos_adjustment_unit_(m52tu___m54_/page_666/",
+    "removing and installing the double VANOS unit",
+  ),
+  tisVanosTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/36__variable_camshaft_timing/1_azd__variable_camshaft_control/",
+    "double VANOS tightening torques",
+  ),
+  tisVanosSolenoidTool: tisSaloon(
+    "10_special_tool/11__engine_(m54)/40_swz__socket_wrench_waf32/",
+    "32 mm VANOS solenoid wrench 11 6 420",
+  ),
+  vanosTech: {
+    title: "Automotive Tech Info: BMW VANOS variable valve timing evolution and service",
+    href: "https://automotivetechinfo.com/wp-content/uploads/2013/03/VANOS-Variable-Valve-Timing-Evolution-Troubles-Service.pdf",
+    kind: "Trade press",
+  },
+  bimmerworldVanos: {
+    title: "BimmerWorld: M52TU and M54 VANOS rattle repair kit",
+    href: "https://www.bimmerworld.com/Engine/Engine-Maintenance/VANOS-Rattle-Repair-Kit-E46-E39-M52TU-M54.html",
+    kind: "Retailer listing",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -353,6 +375,7 @@ export const sources = {
     "engine_electrical_system",
   ),
   catSensors: catalogueSource("sensors", "engine sensors", "engine_electrical_system"),
+  catVanos: catalogueSource("cylinder_head_vanos", "double VANOS"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

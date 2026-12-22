@@ -11,6 +11,7 @@ import type { Prominence } from "./finishes";
 import { buildIgnition } from "./ignition";
 import { cylinderX, deckHeight, explodedOffset } from "./layout";
 import { buildCamshafts, buildChains, buildValves } from "./top-end";
+import { buildVanos } from "./vanos";
 
 const explodedParts: ReadonlyArray<PartId> = [
   "oil-pan",
@@ -22,6 +23,7 @@ const explodedParts: ReadonlyArray<PartId> = [
   "timing-chain",
   "valve-cover",
   "ignition",
+  "vanos",
 ];
 
 export function createEngineModel(variantId: VariantId, clip: Plane) {
@@ -41,6 +43,7 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
   const pan = buildPan(assembly);
   const cover = buildCover(assembly);
   buildIgnition(assembly);
+  buildVanos(assembly);
 
   const crown = deckHeight - variant.stroke / 2 - variant.rod;
   const gasShape = new CylinderGeometry(

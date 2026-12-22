@@ -27,7 +27,6 @@ export function engineSelection(path: string): EngineSelection {
 }
 
 export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
-  { name: "VANOS", question: "How oil pressure twists both camshafts while they are turning." },
   {
     name: "Cooling",
     question:

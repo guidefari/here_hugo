@@ -58,6 +58,7 @@ export const explodedOffset: Readonly<Record<PartId, Offset3>> = {
   "timing-chain": [-190, 0, 0],
   "valve-cover": [0, 545, 0],
   ignition: [0, 625, 0],
+  vanos: [-255, 360, 0],
 };
 
 export const panGasketLift = -65;
@@ -119,5 +120,11 @@ export const focuses: Readonly<Record<PartId, Focus>> = {
     direction: [-0.65, 0.55, 1],
     radius: 325,
     company: ["valve-cover", "head", "pistons"],
+  },
+  vanos: {
+    target: [-345, 325, 0],
+    direction: [-1, 0.25, 0.55],
+    radius: 190,
+    company: ["camshafts", "timing-chain", "head"],
   },
 };
