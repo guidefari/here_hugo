@@ -5,6 +5,7 @@ import { savedTrackUri } from "../../../packages/spotify-api/saved-library";
 import { artFor } from "./listening-art";
 import { safeLink } from "./data";
 import { ArtistCredit } from "./ArtistCredit";
+import { BackLink } from "./BackLink";
 import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
 import { Cover, Message, Room, date, number } from "./room";
@@ -133,7 +134,7 @@ export const AlbumView = Room.fragment((h, m: typeof Model.Type) => {
     .attr("tabindex", "-1")
     .class("listening-home library-album")
     .children(
-      h.a.class("album-back").attr("href", "#/saved").children("Back to Saved"),
+      BackLink(h),
       m.album ? Heading(h, m.album, image) : h.h1.children("Album"),
       !m.albumTarget
         ? h.p.attr("role", "status").children("This album link is unavailable.")

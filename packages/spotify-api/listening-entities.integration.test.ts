@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { Schema } from "effect";
 import { Miniflare } from "miniflare";
 import { readFile } from "node:fs/promises";
+import { artistCreditsKey } from "./artist-credits";
 import { EntityPage, entityPageSize, visibleListening } from "./listening";
 import type { ListeningVisibility } from "./listening";
 import { listeningEntities } from "../../apps/spotify/worker/listening-entities";
@@ -241,4 +242,68 @@ it("rejects malformed parameters and fails closed on unreadable visibility", asy
       )
     ).status,
   ).toBe(503);
+});
+
+const trackId = (index: number) => uri(index).slice(14);
+const artistId = "a".repeat(22);
+const likedStore = (hidden: typeof ListeningVisibility.Type = visibleListening) => {
+  const reads: Array<string> = [];
+  const entries = new Map([
+    ["listening:hidden", JSON.stringify(hidden)],
+    [
+      "spotify:likes:v1",
+      JSON.stringify({
+        checked: 1,
+        completed: 1,
+        tracks: [
+          {
+            trackId: trackId(1),
+            title: "Track 1",
+            artist: "Singer",
+            album: "Album",
+            url: `https://open.spotify.com/track/${trackId(1)}`,
+            savedAt: 1,
+          },
+        ],
+      }),
+    ],
+    [
+      artistCreditsKey,
+      JSON.stringify({
+        version: 1,
+        capturedAt: 1,
+        tracks: { [trackId(1)]: [{ id: artistId, name: "Singer" }] },
+      }),
+    ],
+  ]);
+  const current: Store = {
+    get: async (key) => {
+      reads.push(key);
+      return entries.get(key) ?? null;
+    },
+    put: async () => {},
+  };
+  return { current, reads };
+};
+
+it("adds proven artist refs to track ranks only, matching the displayed credit", async () => {
+  await database.batch([
+    insert(december + 1, 1, "Singer", "Album"),
+    insert(december + 2, 2, "Singer", "Album"),
+  ]);
+  const tracks = await page("kind=tracks&month=2026-12", likedStore().current);
+  expect(tracks.items.map((item) => item.artistRefs)).toEqual([
+    [{ service: "spotify", id: artistId, name: "Singer" }],
+    undefined,
+  ]);
+  expect(tracks.items[0]).not.toHaveProperty("albumRef");
+  for (const kind of ["artists", "albums"]) {
+    const { current, reads } = likedStore();
+    const result = await page(`kind=${kind}&month=2026-12`, current);
+    expect(result.items.every((item) => item.artistRefs === undefined)).toBe(true);
+    expect(reads).toEqual(["listening:hidden"]);
+  }
+  const empty = likedStore();
+  await page("kind=tracks&month=2026-11", empty.current);
+  expect(empty.reads).toEqual(["listening:hidden"]);
 });

@@ -237,3 +237,30 @@ it("never puts a primary album ref on another edition's label", async () => {
   expect(html).toContain("<p>Album</p>");
   expect(html).not.toContain("#/album?");
 });
+
+it("links confirmed artists on track chart rows", async () => {
+  const { model } = await initial("#/saved");
+  const ref = { service: "spotify" as const, id: "a".repeat(22), name: song.artist };
+  const fixture = Room.make({
+    init: () => model,
+    update: ($) => $.model,
+    view: (h) =>
+      RankList(h, {
+        kind: "track",
+        artwork: {},
+        items: [
+          {
+            title: song.title,
+            detail: song.artist,
+            uri: `spotify:track:${id}`,
+            plays: 1,
+            sample: null,
+            artistRefs: [ref],
+          },
+        ],
+      }),
+  });
+  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(fixture, {}));
+  expect(html).toContain(`href="#/artist?service=spotify&amp;id=${ref.id}">${song.artist}</a>`);
+  expect(html).toContain(`href="#/recording?id=${id}"`);
+});

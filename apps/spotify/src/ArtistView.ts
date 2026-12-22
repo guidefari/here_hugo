@@ -1,5 +1,6 @@
 import { Match } from "effect";
 import type { LibraryArtistPage } from "../shared/library-artist";
+import { BackLink } from "./BackLink";
 import { ArtistAlbums, ArtistCollaborators } from "./ArtistCollections";
 import { libraryAlbumArtwork } from "./library-artwork";
 import { Captions } from "./ListeningParts";
@@ -106,7 +107,7 @@ export const ArtistView = Room.fragment((h, m: typeof Model.Type) =>
     .attr("tabindex", "-1")
     .class("listening-home library-artist")
     .children(
-      h.a.class("album-back").attr("href", "#/saved").children("Back to Saved"),
+      BackLink(h),
       m.artist ? Heading(h, m.artist) : h.h1.children("Artist"),
       m.artistTarget
         ? Notice(h, m)

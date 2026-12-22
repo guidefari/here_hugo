@@ -2,8 +2,10 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { Effect, Option, Schema } from "effect";
 import { readEntities } from "../../../packages/spotify-api/listening-entities";
 import { EntityCursor, EntityKind, monthRange } from "../../../packages/spotify-api/listening";
+import type { EntityPage, ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
 import { listeningVisibility } from "./listening-visibility";
+import { loadLikeAssociations, playRefs } from "./listening-refs";
 import { artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 
@@ -12,6 +14,28 @@ const decodeOffset = Schema.decodeUnknownOption(
     Schema.check(Schema.isInt(), Schema.isBetween({ minimum: -840, maximum: 840 })),
   ),
 );
+
+function withRankRefs(
+  page: typeof EntityPage.Type,
+  current: Store,
+  hidden: typeof ListeningVisibility.Type,
+) {
+  if (page.kind !== "tracks" || page.items.length === 0) {
+    return Effect.succeed(page);
+  }
+  return loadLikeAssociations(current, hidden).pipe(
+    Effect.map((associations) => ({
+      ...page,
+      items: page.items.map((item) => {
+        const { artistRefs } = playRefs(
+          { uri: item.uri ?? "", artist: item.detail, album: "" },
+          associations,
+        );
+        return artistRefs ? { ...item, artistRefs } : item;
+      }),
+    })),
+  );
+}
 
 export async function listeningEntities(
   request: Request,
@@ -62,7 +86,7 @@ export async function listeningEntities(
         now,
         cursor: cursor.value,
         hidden,
-      }),
+      }).pipe(Effect.flatMap((page) => withRankRefs(page, current, hidden))),
     ),
     Effect.flatMap((page) =>
       artwork

@@ -46,6 +46,14 @@
   font-size: var(--t-title);
   font-weight: 600;
 }
+.recording-heading .view-heading p a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+}
+.recording-heading .view-heading p a:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
 .recording section {
   margin-top: var(--space-10);
 }

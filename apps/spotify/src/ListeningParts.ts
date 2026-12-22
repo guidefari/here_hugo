@@ -163,6 +163,7 @@ export const rankRows = (
       href: link,
       art: artFor(artwork, entry.sample),
       credit: entry.detail,
+      artistRefs: entry.artistRefs,
       release: "",
       source: null,
       time: null,

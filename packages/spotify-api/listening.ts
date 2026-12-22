@@ -32,6 +32,7 @@ export const ListeningRank = Schema.Struct({
   uri: Schema.NullOr(Schema.String),
   sample: Schema.NullOr(Schema.String),
   plays: Schema.Int,
+  artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
 });
 export const ListeningSummary = Schema.Struct({
   plays: Schema.Int,

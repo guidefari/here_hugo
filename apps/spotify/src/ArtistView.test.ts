@@ -413,3 +413,12 @@ it("appends only the active generation and rejects responses after navigating aw
   expect(await render(story.model)).toContain("Loading artist");
   expect(await render(story.model)).not.toContain(">Saved song</a>");
 });
+
+it("offers a neutral back link that falls back to Saved on artist and album pages", async () => {
+  const { model } = await initial();
+  for (const view of ["artist", "album"] as const) {
+    expect(await render(model, view)).toMatch(
+      /<a class="album-back" href="#\/saved" data-back(="")?>Back<\/a>/,
+    );
+  }
+});
