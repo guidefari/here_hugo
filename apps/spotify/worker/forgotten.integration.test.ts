@@ -4,11 +4,12 @@ import { Miniflare } from "miniflare";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import {
   ForgottenPage,
+  forgottenPicks,
   listeningLink,
   visibleListening,
 } from "../../../packages/spotify-api/listening";
 import { readPlayedAlbums } from "../../../packages/spotify-api/played-albums-d1";
-import { dailyPicks, findForgottenAlbums, forgottenAlbums } from "./forgotten";
+import { findForgottenAlbums, forgottenAlbums } from "./forgotten";
 
 const runtime = new Miniflare({
   workers: [
@@ -139,7 +140,12 @@ it("keeps one choice through the day and changes it the next", async () => {
   }));
   current.values.set("listening:forgotten:v1", JSON.stringify({ computed: now, albums }));
   const today = await read(current);
-  expect(today).toHaveLength(dailyPicks);
+  expect(today).toHaveLength(forgottenPicks);
   expect(await read(current, now + 3_600_000)).toEqual(today);
+  const all = await forgottenAlbums(new Request(`${request.url}?list=all`), current, now);
+  const everything = Schema.decodeUnknownSync(ForgottenPage)(await all.json());
+  expect(everything.total).toBe(60);
+  expect(everything.albums).toHaveLength(60);
+  expect(everything.albums.slice(0, forgottenPicks)).toEqual(today);
   expect(await read(current, now + day)).not.toEqual(today);
 });

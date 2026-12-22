@@ -4,6 +4,7 @@ import { readForgottenAlbums } from "../../../packages/spotify-api/forgotten-alb
 import {
   ForgottenAlbum,
   ForgottenPage,
+  forgottenPicks,
   hiddenListeningTrack,
   listeningLink,
 } from "../../../packages/spotify-api/listening";
@@ -13,7 +14,6 @@ import { loadLikeAssociations, withAlbumRankRefs } from "./listening-refs";
 import type { Store } from "./poll";
 
 export const forgottenKey = "listening:forgotten:v1";
-export const dailyPicks = 24;
 const daily = 86_400_000;
 
 const Saved = Schema.fromJsonString(
@@ -46,6 +46,7 @@ export function forgottenAlbums(request: Request, current: Store, now: number) {
   if (request.method !== "GET") {
     return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
   }
+  const everything = new URL(request.url).searchParams.get("list") === "all";
   const day = new Date(now).toISOString().slice(0, 10);
   return Effect.gen(function* () {
     const hidden = yield* listeningVisibility(current);
@@ -54,7 +55,7 @@ export function forgottenAlbums(request: Request, current: Store, now: number) {
       catch: () => new ListeningUnavailable(),
     });
     const saved = Option.getOrNull(decodeSaved(raw));
-    const albums = (saved?.albums ?? [])
+    const ranked = (saved?.albums ?? [])
       .filter(
         ({ title, detail, sample }) =>
           !detail.split(", ").some((name) => hidden.artists.includes(name)) &&
@@ -65,10 +66,13 @@ export function forgottenAlbums(request: Request, current: Store, now: number) {
       )
       .map((album) => ({ album, rank: rankFor(day, album) }))
       .sort((a, b) => a.rank - b.rank)
-      .slice(0, dailyPicks)
       .map(({ album }) => album);
+    const albums = everything ? ranked : ranked.slice(0, forgottenPicks);
     const links = albums.length ? yield* loadLikeAssociations(current, hidden) : null;
-    const page = ForgottenPage.make({ albums: withAlbumRankRefs(albums, links) });
+    const page = ForgottenPage.make({
+      albums: withAlbumRankRefs(albums, links),
+      total: ranked.length,
+    });
     return Response.json(page, { headers });
   }).pipe(
     Effect.catch(() => Effect.succeed(new Response(null, { status: 503, headers }))),
