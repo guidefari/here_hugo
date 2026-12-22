@@ -5,6 +5,10 @@ Counts what you play on bandcamp.com in the [Listening room](https://music.guide
 A play counts after half the track or four minutes, whichever comes first. Tracks of 30 seconds or
 less never count. Skipped-over, paused and muted time is not counted.
 
+The site also shows what is playing now. A track appears once a few seconds have been heard, and goes
+when it is paused, skipped or turned off, or about two minutes after the browser goes quiet. If Spotify
+is playing too, whichever started most recently shows.
+
 ## Install
 
 1. `bun install`, then `bun run build` in this folder.

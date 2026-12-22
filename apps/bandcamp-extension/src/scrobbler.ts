@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Schema, Semaphore } from "effect";
 import { bandcampArtwork, BandcampPlay } from "../../../packages/spotify-api/bandcamp";
 import { Access } from "./access";
 import { counts, countsAt } from "./listening";
+import { NowPlaying } from "./now-playing";
 import { Room } from "./room";
 import { room as roomOrigin } from "./settings";
 import { Listened, LiveStore, SavedStore } from "./state";
@@ -63,6 +64,7 @@ const make = Effect.gen(function* () {
   const live = yield* LiveStore;
   const access = yield* Access;
   const room = yield* Room;
+  const nowPlaying = yield* NowPlaying;
   const sending = yield* Semaphore.make(1);
 
   const trackFor = Effect.fn("Scrobbler.trackFor")(function* (trackId: string) {
@@ -136,7 +138,7 @@ const make = Effect.gen(function* () {
     }),
   );
 
-  const hear = Effect.fn("Scrobbler.hear")(function* (heard: Heard) {
+  const count = Effect.fn("Scrobbler.count")(function* (heard: Heard) {
     const state = yield* saved.read;
     if (state.phase === "new") {
       return;
@@ -171,6 +173,11 @@ const make = Effect.gen(function* () {
     yield* flush();
   });
 
+  const hear = Effect.fn("Scrobbler.hear")(function* (heard: Heard) {
+    yield* count(heard);
+    yield* heard.playing ? nowPlaying.show(heard.id) : nowPlaying.stop(heard.id);
+  });
+
   const skipId = (id: string) =>
     live.update((state) =>
       state.skipped.includes(id)
@@ -182,6 +189,7 @@ const make = Effect.gen(function* () {
     const { listen } = yield* live.read;
     if (listen) {
       yield* skipId(listen.id);
+      yield* nowPlaying.clear();
     }
   });
 
@@ -190,6 +198,7 @@ const make = Effect.gen(function* () {
     if (!enabled) {
       yield* skip();
       yield* live.update((state) => ({ ...state, listen: null }));
+      yield* nowPlaying.clear();
     }
   });
 

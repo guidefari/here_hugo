@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { BandcampTrack } from "../../../packages/spotify-api/bandcamp";
-import type { BandcampPlay } from "../../../packages/spotify-api/bandcamp";
+import type { BandcampNowPlaying, BandcampPlay } from "../../../packages/spotify-api/bandcamp";
 import { Access, AccessOffline, SignInNeeded } from "./access";
 import { bandcampApi, resource } from "./settings";
 
@@ -66,6 +66,12 @@ const make = Effect.gen(function* () {
   return {
     lookup,
     check: () => send(HttpClientRequest.post(resource)),
+    announce: (playing: BandcampNowPlaying) =>
+      send(
+        HttpClientRequest.post(`${resource}/now-playing`).pipe(
+          HttpClientRequest.bodyJsonUnsafe(playing),
+        ),
+      ),
     submit: (play: BandcampPlay) =>
       send(
         HttpClientRequest.post(`${resource}/plays`).pipe(HttpClientRequest.bodyJsonUnsafe(play)),

@@ -7,6 +7,7 @@ import type { Page } from "puppeteer-core";
 import {
   bandcampAccessIssuer,
   bandcampConnectPath,
+  BandcampNowPlaying,
   BandcampPlay,
   bandcampExtensionCallback,
 } from "../../../packages/spotify-api/bandcamp";
@@ -42,6 +43,7 @@ async function until(name: string, test: () => boolean | Promise<boolean>, timeo
 }
 
 const plays: Array<BandcampPlay> = [];
+const announced: Array<BandcampNowPlaying> = [];
 const grants: Array<string> = [];
 const strays: Array<string> = [];
 let signedOut = false;
@@ -104,12 +106,16 @@ const server = Bun.serve({
           fetch(input.replace(bandcampAccessIssuer, origin), init),
         );
       case "/api/bandcamp":
+      case "/api/bandcamp/now-playing":
       case "/api/bandcamp/plays": {
         if (request.headers.get("Authorization") !== `Bearer ${accepted}`) {
           return new Response(null, { status: 401 });
         }
         if (url.pathname.endsWith("/plays")) {
           plays.push(Schema.decodeUnknownSync(BandcampPlay)(await request.json()));
+        }
+        if (url.pathname.endsWith("/now-playing")) {
+          announced.push(Schema.decodeUnknownSync(BandcampNowPlaying)(await request.json()));
         }
         return Response.json({ status: "ready" });
       }
@@ -230,17 +236,32 @@ try {
   await Bun.sleep(1500);
   await shoot(popup, "popup-listening");
 
+  await until("the site is told what is playing", () => {
+    const [shown] = announced;
+    return shown?.state === "playing" && shown.track.trackId === trackId;
+  });
+  await Bun.sleep(4000);
+  check("it is told once, not every few seconds", announced.length === 1);
+
   await first.act("skip");
   await Bun.sleep(3000);
   check("skipping ahead does not count", plays.length === 0);
   await first.act("pause");
-  await Bun.sleep(4000);
+  await until("a pause clears it from the site", () => announced.at(-1)?.state === "stopped");
   check("pausing does not count", plays.length === 0);
   await first.page.evaluate(() => {
     const { audio } = window;
     audio.currentTime = 0;
   });
   await first.act("play");
+  const newer = await player(false);
+  await until("playing again shows it again", () => announced.at(-1)?.state === "playing");
+  await newer.act("play");
+  await until("a newer tab takes over", () => announced.length === 4);
+  await Bun.sleep(4000);
+  check("two tabs playing do not fight over it", announced.length === 4);
+  await newer.page.close();
+  await until("closing that tab returns to the other", () => announced.length === 6);
   await until("half the track counts once", () => plays.length === 1, 30_000);
   check("the pass was renewed quietly", grants.includes("refresh"));
   const [counted] = plays;
@@ -269,7 +290,13 @@ try {
   await until("a skipped play says so", async () =>
     (await text(popup, "#status")).startsWith("Won"),
   );
+  await until(
+    "a skipped play leaves the site at once",
+    () => announced.at(-1)?.state === "stopped",
+  );
+  const afterSkip = announced.length;
   await Bun.sleep(16_000);
+  check("a skipped play stays off the site", announced.length === afterSkip);
   check("a skipped play is never sent", plays.length === 2);
   await first.page.close();
 
@@ -298,11 +325,13 @@ try {
   );
   await shoot(popup, "popup-paused");
   const third = await player(true);
+  const whileOff = announced.length;
   await third.act("play");
   await Bun.sleep(19_000);
   await press(popup, "#resume");
   await Bun.sleep(5000);
   check("nothing played while off is sent, even after turning it on", plays.length === 3);
+  check("nothing is shown while off", announced.length === whileOff);
   check("requests carry no cookies or trace headers", strays.length === 0);
 } finally {
   await browser.close();

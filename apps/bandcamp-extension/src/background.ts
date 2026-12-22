@@ -3,6 +3,7 @@ import { FetchHttpClient, HttpClient, HttpClientError } from "effect/http";
 import { Access, SignInFailed, SignInWindow } from "./access";
 import { Command } from "./commands";
 import type { Reply } from "./commands";
+import { NowPlaying } from "./now-playing";
 import { Room } from "./room";
 import { Heard, Scrobbler } from "./scrobbler";
 import { LiveStore, SavedStore } from "./state";
@@ -50,6 +51,7 @@ const stores = Layer.mergeAll(
   LiveStore.layer(chrome.storage.session),
 );
 const services = Scrobbler.layer.pipe(
+  Layer.provide(NowPlaying.layer),
   Layer.provide(Room.layer),
   Layer.provide(Access.layer),
   Layer.provide(Layer.mergeAll(stores, signInWindow, http)),

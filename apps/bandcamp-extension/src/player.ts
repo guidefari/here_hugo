@@ -94,7 +94,6 @@ function watch(media: HTMLMediaElement) {
   media.addEventListener("pause", () => report(false));
   media.addEventListener("ended", finish);
   media.addEventListener("emptied", finish);
-  window.addEventListener("pagehide", () => report(false));
 }
 
 const native: TypedPropertyDescriptor<HTMLMediaElement["play"]> | undefined =

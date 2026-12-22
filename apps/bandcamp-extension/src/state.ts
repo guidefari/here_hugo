@@ -26,6 +26,15 @@ export type Saved = typeof Saved.Type;
 
 export const Live = Schema.Struct({
   listen: Schema.NullOr(Schema.Struct({ ...Pending.fields, playing: Schema.Boolean })),
+  shown: Schema.NullOr(
+    Schema.Struct({
+      id: Schema.String,
+      startedAt: Milliseconds,
+      since: Milliseconds,
+      sentAt: Milliseconds,
+      stoppingAt: Schema.NullOr(Milliseconds),
+    }),
+  ),
   access: Schema.NullOr(Schema.Struct({ token: Schema.String, expiresAt: Milliseconds })),
   skipped: Schema.Array(Schema.String),
   sent: Schema.Record(Schema.String, Milliseconds),
@@ -41,7 +50,14 @@ export const freshSaved: Saved = {
   outbox: [],
   refused: 0,
 };
-export const freshLive: Live = { listen: null, access: null, skipped: [], sent: {}, tracks: {} };
+export const freshLive: Live = {
+  listen: null,
+  shown: null,
+  access: null,
+  skipped: [],
+  sent: {},
+  tracks: {},
+};
 
 export class StorageFailed extends Schema.TaggedError<StorageFailed>()("StorageFailed", {
   operation: Schema.Literals(["read", "write"]),
