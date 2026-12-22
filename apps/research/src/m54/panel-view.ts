@@ -2,7 +2,7 @@ import type { HtmlBuilder } from "../ui-types";
 import { meanPistonSpeed, variantList } from "./engine";
 import type { Variant, VariantId } from "./engine";
 import { engineHref, nextChapters, partHref, parts } from "./parts";
-import type { EngineSelection, Evidence, Note, Part, PartId } from "./parts";
+import type { EngineSelection, Evidence, Note, Part, PartId, Tool } from "./parts";
 import { sources } from "./sources";
 import type { SourceId } from "./sources";
 import type { StudyMessage } from "./study-model";
@@ -146,6 +146,7 @@ function partView(part: Part, index: number, h: Builder) {
     ...part.sources,
     ...part.failures.map(({ evidence }) => evidence),
     ...part.refit.map(({ evidence }) => evidence),
+    ...part.tools.map(({ evidence }) => evidence),
     ...part.spares.map(({ source }) => source),
   ];
   const sourceIds = [...new Set(cited)].filter((evidence) => evidence !== "practice");
@@ -161,6 +162,7 @@ function partView(part: Part, index: number, h: Builder) {
     part.seal ? h.section.children(h.h2.children("How it seals"), h.p.children(part.seal)) : null,
     notesView("How it fails", part.failures, h),
     notesView("When you take it apart", part.refit, h),
+    toolsView(part.tools, h),
     h.section.children(
       h.h2.children("Parts to order"),
       h.p
@@ -215,6 +217,31 @@ function notesView(title: string, notes: ReadonlyArray<Note>, h: Builder) {
           h.div
             .key(title)
             .children(h.dt.children(title), h.dd.children(text, " ", evidenceView(evidence, h))),
+        ),
+      ),
+  );
+}
+
+function toolsView(tools: ReadonlyArray<Tool>, h: Builder) {
+  if (tools.length === 0) {
+    return null;
+  }
+  return h.section.children(
+    h.h2.children("Tools you'll need"),
+    h.dl
+      .class("m54-tools")
+      .children(
+        tools.map(({ name, spec, kind, purpose, evidence }) =>
+          h.div
+            .key(name)
+            .children(
+              h.dt.children(
+                h.span.class("m54-tool-name").children(name),
+                spec ? h.code.children(spec) : null,
+                h.span.class("m54-tool-kind").children(kind),
+              ),
+              h.dd.children(purpose, " ", evidenceView(evidence, h)),
+            ),
         ),
       ),
   );

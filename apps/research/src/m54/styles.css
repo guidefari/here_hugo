@@ -362,6 +362,40 @@ span.m54-evidence {
   font-style: italic;
 }
 
+.m54-tools {
+  margin: 0;
+}
+.m54-tools > div {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--m54-rule);
+}
+.m54-tools dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.55rem;
+  font-size: 0.92rem;
+}
+.m54-tool-name {
+  font-weight: 600;
+  color: var(--theme-white);
+}
+.m54-tools code {
+  font-size: 0.78rem;
+  color: var(--theme-white);
+  user-select: all;
+}
+.m54-tool-kind {
+  margin-inline-start: auto;
+  font: 500 0.7rem/1.4 var(--font-mono);
+  color: var(--theme-muted-strong);
+}
+.m54-tools dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
 .m54-spares {
   margin: 0;
   padding: 0;

@@ -1,10 +1,17 @@
-const catalogue = "https://bmwfans.info/parts-catalog/E46-Coupe/Europe/320Ci-M54/R-N/browse/engine";
+const catalogueBase = "https://bmwfans.info/parts-catalog/E46-Coupe/Europe/320Ci-M54/R-N/browse";
 const training = "https://archive.org/download/BMWTechnicalTrainingDocuments";
+const tisCoupeBase = "https://workshop-manuals.com/bmw/3_series_e46/320ci_m54_coupe";
 
-const catalogueSource = (page: string, title: string) => ({
+const catalogueSource = (page: string, title: string, section = "engine") => ({
   title: `Parts catalogue, E46 320Ci coupé: ${title}`,
-  href: `${catalogue}/${page}`,
+  href: `${catalogueBase}/${section}/${page}`,
   kind: "Catalogue copy",
+});
+
+const tisCoupe = (path: string, title: string) => ({
+  title: `BMW TIS: ${title}`,
+  href: `${tisCoupeBase}/${path}`,
+  kind: "BMW data, mirrored",
 });
 
 export const sources = {
@@ -25,7 +32,7 @@ export const sources = {
   },
   tisB22: {
     title: "BMW TIS technical data: M54 B22, E46 320Ci coupé",
-    href: "https://workshop-manuals.com/bmw/3_series_e46/320ci_m54_coupe/3_technical_data/11__engine_(m54)/0__engine_general/2_td__engine_in_general_m54_b22",
+    href: `${tisCoupeBase}/3_technical_data/11__engine_(m54)/0__engine_general/2_td__engine_in_general_m54_b22`,
     kind: "BMW data, mirrored",
   },
   tisPistons: {
@@ -47,6 +54,167 @@ export const sources = {
     title: "BMW TIS: removing and installing the oil pump (M52TU, M54, M56)",
     href: "https://workshop-manuals.com/bmw/3_series_e46/330i_m54_sal/2_repair_instructions/11__engine_(m54)/41__oil_pump_with_filter_and_drive/1_ra__removing_and_installing_replacing_oil_pump_(m52tu___m54___m56)",
     kind: "BMW data, mirrored",
+  },
+  tisAngleDial: tisCoupe(
+    "10_special_tool/0__maintenance_and_general_data/165_swz__torque_angle_measuring_dial/",
+    "torque angle measuring dial 00 9 120",
+  ),
+  tisSupportBeam: tisCoupe(
+    "10_special_tool/0__maintenance_and_general_data/30_swz__cross_member/",
+    "engine support cross member 00 0 200",
+  ),
+  tisSump: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/13__oil_sump/1_ra__removing_and_installing_sealing_or_replacing_oil_sump_(m52tu___m54___m56)/page_580/",
+    "removing and sealing the oil sump",
+  ),
+  tisPanTorque: tisCoupe(
+    "4_tightening_torques/11__engine_(m54)/13__oil_sump/2_azd__oil_pan/",
+    "oil pan tightening torques",
+  ),
+  tisDamperTorque: tisCoupe(
+    "4_tightening_torques/11__engine_(m54)/23__vibration_damper/1_azd__vibration_damper/",
+    "vibration damper tightening torque",
+  ),
+  tisDamperBrace: tisCoupe(
+    "10_special_tool/11__engine_(m54)/47_swz__brace_(part_1)/",
+    "vibration damper brace 11 8 190",
+  ),
+  tisDamperPuller: tisCoupe(
+    "10_special_tool/11__engine_(m54)/49_swz__puller/",
+    "vibration damper puller 11 8 210",
+  ),
+  tisFrontSealTools: tisCoupe(
+    "10_special_tool/11__engine_(m54)/22_swz__installer_bush/",
+    "front crankshaft seal installer 11 3 280",
+  ),
+  tisPlastigage: tisCoupe(
+    "10_special_tool/0__maintenance_and_general_data/109_swz__plastigage_(5)/",
+    "Plastigage PG1 bearing clearance check",
+  ),
+  tisMainBearings: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/21__crankshaft_with_bearing/2_ra__replacing_all_main_crankshaft_bearing_shells_(m52___s52___m52tu___m54___m56)/page_599/",
+    "replacing main crankshaft bearing shells",
+  ),
+  tisDialGauge: tisCoupe(
+    "10_special_tool/0__maintenance_and_general_data/105_swz__dial_gauge_holder/",
+    "dial gauge holder 00 2 500 for crankshaft axial play",
+  ),
+  tisRodGuides: tisCoupe(
+    "10_special_tool/11__engine_(m54)/17_swz__guide_mandrel_(2)/",
+    "connecting rod guide mandrels 11 2 470",
+  ),
+  tisPistonInstall: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/25__piston_with_rings_and_pin/1_ra__removing_and_installing_or_replacing_all_pistons_(m52___s52___m52tu___m54___m56)/page_619/",
+    "removing and installing pistons (80 mm ring compressor 11 2 260)",
+  ),
+  tisPistonRings: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/25__piston_with_rings_and_pin/2_ra__replacing_piston_rings_on_all_pistons_(m52___s52___m52tu___m54___m56)/",
+    "replacing piston rings",
+  ),
+  tisPistonMeasure: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/25__piston_with_rings_and_pin/1_ra__removing_and_installing_or_replacing_all_pistons_(m52___s52___m52tu___m54___m56)/page_618/",
+    "measuring pistons and cylinder bores",
+  ),
+  tisRingClearance: tisCoupe(
+    "3_technical_data/11__engine_(m54)/25__piston_with_rings_and_pin/4_td__pistons_with_rings_and_pins_m54_b22/",
+    "piston ring end clearance, M54 B22",
+  ),
+  tisBlockBores: tisCoupe(
+    "3_technical_data/11__engine_(m54)/11__engine_block/2_td__engine_block_cylinder_crankcase_m54_b22/",
+    "engine block bore tolerances, M54 B22",
+  ),
+  tisHeadCoupe: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/12__cylinder_head_with_cover/2_ra__removing_and_installing_replacing_cylinder_head_(m52tu___m54___m56)/page_565/",
+    "cleaning the head gasket face",
+  ),
+  tisHeadFlatness: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/12__cylinder_head_with_cover/8_ra__resurfacing_cylinder_head_sealing_surface_(m52___m52tu___m54___m56)/",
+    "cylinder head flatness limit (0.05 mm)",
+  ),
+  tisHeadTorque: tisCoupe(
+    "4_tightening_torques/11__engine_(m54)/12__cylinder_head_with_cover/1_azd__cylinder_head_with_cover/",
+    "cylinder head bolt tightening torques",
+  ),
+  tisHeadPressure: tisCoupe(
+    "10_special_tool/11__engine_(m54)/43_swz__complete_pressure_testing_fixture/",
+    "cylinder head pressure testing fixture 11 7 390",
+  ),
+  tisValveSprings: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/34__valves_with_springs/3_ra__replacing_all_valve_springs_(m52___s52___m52tu___m54___m56)/page_669/",
+    "replacing valve springs and storing lifters",
+  ),
+  tisValveSeals: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/34__valves_with_springs/2_ra__replacing_all_valve_stem_seals_(m52___s52___m52tu___m54___m56)/page_667/",
+    "replacing valve stem seals",
+  ),
+  tisLifterCups: tisCoupe(
+    "10_special_tool/11__engine_(m54)/20_swz__suction_cup/",
+    "lifter suction cups 11 3 250",
+  ),
+  tisSealPliers: tisCoupe(
+    "10_special_tool/11__engine_(m54)/8_swz__pliers/",
+    "valve stem seal pliers 11 1 480",
+  ),
+  tisSealSleeves: tisCoupe(
+    "10_special_tool/11__engine_(m54)/9_swz__assembly_sleeves/",
+    "valve stem seal assembly sleeves 11 1 960",
+  ),
+  tisCamPress: tisCoupe(
+    "10_special_tool/11__engine_(m54)/21_swz__fixture/",
+    "camshaft press 11 3 260",
+  ),
+  tisCamLock: tisCoupe(
+    "10_special_tool/11__engine_(m54)/19_swz__locking_fixture/",
+    "camshaft locking fixture 11 3 240",
+  ),
+  tisCrankPin: tisCoupe(
+    "10_special_tool/11__engine_(m54)/13_swz__plug_mandrel/",
+    "crankshaft TDC locking pin 11 2 300",
+  ),
+  tisVanosPlate: tisCoupe(
+    "10_special_tool/11__engine_(m54)/36_swz__adjusting_plate/",
+    "double VANOS setting plate 11 6 150",
+  ),
+  tisCamReplace: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/31__camshaft/1_ra__replacing_camshaft_(m52tu___m54___m56)/page_644/",
+    "camshaft timing and chain pre-tensioning",
+  ),
+  tisChainPreTensioner: tisCoupe(
+    "10_special_tool/11__engine_(m54)/27_swz__chain_tensioner/",
+    "primary chain pre-tensioner 11 4 220",
+  ),
+  tisChainJig: tisCoupe(
+    "10_special_tool/11__engine_(m54)/38_swz__fixture/",
+    "secondary sprocket and chain fixture 11 6 180",
+  ),
+  tisTimingCover: tisCoupe(
+    "2_repair_instructions/11__engine_(m54)/14__housing_cover/1_ra__removing_and_installing_lower_timing_case_cover_(m52___s52___m52tu___m54)/page_583/",
+    "removing and installing lower timing case cover",
+  ),
+  beisanVanos: {
+    title: "Beisan Systems: 6-cylinder double VANOS procedure (E46/E39)",
+    href: "https://beisansystems.com/6-cylinder-double-vanos-procedure-e46-e39/",
+    kind: "Specialist guide",
+  },
+  ecsValveCover: {
+    title: "ECS Tuning: BMW M54 valve cover gasket replacement",
+    href: "https://assets.ecstuning.com/edoc/PDF_11508_BMW_M54_Valve_cover_gasket_replacement.pdf",
+    kind: "Retailer guide",
+  },
+  turnerHeadSocket: {
+    title: "Turner Motorsport: thin-wall E12 Torx head bolt socket (83 30 0 490 856)",
+    href: "https://www.turnermotorsport.com/p-11461-head-bolt-e12-torx-socket-with-extension-38-drive/",
+    kind: "Retailer listing",
+  },
+  bimmerworldCrankBolt: {
+    title: "BimmerWorld: crankshaft vibration damper bolt (22 mm hex)",
+    href: "https://www.bimmerworld.com/Engine/Gaskets/Crankshaft-Pulley-Dampener-Bolt-BMW-11211720633.html",
+    kind: "Retailer listing",
+  },
+  bimmerworldRodBolt: {
+    title: "BimmerWorld: connecting rod bolt with external Torx head",
+    href: "https://www.bimmerworld.com/Engine/Gaskets/Connecting-Rod-Bolt-M9x47MM-11247589671.html",
+    kind: "Retailer listing",
   },
   headThreads: {
     title: "Engine Builder: BMW head bolt threads pulling out of the block",

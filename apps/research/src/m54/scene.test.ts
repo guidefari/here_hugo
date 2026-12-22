@@ -43,12 +43,15 @@ describe("M54 engine study", () => {
       }
     }));
 
-  test.each(parts)("deep-links $name with its failures and part numbers", (part) =>
+  test.each(parts)("deep-links $name with its failures, tools and part numbers", (part) =>
     runStudy(partHref(part.id), (s) => {
       s.mounted(EngineStage, StageReport.Ready({ reducedMotion: true }));
       s.expect(L.role("heading", { level: 1, name: part.name })).toExist();
       for (const { title } of [...part.failures, ...part.refit]) {
         s.expect(Locator.text(title, { exact: true })).toExist();
+      }
+      for (const { name } of part.tools) {
+        s.expect(Locator.text(name, { exact: true })).toExist();
       }
       for (const { number } of part.spares) {
         s.expect(Locator.text(number, { exact: true })).toExist();
