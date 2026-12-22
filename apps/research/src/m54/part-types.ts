@@ -20,6 +20,7 @@ export const PartId = Schema.Literals([
   "intake-fuel",
   "oil-circuit",
   "exhaust",
+  "front-end",
 ]);
 export type PartId = typeof PartId.Type;
 

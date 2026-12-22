@@ -31,7 +31,10 @@ const systems: ReadonlyArray<{ readonly name: string; readonly ids: ReadonlyArra
     name: "Breathing, spark and timing",
     ids: ["head", "valves", "camshafts", "timing-chain", "vanos", "ignition"],
   },
-  { name: "Holding it together", ids: ["block", "head-gasket", "oil-pan", "valve-cover"] },
+  {
+    name: "Holding it together",
+    ids: ["block", "head-gasket", "oil-pan", "valve-cover", "front-end"],
+  },
   {
     name: "Cooling, oil and air",
     ids: ["cooling", "breathing", "intake-fuel", "oil-circuit", "exhaust"],

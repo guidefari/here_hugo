@@ -307,6 +307,59 @@ export const sources = {
     href: "https://catatwo.github.io/e46vault/engine/exhaust/manifold",
     kind: "Owner guide",
   },
+  tisDamperData: tisSaloon(
+    "3_technical_data/11__engine_(m54)/23__vibration_damper/2_td__vibration_damper_m54/",
+    "vibration damper runout limits, M54",
+  ),
+  tisDamperTwoPiece: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/23__vibration_damper/2_azd__vibration_damper/",
+    "two-piece vibration damper bolt torques",
+  ),
+  tisDamperReplace: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/23__vibration_damper/1_ra__removing_and_installing_or_replacing_vibration_damper_(m52tu___m54___m56)/page_596/",
+    "removing and installing the vibration damper",
+  ),
+  tisTimingCoverSal: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/14__housing_cover/1_ra__removing_and_installing_lower_timing_case_cover_(m52___s52___m52tu___m54)/page_573/",
+    "removing and sealing the lower timing case cover",
+  ),
+  tisFrontSeal: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/14__housing_cover/2_ra__replacing_radial_seal_in_lower_timing_case_cover/page_576/",
+    "replacing the front crankshaft radial seal",
+  ),
+  tisCaseCoverTorque: tisSaloon(
+    "4_tightening_torques/11__engine_(m54)/14__housing_cover/1_azd__case_covers/",
+    "timing and end cover tightening torques",
+  ),
+  tisMainBelt: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/28__v-ribbed_belt_w.tens.-deflect.elemt/1_ra__replacing_alternator_drive_belt_(m52___s52___m52tu___m54___m56)/page_614/",
+    "replacing the main drive belt",
+  ),
+  tisAcBelt: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/28__v-ribbed_belt_w.tens.-deflect.elemt/2_ra__replacing_a_c_compressor_drive_belt_(m52___s52___m52tu___m54___m56)/",
+    "replacing the A/C compressor drive belt",
+  ),
+  tisAltTorque: tisSaloon(
+    "4_tightening_torques/12__engine_electrical_system_(m54)/31__alternator_with_drive_and_mounting/1_azd__alternator_with_drive_and_mounting_parts/",
+    "alternator pulley and terminal torques",
+  ),
+  tisSteeringTorque: tisSaloon(
+    "4_tightening_torques/32__steering_and_wheel_alignment/41__pump_and_oil_supply/1_azd__pump_and_oil_supply/",
+    "power steering pump tightening torques",
+  ),
+  tisAcTorque: tisSaloon(
+    "4_tightening_torques/64__heating_and_air_conditioning/52__compressor/1_azd__a_c_compressor/",
+    "A/C compressor tightening torque",
+  ),
+  tisAltTool: tisSaloon(
+    "10_special_tool/12__engine_electrical_system_(m54)/6_swz__socket_wrench_socket_waf_24/",
+    "24 mm alternator pulley socket 12 7 110",
+  ),
+  e46VaultBelt: {
+    title: "E46 Vault: M54 serpentine drive belts and pulleys",
+    href: "https://catatwo.github.io/e46vault/maintenance/diy/drive-belt",
+    kind: "Owner guide",
+  },
   e46VaultCoils: {
     title: "E46 Vault: M54 ignition coils",
     href: "https://catatwo.github.io/e46vault/problems/ignition-coils/",
@@ -621,6 +674,11 @@ export const sources = {
     "exhaust manifolds and catalytic converters",
   ),
   catLambda: catalogueSource("lambda_probe_fixings", "oxygen sensors"),
+  catMainBelt: catalogueSource(
+    "belt_drive_water_pump_alternator",
+    "main belt drive, tensioner and idler",
+  ),
+  catAcBelt: catalogueSource("belt_drive_climate_compressor", "A/C compressor belt drive"),
 } satisfies Record<string, { title: string; href: string; kind: string }>;
 
 export type SourceId = keyof typeof sources;

@@ -1026,4 +1026,156 @@ export const systemParts: ReadonlyArray<Part> = [
       "catLambda",
     ],
   },
+  {
+    id: "front-end",
+    name: "Front of the engine",
+    summary:
+      "Timing cover, front crank seal, two serpentine belts, alternator, power steering and A/C.",
+    job: [
+      "The lower timing cover seals the timing chains inside the front of the block and holds the front crankshaft radial seal. Just ahead of it, the crankshaft vibration damper doubles as the drive pulley for both serpentine belts.",
+      "A 6-rib main belt (6PK×1538) drives the water pump, alternator and power steering pump across a tensioner and idler pulley on the intake side.",
+      "A separate belt runs the air-conditioning compressor on the exhaust side: cars up to September 2002 take a 5-rib belt (5PK×863), changing to a 4-rib belt (4PK×863) later. BMW gives damper runout limits of 0.20 mm radial and 0.40 mm axial.",
+    ],
+    tryThis:
+      "Look straight at the front of the engine and turn it slowly: the damper drives both belts, spinning the water pump, alternator and steering pump on the intake side and the A/C compressor on the exhaust side.",
+    seal: "Two flat gaskets seal the lower timing cover to the block, with liquid sealant where it meets the head gasket and the oil pan gasket along the bottom edge. The 48×65×10 front crankshaft seal presses flush into the cover's bore.",
+    failures: [
+      {
+        title: "Belt chirp, squeal or wobbling pulleys",
+        text: "Worn tensioner or idler bearings develop play or roughness when spun by hand with the belt removed.",
+        evidence: "e46VaultBelt",
+      },
+      {
+        title: "Belts softened by oil or coolant leaks",
+        text: "Leaks from the valve cover, oil filter housing or power steering lines swell belt rubber. BMW states any belt fouled with oil or hydraulic fluid must be replaced.",
+        evidence: "tisMainBelt",
+      },
+      {
+        title: "Oil mist behind the vibration damper",
+        text: "A hardened front crankshaft lip seal flings oil outward off the hub. Pull the damper to confirm before blaming the timing cover gaskets.",
+        evidence: "tisFrontSeal",
+      },
+      {
+        title: "Hydraulic or mechanical tensioners",
+        text: "BMW fitted both mechanical and hydraulic tensioners across the M54 run, and many cars have been converted. Inspect what is actually bolted on before ordering pulleys.",
+        evidence: "tisAcBelt",
+      },
+    ],
+    refit: [
+      {
+        title: "Central damper bolt is 410 Nm",
+        text: "The single-use M18×1.5 hub bolt takes 410 Nm and a second person holding the brace. Check whether your damper is one-piece (central bolt) or two-piece (outer M8 bolts at 22 Nm), and line up the keyway groove on fitting.",
+        evidence: "tisDamperTorque",
+      },
+      {
+        title: "Timing cover tightening sequence",
+        text: "Hold the new gaskets onto the cover with a light smear of grease, start every bolt at roughly 5 Nm, tighten alternately and go round again (M6 10, M7 15, M8 22, M10 47 Nm). Check the protruding head gasket edge for damage.",
+        evidence: "tisTimingCoverSal",
+      },
+      {
+        title: "Accessory torques and reused belt direction",
+        text: "Mark the travel direction on any belt you plan to refit so it runs the same way. Power steering pump bolts 21 Nm (renew banjo sealing rings), A/C compressor M8 bolts 21 Nm, alternator pulley 70 Nm.",
+        evidence: "tisMainBelt",
+      },
+    ],
+    tools: [
+      {
+        name: "Damper holding brace and puller",
+        spec: "11 8 190 / 200 / 210",
+        kind: "BMW special",
+        purpose:
+          "Locks the damper against the 410 Nm central bolt and draws it off the crank snout.",
+        evidence: "tisDamperReplace",
+      },
+      {
+        name: "Front crank seal puller and installer",
+        spec: "11 2 380 / 11 3 280",
+        kind: "BMW special",
+        purpose: "Extracts the old 48×65×10 seal and presses the new one flush with an oiled lip.",
+        evidence: "tisFrontSeal",
+      },
+      {
+        name: "22 mm socket and 410 Nm torque wrench",
+        spec: "22 mm, 410 Nm",
+        kind: "Specialist",
+        purpose: "Breaks loose and torques the single-use M18×1.5 central damper bolt.",
+        evidence: "bimmerworldCrankBolt",
+      },
+      {
+        name: "24 mm alternator pulley socket",
+        spec: "12 7 110",
+        kind: "BMW special",
+        purpose: "Removes and torques the alternator drive pulley to 70 Nm.",
+        evidence: "tisAltTool",
+      },
+    ],
+    spares: [
+      {
+        name: "Main serpentine belt (6PK×1538)",
+        number: "11 28 7 636 379",
+        quantity: "1",
+        source: "catMainBelt",
+      },
+      {
+        name: "A/C compressor belt (5PK×863)",
+        number: "11 28 1 437 450",
+        quantity: "1",
+        note: "To September 2002; 4PK×863 11 28 7 512 762 later",
+        source: "catAcBelt",
+      },
+      {
+        name: "Main belt deflection idler pulley",
+        number: "11 28 7 841 228",
+        quantity: "1",
+        source: "catMainBelt",
+      },
+      {
+        name: "A/C belt tensioner pulley",
+        number: "11 28 1 433 571",
+        quantity: "1",
+        note: "To September 2002",
+        source: "catAcBelt",
+      },
+      {
+        name: "Front crankshaft radial seal",
+        number: "11 14 2 249 532",
+        quantity: "1",
+        note: "48×65×10",
+        source: "catTimingCase",
+      },
+      {
+        name: "Timing case gaskets",
+        number: "11 14 1 433 639",
+        quantity: "1",
+        note: "Plus 11 14 1 707 260, 1 off",
+        source: "catTimingCase",
+      },
+      {
+        name: "Central damper hub bolt",
+        number: "11 21 1 720 633",
+        quantity: "1",
+        note: "M18×1.5, single use",
+        source: "catDamper",
+      },
+      {
+        name: "Vibration damper",
+        number: "11 23 1 438 995",
+        quantity: "1",
+        note: "To September 2002",
+        source: "catDamper",
+      },
+    ],
+    sources: [
+      "tisDamperData",
+      "tisDamperTwoPiece",
+      "tisCaseCoverTorque",
+      "tisSteeringTorque",
+      "tisAcTorque",
+      "tisAltTorque",
+      "catMainBelt",
+      "catAcBelt",
+      "catTimingCase",
+      "catDamper",
+    ],
+  },
 ];

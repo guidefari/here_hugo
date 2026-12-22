@@ -28,10 +28,6 @@ export function engineSelection(path: string): EngineSelection {
 
 export const nextChapters: ReadonlyArray<{ readonly name: string; readonly question: string }> = [
   {
-    name: "Front of the engine",
-    question: "Timing case, belts, tensioners, alternator, power steering and air conditioning.",
-  },
-  {
     name: "Back of the engine",
     question: "Rear main seal, dual-mass flywheel, self-adjusting clutch and pilot bearing.",
   },
