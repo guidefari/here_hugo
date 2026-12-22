@@ -1,4 +1,5 @@
 import { Cover, Room } from "./room";
+import type { CoverSlot } from "./room";
 import type { Slot, Slots } from "./slot";
 
 type Input = {
@@ -7,7 +8,7 @@ type Input = {
   readonly href: string | null;
   readonly external?: boolean;
   readonly art: string | null;
-  readonly eager?: boolean;
+  readonly slot?: CoverSlot;
   readonly picture?: Slot;
   readonly credit?: Slot;
   readonly rank?: number | null;
@@ -38,7 +39,7 @@ export const CoverTile = Room.fragment((h, tile: Input) =>
     .class("tile")
     .attr("data-open", tile.expanded ? "" : undefined)
     .children(
-      tile.picture ?? Cover(h, tile.art, tile.title, tile.eager),
+      tile.picture ?? Cover(h, tile.art, tile.title, tile.slot),
       h.strong.class("tile-title").children(TileTitle(h, tile)),
       tile.credit ? h.span.class("tile-credit").children(tile.credit) : null,
       tile.rank || tile.meta

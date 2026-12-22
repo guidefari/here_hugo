@@ -1,6 +1,6 @@
 import { reminderInstants, zonedTime } from "./time";
 import { reminderArtwork } from "../../shared/reminder-artwork";
-import { coverUrl } from "../cover-url";
+import { coverSet, coverUrl } from "../cover-url";
 
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -52,6 +52,8 @@ export function sleeve(value: string | null, title: string) {
     image.loading = "lazy";
     image.referrerPolicy = "no-referrer";
     image.addEventListener("error", () => image.remove(), { once: true });
+    image.sizes = "auto, 44px";
+    image.srcset = coverSet(url) ?? "";
     image.src = url;
     frame.append(image);
   }

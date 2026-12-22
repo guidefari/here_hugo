@@ -195,7 +195,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
   return h.main.class("feature").children(
     wash ? h.img.key(wash).class("wash").attr("src", wash).attr("alt", "") : null,
     h.div.class("feature-inner").children(
-      h.div.class("pressing").children(Cover(h, artwork ?? "/icon-512.png", title, true)),
+      h.div.class("pressing").children(Cover(h, artwork ?? "/icon-512.png", title, "header")),
       h.div
         .class("notes")
         .attr("aria-live", "polite")

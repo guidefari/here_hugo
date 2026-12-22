@@ -33,7 +33,7 @@ export const NowView = Room.fragment((h, m: typeof Model.Type) => {
           .children(Icon(h, icons.close)),
       ),
       h.div.class("now-body").children(
-        Cover(h, heard.art, heard.state === "loading" ? "" : heard.album || heard.title, true),
+        Cover(h, heard.art, heard.state === "loading" ? "" : heard.album || heard.title, "screen"),
         h.div
           .class("now-text")
           .attr("aria-live", "polite")

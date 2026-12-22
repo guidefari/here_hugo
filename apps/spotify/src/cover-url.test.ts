@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { albumCover, albumRefOf, coverUrl, pickArt, trackCover } from "./cover-url";
+import { albumCover, albumRefOf, coverSet, coverUrl, pickArt, trackCover } from "./cover-url";
 
 const id = "0123456789ABCDEFGHIJKL";
 const hash = "a".repeat(40);
@@ -75,4 +75,17 @@ it("prefers known artwork, then the album, then the track", () => {
   expect(pickArt("https://tracker.example/a.jpg", ref, track)).toBe(albumCover(ref));
   expect(pickArt(null, null, track)).toBe(trackCover(track));
   expect(pickArt(null, null, "lastfm:abc")).toBeNull();
+});
+
+it("offers small WebP copies of our own covers only", () => {
+  const album = `/api/covers/spotify/album/${id}`;
+  expect(coverSet(`${album}?size=300`)).toBe(
+    ["120", "240", "360", "640"]
+      .map((width) => `${album}?size=${width}&format=webp ${width}w`)
+      .join(", "),
+  );
+  expect(coverSet(proxied(sizedSource("1e02"), 300))).toContain(
+    `?src=${encodeURIComponent(sizedSource("b273"))}&size=120&format=webp 120w`,
+  );
+  expect(coverSet("/icon-512.png")).toBeUndefined();
 });

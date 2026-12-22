@@ -63,7 +63,7 @@ const ReleasePanel = Room.fragment((h, input: ReleaseInput) => {
       h.div
         .class("release-cover")
         .style(coverName(index))
-        .children(Cover(h, image, album, true)),
+        .children(Cover(h, image, album, "header")),
       h.div.class("release-text").children(
         h.h3.class("release-title").children(MusicLink(h, album, page)),
         h.p.class("release-credit").children(Credit(h, leads)),

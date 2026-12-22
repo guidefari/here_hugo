@@ -26,7 +26,7 @@ import {
   recordingId,
   timelineDay,
 } from "./route";
-import { coverUrl, isOwnCover } from "./cover-url";
+import { coverSet, coverUrl } from "./cover-url";
 import { AlbumTarget, LibraryAlbumPage } from "../shared/library-album";
 import { AlbumResult, AlbumStatus, readAlbum } from "./album-client";
 import { ArtistTarget, LibraryArtistPage } from "../shared/library-artist";
@@ -623,23 +623,40 @@ export const date = (s: string) =>
 export const Icon = Room.fragment((h, path: string) =>
   h.svg.attr("viewBox", "0 0 24 24").attr("aria-hidden", "true").children(h.path.attr("d", path)),
 );
-export const Cover = Room.fragment((h, art: string | null, title: string, featured = false) => {
-  const src = coverUrl(art, featured ? 640 : 300);
-  return h.span.class("sleeve").children(
-    h.span.attr("aria-hidden", "true").children(title.slice(0, 1)),
-    src
-      ? h.img
-          .key(src)
-          .attr("src", src)
-          .attr("alt", "")
-          .attr("referrerpolicy", "no-referrer")
-          .attr("decoding", "async")
-          .attr("loading", featured ? "eager" : "lazy")
-          .attr(
-            "srcset",
-            isOwnCover(src) ? `${coverUrl(src, 300)} 300w, ${coverUrl(src, 640)} 640w` : undefined,
-          )
-          .attr("sizes", featured ? "(max-width:780px) 59vw, 390px" : "auto, 200px")
-      : null,
-  );
+const coverSlots = {
+  nav: { sizes: "44px", lead: false },
+  row: { sizes: "auto, 52px", lead: false },
+  rack: { sizes: "auto, 135px", lead: false },
+  tile: { sizes: "auto, (max-width: 650px) 45vw, 200px", lead: false },
+  behind: { sizes: "auto, (max-width: 650px) 112px, 280px", lead: false },
+  header: { sizes: "(max-width: 650px) 112px, 280px", lead: true },
+  screen: { sizes: "(max-width: 780px) 92vw, 60vw", lead: true },
+} as const;
+export type CoverSlot = keyof typeof coverSlots;
+
+export const CoverImage = Room.fragment((h, src: string, slot: CoverSlot) => {
+  const { sizes, lead } = coverSlots[slot];
+  const set = coverSet(src);
+  return h.img
+    .key(src)
+    .attr("loading", lead ? "eager" : "lazy")
+    .attr("fetchpriority", lead ? "high" : undefined)
+    .attr("decoding", "async")
+    .attr("referrerpolicy", "no-referrer")
+    .attr("alt", "")
+    .attr("sizes", set ? sizes : undefined)
+    .attr("srcset", set)
+    .attr("src", src);
 });
+
+export const Cover = Room.fragment(
+  (h, art: string | null, title: string, slot: CoverSlot = "tile") => {
+    const src = coverUrl(art, coverSlots[slot].lead ? 640 : 300);
+    return h.span
+      .class("sleeve")
+      .children(
+        h.span.attr("aria-hidden", "true").children(title.slice(0, 1)),
+        src ? CoverImage(h, src, slot) : null,
+      );
+  },
+);

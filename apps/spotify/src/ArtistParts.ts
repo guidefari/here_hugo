@@ -20,9 +20,7 @@ const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 const Wall = Room.fragment((h, albums: ReadonlyArray<ArtistAlbum>) =>
   TileGrid(
     h,
-    albums.map((album, index) =>
-      CoverTile(h, { ...album, art: album.art, eager: index < 6, meta: album.meta }),
-    ),
+    albums.map((album) => CoverTile(h, album)),
   ),
 );
 

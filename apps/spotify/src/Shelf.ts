@@ -46,7 +46,7 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
     .children(
       wash ? h.img.key(wash).class("wash").attr("src", wash).attr("alt", "") : null,
       h.div.class("feature-inner").children(
-        h.div.class("pressing").children(Cover(h, art, song.title, true)),
+        h.div.class("pressing").children(Cover(h, art, song.title, "header")),
         h.div
           .class("notes")
           .attr("aria-live", "polite")

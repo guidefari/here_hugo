@@ -18,7 +18,7 @@ export const Playback = Room.fragment((h, m: typeof Model.Type) => {
       `${heardStatus(heard)}: ${heard.title} by ${heard.artist}. Open full screen`,
     )
     .children(
-      Cover(h, heard.art, heard.album || heard.title),
+      Cover(h, heard.art, heard.album || heard.title, "nav"),
       h.span
         .class("nav-now-text")
         .children(

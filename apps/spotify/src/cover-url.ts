@@ -1,5 +1,6 @@
 import { LibraryAlbumRef } from "../../../packages/spotify-api/saved-library";
 import { isCoverSource } from "../shared/cover-source";
+import { coverWidths } from "../shared/cover-widths";
 
 export type CoverSize = 300 | 640;
 
@@ -34,7 +35,17 @@ export function coverUrl(source: string | null | undefined, size: CoverSize = 30
     : null;
 }
 
-export const isOwnCover = (url: string) => url.startsWith(coversPath);
+export function coverSet(cover: string) {
+  if (!cover.startsWith(coversPath)) {
+    return undefined;
+  }
+  const [path = "", query] = cover.split("?");
+  const source = new URLSearchParams(query).get("src");
+  const subject = source ? `src=${encodeURIComponent(sizedSource(source, 640))}&` : "";
+  return coverWidths
+    .map((width) => `${path}?${subject}size=${width}&format=webp ${width}w`)
+    .join(", ");
+}
 
 export function albumCover(
   ref: { readonly service: string; readonly id: string } | null | undefined,
