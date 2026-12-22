@@ -1,3 +1,5 @@
+import { isCoverSource } from "../shared/cover-source";
+
 const dayFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
@@ -10,11 +12,9 @@ const archiveDayFormat = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-const trusted = /^https:\/\/(?:i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image\/[0-9a-f]{40}$/;
-
 export function artFor(artwork: Readonly<Record<string, string>>, uri: string | null) {
   const url = uri ? artwork[uri] : undefined;
-  return url && trusted.test(url) ? url : null;
+  return url && isCoverSource(url) ? url : null;
 }
 
 export function dayLabel(value: number, now: number) {
