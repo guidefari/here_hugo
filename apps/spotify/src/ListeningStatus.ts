@@ -1,3 +1,4 @@
+import { Notice } from "./Notice";
 import { Room, Message } from "./room";
 import type { Model } from "./room";
 
@@ -13,20 +14,13 @@ export const ListeningStatus = Room.fragment((h, m: typeof Model.Type) => {
   const health = m.listening?.health;
   return h.div.class("listening-status").children(
     m.listeningError
-      ? h.div
-          .class("listening-notice")
-          .attr("role", "alert")
-          .children(
-            h.p.children(
-              m.listening
-                ? "Couldn’t update plays. Showing the last loaded results."
-                : "Recent plays couldn’t load.",
-            ),
-            h.button
-              .on("click", Message.RetryListening())
-              .disabled(m.listeningLoading)
-              .children("Retry"),
-          )
+      ? Notice(h, {
+          state: "failed",
+          text: m.listening
+            ? "Couldn’t update plays. Showing the last loaded results."
+            : "Recent plays couldn’t load.",
+          retry: m.listeningLoading ? null : Message.RetryListening(),
+        })
       : null,
     health?.coverageWarningAt
       ? h.p

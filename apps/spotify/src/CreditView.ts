@@ -1,118 +1,100 @@
-import { Match } from "effect";
 import type { LibraryCreditPage } from "../shared/library-credit";
+import { AlbumWall, MostPlayed } from "./ArtistParts";
 import { BackLink } from "./BackLink";
-import { CreditAlbumHeading, CreditAlbumSongs } from "./CreditAlbum";
-import { CreditHeading } from "./CreditHeading";
-import { CreditHistory } from "./CreditHistory";
-import { Captions } from "./ListeningParts";
-import { LogRow } from "./LogRow";
-import { albumHref } from "./route";
-import { Message, Room, date, number } from "./room";
+import { count, meta } from "./counts";
+import { CreditAlbumHeader, CreditAlbumSongs } from "./CreditAlbum";
+import { creditedAlbums } from "./credit-albums";
+import { Notice, StatusNotice } from "./Notice";
+import { PageHeader, binOf } from "./PageHeader";
+import { artistHref } from "./route";
+import { Message, Room } from "./room";
 import type { Model } from "./room";
-import "./artist.css";
-import "./album.css";
-import "./credit.css";
+import { SavedSongs } from "./SavedSongs";
 
 type Page = typeof LibraryCreditPage.Type;
 
-const Songs = Room.fragment((h, page: Page, m: typeof Model.Type) =>
-  h.section
-    .class("artist-collection log-block")
-    .attr("aria-label", "Saved songs credited under this name")
-    .children(
-      h.div.class("divider").attr("data-tone", "5").children(h.h2.children("Saved songs")),
-      h.p.children(
-        page.savedTotal
-          ? `${number(page.savedTotal)} saved ${page.savedTotal === 1 ? "song" : "songs"}`
-          : "No saved songs under this exact credit.",
+const texts = {
+  loading: "Loading this credit…",
+  unavailable: "This credit isn’t available.",
+  syncing: "Listening history or the saved library isn’t ready. Try again shortly.",
+  failed: "Couldn’t load this credit.",
+};
+
+const Confirmed = Room.fragment((h, { confirmedArtists }: Page) =>
+  confirmedArtists.map((ref, index) =>
+    h.a
+      .key(ref.id)
+      .class("button")
+      .attr("href", artistHref(ref) ?? "")
+      .children(
+        confirmedArtists.length === 1 ? "Open artist page" : `${ref.name}, artist ${index + 1}`,
       ),
-      page.items.length ? Captions(h, ["Title and artist", "Saved"]) : null,
-      h.ol.class("log-list").children(
-        ...page.items.map((item, index) => {
-          const savedAt = item.savedAt === null ? null : new Date(item.savedAt).toISOString();
-          return LogRow(h, {
-            id: `credit-song-${index}`,
-            key: `${item.url ?? item.title}-${index}`,
-            kind: "track",
-            title: item.title || "Untitled",
-            href: item.url,
-            art: null,
-            albumRef: item.albumRef,
-            credit: item.artist,
-            artistRefs: item.artistRefs,
-            commaNames: m.creditNames,
-            release: item.album,
-            releaseHref: albumHref(item.albumRef),
-            source: null,
-            time: savedAt
-              ? { kind: "saved", iso: savedAt, text: date(savedAt) }
-              : { kind: "unknown", reason: "Save date not provided" },
-            lead: null,
-            plays: null,
-          });
-        }),
-      ),
-      page.nextOffset !== null
-        ? h.button
-            .class("more-listening")
-            .disabled(m.creditStatus !== "ready")
-            .on("click", Message.MoreCredit())
-            .children(m.creditStatus === "loading" ? "Loading…" : "Load more saved songs")
-        : null,
-    ),
+  ),
 );
 
-const Notice = Room.fragment((h, m: typeof Model.Type) => {
-  if (m.creditStatus === "ready") {
-    return null;
-  }
-  return h.div
-    .class("listening-notice")
-    .attr("role", m.creditStatus === "failed" ? "alert" : "status")
-    .children(
-      Match.value(m.creditStatus).pipe(
-        Match.when("loading", () =>
-          h.p.children(m.credit ? "Loading more saved songs…" : "Loading this credit…"),
-        ),
-        Match.when("unavailable", () => h.p.children("This credit isn’t available.")),
-        Match.when("syncing", () =>
-          h.p.children("Listening history or the saved library isn’t ready. Try again shortly."),
-        ),
-        Match.when("failed", () => h.p.children("Couldn’t load this credit.")),
-        Match.exhaustive,
-      ),
-      m.creditStatus !== "loading" && m.creditTarget
-        ? h.button.on("click", Message.RetryCredit()).children("Retry")
-        : null,
-    );
-});
+type HeaderInput = { readonly artist: string; readonly page: Page | null };
 
-const Results = Room.fragment((h, page: Page, m: typeof Model.Type) => {
-  if (!page.savedTotal && !page.history.plays) {
-    return h.p
-      .class("listening-empty")
-      .children("No saved songs or timed plays are credited exactly this way.");
-  }
-  return page.album === null
-    ? h.div.children(
-        CreditHistory(h, { history: page.history, commaNames: m.creditNames }),
-        Songs(h, page, m),
-      )
-    : CreditAlbumSongs(h, page, m);
+const Header = Room.fragment((h, { artist, page }: HeaderInput) => {
+  const homonyms = page?.confirmedArtists.length ?? 0;
+  return PageHeader(h, {
+    title: artist,
+    art: page ? binOf(creditedAlbums(page).map((album) => album.art)) : null,
+    meta: page
+      ? meta(
+          page.savedTotal > 0 && count(page.savedTotal, "saved song"),
+          page.history.plays > 0 && count(page.history.plays, "Spotify play"),
+        )
+      : null,
+    note:
+      homonyms > 1
+        ? `Matched by name. ${homonyms} different Spotify artists use it, so check each one.`
+        : `Matched by name: everything credited as “${artist}”.`,
+    actions: homonyms > 0 && page ? Confirmed(h, page) : null,
+  });
 });
 
 const Heading = Room.fragment((h, m: typeof Model.Type) => {
   const target = m.creditTarget;
   if (!target) {
-    return h.h1.children("Credit");
+    return PageHeader(h, { title: "Credit" });
   }
   return target.album === null
-    ? CreditHeading(h, { artist: target.artist, page: m.credit })
-    : CreditAlbumHeading(h, {
+    ? Header(h, { artist: target.artist, page: m.credit })
+    : CreditAlbumHeader(h, {
         target: { artist: target.artist, album: target.album },
         page: m.credit,
         commaNames: m.creditNames,
       });
+});
+
+const Results = Room.fragment((h, page: Page, m: typeof Model.Type) => {
+  if (!page.savedTotal && !page.history.plays) {
+    return Notice(h, {
+      state: "empty",
+      text: "No saved songs or timed plays are credited exactly this way.",
+    });
+  }
+  return page.album === null
+    ? h.div.children(
+        AlbumWall(h, {
+          albums: creditedAlbums(page),
+          note: "From songs you’ve saved or played, not full albums",
+        }),
+        MostPlayed(h, {
+          history: page.history,
+          commaNames: m.creditNames,
+          shared: page.confirmedArtists.length > 1,
+        }),
+        SavedSongs(h, {
+          items: page.items,
+          note: count(page.savedTotal, "song"),
+          scope: "credit-song",
+          commaNames: m.creditNames,
+          more: page.nextOffset === null ? null : Message.MoreCredit(),
+          loading: m.creditStatus !== "ready",
+        }),
+      )
+    : CreditAlbumSongs(h, page, m);
 });
 
 export const CreditView = Room.fragment((h, m: typeof Model.Type) =>
@@ -125,9 +107,11 @@ export const CreditView = Room.fragment((h, m: typeof Model.Type) =>
     .children(
       BackLink(h),
       Heading(h, m),
-      m.creditTarget
-        ? Notice(h, m)
-        : h.p.attr("role", "status").children("This credit link is unavailable."),
       m.credit ? Results(h, m.credit, m) : null,
+      !m.creditTarget
+        ? Notice(h, { state: "empty", text: "This credit link is unavailable." })
+        : m.credit && m.creditStatus === "loading"
+          ? null
+          : StatusNotice(h, { status: m.creditStatus, texts, retry: Message.RetryCredit() }),
     ),
 );

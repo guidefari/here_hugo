@@ -3,7 +3,7 @@ import type { Model } from "./room";
 import { coverUrl, pickArt } from "./cover-url";
 import { safeLink } from "./data";
 import { ArtistCredit } from "./ArtistCredit";
-import { CreditName } from "./CreditName";
+import { MusicLink } from "./MusicLink";
 import { albumCreditHref } from "./credit-links";
 import type { Filter } from "./data";
 
@@ -82,7 +82,7 @@ const Feature = Room.fragment((h, m: typeof Model.Type) => {
             h.p
               .class("album")
               .attr("title", song.album)
-              .children(CreditName(h, song.album, albumCreditHref(song.artist, song.album))),
+              .children(MusicLink(h, song.album, albumCreditHref(song.artist, song.album))),
             h.p
               .class("metadata")
               .children(

@@ -46,7 +46,7 @@ import { EntityView } from "./EntityView";
 import { SectionTabs, SubTabs, TabBar, Utilities } from "./Navigation";
 import { About } from "./About";
 import { ArtistCredit } from "./ArtistCredit";
-import { CreditName } from "./CreditName";
+import { MusicLink } from "./MusicLink";
 import { albumCreditHref, namesFor } from "./credit-links";
 import { LogClock } from "./LogClock";
 import {
@@ -182,7 +182,7 @@ const Broadcast = Room.fragment((h, m: typeof Model.Type) => {
             .children(
               track ? ArtistCredit(h, track.artist, track.artistRefs, commaNames) : standIn,
             ),
-          h.p.class("album").children(CreditName(h, detail, albumLink)),
+          h.p.class("album").children(MusicLink(h, detail, albumLink)),
           h.p.class("metadata").children(pick ? "Curated by Guidefari" : "Updates automatically"),
           h.div
             .class("actions")
@@ -473,15 +473,22 @@ export const App = Room.make({
           $.evolve({ artist: null, artistStatus: status }),
         ),
         Match.when({ status: "failed" }, () => $.evolve({ artistStatus: "failed" })),
-        Match.when({ status: "ready" }, ({ page }) =>
-          $.evolve({
+        Match.when({ status: "ready" }, ({ page }) => {
+          const next = $.evolve({
             artist: {
               ...page,
               items: [...(offset ? (model.artist?.items ?? []) : []), ...page.items],
             },
             artistStatus: "ready",
-          }),
-        ),
+          });
+          if (offset) {
+            return next;
+          }
+          const named = { artist: page.name, album: null };
+          return next
+            .evolve({ creditTarget: named, credit: null, creditStatus: "loading" })
+            .run(LoadCredit.make({ target: named, request: model.creditRequest, offset: 0 }));
+        }),
         Match.exhaustive,
       );
     },
@@ -524,7 +531,7 @@ export const App = Room.make({
     ReceivedCredit: ($, { target, request, offset, result }) => {
       const model = $.model;
       if (
-        model.view !== "credit" ||
+        (model.view !== "credit" && model.view !== "artist") ||
         model.creditTarget?.artist !== target.artist ||
         model.creditTarget.album !== target.album ||
         model.creditRequest !== request ||

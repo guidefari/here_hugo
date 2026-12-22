@@ -1,6 +1,7 @@
 import { Room, Message } from "./room";
 import type { Model } from "./room";
 import { RecentList } from "./ListeningParts";
+import { Notice, ShowMore } from "./Notice";
 import { ListeningStatus } from "./ListeningStatus";
 import { ListeningControls } from "./ListeningControls";
 import { recentFeed } from "./recent-feed";
@@ -21,22 +22,21 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
         .class("bin-head")
         .children(h.p.class("bin-title").children("Just played"), ListeningControls(h, m)),
       ListeningStatus(h, m),
-      m.listeningLoading && !page
-        ? h.p.class("listening-loading").attr("role", "status").children("Loading plays…")
-        : null,
+      m.listeningLoading && !page ? Notice(h, { state: "loading", text: "Loading plays…" }) : null,
       page && !rows.length && !m.listeningLoading
-        ? h.p.class("listening-empty").children("No plays recorded yet.")
+        ? Notice(h, { state: "empty", text: "No plays recorded yet." })
         : null,
       page && rows.length
         ? h.div.class("log-page").children(
             RecentList(h, rows, m.creditNames),
             page.nextCursor
-              ? h.button
-                  .class("more-listening")
-                  .attr("data-auto-load", "true")
-                  .disabled(m.listeningLoading || m.listeningError)
-                  .on("click", Message.MoreListening())
-                  .children(m.listeningLoading ? "Loading…" : "Load earlier plays")
+              ? ShowMore(h, {
+                  label: "Load earlier plays",
+                  loading: m.listeningLoading,
+                  disabled: m.listeningLoading || m.listeningError,
+                  auto: true,
+                  send: Message.MoreListening(),
+                })
               : null,
           )
         : null,

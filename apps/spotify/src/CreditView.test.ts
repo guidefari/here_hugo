@@ -68,13 +68,13 @@ const receive = (
 
 it("opens artist name pages in the library section with the name-match note", async () => {
   const { html: artistHtml } = await initial(creditHref(target.artist) ?? "");
-  expect(artistHtml).toContain("Name match: songs credited exactly as “Echo &amp; Co”.");
+  expect(artistHtml).toContain("Matched by name: everything credited as “Echo &amp; Co”.");
   const { model, html } = await initial();
   expect(currentSection("credit")?.id).toBe("library");
   expect(model.creditTarget).toEqual(target);
   expect(html).toContain("Loading this credit");
   expect(html).toContain("<h1>Record #1</h1>");
-  expect(html).not.toContain("Name match");
+  expect(html).not.toContain("Matched by name");
   expect((await initial("#/credit")).html).toContain("credit link is unavailable");
 });
 
@@ -83,10 +83,9 @@ it("shows confirmed homonyms, history, top tracks and saved songs on artist name
   const html = await render({ ...model, credit: { ...page, album: null }, creditStatus: "ready" });
   for (const text of [
     "<h1>Echo &amp; Co</h1>",
-    "2 different Spotify artists",
-    `href="#/artist?service=spotify&amp;id=${id}">Confirmed artist 1: Echo &amp; Co</a>`,
-    `href="#/album?service=spotify&amp;id=${"c".repeat(22)}">Confirmed album edition</a>`,
-    "4 plays · first 1 Jan 2026 · last 1 Feb 2026",
+    "2 different Spotify artists use it",
+    `href="#/artist?service=spotify&amp;id=${id}">Echo &amp; Co, artist 1</a>`,
+    "4 Spotify plays · matched by name, which other artists share · first 1 Jan 2026 · last 1 Feb 2026",
     `href="#/recording?id=${id}">Top song</a>`,
     "21 saved songs",
     "Load more saved songs",
@@ -123,12 +122,12 @@ it("reads like an album page with one merged song list", async () => {
   });
   for (const text of [
     'class="listening-home library-credit library-album"',
-    'class="recording-heading"',
+    'class="page-header has-art"',
     'class="disc"',
     "<h1>Record #1</h1>",
     `<li><a href="#/credit?artist=Echo+%26+Co">Echo &amp; Co</a></li><li><a href="#/credit?artist=Guest">Guest</a></li>`,
-    "21 saved songs · 4 plays",
-    "Songs you've saved or played from this album, not the full tracklist.",
+    "21 saved songs · 4 Spotify plays",
+    "Songs you’ve saved or played, not the full tracklist.",
     `href="https://open.spotify.com/album/${"c".repeat(22)}" target="_blank"`,
     `src="/api/covers/spotify/album/${"c".repeat(22)}?size=640"`,
     'aria-label="3 plays"',
@@ -139,8 +138,8 @@ it("reads like an album page with one merged song list", async () => {
   }
   expect(html.match(/<li class="log-row/g)).toHaveLength(3);
   expect(html.match(/>Saved song<\/a>/g)).toHaveLength(1);
-  expect(html).not.toContain("Name match");
-  expect(html).not.toContain("Listening history");
+  expect(html).not.toContain("Matched by name");
+  expect(html).not.toContain("Most played");
 });
 
 it("takes the album cover from confirmed editions, then saved songs, then plays", async () => {

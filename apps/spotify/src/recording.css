@@ -1,17 +1,3 @@
-.recording-link {
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-}
-.recording:not(.labels) section a:not(.button) {
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-}
-.recording:not(.labels) section a:not(.button):hover {
-  color: var(--ink);
-  text-decoration-color: currentColor;
-}
 .recording {
   overflow-wrap: anywhere;
 }
@@ -19,50 +5,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.recording-heading {
-  display: grid;
-  grid-template-columns: clamp(120px, 24vw, 240px) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(var(--space-14), 8vw, var(--space-26));
-  padding-right: 6%;
-}
-.recording-heading .deck .disc {
-  translate: 28% 0;
-}
-.recording-heading .view-heading {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1-5);
-}
-.recording-heading h1 {
-  max-width: 100%;
-}
-.recording-heading .view-heading p {
-  font-size: var(--t-body);
-}
-.recording-heading .view-heading .recording-artist {
-  color: var(--ink);
-  font-size: var(--t-title);
-  font-weight: 600;
-}
-.recording-heading .view-heading p a {
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-}
-.recording-heading .view-heading p a:hover {
-  color: var(--ink);
-  text-decoration-color: currentColor;
-}
-.recording section {
-  margin-top: var(--space-10);
-}
-.recording h2 {
-  font: 800 var(--t-title) / 1.2 var(--display);
-  font-stretch: var(--wide);
-}
-.recording .divider h2 {
-  font-size: var(--t-small);
 }
 .recording p {
   max-width: 70ch;
@@ -137,27 +79,13 @@
   margin-top: var(--space-2);
   font-size: var(--t-caption);
 }
-.recording:not(.labels) section > ol > li:not(.recording-edition) {
+.recording section > ol > li:not(.recording-edition) {
   padding-block: var(--space-2);
   border-bottom: 1px solid var(--line);
 }
-.labels .log-title {
-  color: var(--ink);
-  text-decoration: none;
-}
-.labels .log-title:hover {
+
+.recording section li > a:not(.button):not(:hover),
+.recording-days a:not(:hover) time {
   text-decoration: underline;
-}
-@media (max-width: 650px) {
-  .recording-heading {
-    grid-template-columns: 112px minmax(0, 1fr);
-    padding-right: 0;
-    gap: var(--space-11);
-  }
-  .recording-heading .deck .disc {
-    translate: 18% 0;
-  }
-  .labels .recording-edition div {
-    flex-basis: 100%;
-  }
+  text-decoration-color: var(--line-strong);
 }

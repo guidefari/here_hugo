@@ -8,71 +8,9 @@
   inherits: false;
   initial-value: 56px;
 }
-.listening-home.picks .records {
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: var(--space-6) var(--space-4);
-  margin-top: var(--space-2);
-}
 .picks .picks-intro {
   margin: var(--space-3) 0 var(--space-4);
   max-width: 70ch;
-}
-.picks .caption > * {
-  overflow: visible;
-  white-space: normal;
-  text-overflow: clip;
-}
-.picks .caption strong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.picks .playlist-card:focus-within .caption strong {
-  -webkit-line-clamp: unset;
-}
-.picks .playlist-tags {
-  min-height: 0;
-  color: var(--muted);
-  font-size: var(--t-small);
-}
-.playlist-source {
-  justify-self: start;
-  padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-sleeve);
-  color: var(--muted);
-  background: var(--surface-2);
-  font-size: var(--t-caption);
-  font-weight: 700;
-}
-.playlist-source.is-mine {
-  color: var(--accent-ink);
-  background: var(--accent);
-}
-.picks .sound-evidence {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--t-caption);
-  font-weight: 600;
-}
-.playlist-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  align-content: start;
-}
-.playlist-card > a:first-child {
-  grid-column: 1 / -1;
-}
-.playlist-card .sound-evidence {
-  grid-column: 1;
-}
-.playlist-card .remind-icon {
-  grid-column: 2;
-  justify-self: end;
 }
 .filter-chips {
   mask-image: linear-gradient(
@@ -111,7 +49,6 @@
 .filter-chip:focus-visible {
   outline-offset: -3px;
 }
-
 .playlist-search-row input {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
@@ -163,28 +100,8 @@
   background: var(--ink);
   border: 0;
 }
-.records .sleeve {
-  border-radius: var(--radius-sleeve);
-  box-shadow: var(--shelf);
-}
-.playlist-card:hover .sleeve {
-  transform: translateY(-3px);
-  box-shadow:
-    0 1px 1px var(--sleeve-edge),
-    0 14px 24px -10px var(--shadow);
-}
-.records .sleeve {
-  transition:
-    transform var(--quick) var(--ease),
-    box-shadow var(--quick) var(--ease);
-}
-.picks .caption strong {
-  font-weight: 650;
-}
 .publish-catalogue,
-.catalogue-error button,
-.more-playlists,
-.records .playlist-visibility {
+.playlist-visibility {
   border-radius: var(--radius);
 }
 .picks-summary button:hover {

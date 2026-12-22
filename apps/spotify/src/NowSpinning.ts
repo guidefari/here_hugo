@@ -1,19 +1,17 @@
-import { listeningLink } from "../../../packages/spotify-api/listening";
-import type { ListeningRank } from "../../../packages/spotify-api/listening";
 import { safeLink } from "./data";
 import { icons } from "./icons";
-import { artFor } from "./listening-art";
 import { pickArt } from "./cover-url";
 import { providerName } from "./provider";
 import type { RecentEntry, RecentRow } from "./recent-feed";
 import { albumHref, recordingHref } from "./route";
 import { ArtistCredit } from "./ArtistCredit";
-import { CreditName } from "./CreditName";
-import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
+import { MusicLink } from "./MusicLink";
+import { albumCreditHref, namesFor } from "./credit-links";
 import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
 import { Cover, Icon, Room, number } from "./room";
 import type { Model } from "./room";
 import { stamp } from "./ListeningStatus";
+import { AlbumGrid } from "./ListeningParts";
 import "./listening-home.css";
 
 const hm = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -185,7 +183,7 @@ export const Stand = Room.fragment(
               ? h.p
                   .class("stand-album")
                   .children(
-                    CreditName(
+                    MusicLink(
                       h,
                       spin.album,
                       spin.albumHref ?? albumCreditHref(spin.artist, spin.album),
@@ -214,23 +212,6 @@ export const Stand = Room.fragment(
   },
 );
 
-const RackTitle = Room.fragment((h, album: typeof ListeningRank.Type) => {
-  const title = album.title || "Untitled";
-  const href = albumHref(album.albumRef) ?? albumCreditHref(album.detail, album.title);
-  if (href) {
-    return h.a.attr("href", href).attr("title", title).children(title);
-  }
-  const link = safeLink(listeningLink(album.uri));
-  return link
-    ? h.a
-        .attr("href", link)
-        .attr("title", title)
-        .attr("target", "_blank")
-        .attr("rel", "noreferrer")
-        .children(title, h.span.class("visually-hidden").children(" (opens in a new tab)"))
-    : h.strong.children(title);
-});
-
 export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
   const page = m.rotation;
   const albums = page?.albums.slice(0, 8) ?? [];
@@ -247,36 +228,11 @@ export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
           h.h2.id("rotation-title").children("On rotation"),
           h.p.children(`Most played albums, last ${page.days} days`),
         ),
-      h.ol.class("rack").children(
-        ...albums.map((album, index) =>
-          h.li
-            .key(`${album.uri}:${album.title}`)
-            .class("rack-item")
-            .children(
-              Cover(
-                h,
-                pickArt(artFor(page.artwork, album.sample), album.albumRef, album.sample),
-                album.title || "Untitled",
-                index < 4,
-              ),
-              h.div
-                .class("rack-caption")
-                .children(
-                  RackTitle(h, album),
-                  h.span.children(
-                    ArtistCredit(
-                      h,
-                      album.detail,
-                      album.artistRefs,
-                      namesFor(isSpotifySample(album.sample), m.creditNames),
-                    ),
-                  ),
-                  h.span
-                    .class("rack-plays")
-                    .children(`${number(album.plays)} ${album.plays === 1 ? "play" : "plays"}`),
-                ),
-            ),
-        ),
-      ),
+      AlbumGrid(h, {
+        items: albums,
+        artwork: page.artwork,
+        commaNames: m.creditNames,
+        layout: "rack",
+      }),
     );
 });

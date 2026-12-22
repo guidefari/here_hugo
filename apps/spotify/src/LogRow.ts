@@ -6,6 +6,7 @@ import { sourceLabel } from "./recent-feed";
 import type { RecentSource } from "./recent-feed";
 import { RowActions } from "./RowActions";
 import { recordingHref } from "./route";
+import { count } from "./counts";
 import { Cover, Icon, Room, number } from "./room";
 import { Unlogged } from "./Unlogged";
 import { ArtistCredit } from "./ArtistCredit";
@@ -46,9 +47,10 @@ export type LogRowInput = {
   readonly source: RecentSource | null;
   readonly time: RowTime;
   readonly lead: number | null;
-  readonly plays: { readonly count: number; readonly share: number } | null;
+  readonly plays: { readonly count: number; readonly share: number | null } | null;
   readonly reminderUrl?: string | null;
   readonly tag?: string | null;
+  readonly bare?: boolean;
 };
 
 const SourceMark = Room.fragment((h, source: RecentSource) =>
@@ -83,15 +85,21 @@ const Time = Room.fragment((h, time: NonNullable<RowTime>) => {
 const Plays = Room.fragment((h, plays: NonNullable<LogRowInput["plays"]>) =>
   h.span
     .class("log-count")
-    .attr("aria-label", `${plays.count} plays`)
+    .attr("aria-label", count(plays.count, "play"))
     .children(
-      h.span.class("log-count-number").children(number(plays.count)),
-      h.span
-        .class("log-count-track")
-        .attr("aria-hidden", "true")
-        .children(
-          h.span.class("log-count-bar").style({ width: `${Math.max(2, plays.share * 100)}%` }),
-        ),
+      ...(plays.share === null
+        ? [count(plays.count, "play")]
+        : [
+            h.span.class("log-count-number").children(number(plays.count)),
+            h.span
+              .class("log-count-track")
+              .attr("aria-hidden", "true")
+              .children(
+                h.span
+                  .class("log-count-bar")
+                  .style({ width: `${Math.max(2, plays.share * 100)}%` }),
+              ),
+          ]),
     ),
 );
 
@@ -131,14 +139,10 @@ const Title = Room.fragment(
   },
 );
 
-const rowArt = (row: LogRowInput, external: string | null) => {
-  if (row.tag === "no-cover") {
-    return null;
-  }
-  return row.source === "apple" || row.source === "lastfm"
+const rowArt = (row: LogRowInput, external: string | null) =>
+  row.source === "apple" || row.source === "lastfm"
     ? row.art
     : pickArt(row.art, row.albumRef, external);
-};
 
 export const LogRow = Room.fragment((h, row: LogRowInput) => {
   const external = safeLink(row.href);
@@ -152,7 +156,7 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
     )
     .children(
       row.lead === null ? null : h.span.class("log-lead").children(String(row.lead)),
-      Cover(h, rowArt(row, external), row.release || row.title),
+      row.bare ? null : Cover(h, rowArt(row, external), row.release || row.title),
       h.div
         .class("log-name")
         .children(

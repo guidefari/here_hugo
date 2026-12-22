@@ -2,6 +2,9 @@ import { Room, Message, number } from "./room";
 import type { Model } from "./room";
 import { AlbumGrid, RankList } from "./ListeningParts";
 import { ListeningStatus } from "./ListeningStatus";
+import { meta } from "./counts";
+import { Notice, ShowMore } from "./Notice";
+import { PageHeader } from "./PageHeader";
 import { MonthNav } from "./MonthNav";
 import { monthLabel } from "./route";
 
@@ -20,32 +23,28 @@ export const EntityView = Room.fragment((h, m: typeof Model.Type) => {
     .attr("tabindex", "-1")
     .class("listening-home entity-view")
     .children(
-      h.div
-        .class("view-heading")
-        .children(
-          h.h1.children(titles[kind]),
-          items
-            ? h.p.children(
-                `${number(items.total)} ${nouns[kind]} · ${number(items.plays)} plays in ${monthLabel(m.month)}${kind === "artists" ? " · Grouped by artist credit" : ""}`,
-              )
-            : null,
-        ),
+      PageHeader(h, {
+        title: titles[kind],
+        meta: items
+          ? meta(
+              `${number(items.total)} ${nouns[kind]}`,
+              `${number(items.plays)} plays in ${monthLabel(m.month)}`,
+              kind === "artists" && "Grouped by artist credit",
+            )
+          : null,
+      }),
       MonthNav(h, { m, view: kind }),
       ListeningStatus(h, m),
-      m.entitiesLoading && !items
-        ? h.p.class("listening-loading").attr("role", "status").children("Loading…")
-        : null,
+      m.entitiesLoading && !items ? Notice(h, { state: "loading", text: "Loading…" }) : null,
       m.entitiesError
-        ? h.div
-            .class("listening-notice")
-            .attr("role", "alert")
-            .children(
-              h.p.children(`Couldn’t load ${titles[kind].toLowerCase()}.`),
-              h.button.on("click", Message.RetryEntities()).children("Retry"),
-            )
+        ? Notice(h, {
+            state: "failed",
+            text: `Couldn’t load ${titles[kind].toLowerCase()}.`,
+            retry: Message.RetryEntities(),
+          })
         : null,
       items && items.items.length === 0
-        ? h.p.class("listening-empty").children(`No plays recorded in ${monthLabel(m.month)}.`)
+        ? Notice(h, { state: "empty", text: `No plays recorded in ${monthLabel(m.month)}.` })
         : null,
       items && items.items.length > 0
         ? h.section
@@ -66,16 +65,12 @@ export const EntityView = Room.fragment((h, m: typeof Model.Type) => {
                     commaNames: m.creditNames,
                   }),
               items.nextCursor
-                ? h.button
-                    .class("more-listening")
-                    .attr("data-auto-load", m.entitiesError ? "false" : "true")
-                    .disabled(m.entitiesLoading)
-                    .on("click", Message.MoreEntities())
-                    .children(
-                      m.entitiesLoading
-                        ? "Loading…"
-                        : `Show more (${number(items.total - items.items.length)} remaining)`,
-                    )
+                ? ShowMore(h, {
+                    label: `Show more (${number(items.total - items.items.length)} remaining)`,
+                    loading: m.entitiesLoading,
+                    auto: !m.entitiesError,
+                    send: Message.MoreEntities(),
+                  })
                 : null,
             )
         : null,

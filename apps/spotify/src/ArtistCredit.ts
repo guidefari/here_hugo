@@ -1,5 +1,5 @@
 import type { LibraryArtistRef } from "../../../packages/spotify-api/saved-library";
-import { CreditName } from "./CreditName";
+import { MusicLink } from "./MusicLink";
 import { artistCreditHref, creditParts } from "./credit-links";
 import type { CommaNames } from "./credit-links";
 import { Room } from "./room";
@@ -19,7 +19,7 @@ export const ArtistCredit = Room.fragment(
     ) {
       return creditParts(credit, commaNames).flatMap((part, index) => [
         index ? ", " : "",
-        CreditName(h, part, artistCreditHref(part)),
+        MusicLink(h, part, artistCreditHref(part)),
       ]);
     }
     return refs.flatMap((ref, index) => [

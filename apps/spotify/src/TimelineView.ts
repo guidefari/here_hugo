@@ -2,7 +2,10 @@ import { mergeLog } from "./recent-feed";
 import type { TimelinePage } from "../shared/timeline";
 import { LogList } from "./ListeningParts";
 import { ListeningControls } from "./ListeningControls";
-import { Message, Room } from "./room";
+import { count, meta } from "./counts";
+import { Notice, ShowMore } from "./Notice";
+import { PageHeader } from "./PageHeader";
+import { Message, Room, number } from "./room";
 import type { Model } from "./room";
 import "./timeline.css";
 
@@ -66,36 +69,29 @@ export const TimelineView = Room.fragment((h, m: typeof Model.Type) => {
     .attr("tabindex", "-1")
     .class("listening-home timeline")
     .children(
-      h.div
-        .class("view-heading")
-        .children(
-          h.h1.children(dayTitle.format(new Date(`${day}T00:00:00Z`))),
-          page
-            ? h.p.children(
-                `${plays} ${plays === 1 ? "play" : "plays"}${apple ? ` · ${apple} seen on Apple Music` : ""}`,
-              )
-            : null,
-        ),
+      PageHeader(h, {
+        title: dayTitle.format(new Date(`${day}T00:00:00Z`)),
+        meta: page
+          ? meta(count(plays, "play"), apple > 0 && `${number(apple)} seen on Apple Music`)
+          : null,
+      }),
       ListeningControls(h, m),
       page?.coverageWarning
         ? h.p.class("coverage-warning").children("Some Spotify plays may be missing on this day.")
         : null,
       page && !page.entries.length
-        ? h.p.class("listening-empty").children("Nothing recorded on this day.")
+        ? Notice(h, { state: "empty", text: "Nothing recorded on this day." })
         : null,
       page ? TimelineList(h, { page, commaNames: m.creditNames }) : null,
-      status === "loading"
-        ? h.p.attr("role", "status").class("listening-loading").children("Loading the day…")
-        : null,
-      status === "failed"
-        ? h.p.attr("role", "alert").class("coverage-warning").children("Couldn’t load this day.")
-        : null,
+      status === "loading" ? Notice(h, { state: "loading", text: "Loading the day…" }) : null,
+      status === "failed" ? Notice(h, { state: "failed", text: "Couldn’t load this day." }) : null,
       status !== "loading" && (page?.nextCursor || status === "failed")
-        ? h.button
-            .class("more-listening")
-            .attr("data-auto-load", String(status !== "failed"))
-            .on("click", Message.MoreTimeline())
-            .children(status === "failed" ? "Try again" : "Load earlier plays")
+        ? ShowMore(h, {
+            label: status === "failed" ? "Try again" : "Load earlier plays",
+            loading: false,
+            auto: status !== "failed",
+            send: Message.MoreTimeline(),
+          })
         : null,
     );
 });

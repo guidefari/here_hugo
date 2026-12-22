@@ -1,4 +1,8 @@
-import { Cover, Message, Room, number } from "./room";
+import { CoverTile, TileGrid } from "./CoverTile";
+import { count, meta } from "./counts";
+import { Notice, ShowMore } from "./Notice";
+import { PageHeader } from "./PageHeader";
+import { Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { publicInitial, tagName } from "./playlists";
 import { PlaylistFilters } from "./PlaylistFilters";
@@ -51,7 +55,7 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
     .attr("tabindex", "-1")
     .class("listening-home picks")
     .children(
-      h.div.class("view-heading").children(h.h1.children("Playlists")),
+      PageHeader(h, { title: "Playlists" }),
       h.p
         .class("picks-intro")
         .children("My playlists and the ones I keep coming back to. Find a sound, or pick a mood."),
@@ -83,44 +87,21 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
           .on("click", Message.ChangedPublicFilter({ filter: publicInitial }))
           .children("Reset filters"),
       ),
-      h.div
-        .class("records")
-        .attr("aria-busy", m.catalogueLoading ? "true" : "false")
-        .children(
-          ...playlists.map((p) =>
-            h.div
-              .key(p.id)
-              .class("playlist-card")
-              .children(
-                h.a
-                  .attr("href", p.url)
-                  .attr("target", "_blank")
-                  .attr("rel", "noreferrer")
-                  .attr("aria-label", `Open ${p.title} by ${p.owner} on Spotify`)
-                  .children(
-                    Cover(h, p.artwork, p.title),
-                    h.span
-                      .class("caption")
-                      .children(
-                        h.strong.attr("title", p.title).children(p.title),
-                        h.span
-                          .class(p.own ? "playlist-source is-mine" : "playlist-source")
-                          .children(p.own ? "Mine" : "Following"),
-                        h.span
-                          .attr("title", p.owner)
-                          .children(
-                            `${p.own ? "Guidefari" : p.owner} · ${number(p.tracks)} ${p.tracks === 1 ? "track" : "tracks"}`,
-                          ),
-                        h.span
-                          .class("playlist-tags")
-                          .children(
-                            [...soundLabels(p), tagName("mood", p.mood ?? "")]
-                              .filter(Boolean)
-                              .join(" · ") ||
-                              (p.tagStatus === "empty" ? "Empty playlist" : "Needs genre evidence"),
-                          ),
-                      ),
-                  ),
+      h.div.attr("aria-busy", m.catalogueLoading ? "true" : "false").children(
+        TileGrid(
+          h,
+          playlists.map((p) =>
+            CoverTile(h, {
+              key: p.id,
+              title: p.title,
+              href: p.url,
+              external: true,
+              art: p.artwork,
+              credit: meta(p.own ? "Guidefari" : p.owner, count(p.tracks, "track")),
+              meta:
+                meta(...soundLabels(p), tagName("mood", p.mood ?? "")) ||
+                (p.tagStatus === "empty" ? "Empty playlist" : "Needs genre evidence"),
+              extra: [
                 p.sounds?.length
                   ? SoundEvidence(h, { sounds: p.sounds.slice(0, 3), title: p.title })
                   : null,
@@ -142,34 +123,33 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
                       )
                       .children(visible.has(p.id) ? "Hidden" : "Public")
                   : null,
-              ),
+              ],
+            }),
           ),
         ),
+      ),
       m.catalogueError
-        ? h.div
-            .class("catalogue-error")
-            .attr("role", "alert")
-            .children(
-              h.p.children(m.catalogueError),
-              h.button.on("click", Message.RetryCatalogue()).children("Retry playlists"),
-            )
+        ? Notice(h, {
+            state: "failed",
+            text: m.catalogueError,
+            retry: Message.RetryCatalogue(),
+            retryLabel: "Retry playlists",
+          })
         : null,
       !m.catalogueLoading && !m.catalogueError && c?.matched === 0
-        ? h.p
-            .class("picks-empty")
-            .children("No playlists match. Try another mood, sound or search.")
+        ? Notice(h, {
+            state: "empty",
+            text: "No playlists match. Try another mood, sound or search.",
+          })
         : null,
       c?.nextCursor
-        ? h.button
-            .class("more-playlists")
-            .attr("data-auto-load", String(!m.catalogueLoading && !m.catalogueError))
-            .disabled(m.catalogueLoading || m.catalogueBusy || !!m.catalogueError)
-            .on("click", Message.MorePlaylists())
-            .children(
-              m.catalogueLoading
-                ? "Loading playlists…"
-                : `Load more (${number(c.matched - playlists.length)} remaining)`,
-            )
+        ? ShowMore(h, {
+            label: `Load more (${number(c.matched - playlists.length)} remaining)`,
+            loading: m.catalogueLoading,
+            disabled: m.catalogueLoading || m.catalogueBusy || !!m.catalogueError,
+            auto: !m.catalogueLoading && !m.catalogueError,
+            send: Message.MorePlaylists(),
+          })
         : null,
       c
         ? h.p.class("picks-footnote").children(

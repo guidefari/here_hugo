@@ -259,7 +259,7 @@ const many = Array.from({ length: 95 }, (_, index) => ({
 
 it("bounds the directory to a page and offers letter and page controls", async () => {
   const first = await render("#/labels", "", "name", true, many);
-  expect(first.match(/class="label-card"/g)).toHaveLength(40);
+  expect(first.match(/class="tile"/g)).toHaveLength(40);
   expect(first).toContain('class="label-letter"');
   expect(first).toContain("95 labels · showing 1 to 40");
   expect(first).toContain("Page 1 of 3");

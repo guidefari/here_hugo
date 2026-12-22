@@ -16,7 +16,10 @@ import { appleArtwork } from "../shared/reminder-artwork";
 import { artFor } from "./listening-art";
 import { albumHref } from "./route";
 import { albumCreditHref, artistCreditHref, namesFor } from "./credit-links";
-import { Message, Room, date, number } from "./room";
+import { Notice, ShowMore } from "./Notice";
+import { PageHeader } from "./PageHeader";
+import { savedTime } from "./saved-row";
+import { Message, Room, number } from "./room";
 import type { Model } from "./room";
 
 const services = {
@@ -49,7 +52,6 @@ function savedRow(
   const link = safeLink(item.url);
   const releaseHref =
     filter.kind === "track" && filter.service === "spotify" ? albumHref(item.albumRef) : null;
-  const savedAt = item.savedAt === null ? null : new Date(item.savedAt).toISOString();
   return {
     id: `saved-${index}`,
     key: String(index),
@@ -72,9 +74,7 @@ function savedRow(
         ? albumCreditHref(item.artist, item.album)
         : null),
     source: null,
-    time: savedAt
-      ? { kind: "saved", iso: savedAt, text: date(savedAt) }
-      : { kind: "unknown", reason: "Save date not provided" },
+    time: savedTime(item.savedAt),
     lead: null,
     plays: null,
     reminderUrl: filter.service === "spotify" || filter.service === "apple_music" ? link : null,
@@ -96,16 +96,13 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
     .attr("tabindex", "-1")
     .class("listening-home")
     .children(
-      h.div
-        .class("view-heading")
-        .children(
-          h.h1.children("Saved"),
+      PageHeader(h, {
+        title: "Saved",
+        meta:
           page && !playlists
-            ? h.p.children(
-                `${number(page.items.length)} loaded${page.nextCursor ? ", more available" : ""}`,
-              )
+            ? `${number(page.items.length)} loaded${page.nextCursor ? ", more available" : ""}`
             : null,
-        ),
+      }),
       h.div
         .class("playlist-search-row saved-search")
         .attr("role", "search")
@@ -143,39 +140,32 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
                 .on("input", ({ value }) => change({ q: value })),
         ),
       h.p
-        .class("view-note")
+        .class("page-note")
         .children("Saved music by service. This is the library, not listening history."),
       playlists
-        ? h.p
-            .class("listening-empty")
+        ? h.div
+            .class("notice")
             .children(
-              h.a
-                .class("saved-playlists-link")
-                .attr("href", "#/playlists")
-                .children("Browse Spotify playlists"),
+              h.a.class("button").attr("href", "#/playlists").children("Browse Spotify playlists"),
             )
         : null,
       m.savedError
-        ? h.div
-            .class("listening-notice")
-            .attr("role", "alert")
-            .children(
-              h.p.children(page ? "More results couldn’t load." : "Saved items couldn’t load."),
-              h.button.on("click", Message.RetrySaved()).children("Retry"),
-            )
+        ? Notice(h, {
+            state: "failed",
+            text: page ? "More results couldn’t load." : "Saved items couldn’t load.",
+            retry: Message.RetrySaved(),
+          })
         : null,
       m.savedLoading && !page
-        ? h.p.class("listening-loading").attr("role", "status").children("Loading saved items…")
+        ? Notice(h, { state: "loading", text: "Loading saved items…" })
         : null,
       page?.items.length === 0
-        ? h.p
-            .class("listening-empty")
-            .attr("role", "status")
-            .children(
-              filter.q.trim()
-                ? "No saved items match your search."
-                : `No ${kinds[filter.kind].toLowerCase()} in this collection.`,
-            )
+        ? Notice(h, {
+            state: "empty",
+            text: filter.q.trim()
+              ? "No saved items match your search."
+              : `No ${kinds[filter.kind].toLowerCase()} in this collection.`,
+          })
         : null,
       page && page.items.length > 0
         ? h.section
@@ -187,12 +177,13 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
                 .class("log-list")
                 .children(...page.items.map((item, index) => LogRow(h, savedRow(item, index, m)))),
               page.nextCursor
-                ? h.button
-                    .class("more-listening")
-                    .attr("data-auto-load", "true")
-                    .disabled(m.savedLoading || m.savedError)
-                    .on("click", Message.MoreSaved())
-                    .children(m.savedLoading ? "Loading…" : "Load more")
+                ? ShowMore(h, {
+                    label: "Load more",
+                    loading: m.savedLoading,
+                    disabled: m.savedLoading || m.savedError,
+                    auto: true,
+                    send: Message.MoreSaved(),
+                  })
                 : null,
             )
         : null,

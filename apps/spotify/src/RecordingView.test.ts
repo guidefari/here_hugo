@@ -212,7 +212,7 @@ it("links each edition's own credits and the primary album in the heading", asyn
       ],
     }),
   );
-  const [heading = "", editions = ""] = html.split("Editions");
+  const [heading = "", editions = ""] = html.split("Editions</h2>");
   expect(heading).toContain(artistLink);
   expect(heading).toContain(albumLink("2", "Reissue"));
   expect(heading).not.toContain(albumLink("1", "Album"));
@@ -231,12 +231,16 @@ it("links unproven credits and albums to their name pages", async () => {
   expect(html).not.toContain("#/artist?");
   expect(html).not.toContain("#/album?");
   expect(html).toContain('href="#/credit?artist=Singer">Singer</a>');
-  expect(html).toContain('<p><a href="#/credit?artist=Singer&amp;album=Album">Album</a></p>');
+  expect(html).toContain(
+    '<p class="page-release"><a href="#/credit?artist=Singer&amp;album=Album">Album</a></p>',
+  );
 });
 
 it("never puts a primary album ref on another edition's label", async () => {
   const html = await render(Response.json({ ...page, primaryAlbumRef: spotifyRef("2") }));
-  expect(html).toContain('<p><a href="#/credit?artist=Singer&amp;album=Album">Album</a></p>');
+  expect(html).toContain(
+    '<p class="page-release"><a href="#/credit?artist=Singer&amp;album=Album">Album</a></p>',
+  );
   expect(html).not.toContain("#/album?");
 });
 

@@ -152,7 +152,7 @@ export function mountReminders(
         element(
           "main",
           "listening-home reminder-upcoming",
-          element("div", "view-heading", element("h1", "", "Upcoming")),
+          element("div", "page-header", element("h1", "", "Upcoming")),
           element(
             "p",
             "reminder-empty",

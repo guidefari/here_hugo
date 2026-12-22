@@ -118,7 +118,7 @@ it("shows distinct unavailable, unready and failed states with retry, without cl
     const html = await render({ ...model, artistStatus: status });
     expect(html).toContain(text);
     expect(html).toContain(">Retry</button>");
-    expect(html).not.toContain("0 confirmed saved songs");
+    expect(html).not.toContain("0 saved songs");
   }
   const malformed = await render({ ...model, artistTarget: null, artistStatus: "unavailable" });
   expect(malformed).toContain("artist link is unavailable");
@@ -207,15 +207,14 @@ it("shows scoped saved songs, distinct edition identities and shared-credit coun
   const html = await render({ ...model, artist: page, artistStatus: "ready" });
   for (const text of [
     "<h1>Earth, Wind &amp; Fire</h1>",
-    "Saved Spotify library",
-    "21 confirmed saved songs",
-    "2 saved album editions",
-    "Only saved songs with confirmed artist credits are included.",
-    "1 matching saved song",
-    "2 matching saved songs",
-    "Also credited with in your saved songs",
-    "3 shared saved songs",
-    "2 shared saved songs",
+    "21 saved songs",
+    "21 songs with a confirmed credit",
+    "From songs you’ve saved or played, not full albums",
+    ">1 saved song<",
+    ">2 saved songs<",
+    "Shared credits on your saved songs",
+    ">3 songs<",
+    ">2 songs<",
     `href="${page.url}"`,
     `href="#/album?service=spotify&amp;id=${secondAlbum.id}"`,
     `href="#/artist?service=spotify&amp;id=${other.id}"`,
@@ -225,7 +224,7 @@ it("shows scoped saved songs, distinct edition identities and shared-credit coun
   ]) {
     expect(html).toContain(text);
   }
-  expect(html.match(/<strong>Shared edition title<\/strong>/g)).toHaveLength(2);
+  expect(html.match(/>Shared edition title<\/a><\/strong>/g)).toHaveLength(2);
   expect(html).not.toContain('src="http');
   expect(html).not.toContain("Biography");
   expect(html).not.toContain("discography");
@@ -235,12 +234,12 @@ it("shows scoped saved songs, distinct edition identities and shared-credit coun
 
 it("keeps larger edition and collaborator collections reachable behind bounded native disclosures", async () => {
   const { model } = await initial();
-  const albums = Array.from({ length: 7 }, (_, index) => ({
+  const albums = Array.from({ length: 13 }, (_, index) => ({
     ref: { ...album, id: String(index).padStart(22, "0") },
     title: `Edition ${index}`,
     savedSongs: 1,
   }));
-  const collaborators = Array.from({ length: 9 }, (_, index) => ({
+  const collaborators = Array.from({ length: 13 }, (_, index) => ({
     ref: { ...other, id: String(index).padStart(22, "0"), name: `Credit ${index}` },
     savedSongs: 1,
   }));
@@ -249,10 +248,10 @@ it("keeps larger edition and collaborator collections reachable behind bounded n
     artist: { ...page, albums, collaborators },
     artistStatus: "ready",
   });
-  expect(html).toContain("<summary>Show 1 more saved editions</summary>");
-  expect(html).toContain("<summary>Show 1 more shared credits</summary>");
-  expect(html).toContain("Edition 6");
-  expect(html).toContain("Credit 8");
+  expect(html).toContain("<summary>Show 1 more album</summary>");
+  expect(html).toContain("<summary>Show 1 more artist</summary>");
+  expect(html).toContain("Edition 12");
+  expect(html).toContain("Credit 12");
   expect(html.match(/<details/g)).toHaveLength(2);
 });
 
@@ -321,7 +320,7 @@ it("uses revision append and retry, clears unavailable data and restarts conflic
       result: { status: "ready", page: refreshed },
     }),
   );
-  expect(await render(story.model)).toContain("19 confirmed saved songs");
+  expect(await render(story.model)).toContain("19 saved songs");
   const clearedStatuses: Array<"unavailable" | "syncing"> = ["unavailable", "syncing"];
   for (const status of clearedStatuses) {
     const clear = Story.start(App, {});
@@ -403,7 +402,7 @@ it("offers a neutral back link that falls back to Saved on artist and album page
   const { model } = await initial();
   for (const view of ["artist", "album"] as const) {
     expect(await render(model, view)).toMatch(
-      /<a class="album-back" href="#\/saved" data-back(="")?>Back<\/a>/,
+      /<a class="back-link" href="#\/saved" data-back(="")?>Back<\/a>/,
     );
   }
 });

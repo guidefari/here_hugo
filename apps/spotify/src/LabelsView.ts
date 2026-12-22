@@ -3,7 +3,7 @@ import type { LabelFacts, LabelLibrary } from "../shared/labels";
 import { coverUrl } from "./cover-url";
 import { reminderArtwork } from "../shared/reminder-artwork";
 import { remindersEnabled, safeLink } from "./data";
-import { CreditName } from "./CreditName";
+import { MusicLink } from "./MusicLink";
 import {
   albumCreditHref,
   artistCreditHref,
@@ -18,6 +18,11 @@ import { ReminderAction } from "./ReminderAction";
 import { Cover, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { labelHref } from "./route";
+import { CoverTile, TileGrid } from "./CoverTile";
+import { count, meta } from "./counts";
+import { Notice } from "./Notice";
+import { PageHeader, binOf } from "./PageHeader";
+import { Divider } from "./PageSection";
 import { LabelEnrichmentStatus } from "./LabelEnrichmentStatus";
 import "./labels.css";
 
@@ -68,19 +73,17 @@ const rosterOf = (label: Label, limit: number, commaNames: ReadonlyArray<string>
 const Roster = Room.fragment((h, artists: ReadonlyArray<string>) =>
   artists.flatMap((artist, index) => [
     index ? ", " : "",
-    CreditName(h, artist, artistCreditHref(artist)),
+    MusicLink(h, artist, artistCreditHref(artist)),
   ]),
 );
 
-const Mosaic = Room.fragment((h, input: { label: Label; size: "small" | "large" }) => {
-  const sources = coversOf(input.label, 4);
-  const size = input.size === "large" && sources.length === 1 ? 640 : 300;
-  const covers = sources.flatMap((source) => coverUrl(source, size) ?? []);
+const Mosaic = Room.fragment((h, label: Label) => {
+  const covers = coversOf(label, 4).flatMap((source) => coverUrl(source, 300) ?? []);
   return h.span
-    .class(`crate crate-${input.size} crate-${Math.max(1, covers.length)}`)
+    .class(`crate crate-${Math.max(1, covers.length)}`)
     .attr("aria-hidden", "true")
     .children(
-      h.span.class("crate-letter").children(input.label.name.slice(0, 1)),
+      h.span.class("crate-letter").children(label.name.slice(0, 1)),
       ...covers.map((cover) =>
         h.img
           .key(cover)
@@ -135,9 +138,6 @@ function directory(library: Library) {
   indexes.set(library, labels);
   return labels;
 }
-
-const releaseCount = (label: Label) =>
-  `${number(label.releases.size)} ${label.releases.size === 1 ? "release" : "releases"}`;
 
 const pageSize = 40;
 const letters = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -255,8 +255,9 @@ const Directory = Room.fragment(
             : "No labels match your search.",
         ),
       LabelsStatus(h, { failed: false, indexing: input.indexing }),
-      h.ol.class("label-directory").children(
-        ...shown.flatMap(([key, label], index) => {
+      TileGrid(
+        h,
+        shown.flatMap(([key, label], index) => {
           const letter = letterOf(label.name);
           const previous = shown[index - 1];
           const divider =
@@ -265,36 +266,26 @@ const Directory = Room.fragment(
                   .key(`letter-${letter}`)
                   .class("label-letter")
                   .children(
-                    h.div
-                      .class("divider")
-                      .attr("data-tone", String((letters.indexOf(letter) % 4) + 1))
-                      .children(h.h2.children(letter)),
+                    Divider(h, {
+                      label: letter,
+                      note: null,
+                      tone: String((letters.indexOf(letter) % 4) + 1),
+                    }),
                   )
               : null;
           const roster = rosterOf(label, 2, m.creditNames);
           const heard = m.labels?.plays?.[key]?.plays ?? 0;
           return [
             divider,
-            h.li
-              .key(key)
-              .class("label-card")
-              .children(
-                h.a
-                  .attr("href", labelHref(label.name))
-                  .children(
-                    Mosaic(h, { label, size: "small" }),
-                    h.strong.children(label.name),
-                    h.span.children(
-                      [
-                        releaseCount(label),
-                        heard ? `${number(heard)} ${heard === 1 ? "play" : "plays"}` : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · "),
-                    ),
-                  ),
-                roster.length ? h.p.class("label-card-roster").children(Roster(h, roster)) : null,
-              ),
+            CoverTile(h, {
+              key,
+              title: label.name,
+              href: labelHref(label.name),
+              art: null,
+              picture: Mosaic(h, label),
+              credit: roster.length ? Roster(h, roster) : null,
+              meta: meta(count(label.releases.size, "release"), heard > 0 && count(heard, "play")),
+            }),
           ];
         }),
       ),
@@ -304,11 +295,13 @@ const Directory = Room.fragment(
             .attr("aria-label", "Label pages")
             .children(
               h.button
+                .class("button")
                 .disabled(page === 0)
                 .on("click", Message.PagedLabels({ page: page - 1 }))
                 .children("Previous"),
               h.span.children(`Page ${page + 1} of ${pages}`),
               h.button
+                .class("button")
                 .disabled(page >= pages - 1)
                 .on("click", Message.PagedLabels({ page: page + 1 }))
                 .children("Next"),
@@ -362,7 +355,7 @@ const Facts = Room.fragment((h, facts: LabelFacts | undefined) => {
   );
 });
 
-const LabelHead = Room.fragment((h, input: { label: Label; m: typeof Model.Type }) => {
+const LabelHeader = Room.fragment((h, input: { label: Label; m: typeof Model.Type }) => {
   const { label, m } = input;
   const key = labelKey(label.name);
   const heard = m.labels?.plays?.[key];
@@ -371,36 +364,18 @@ const LabelHead = Room.fragment((h, input: { label: Label; m: typeof Model.Type 
     (sum, release) => sum + release.tracks.size,
     0,
   );
-  return h.div
-    .class("label-head")
-    .children(
-      Mosaic(h, { label, size: "large" }),
-      h.div.children(
-        h.h1.children(label.name),
-        h.p
-          .class("label-facts")
-          .children(
-            [
-              releaseCount(label),
-              tracks ? `${number(tracks)} saved ${tracks === 1 ? "track" : "tracks"}` : "",
-            ]
-              .filter(Boolean)
-              .join(" · "),
-          ),
-        heard?.plays
-          ? h.p
-              .class("label-heard")
-              .children(
-                `${number(heard.plays)} ${heard.plays === 1 ? "play" : "plays"} from this label`,
-                heard.last ? ` · last played ${heardDate.format(heard.last)}` : "",
-              )
-          : null,
-        roster.length
-          ? h.p.class("label-roster").children(h.span.children("Artists "), Roster(h, roster))
-          : null,
-        Facts(h, m.labels?.facts?.[key]),
-      ),
-    );
+  return PageHeader(h, {
+    title: label.name,
+    art: binOf(coversOf(label, 5)),
+    release: roster.length ? Roster(h, roster) : null,
+    meta: meta(
+      count(label.releases.size, "release"),
+      tracks > 0 && count(tracks, "saved track"),
+      heard ? heard.plays > 0 && count(heard.plays, "play") : null,
+      heard?.last ? `last played ${heardDate.format(heard.last)}` : null,
+    ),
+    details: Facts(h, m.labels?.facts?.[key]),
+  });
 });
 
 type GroupInput = { release: Release; commaNames: ReadonlyArray<string> };
@@ -411,59 +386,64 @@ const ReleaseGroup = Room.fragment((h, { release, commaNames }: GroupInput) => {
   const [solo, spotify = false] = artists.size === 1 && artist ? artist : [];
   const credit = solo ? albumCreditHref(solo, credited) : null;
   const external = credit ? safeLink(url) : null;
-  return h.section.key(url).children(
-    h.div.class("label-release").children(
-      Cover(h, image, album),
-      h.div.children(
-        h.h2.children(credit ? CreditName(h, album, credit) : ProviderTitle(h, album, url)),
-        h.p.children(
-          solo
-            ? ArtistCredit(h, solo, undefined, namesFor(spotify, commaNames))
-            : `${number(tracks.size)} saved tracks`,
+  return h.section
+    .key(url)
+    .class("release")
+    .children(
+      h.div.class("label-release").children(
+        Cover(h, image, album),
+        h.div.children(
+          h.h2
+            .class("release-title")
+            .children(credit ? MusicLink(h, album, credit) : ProviderTitle(h, album, url)),
+          h.p.children(
+            solo
+              ? ArtistCredit(h, solo, undefined, namesFor(spotify, commaNames))
+              : `${number(tracks.size)} saved tracks`,
+          ),
+          external
+            ? h.p.children(
+                ProviderTitle(h, `Open on ${providerName(external) ?? "Bandcamp"}`, external),
+              )
+            : null,
+          source ? h.p.children(ProviderTitle(h, "Label credit from Bandcamp", source)) : null,
         ),
-        external
-          ? h.p.children(
-              ProviderTitle(h, `Open on ${providerName(external) ?? "Bandcamp"}`, external),
+        remindersEnabled
+          ? ReminderAction(
+              h,
+              {
+                kind: url.includes(".bandcamp.com/track/") ? "track" : "album",
+                title: album,
+                url: safeLink(url),
+              },
+              true,
             )
           : null,
-        source ? h.p.children(ProviderTitle(h, "Label credit from Bandcamp", source)) : null,
       ),
-      remindersEnabled
-        ? ReminderAction(
-            h,
-            {
-              kind: url.includes(".bandcamp.com/track/") ? "track" : "album",
-              title: album,
-              url: safeLink(url),
-            },
-            true,
+      tracks.size
+        ? h.ol.class("log-list bare untimed").children(
+            ...[...tracks.values()].map((track, index) =>
+              LogRow(h, {
+                id: `label-${url.replaceAll(/[^a-z0-9]/gi, "-").slice(-30)}-${index}`,
+                key: track.url,
+                kind: "track",
+                title: track.title,
+                href: track.url,
+                art: null,
+                bare: true,
+                credit: track.artist,
+                commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
+                release: "",
+                source: null,
+                time: null,
+                lead: null,
+                plays: null,
+                reminderUrl: safeLink(track.url),
+              }),
+            ),
           )
         : null,
-    ),
-    tracks.size
-      ? h.ol.class("log-list").children(
-          ...[...tracks.values()].map((track, index) =>
-            LogRow(h, {
-              id: `label-${url.replaceAll(/[^a-z0-9]/gi, "-").slice(-30)}-${index}`,
-              key: track.url,
-              kind: "track",
-              title: track.title,
-              href: track.url,
-              art: null,
-              tag: "no-cover",
-              credit: track.artist,
-              commaNames: namesFor(isSpotifyUrl(track.url), commaNames),
-              release: "",
-              source: null,
-              time: null,
-              lead: null,
-              plays: null,
-              reminderUrl: safeLink(track.url),
-            }),
-          ),
-        )
-      : null,
-  );
+    );
 });
 
 export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
@@ -474,20 +454,16 @@ export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
   return h.main
     .id("main")
     .attr("tabindex", "-1")
-    .class("listening-home recording labels")
+    .class("listening-home labels")
     .children(
       labelName ? h.a.class("back-link").attr("href", "#/labels").children("All labels") : null,
       label
-        ? LabelHead(h, { label, m })
-        : h.div
-            .class("view-heading")
-            .children(
-              h.h1.children(labelName ?? "Labels"),
-              labelName ? null : h.p.children("Credited on releases in the saved library"),
-            ),
-      labelsStatus === "loading"
-        ? h.p.class("listening-loading").attr("role", "status").children("Loading labels…")
-        : null,
+        ? LabelHeader(h, { label, m })
+        : PageHeader(h, {
+            title: labelName ?? "Labels",
+            meta: labelName ? null : "Credited on releases in the saved library",
+          }),
+      labelsStatus === "loading" ? Notice(h, { state: "loading", text: "Loading labels…" }) : null,
       labelsStatus === "failed" || (indexing && labelName)
         ? LabelsStatus(h, { failed: labelsStatus === "failed", indexing })
         : null,
@@ -501,9 +477,10 @@ export const LabelsView = Room.fragment((h, m: typeof Model.Type) => {
           )
         : null,
       labelsStatus === "ready" && !indexing && (!index?.size || (labelName && !label))
-        ? h.p
-            .class("listening-empty")
-            .children(labelName ? "No releases found for this label." : "No label credits yet.")
+        ? Notice(h, {
+            state: "empty",
+            text: labelName ? "No releases found for this label." : "No label credits yet.",
+          })
         : null,
     );
 });

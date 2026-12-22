@@ -105,7 +105,6 @@ it("shows exact stored credits, saved-only scope, provider and recording links w
   const { model } = await initial();
   const html = await render({ ...model, album: page, albumStatus: "ready" });
   expect(html).toContain(`<h1>${page.title}</h1>`);
-  expect(html).toContain("Saved song credits");
   expect(html).toContain(
     '<li><a href="#/credit?artist=Earth%2C+Wind+%26+Fire">Earth, Wind &amp; Fire</a></li>',
   );
@@ -129,7 +128,7 @@ it("prefers the edition's own artwork and otherwise uses the exact album cover",
   });
   expect(
     known.match(new RegExp(`src="/api/covers/image\\?src=${encodeURIComponent(image)}`, "g")),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
   expect(known).not.toContain("/api/covers/spotify/");
   const unsafe = await render({
     ...model,
@@ -137,7 +136,7 @@ it("prefers the edition's own artwork and otherwise uses the exact album cover",
     albumStatus: "ready",
   });
   expect(unsafe).not.toContain("evil.org");
-  expect(unsafe).toContain(`src="/api/covers/spotify/album/${id}?size=300"`);
+  expect(unsafe).toContain(`src="/api/covers/spotify/album/${id}?size=640"`);
 });
 
 it("distinguishes loading, malformed links, missing saves, cache unready and read failure with retry", async () => {

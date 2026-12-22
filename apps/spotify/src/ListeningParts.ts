@@ -1,4 +1,4 @@
-import { Room, Cover, number } from "./room";
+import { Room } from "./room";
 import { listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningRank } from "../../../packages/spotify-api/listening";
 import { artFor } from "./listening-art";
@@ -6,8 +6,10 @@ import { pickArt } from "./cover-url";
 import type { RecentEntry, RecentHeading, RecentRow } from "./recent-feed";
 import { ReminderAction } from "./ReminderAction";
 import { albumHref } from "./route";
+import { CoverTile, TileGrid } from "./CoverTile";
+import { count } from "./counts";
+import { Divider } from "./PageSection";
 import { ArtistCredit } from "./ArtistCredit";
-import { CreditName } from "./CreditName";
 import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
 import { remindersEnabled } from "./data";
 import { LogRow } from "./LogRow";
@@ -63,24 +65,7 @@ export const Captions = Room.fragment((h, labels: ReadonlyArray<string>) =>
 
 export const feedCaptions = ["Title and artist", "Time"];
 
-export const BlockCaption = Room.fragment((h, input: { title: string; note: string | null }) =>
-  h.div
-    .class("block-caption")
-    .children(h.h2.children(input.title), input.note ? h.p.children(input.note) : null),
-);
-
 const dayTones = ["1", "2", "3", "4"];
-
-export const Divider = Room.fragment(
-  (h, input: { label: string; note: string | null; tone: string; level?: "h2" | "h3" }) =>
-    h.div
-      .class("divider")
-      .attr("data-tone", input.tone)
-      .children(
-        (input.level === "h3" ? h.h3 : h.h2).children(input.label),
-        input.note ? h.span.children(input.note) : null,
-      ),
-);
 
 const Heading = Room.fragment((h, input: { row: RecentHeading; tone: string }) =>
   input.row.group
@@ -135,51 +120,45 @@ export const RecentList = Room.fragment(
 );
 
 export const AlbumGrid = Room.fragment(
-  (h, input: { items: ReadonlyArray<Rank>; artwork: Artwork; commaNames: ReadonlyArray<string> }) =>
-    h.ol.class("album-grid").children(
-      ...input.items.map((entry, index) =>
-        h.li
-          .key(`${entry.sample}:${entry.title}:${entry.detail}`)
-          .class("album-tile")
-          .children(
-            Cover(
-              h,
-              pickArt(artFor(input.artwork, entry.sample), entry.albumRef, entry.sample),
-              entry.title || "Untitled",
-              index < 6,
-            ),
-            h.div.class("album-caption").children(
-              h.strong.children(
-                CreditName(
-                  h,
-                  entry.title || "Untitled",
-                  albumHref(entry.albumRef) ?? albumCreditHref(entry.detail, entry.title),
-                ),
-              ),
-              h.span.children(
-                ArtistCredit(
-                  h,
-                  entry.detail,
-                  entry.artistRefs,
-                  namesFor(isSpotifySample(entry.sample), input.commaNames),
-                ),
-              ),
-              h.span.class("album-stats").children(
-                h.span
-                  .class("album-rank")
-                  .attr("aria-hidden", "true")
-                  .children(`No. ${index + 1}`),
-                h.span
-                  .class("album-plays")
-                  .children(`${number(entry.plays)} ${entry.plays === 1 ? "play" : "plays"}`),
-              ),
-            ),
-            remindersEnabled
+  (
+    h,
+    input: {
+      items: ReadonlyArray<Rank>;
+      artwork: Artwork;
+      commaNames: ReadonlyArray<string>;
+      layout?: "wall" | "rack";
+    },
+  ) => {
+    const { items, artwork, commaNames, layout = "wall" } = input;
+    return TileGrid(
+      h,
+      items.map((entry, index) => {
+        const title = entry.title || "Untitled";
+        const internal = albumHref(entry.albumRef) ?? albumCreditHref(entry.detail, entry.title);
+        return CoverTile(h, {
+          key: `${entry.sample}:${entry.title}:${entry.detail}`,
+          title,
+          href: internal ?? listeningLink(entry.uri),
+          external: !internal,
+          art: pickArt(artFor(artwork, entry.sample), entry.albumRef, entry.sample),
+          eager: index < 6,
+          credit: ArtistCredit(
+            h,
+            entry.detail,
+            entry.artistRefs,
+            namesFor(isSpotifySample(entry.sample), commaNames),
+          ),
+          rank: layout === "wall" ? index + 1 : null,
+          meta: count(entry.plays, "play"),
+          extra:
+            remindersEnabled && layout === "wall"
               ? ReminderAction(h, { kind: "album", title: entry.title }, true)
               : null,
-          ),
-      ),
-    ),
+        });
+      }),
+      layout,
+    );
+  },
 );
 
 export const rankRows = (

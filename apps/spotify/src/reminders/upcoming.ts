@@ -462,7 +462,7 @@ export function createUpcoming(
     const heading = element("h1", "", "Upcoming");
     heading.tabIndex = -1;
     const add = button("Remind me", () => openComposer(add), true);
-    const title = element("div", "view-heading reminder-view-heading", heading);
+    const title = element("div", "page-header reminder-view-heading", heading);
     if (session?.connected) {
       title.append(add);
     }
