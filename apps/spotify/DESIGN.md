@@ -397,6 +397,10 @@ Sleeve, title, credit, then muted counts; charts add the rank in ink. The title 
 
 A label page is a wall of small covers (`thumbs` layout, 132px minimum, three across on phones), never a stack of open track lists. Picking a cover opens one panel under its row: large sleeve, title, credit, links and songs. The sleeve grows from tile to panel with a view transition, and the open release lives in the URL, so back closes it and a link can point at it. Only one release is open at a time.
 
+### Remember These
+
+Home offers eight albums the owner once played often and has left alone for six months, as one `rack` row between On rotation and the log. "Show others" in the divider swaps the row in place. The choice changes daily. Its space is held while it loads so the log never moves, and the whole section disappears when there is nothing to suggest.
+
 ### Label Crates
 
 Each label is a crate: a square (4px corner, shelf shadow) filled with a cover mosaic of its real release artwork, one, two (side by side), three (one large left, two stacked right) or four (2x2), or a wide initial letter in muted when no artwork exists. Name in 650 below, counts in muted small. Hover lifts the crate 3px. Sourced external links are small sleeve-stock chips with the shelf shadow; the source citation is an underlined muted link.

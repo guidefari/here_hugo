@@ -6,6 +6,7 @@ import { Effect, Schema } from "effect";
 import {
   EntityKind,
   EntityPage,
+  ForgottenPage,
   ListeningArchivePage,
   ListeningPage,
 } from "../../../packages/spotify-api/listening";
@@ -87,6 +88,8 @@ export const Model = Schema.Struct({
   entitiesError: Schema.Boolean,
   listening: Schema.NullOr(ListeningArchivePage),
   rotation: Schema.NullOr(ListeningPage),
+  forgotten: Schema.NullOr(ForgottenPage),
+  forgottenTurn: Schema.Int,
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
@@ -162,6 +165,8 @@ export const Message = UiSchema.TaggedEnum({
   LoadedTimeline: { page: TimelinePage, cursor: Schema.NullOr(Schema.String) },
   TimelineFailed: { day: Schema.String },
   MoreTimeline: {},
+  LoadedForgotten: { page: ForgottenPage },
+  TurnedForgotten: {},
   LoadedRotation: { page: Schema.NullOr(ListeningPage) },
   LoadedAppleDay: { day: Schema.String, observations: Schema.Array(Observation) },
   LoadedEntities: { page: EntityPage, append: Schema.Boolean },
@@ -335,6 +340,22 @@ export const LoadRotation = Command.make("room/LoadRotation", { args: {}, mode: 
     Effect.match({
       onSuccess: (page) => Message.LoadedRotation({ page }),
       onFailure: () => Message.LoadedRotation({ page: null }),
+    }),
+  ),
+);
+export const LoadForgotten = Command.make("room/LoadForgotten", { args: {}, mode: "switch" }, () =>
+  Effect.tryPromise(async (signal) => {
+    const response = await fetch("/api/listening/forgotten", {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    });
+    if (!response.ok) {
+      throw Error("Forgotten albums unavailable");
+    }
+    return Schema.decodeUnknownSync(ForgottenPage)(await response.json());
+  }).pipe(
+    Effect.match({
+      onSuccess: (page) => Message.LoadedForgotten({ page }),
+      onFailure: () => Message.LoadedForgotten({ page: { albums: [] } }),
     }),
   ),
 );

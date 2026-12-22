@@ -141,6 +141,20 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
 .section > .divider + .tiles {
   margin-top: var(--space-5);
 }
+.divider > .divider-action {
+  flex: none;
+  min-height: var(--space-9);
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border: 0;
+  color: var(--ink);
+  background: none;
+  font-size: var(--t-small);
+  font-weight: 650;
+}
+.divider-action:hover {
+  text-decoration: underline;
+}
 .show-rest {
   margin-top: var(--space-4);
 }

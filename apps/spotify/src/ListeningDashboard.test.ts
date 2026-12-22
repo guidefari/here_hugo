@@ -39,14 +39,17 @@ const page = {
   },
 };
 
-async function render(listening: typeof Model.Type.listening) {
+async function render(
+  listening: typeof Model.Type.listening,
+  extra: Partial<typeof Model.Type> = {},
+) {
   vi.stubGlobal("location", new URL("https://example.org/#/recent"));
   const { model } = await Effect.runPromise(HtmlServer.renderToHtml(App, {}));
   if (!model) {
     throw Error("Missing initial model");
   }
   const fixture = Room.make({
-    init: () => ({ ...model, listening, listeningLoading: false }),
+    init: () => ({ ...model, listening, listeningLoading: false, ...extra }),
     update: ($) => $.model,
     view: (h, m) => RecentView(h, m),
   });
@@ -84,4 +87,29 @@ it("shows what is on the deck before the log", async () => {
   const html = await render(page);
   expect(html).toContain('class="stand is-last"');
   expect(html.indexOf("stand-title")).toBeLessThan(html.indexOf("Just played"));
+});
+
+it("suggests forgotten albums a shelf at a time and stays quiet without any", async () => {
+  expect(await render(page)).toMatch(/aria-hidden="true"[^]*Remember these\?/);
+  expect(await render(page, { forgotten: { albums: [] } })).not.toContain("Remember these?");
+  const albums = Array.from({ length: 10 }, (_, index) => ({
+    title: `Old album ${index}`,
+    detail: "Singer",
+    uri: null,
+    sample: `spotify:track:${id}`,
+    plays: 40,
+    last: Date.UTC(2022, 4, 31),
+  }));
+  const first = await render(page, { forgotten: { albums } });
+  expect(first).toContain("Remember these?");
+  expect(first.match(/>Old album \d<\/a>/g)).toHaveLength(8);
+  expect(first).toContain("40 plays");
+  expect(first).toContain("Last in May 2022");
+  expect(first).toContain('href="#/credit?artist=Singer&amp;album=Old+album+0"');
+  expect(first).toContain(`/api/covers/spotify/track/${id}`);
+  const second = await render(page, { forgotten: { albums }, forgottenTurn: 1 });
+  expect(second.match(/>Old album \d<\/a>/g)).toEqual([">Old album 8</a>", ">Old album 9</a>"]);
+  expect(
+    (await render(page, { forgotten: { albums }, forgottenTurn: 2 })).match(/Old album 0/g),
+  ).not.toBeNull();
 });

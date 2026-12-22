@@ -37,6 +37,8 @@ export const ListeningRank = Schema.Struct({
   albumRef: Schema.optionalKey(LibraryAlbumRef),
   artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
 });
+export const ForgottenAlbum = Schema.Struct({ ...ListeningRank.fields, last: Schema.Int });
+export const ForgottenPage = Schema.Struct({ albums: Schema.Array(ForgottenAlbum) });
 export const ListeningSummary = Schema.Struct({
   plays: Schema.Int,
   tracks: Schema.Int,

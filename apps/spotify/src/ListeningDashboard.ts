@@ -5,6 +5,7 @@ import { Notice, ShowMore } from "./Notice";
 import { ListeningStatus } from "./ListeningStatus";
 import { ListeningControls } from "./ListeningControls";
 import { recentFeed } from "./recent-feed";
+import { Forgotten } from "./Forgotten";
 import { Rotation, Stand } from "./NowSpinning";
 
 export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
@@ -18,6 +19,7 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
     .children(
       h.h1.class("visually-hidden").children("Listening"),
       h.div.class("counter").children(Stand(h, { m, rows }), Rotation(h, m)),
+      Forgotten(h, m),
       h.div
         .class("bin-head")
         .children(h.p.class("bin-title").children("Just played"), ListeningControls(h, m)),

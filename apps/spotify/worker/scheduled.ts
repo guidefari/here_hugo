@@ -16,6 +16,7 @@ import { countLabelPlays } from "./label-plays";
 import { labelCandidates, labelItems } from "./record-labels";
 import { backfillCovers } from "./cover-backfill";
 import type { CoverBucket } from "./covers";
+import { findForgottenAlbums } from "./forgotten";
 import { cleanupListener } from "./listener";
 import type { ListenerEnv } from "./listener/config";
 import { reporter } from "./monitor/collectors";
@@ -88,7 +89,15 @@ export async function scheduled(
         await countLabelPlays(store, db, library.items, now).catch(warn("Label plays unavailable"));
       },
     ],
-    [4, () => pollEvidence(store, now, report).catch(warn("Listening evidence unavailable"))],
+    [
+      4,
+      async () => {
+        await pollEvidence(store, now, report).catch(warn("Listening evidence unavailable"));
+        if (db) {
+          await findForgottenAlbums(store, db, now).catch(warn("Forgotten albums unavailable"));
+        }
+      },
+    ],
   ]);
   if (db) {
     everyFiveMinutes.set(0, () => pollHistory(store, db));

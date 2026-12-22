@@ -9,6 +9,7 @@ import {
   LoadTimeline,
   LoadAppleDay,
   LoadRotation,
+  LoadForgotten,
   LoadRecording,
   LoadAlbum,
   LoadArtist,
@@ -294,6 +295,8 @@ export const App = Room.make({
       entitiesError: false,
       listening: null,
       rotation: null,
+      forgotten: null,
+      forgottenTurn: 0,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
@@ -347,7 +350,8 @@ export const App = Room.make({
       Match.whenOr("artists", "albums", "tracks", (kind) =>
         shelved.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
       ),
-      Match.whenOr("recent", "history", "playlists", "upcoming", () => shelved),
+      Match.when("recent", () => shelved.run(LoadForgotten.make({}))),
+      Match.whenOr("history", "playlists", "upcoming", () => shelved),
       Match.exhaustive,
     );
     return broadcast ? ready : ready.run(LoadArchive.make({}));
@@ -451,15 +455,17 @@ export const App = Room.make({
                 .evolve({ entities: null, entitiesLoading: true, entitiesError: false })
                 .run(LoadEntities.make({ kind, month, cursor: null, append: false })),
         ),
-        Match.whenOr("recent", "history", "playlists", "upcoming", () =>
-          $.model.catalogue || $.model.catalogueLoading || view === "history"
-            ? step
-            : step
+        Match.whenOr("recent", "history", "playlists", "upcoming", () => {
+          const next =
+            view === "recent" && !$.model.forgotten ? step.run(LoadForgotten.make({})) : step;
+          return $.model.catalogue || $.model.catalogueLoading || view === "history"
+            ? next
+            : next
                 .evolve({ catalogueLoading: true })
                 .run(
                   LoadCatalogue.make({ filter: $.model.publicFilter, cursor: null, append: false }),
-                ),
-        ),
+                );
+        }),
         Match.exhaustive,
       );
     },
@@ -825,6 +831,8 @@ export const App = Room.make({
       );
     },
     LoadedRotation: ($, { page }) => (page ? $.evolve({ rotation: page }) : $),
+    LoadedForgotten: ($, { page }) => $.evolve({ forgotten: page }),
+    TurnedForgotten: ($) => $.evolve({ forgottenTurn: (turn) => turn + 1 }),
     LoadedAppleDay: ($, { day, observations }) =>
       $.evolve({ appleSeen: (seen) => ({ ...seen, [day]: observations }) }),
     ListeningFailed: ($) => $.evolve({ listeningLoading: false, listeningError: true }),

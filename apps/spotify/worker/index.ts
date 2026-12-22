@@ -30,6 +30,7 @@ import { libraryAlbum } from "./library-album";
 import { libraryArtist } from "./library-artist";
 import { creditNames, libraryCredit } from "./library-credit";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
+import { forgottenAlbums } from "./forgotten";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
 import { loadLikeAssociations, playRefs } from "./listening-refs";
@@ -166,6 +167,9 @@ export default {
     }
     if (pathname === "/api/listening/entities") {
       return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), artwork);
+    }
+    if (pathname === "/api/listening/forgotten") {
+      return forgottenAlbums(request, env.CURRENT, Date.now());
     }
     if (pathname === "/api/listening") {
       return listening(request, env.HISTORY, env.CURRENT, Date.now(), artwork);

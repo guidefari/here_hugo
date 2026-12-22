@@ -8,6 +8,7 @@ type DividerInput = {
   readonly note: string | null;
   readonly tone: string;
   readonly level?: "h2" | "h3";
+  readonly action?: Slot;
 };
 
 export const Divider = Room.fragment((h, input: DividerInput) =>
@@ -17,6 +18,7 @@ export const Divider = Room.fragment((h, input: DividerInput) =>
     .children(
       (input.level === "h3" ? h.h3 : h.h2).children(input.label),
       input.note ? h.span.children(input.note) : null,
+      input.action,
     ),
 );
 
@@ -25,6 +27,7 @@ type Input = {
   readonly holds: keyof typeof tones;
   readonly note?: string | null;
   readonly class?: string;
+  readonly action?: Slot;
 };
 
 export const Section = Room.fragment((h, input: Input, content: Slots) =>
@@ -32,7 +35,12 @@ export const Section = Room.fragment((h, input: Input, content: Slots) =>
     .class(input.class ? `section ${input.class}` : "section")
     .attr("aria-label", input.title)
     .children(
-      Divider(h, { label: input.title, note: input.note ?? null, tone: tones[input.holds] }),
+      Divider(h, {
+        label: input.title,
+        note: input.note ?? null,
+        tone: tones[input.holds],
+        action: input.action ?? null,
+      }),
       ...content,
     ),
 );
