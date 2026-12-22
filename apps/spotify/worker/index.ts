@@ -21,6 +21,7 @@ import { labelLibrary } from "./record-labels";
 import { savedLibrary } from "./saved-library";
 import { libraryAlbum } from "./library-album";
 import { libraryArtist } from "./library-artist";
+import { creditNames, libraryCredit } from "./library-credit";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { listeningEntities } from "./listening-entities";
 import { listeningVisibility } from "./listening-visibility";
@@ -141,6 +142,12 @@ export default {
     }
     if (pathname === "/api/listening/library/artist") {
       return libraryArtist(request, env.CURRENT);
+    }
+    if (pathname === "/api/listening/library/credit") {
+      return libraryCredit(request, env.HISTORY, env.CURRENT);
+    }
+    if (pathname === "/api/listening/credit-names") {
+      return creditNames(request, env.CURRENT);
     }
     if (pathname === "/api/listening/entities") {
       return listeningEntities(request, env.HISTORY, env.CURRENT, Date.now(), {
