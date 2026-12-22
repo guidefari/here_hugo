@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { BandcampTrack } from "../../../packages/spotify-api/bandcamp";
+import { BandcampAlbumLink, BandcampTrack } from "../../../packages/spotify-api/bandcamp";
 import type { BandcampNowPlaying, BandcampPlay } from "../../../packages/spotify-api/bandcamp";
 import { Access, AccessOffline, SignInNeeded } from "./access";
 import { bandcampApi, resource } from "./settings";
@@ -12,12 +12,15 @@ const Details = Schema.Struct({
   title: Schema.String,
   tralbum_artist: Schema.String,
   album_title: Schema.NullOr(Schema.String),
+  album_id: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   bandcamp_url: Schema.String,
   art_id: Schema.NullOr(Schema.Int),
   label: Schema.optionalKey(Schema.NullOr(Schema.String)),
   label_id: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   tracks: Schema.NonEmptyArray(Schema.Struct({ duration: Schema.Finite })),
 });
+
+const AlbumDetails = Schema.Struct({ bandcamp_url: Schema.String });
 
 // Bandcamp sets the ID only when the artist's page is linked to that label's own account.
 const labelOf = ({ label, label_id: id }: typeof Details.Type) =>
@@ -32,28 +35,45 @@ const make = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
   const access = yield* Access;
 
-  const lookup = Effect.fn("Room.lookupTrack")((trackId: string) =>
+  const details = (type: "a" | "t", id: string) =>
     http
       .get(`${bandcampApi}/tralbum_details`, {
-        urlParams: { band_id: "1", tralbum_type: "t", tralbum_id: trackId },
+        urlParams: { band_id: "1", tralbum_type: type, tralbum_id: id },
       })
-      .pipe(
-        Effect.flatMap(HttpClientResponse.filterStatusOk),
-        Effect.flatMap(HttpClientResponse.schemaBodyJson(Details)),
-        Effect.flatMap((details) =>
-          Schema.decodeUnknownEffect(BandcampTrack)({
-            trackId,
-            title: details.title.trim(),
-            artist: details.tralbum_artist.trim(),
-            album: details.album_title?.trim() ?? "",
-            url: releaseLink(details.bandcamp_url),
-            artId: details.art_id === null ? null : String(details.art_id),
-            label: labelOf(details),
-            durationMs: Math.round(details.tracks[0].duration * 1000),
-          }),
-        ),
-        Effect.mapError(() => new TrackUnknown()),
+      .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+
+  const albumLink = Effect.fn("Room.albumLink")((id: number) =>
+    details("a", String(id)).pipe(
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(AlbumDetails)),
+      Effect.flatMap(({ bandcamp_url: url }) =>
+        Schema.decodeUnknownEffect(BandcampAlbumLink)(releaseLink(url)),
       ),
+      Effect.timeout("5 seconds"),
+      Effect.orElseSucceed(() => null),
+    ),
+  );
+
+  const lookup = Effect.fn("Room.lookupTrack")(
+    function* (trackId: string) {
+      const track = yield* details("t", trackId).pipe(
+        Effect.flatMap(HttpClientResponse.schemaBodyJson(Details)),
+      );
+      const known = {
+        trackId,
+        title: track.title.trim(),
+        artist: track.tralbum_artist.trim(),
+        album: track.album_title?.trim() ?? "",
+        url: releaseLink(track.bandcamp_url),
+        artId: track.art_id === null ? null : String(track.art_id),
+        label: labelOf(track),
+        durationMs: Math.round(track.tracks[0].duration * 1000),
+      };
+      const albumUrl = track.album_id ? yield* albumLink(track.album_id) : null;
+      return yield* Schema.decodeUnknownEffect(BandcampTrack)(
+        albumUrl === null ? known : { ...known, albumUrl },
+      );
+    },
+    Effect.mapError(() => new TrackUnknown()),
   );
 
   const send = Effect.fn("Room.send")(function* (request: HttpClientRequest.HttpClientRequest) {
