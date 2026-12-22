@@ -122,6 +122,9 @@ function edgeTtl(pathname: string, url: URL, now: number): number {
     const currentMonth = new Date(now).toISOString().slice(0, 7);
     return month && month < currentMonth ? 300 : 45;
   }
+  if (pathname === "/api/listening/saved") {
+    return url.searchParams.get("q")?.trim() ? 30 : 60;
+  }
   if (
     pathname === "/api/listening/recording" ||
     pathname === "/api/listening/library/album" ||
@@ -255,7 +258,7 @@ export default {
       return cached(() => listeningArchive(request, env.HISTORY, current, now, artwork));
     }
     if (pathname === "/api/listening/saved") {
-      return savedLibrary(request, env.HISTORY, current, artwork);
+      return cached(() => savedLibrary(request, env.HISTORY, current, artwork));
     }
     if (pathname === "/api/listening/library/album") {
       return cached(() => libraryAlbum(request, current, env.HISTORY));

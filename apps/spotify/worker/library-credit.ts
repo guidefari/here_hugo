@@ -209,11 +209,16 @@ export function creditNames(request: Request, current: Store) {
   }
   const cached = { ...headers, "Cache-Control": "public, max-age=3600" };
   const read = Effect.fn("Listening.creditNames")(function* () {
-    const hidden = yield* listeningVisibility(current);
-    const raw = yield* Effect.tryPromise({
-      try: () => current.get(artistCreditsKey),
-      catch: () => new ListeningUnavailable(),
-    });
+    const [hidden, raw] = yield* Effect.all(
+      [
+        listeningVisibility(current),
+        Effect.tryPromise({
+          try: () => current.get(artistCreditsKey),
+          catch: () => new ListeningUnavailable(),
+        }),
+      ],
+      { concurrency: "unbounded" },
+    );
     const index = raw === null ? null : yield* parseIndex(raw);
     const concealed = new Set(hidden.tracks);
     if (hidden.albums.length > 0) {
@@ -277,12 +282,15 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
   }
   const selected = target.value;
   const read = Effect.fn("Listening.libraryCredit")(function* () {
-    const hidden = yield* listeningVisibility(current);
-    const index = yield* optionalArtistCredits(current);
-    const commaNames = [
-      ...commaNamesIn(index, () => false),
-      ...(selected.album === null ? [] : yield* rememberedCommaNames(current)),
-    ];
+    const [hidden, index, remembered] = yield* Effect.all(
+      [
+        listeningVisibility(current),
+        optionalArtistCredits(current),
+        selected.album === null ? Effect.succeed([]) : rememberedCommaNames(current),
+      ],
+      { concurrency: "unbounded" },
+    );
+    const commaNames = [...commaNamesIn(index, () => false), ...remembered];
     const split = creditSplitter(index, commaNames);
     const targets =
       selected.album === null

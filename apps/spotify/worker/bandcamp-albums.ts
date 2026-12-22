@@ -68,19 +68,26 @@ export const bandcampAlbumUrl = Effect.fn("BandcampAlbums.url")(function* (
   binding: D1Database | undefined,
   { title, artists, hidden }: Wanted,
 ) {
-  const played = yield* readPlayed(store).pipe(
-    Effect.map(({ albums }) => Object.entries(albums).map(([url, album]) => ({ ...album, url }))),
-    Effect.catchTag("PlayedAlbumsError", () =>
-      Effect.logWarning("Played Bandcamp albums could not be read").pipe(Effect.as([])),
-    ),
-  );
-  const saved = binding
-    ? yield* readSavedBandcampAlbums(binding).pipe(
-        Effect.catchTag("BandcampStorageError", () =>
-          Effect.logWarning("Saved Bandcamp albums could not be read").pipe(Effect.as([])),
+  const [played, saved] = yield* Effect.all(
+    [
+      readPlayed(store).pipe(
+        Effect.map(({ albums }) =>
+          Object.entries(albums).map(([url, album]) => ({ ...album, url })),
         ),
-      )
-    : [];
+        Effect.catchTag("PlayedAlbumsError", () =>
+          Effect.logWarning("Played Bandcamp albums could not be read").pipe(Effect.as([])),
+        ),
+      ),
+      binding
+        ? readSavedBandcampAlbums(binding).pipe(
+            Effect.catchTag("BandcampStorageError", () =>
+              Effect.logWarning("Saved Bandcamp albums could not be read").pipe(Effect.as([])),
+            ),
+          )
+        : Effect.succeed([]),
+    ],
+    { concurrency: "unbounded" },
+  );
   const wanted = normalizeMusicName(title);
   const match = [...played, ...saved].find(
     (album) =>
