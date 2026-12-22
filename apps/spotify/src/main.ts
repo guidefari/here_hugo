@@ -16,12 +16,14 @@ import { production, remindersEnabled } from "./data";
 import { mountReminders } from "./reminders";
 import { watchPlaylistScroll } from "./playlist-scroll";
 import { watchDayKeys } from "./day-keys";
+import { watchScroll } from "./scroll-memory";
 import { watchBackLinks } from "./back-links";
 
 const root = document.getElementById("app");
 if (root) {
   const stopWatching = watchPlaylistScroll(root);
   watchDayKeys(document);
+  watchScroll(window);
   watchBackLinks(window);
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) {

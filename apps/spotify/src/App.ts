@@ -66,12 +66,16 @@ import {
   timelineDay,
 } from "./route";
 import { validDay } from "../shared/timeline";
+import { isReturning } from "./scroll-memory";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
   Effect.sync(() => {
+    if (isReturning()) {
+      return;
+    }
     window.scrollTo({
       top: 0,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -97,7 +101,9 @@ const RevealRelease = Command.make("room/RevealRelease", { args: {} }, () =>
   Effect.callback<void>((resume) => {
     const reveal = () => {
       stop();
-      document.querySelector("#open-release")?.scrollIntoView({ block: "nearest" });
+      if (!isReturning()) {
+        document.querySelector("#open-release")?.scrollIntoView({ block: "nearest" });
+      }
       resume(Effect.void);
     };
     const observer = new MutationObserver(reveal);
