@@ -15,6 +15,13 @@ is playing too, whichever started most recently shows.
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist`.
 3. Sign in on the page that opens, then play a track.
 
+## Update
+
+`BANDCAMP_EXTENSION_HOST=<user@host> bun run ship` builds and copies the files to
+`~/Applications/bandcamp-extension` on that Mac. The extension checks its folder every five minutes.
+When `build.txt` changes and no Bandcamp tab is making sound, it restarts and reconnects open tabs.
+It tries each build once.
+
 It covers bandcamp.com and its subdomains. Shops on their own domains, embedded players and the phone
 app are not covered.
 

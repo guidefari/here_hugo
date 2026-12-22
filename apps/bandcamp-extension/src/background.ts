@@ -7,6 +7,7 @@ import { NowPlaying } from "./now-playing";
 import { Room } from "./room";
 import { Heard, Scrobbler } from "./scrobbler";
 import { LiveStore, SavedStore } from "./state";
+import { resumeAfterUpdate, updateWhenQuiet } from "./updater";
 
 const signInWindow = Layer.sync(SignInWindow, () => ({
   callback: chrome.identity.getRedirectURL(),
@@ -54,7 +55,8 @@ const services = Scrobbler.layer.pipe(
   Layer.provide(NowPlaying.layer),
   Layer.provide(Room.layer),
   Layer.provide(Access.layer),
-  Layer.provide(Layer.mergeAll(stores, signInWindow, http)),
+  Layer.provide(Layer.mergeAll(signInWindow, http)),
+  Layer.provideMerge(stores),
 );
 const runtime = ManagedRuntime.make(services);
 
@@ -86,11 +88,15 @@ const obey = (command: Command) =>
     ),
   );
 
+let signingIn = 0;
 async function answer(command: Command): Promise<Reply> {
+  const connecting = command.command === "connect" ? 1 : 0;
+  signingIn += connecting;
   const failed = await obey(command).then(
     () => false,
     () => true,
   );
+  signingIn -= connecting;
   const view = await runtime.runPromise(
     Effect.gen(function* () {
       return yield* (yield* Scrobbler).view();
@@ -122,12 +128,15 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   return false;
 });
 
+const update = () => (signingIn ? undefined : runtime.runPromise(Effect.ignore(updateWhenQuiet())));
+
 chrome.alarms.onAlarm.addListener(() => {
-  void run((scrobbler) => scrobbler.flush());
+  void run((scrobbler) => scrobbler.flush()).then(update, update);
 });
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   void chrome.alarms.create("send-waiting-plays", { periodInMinutes: 5 });
+  void runtime.runPromise(Effect.ignore(resumeAfterUpdate()));
   if (reason === "install") {
     void chrome.tabs.create({ url: chrome.runtime.getURL("setup.html") });
   }

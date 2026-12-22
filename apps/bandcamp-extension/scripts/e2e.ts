@@ -207,6 +207,13 @@ async function player(attached: boolean) {
 }
 
 try {
+  const settings = await browser.newPage();
+  await settings.goto("chrome://extensions");
+  await settings.evaluate(
+    `chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true })`,
+  );
+  await settings.close();
+
   const setup = await browser.newPage();
   await setup.setViewport({ width: 900, height: 760 });
   await setup.goto(`chrome-extension://${extensionId}/setup.html`);
@@ -221,7 +228,7 @@ try {
   );
   await shoot(setup, "setup-test");
 
-  const popup = await browser.newPage();
+  let popup = await browser.newPage();
   await popup.setViewport({ width: 320, height: 330 });
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
 
@@ -318,6 +325,25 @@ try {
   await shoot(popup, "popup-signed-out");
   await press(popup, "#sign-in");
   await until("signing in again sends the waiting play", () => plays.length === 3);
+
+  const open = await player(true);
+  await Bun.write(join(extension, "build.txt"), "next");
+  const worker = await browser.waitForTarget((target) => target.type() === "service_worker");
+  await (
+    await worker.worker()
+  )?.evaluate(() => chrome.alarms.create("send-waiting-plays", { when: Date.now() }));
+  await until("a new build restarts the extension", () => popup.isClosed(), 60_000);
+  await Bun.sleep(3000);
+  popup = await browser.newPage();
+  await popup.setViewport({ width: 320, height: 330 });
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await open.act("play");
+  await until(
+    "a tab opened before the update still reports",
+    async () => (await text(popup, "#artist")) === "Art Feynman",
+  );
+  await open.page.close();
+  await until("closing it clears the site", () => announced.at(-1)?.state === "stopped");
 
   await press(popup, "#toggle");
   await until("pausing shows it is off", async () =>
