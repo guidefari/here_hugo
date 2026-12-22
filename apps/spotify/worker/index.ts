@@ -19,7 +19,7 @@ import { latestPlayback } from "./bandcamp-playing";
 import { bandcampConnect } from "./bandcamp-connect";
 import { bandcampConnectPath } from "../../../packages/spotify-api/bandcamp";
 import { artworkArchive, covers } from "./covers";
-import type { CoverBucket } from "./covers";
+import type { CoverBucket, CoverImages } from "./covers";
 import { Effect } from "effect";
 import { listening } from "./listening";
 import { listeningArchive } from "./listening-archive";
@@ -45,6 +45,7 @@ interface Environment extends ListenerEnv, BandcampEnv {
   readonly PUBLISH_KEY?: string;
   readonly HISTORY?: D1Database;
   readonly COVERS?: CoverBucket;
+  readonly IMAGES?: CoverImages;
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -110,7 +111,12 @@ export default {
       return env.ASSETS.fetch(request);
     }
     if (pathname.startsWith("/api/covers/")) {
-      return covers(request, env.COVERS, { fetch: (input, init) => fetch(input, init) }, ctx);
+      return covers(
+        request,
+        env.COVERS,
+        { fetch: (input, init) => fetch(input, init), images: env.IMAGES },
+        ctx,
+      );
     }
     if (pathname === bandcampConnectPath) {
       return bandcampConnect(request, (input, init) => fetch(input, init));

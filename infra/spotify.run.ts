@@ -1,4 +1,4 @@
-import { D1, KV, R2, Worker, providers } from "@alchemy.run/cloudflare";
+import { D1, Images, KV, R2, Worker, providers } from "@alchemy.run/cloudflare";
 import { RemovalPolicy, Stack } from "alchemy";
 import { Build } from "alchemy/Command";
 import { map } from "alchemy/Output";
@@ -80,7 +80,13 @@ export default Stack(
     const covers = production
       ? yield* R2.Bucket("Covers", { name: coverArchive }).pipe(RemovalPolicy.protect())
       : R2.Bucket.lookup({ name: coverArchive });
-    const storage = { CURRENT: snapshot, HISTORY: history, COVERS: covers, ...bandcampAccess };
+    const storage = {
+      CURRENT: snapshot,
+      HISTORY: history,
+      COVERS: covers,
+      IMAGES: Images.Images("IMAGES"),
+      ...bandcampAccess,
+    };
     const bindings = listener ? { ...storage, LISTENER_STATE: listener, ...connection } : storage;
     const site = yield* Worker("NowPlaying", {
       name: `here-spotify-${stage}`,
