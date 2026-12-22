@@ -6,6 +6,8 @@ import { Config, Effect, Schema } from "effect";
 import type { Redacted } from "effect";
 import { existingStateStore } from "./state-store.ts";
 
+const coverArchive = "here-spotify-covers-prod";
+
 export default Stack(
   "here-spotify",
   { providers: providers(), state: existingStateStore },
@@ -67,9 +69,9 @@ export default Stack(
       name: `here-spotify-history-${stage}`,
       migrations: "./packages/spotify-api/history-migrations",
     });
-    const covers = yield* R2.Bucket("Covers", {
-      name: `here-spotify-covers-${stage}`,
-    }).pipe(RemovalPolicy.protect());
+    const covers = production
+      ? yield* R2.Bucket("Covers", { name: coverArchive }).pipe(RemovalPolicy.protect())
+      : R2.Bucket.lookup({ name: coverArchive });
     const storage = { CURRENT: snapshot, HISTORY: history, COVERS: covers };
     const bindings = listener ? { ...storage, LISTENER_STATE: listener, ...connection } : storage;
     const site = yield* Worker("NowPlaying", {

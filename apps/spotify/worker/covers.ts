@@ -40,6 +40,8 @@ const types = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "i
 const variants = { "300": "00001e02", "640": "0000b273" };
 const variantPattern =
   /^(https:\/\/(?:i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image\/ab67616d)(?:00001e02|0000b273|00004851)([0-9a-f]{24})$/;
+const spotifyImage =
+  /^https:\/\/(?:i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\/image\/([0-9a-f]{40})$/;
 const resourcePattern = /^\/api\/covers\/spotify\/(album|track)\/([^/]*)$/;
 const spotifyId = /^[a-zA-Z0-9]{22}$/;
 const Size = Schema.Literals(["300", "640"]);
@@ -99,6 +101,8 @@ function parseTarget(url: URL): Target | number {
   }
   return { kind: kind === "album" ? "album" : "track", id, size: size.value };
 }
+
+const identityOf = (source: string) => source.replace(spotifyImage, "spotify:image:$1");
 
 async function digest(value: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -207,7 +211,7 @@ async function load(target: Target, bucket: CoverBucket | undefined, upstream: C
     source = found.image;
   }
   const final = source.replace(variantPattern, `$1${variants[target.size]}$2`);
-  const hash = await digest(final);
+  const hash = await digest(identityOf(final));
   const key = `images/${hash}`;
   const cacheControl =
     target.kind === "image" ? "public, max-age=31536000, immutable" : "public, max-age=2592000";

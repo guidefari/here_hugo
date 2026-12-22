@@ -87,6 +87,15 @@ it("archives an image on the first request and serves it from the bucket afterwa
   expect(provider.redirects).toEqual(["manual"]);
 });
 
+it("stores one copy of a Spotify image whichever host names it", async () => {
+  const provider = upstream();
+  const mirror = small.replace("i.scdn.co", "image-cdn-ak.spotifycdn.com");
+  expect((await get(image(small), provider.source)).status).toBe(200);
+  expect((await get(image(mirror), provider.source)).status).toBe(200);
+  expect(await keys()).toHaveLength(1);
+  expect(provider.calls).toEqual([small]);
+});
+
 it.each(["album", "track"])("resolves a Spotify %s once and reuses the mapping", async (kind) => {
   const provider = upstream();
   const path = `spotify/${kind}/${id}`;
