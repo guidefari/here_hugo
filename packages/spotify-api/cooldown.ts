@@ -1,7 +1,14 @@
 import { Effect, Option, Schema, Semaphore } from "effect";
 import type { Store } from "./token-store";
 
-export const cooldownKey = "spotify:cooldown:v1";
+export const spotifyGroups = ["history", "playback", "likes", "catalog"] as const;
+export type SpotifyGroup = (typeof spotifyGroups)[number];
+export const cooldownKeys: Record<SpotifyGroup, string> = {
+  history: "spotify:cooldown:v2:history",
+  playback: "spotify:cooldown:v2:playback",
+  likes: "spotify:cooldown:v2:likes",
+  catalog: "spotify:cooldown:v1",
+};
 const fallbackMs = 30 * 60 * 1000;
 const Deadline = Schema.Number.check(
   Schema.isInt(),
@@ -14,12 +21,28 @@ const decodeReason = Schema.decodeUnknownOption(
     Schema.Struct({ error: Schema.Struct({ reason: Schema.optionalKey(Schema.String) }) }),
   ),
 );
+export const SpotifyBlock = Schema.Struct({
+  until: Schema.Int,
+  kind: Schema.Literals(["quota", "rate", "unknown"]),
+});
+const decodeBlock = Schema.decodeUnknownOption(Schema.fromJsonString(SpotifyBlock));
 const updates = new WeakMap<Store, Promise<void>>();
 const apiPermit = Semaphore.makeUnsafe(1);
 
-async function deadline(store: Store): Promise<number> {
+export function spotifyGroup(url: URL): SpotifyGroup {
+  const path = url.pathname.replace(/^\/v1/, "");
+  if (path === "/me/player/recently-played") {
+    return "history";
+  }
+  if (path === "/me/player" || path.startsWith("/me/player/")) {
+    return "playback";
+  }
+  return path === "/me" || path.startsWith("/me/") ? "likes" : "catalog";
+}
+
+async function deadline(store: Store, group: SpotifyGroup): Promise<number> {
   try {
-    const stored = await store.get(cooldownKey);
+    const stored = await store.get(cooldownKeys[group]);
     if (stored === null) {
       return 0;
     }
@@ -33,8 +56,12 @@ async function deadline(store: Store): Promise<number> {
   throw new Error("Spotify cooldown storage invalid");
 }
 
-export async function spotifyCooling(store: Store, now: number): Promise<boolean> {
-  return (await deadline(store)) > now;
+export async function spotifyCooling(
+  store: Store,
+  group: SpotifyGroup,
+  now: number,
+): Promise<boolean> {
+  return (await deadline(store, group)) > now;
 }
 
 function retryDeadline(retryAfter: string | null, now: number): number {
@@ -51,15 +78,11 @@ function retryDeadline(retryAfter: string | null, now: number): number {
   return until;
 }
 
-export async function deferSpotify(
-  store: Store,
-  retryAfter: string | null,
-  now: number,
-): Promise<number> {
+async function pause(store: Store, group: SpotifyGroup, wanted: number): Promise<number> {
   const update = (updates.get(store) ?? Promise.resolve()).then(async () => {
-    const until = Math.max(await deadline(store), retryDeadline(retryAfter, now));
+    const until = Math.max(await deadline(store, group), wanted);
     try {
-      await store.put(cooldownKey, JSON.stringify(until));
+      await store.put(cooldownKeys[group], JSON.stringify(until));
     } catch {
       throw new Error("Spotify cooldown storage unavailable");
     }
@@ -75,21 +98,53 @@ export async function deferSpotify(
   return update;
 }
 
-async function recordDetail(store: Store, response: Response, until: number): Promise<void> {
-  let kind = "unknown";
+export function deferSpotify(
+  store: Store,
+  group: SpotifyGroup,
+  retryAfter: string | null,
+  now: number,
+): Promise<number> {
+  return pause(store, group, retryDeadline(retryAfter, now));
+}
+
+async function recordDetail(
+  store: Store,
+  group: SpotifyGroup,
+  detail: typeof SpotifyBlock.Type,
+): Promise<void> {
   try {
-    const parsed = decodeReason(await response.clone().text());
-    if (Option.isSome(parsed)) {
-      kind = parsed.value.error.reason === "QUOTA_EXCEEDED" ? "quota" : "rate";
-    }
-  } catch {
-    kind = "unknown";
-  }
-  try {
-    await store.put(`${cooldownKey}:detail`, JSON.stringify({ until, kind }));
+    await store.put(`${cooldownKeys[group]}:detail`, JSON.stringify(detail));
   } catch {
     return;
   }
+}
+
+async function refusalKind(response: Response): Promise<(typeof SpotifyBlock.Type)["kind"]> {
+  try {
+    const parsed = decodeReason(await response.clone().text());
+    if (Option.isSome(parsed)) {
+      return parsed.value.error.reason === "QUOTA_EXCEEDED" ? "quota" : "rate";
+    }
+  } catch {
+    return "unknown";
+  }
+  return "unknown";
+}
+
+export async function spotifyBlocks(store: Store, now: number) {
+  const blocks = await Promise.all(
+    spotifyGroups.map(async (group) => {
+      const until = await deadline(store, group);
+      if (until <= now) {
+        return [];
+      }
+      const detail = decodeBlock(await store.get(`${cooldownKeys[group]}:detail`));
+      const kind =
+        Option.isSome(detail) && detail.value.until === until ? detail.value.kind : "unknown";
+      return [{ group, until, kind }];
+    }),
+  );
+  return blocks.flat();
 }
 
 function requestUrl(input: Parameters<typeof fetch>[0]): URL {
@@ -119,6 +174,7 @@ export function spotifyBackgroundFetch(
       if (url.hostname !== "api.spotify.com") {
         return send(input, init);
       }
+      const group = spotifyGroup(url);
       const requestSignal =
         typeof input !== "string" && "signal" in input ? input.signal : undefined;
       const signal = init?.signal ?? requestSignal;
@@ -126,7 +182,7 @@ export function spotifyBackgroundFetch(
       await Effect.runPromise(apiPermit.take(1), { signal: signal ?? undefined });
       try {
         checkCancelled(signal);
-        const until = await deadline(store);
+        const until = await deadline(store, group);
         checkCancelled(signal);
         const now = clock();
         if (until > now) {
@@ -145,8 +201,13 @@ export function spotifyBackgroundFetch(
           throw new Error("Spotify background request failed");
         }
         if (response.status === 429) {
-          const deferred = await deferSpotify(store, response.headers.get("retry-after"), clock());
-          await recordDetail(store, response, deferred);
+          const until = await deferSpotify(
+            store,
+            group,
+            response.headers.get("retry-after"),
+            clock(),
+          );
+          await recordDetail(store, group, { until, kind: await refusalKind(response) });
         }
         return response;
       } finally {

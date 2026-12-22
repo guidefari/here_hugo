@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { makeSpotifyLayer, SpotifyRequest } from "@planetaryescape/opensound";
 import { expect, it } from "vitest";
 import { spotifyBackgroundClient } from "./background-client";
-import { cooldownKey } from "./cooldown";
+import { cooldownKeys } from "./cooldown";
 
 it("persists an SDK rate limit and blocks a second SDK client without another request", async () => {
   const data = new Map<string, string>();
@@ -47,7 +47,7 @@ it("persists an SDK rate limit and blocks a second SDK client without another re
     );
   const first = await read();
   expect(first).toBe("limited");
-  expect(data.has(cooldownKey)).toBe(true);
+  expect(data.has(cooldownKeys.likes)).toBe(true);
   const next = await read();
   expect(next).toBe("limited");
   expect(calls).toBe(1);

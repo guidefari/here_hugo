@@ -2,6 +2,7 @@ import { Option, Schema } from "effect";
 import type { musicJob } from "@here/telemetry/music";
 import { rememberCommaArtists } from "../../../packages/spotify-api/comma-artists";
 import type { ObservedTrack } from "../../../packages/spotify-api/comma-artists";
+import { spotifyBackgroundClient } from "../../../packages/spotify-api/background-client";
 import { nowPlaying } from "../../../packages/spotify-api/spotify";
 import { playbackSession } from "../../../packages/spotify-api/token-store";
 import type { Store } from "../../../packages/spotify-api/token-store";
@@ -21,7 +22,10 @@ async function playingSince(store: Store, now: number) {
 
 type Job = ReturnType<typeof musicJob>;
 export async function poll(store: Store, read = nowPlaying, job?: Job) {
-  const session = await playbackSession(store);
+  const session = {
+    ...(await playbackSession(store)),
+    httpClientLayer: spotifyBackgroundClient(store),
+  };
   const observed = Date.now();
   job?.mark("playback");
   const observedTracks: Array<ObservedTrack> = [];

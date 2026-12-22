@@ -1,9 +1,18 @@
 import { expect, it } from "vitest";
-import { cooldownKey, deferSpotify, spotifyBackgroundFetch, spotifyCooling } from "./cooldown";
+import {
+  cooldownKeys,
+  deferSpotify,
+  spotifyBackgroundFetch,
+  spotifyBlocks,
+  spotifyCooling,
+} from "./cooldown";
 import type { Store } from "./token-store";
 
 const now = Date.parse("2026-12-20T12:00:00Z");
 const api = "https://api.spotify.com/v1/me/player/recently-played";
+const cooldownKey = cooldownKeys.history;
+const albums = (count: number) =>
+  `https://api.spotify.com/v1/albums?ids=${Array.from({ length: count }, (_, i) => i).join(",")}`;
 
 function memoryStore() {
   const entries = new Map<string, string>();
@@ -41,7 +50,7 @@ it("persists the actual 51151-second provider refusal before returning and acros
   const first = spotifyBackgroundFetch(store, send, () => now);
   expect(await first(api)).toBe(refusal);
   expect(entries.get(cooldownKey)).toBe(JSON.stringify(now + 51_151_000));
-  expect(await spotifyCooling(store, now)).toBe(true);
+  expect(await spotifyCooling(store, "history", now)).toBe(true);
   const second = spotifyBackgroundFetch(store, send, () => now + 1500);
   expect(second.preconnect).toBe(send.preconnect);
   const suppressed = await second(api);
@@ -68,18 +77,18 @@ it.each([
   ["Sat, 19 Dec 2026 12:00:00 GMT", 1_800_000],
 ])("parses Retry-After %s with a safe fallback", async (retryAfter, duration) => {
   const { store, entries } = memoryStore();
-  expect(await deferSpotify(store, retryAfter, now)).toBe(now + duration);
+  expect(await deferSpotify(store, "history", retryAfter, now)).toBe(now + duration);
   expect(entries.get(cooldownKey)).toBe(JSON.stringify(now + duration));
 });
 
 it("never shortens a known future deadline, including concurrent updates", async () => {
   const { store, entries } = memoryStore();
   await Promise.all([
-    deferSpotify(store, "51151", now),
-    deferSpotify(store, "10", now),
-    deferSpotify(store, null, now),
+    deferSpotify(store, "history", "51151", now),
+    deferSpotify(store, "history", "10", now),
+    deferSpotify(store, "history", null, now),
   ]);
-  expect(await deferSpotify(store, "5", now + 1000)).toBe(now + 51_151_000);
+  expect(await deferSpotify(store, "history", "5", now + 1000)).toBe(now + 51_151_000);
   expect(entries.get(cooldownKey)).toBe(JSON.stringify(now + 51_151_000));
 });
 
@@ -113,8 +122,10 @@ it.each(["not-json", "null", '"123"', "{}", "-1", "1.5", "1e400"])(
     await expect(spotifyBackgroundFetch(store, send, () => now)(api)).rejects.toThrow(
       "Spotify cooldown storage invalid",
     );
-    await expect(spotifyCooling(store, now)).rejects.toThrow("Spotify cooldown storage invalid");
-    await expect(deferSpotify(store, "60", now)).rejects.toThrow(
+    await expect(spotifyCooling(store, "history", now)).rejects.toThrow(
+      "Spotify cooldown storage invalid",
+    );
+    await expect(deferSpotify(store, "history", "60", now)).rejects.toThrow(
       "Spotify cooldown storage invalid",
     );
     expect(calls).toHaveLength(0);
@@ -154,7 +165,7 @@ it("fails closed with sanitized errors when storage cannot be read or written", 
 
 it("resumes exactly at expiry without deleting state or automatically retrying", async () => {
   const { store, writes } = memoryStore();
-  await deferSpotify(store, "60", now);
+  await deferSpotify(store, "history", "60", now);
   let current = now + 59_999;
   const response = new Response("ready");
   const { send, calls } = provider(() => response);
@@ -162,7 +173,7 @@ it("resumes exactly at expiry without deleting state or automatically retrying",
   expect((await request(api)).status).toBe(429);
   expect(calls).toHaveLength(0);
   current = now + 60_000;
-  expect(await spotifyCooling(store, current)).toBe(false);
+  expect(await spotifyCooling(store, "history", current)).toBe(false);
   expect(await request(api)).toBe(response);
   expect(calls).toHaveLength(1);
   expect(writes).toEqual([cooldownKey]);
@@ -283,4 +294,28 @@ it("cancels a queued request without a deferred provider call and leaves OAuth u
   await first;
   expect(calls).toBe(1);
   expect((await spotifyBackgroundFetch(store, oauth.send, () => now)(api)).status).toBe(200);
+});
+
+it("keeps history, playback and likes running when album lookups are refused", async () => {
+  const { store, entries } = memoryStore();
+  const refused = provider(
+    () =>
+      new Response('{"error":{"reason":"QUOTA_EXCEEDED"}}', {
+        status: 429,
+        headers: { "retry-after": "76800" },
+      }),
+  );
+  await spotifyBackgroundFetch(store, refused.send, () => now)(albums(20));
+  expect(entries.get("spotify:cooldown:v1")).toBe(JSON.stringify(now + 76_800_000));
+  const open = provider(() => new Response("ok"));
+  const request = spotifyBackgroundFetch(store, open.send, () => now);
+  expect((await request(albums(1))).status).toBe(429);
+  for (const path of ["me/player/recently-played?limit=50", "me/player", "me/tracks"]) {
+    expect((await request(`https://api.spotify.com/v1/${path}`)).status).toBe(200);
+  }
+  expect(open.calls).toHaveLength(3);
+  expect(await spotifyBlocks(store, now)).toEqual([
+    { group: "catalog", until: now + 76_800_000, kind: "quota" },
+  ]);
+  expect(await spotifyBlocks(store, now + 76_800_000)).toEqual([]);
 });

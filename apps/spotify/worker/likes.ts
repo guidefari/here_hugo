@@ -16,7 +16,7 @@ class LibraryFailure extends Schema.TaggedError<LibraryFailure>()("LibraryFailur
 }) {}
 
 export async function collectLikes(store: Store, db: D1Database, now: number, report: Report) {
-  if (await spotifyCooling(store, now)) {
+  if (await spotifyCooling(store, "likes", now)) {
     return;
   }
   const job = musicJob("spotify.likes", "grant");

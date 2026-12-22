@@ -56,7 +56,7 @@ export async function collectLabels(store: Store, now: number, send: typeof fetc
   const providers: ReadonlyArray<Provider> = ["apple", "spotify", "musicbrainz"];
   const pendingByProvider: Record<Provider, boolean> = {
     apple: Boolean(songs.length || apple.length),
-    spotify: spotify.length > 0 && !(await spotifyCooling(store, now)),
+    spotify: spotify.length > 0 && !(await spotifyCooling(store, "catalog", now)),
     musicbrainz:
       Boolean(barcode) &&
       (await musicBrainzReady(now).pipe(
@@ -140,7 +140,7 @@ export async function collectLabels(store: Store, now: number, send: typeof fetc
       await jobs[provider]();
     }
   } catch (error) {
-    if (provider === "spotify" && (await spotifyCooling(store, now))) {
+    if (provider === "spotify" && (await spotifyCooling(store, "catalog", now))) {
       await store.put(indexKey, JSON.stringify({ ...state, next: now + interval, turn }));
       return;
     }

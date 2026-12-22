@@ -35,7 +35,7 @@ interface Collectors extends ListenerEnv {
 const warn = (message: string) => () => Effect.runPromise(Effect.logWarning(message));
 
 async function pollHistory(store: Store, db: D1Database) {
-  if (await spotifyCooling(store, Date.now())) {
+  if (await spotifyCooling(store, "history", Date.now())) {
     return;
   }
   const history = musicJob("spotify.history", "history");

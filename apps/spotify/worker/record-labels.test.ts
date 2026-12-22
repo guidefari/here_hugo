@@ -4,7 +4,7 @@ import { labelLibrary, releaseMetadata, indexKey, readIndex } from "./record-lab
 import { musicBrainzLabel } from "./label-catalog";
 import { spotifyEdition } from "./recording-directory";
 import { visibleListening } from "../../../packages/spotify-api/listening";
-import { cooldownKey } from "../../../packages/spotify-api/cooldown";
+import { cooldownKeys } from "../../../packages/spotify-api/cooldown";
 import { factsKey } from "./label-facts";
 import { LabelLibrary } from "../shared/labels";
 import { Schema } from "effect";
@@ -272,7 +272,7 @@ it("persists a shared Spotify pause without blocking other catalog jobs", async 
   );
   await collectLabels(store, 0, send);
   expect(JSON.parse(entries.get(indexKey) ?? "")).toMatchObject({ next: 300_000 });
-  expect(Number(entries.get(cooldownKey))).toBeGreaterThan(Date.now());
+  expect(Number(entries.get(cooldownKeys.catalog))).toBeGreaterThan(Date.now());
   entries.set(
     "apple:library:v1:album",
     JSON.stringify({
