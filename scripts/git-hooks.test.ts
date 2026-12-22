@@ -9,6 +9,11 @@ const repository = new URL("..", import.meta.url).pathname;
 const runner = join(repository, "scripts/git-hooks.ts");
 const fixtures: Array<string> = [];
 
+// Git hands hooks its own GIT_DIR, which would point these throwaway repositories at the real one.
+for (const name of Object.keys(process.env).filter((key) => key.startsWith("GIT_"))) {
+  Reflect.deleteProperty(process.env, name);
+}
+
 async function fixture(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "here-hugo-hook-test-"));
   fixtures.push(root);
