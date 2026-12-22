@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Listening room for Bandcamp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Shows and counts what you play on Bandcamp in the Listening room.",
   "minimum_chrome_version": "120",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv827cLkE1OG/+aSuU/FKaQ/gYCSFdCLI5Ghz+vlju0ua7WPtwvOhcyXszxcmwkPjQ2dE+jl4CIYKTsaVAh8JB4IlAlMVx/LMvMj/I3yRhw5Be5NgyegBi1MhjasA4Hp+Bl+tf7wuxQtFT+IK4zAx31bUsrURIomH/yafoUCy2wh82e0wSIg+sDYMBVmYbkkDCM+xpd8/2n/7vVAI8r10+kBHNmvoW+0K/MDhhuvlYaVoOkeRYY26m1JIIjpg5RYM7Uy7qnGdgm+Uk8jBbwfpNq7oWmKfaeU9OWmrpzIIfYm69BvVzrBmXrabbqOp+4Ci+IV00uzKpUPwc6hJWCcEcwIDAQAB",

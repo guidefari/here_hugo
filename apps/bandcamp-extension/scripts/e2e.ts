@@ -280,6 +280,7 @@ try {
       counted.listenedMs < 18_500 &&
       counted.url === "https://artfeynman.bandcamp.com/track/the-shape-youre-in",
   );
+  check("the play names the label", counted?.label?.name === "Western Vinyl");
   await until(
     "the popup says it counted",
     async () => (await text(popup, "#status")) === "Counted",

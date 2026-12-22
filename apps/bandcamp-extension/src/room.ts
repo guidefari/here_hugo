@@ -14,8 +14,14 @@ const Details = Schema.Struct({
   album_title: Schema.NullOr(Schema.String),
   bandcamp_url: Schema.String,
   art_id: Schema.NullOr(Schema.Int),
+  label: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  label_id: Schema.optionalKey(Schema.NullOr(Schema.Int)),
   tracks: Schema.NonEmptyArray(Schema.Struct({ duration: Schema.Finite })),
 });
+
+// Bandcamp sets the ID only when the artist's page is linked to that label's own account.
+const labelOf = ({ label, label_id: id }: typeof Details.Type) =>
+  id && label?.trim() ? { id: String(id), name: label.trim().slice(0, 500) } : null;
 
 function releaseLink(raw: string) {
   const url = URL.parse(raw);
@@ -42,6 +48,7 @@ const make = Effect.gen(function* () {
             album: details.album_title?.trim() ?? "",
             url: releaseLink(details.bandcamp_url),
             artId: details.art_id === null ? null : String(details.art_id),
+            label: labelOf(details),
             durationMs: Math.round(details.tracks[0].duration * 1000),
           }),
         ),
