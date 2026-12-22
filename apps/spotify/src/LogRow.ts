@@ -44,6 +44,7 @@ export type LogRowInput = {
   readonly artistRefs?: ReadonlyArray<typeof LibraryArtistRef.Type> | undefined;
   readonly release: string;
   readonly releaseHref?: string | null;
+  readonly label?: string | undefined;
   readonly source: RecentSource | null;
   readonly time: RowTime;
   readonly lead: number | null;
@@ -170,6 +171,9 @@ export const LogRow = Room.fragment((h, row: LogRowInput) => {
                     : ArtistCredit(h, row.credit, row.artistRefs, row.commaNames),
                   row.release && (row.release !== row.title || row.releaseHref)
                     ? Release(h, row)
+                    : null,
+                  row.label
+                    ? h.span.class("log-label").attr("title", "Record label").children(row.label)
                     : null,
                 )
             : null,

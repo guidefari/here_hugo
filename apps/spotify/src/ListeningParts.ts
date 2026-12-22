@@ -43,6 +43,7 @@ export const feedRow = (
   commaNames: namesFor(row.source === "spotify", commaNames),
   release: row.album,
   releaseHref: albumHref(row.albumRef),
+  label: row.label,
   source: row.source,
   tag: row.batch ? "in-batch" : null,
   time: row.batch

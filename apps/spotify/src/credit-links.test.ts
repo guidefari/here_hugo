@@ -240,3 +240,8 @@ it("links reminder artists and albums, never playlist owners", () => {
   });
   expect(playlist.querySelectorAll("a")).toHaveLength(1);
 });
+
+it("names the record label of a played release", async () => {
+  expect(await renderRow({ label: "Western Vinyl" })).toContain(">Western Vinyl</span>");
+  expect(await renderRow({})).not.toContain("log-label");
+});

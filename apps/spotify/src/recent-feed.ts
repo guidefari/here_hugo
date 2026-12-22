@@ -34,6 +34,7 @@ export type RecentEntry = {
   readonly albumRef?: typeof LibraryAlbumRef.Type | undefined;
   readonly href: string | null;
   readonly art: string | null;
+  readonly label?: string | undefined;
   readonly playedAt: number | null;
   readonly seen: { readonly after: number; readonly at: number } | null;
   readonly batch: string | null;
@@ -87,6 +88,7 @@ const playEntry = (play: Play, artwork: Readonly<Record<string, string>>): Recen
   albumRef: play.albumRef,
   href: play.url ?? listeningLink(play.uri),
   art: artFor(artwork, play.uri),
+  label: play.label,
   playedAt: play.playedAt,
   seen: null,
   batch: null,

@@ -133,7 +133,8 @@
   color: var(--muted);
   font-size: var(--t-small);
 }
-.log-credit .log-release::before {
+.log-credit .log-release::before,
+.log-credit .log-label::before {
   display: inline-block;
   white-space: pre;
   content: " · ";
