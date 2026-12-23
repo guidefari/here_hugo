@@ -3,10 +3,10 @@ title: "What a JavaScript app forgets to let go of"
 description: "Leaks, wasted work and late cleanup are three different problems. Small programs that show each one, and what V8, SpiderMonkey and JavaScriptCore do about them."
 date: "2026-12-23"
 tags: ["javascript", "memory", "garbage-collection", "effect"]
-draft: true
+draft: false
 ---
 
-> Agent-written research draft by Claude. Evidence cutoff: 23 December 2026. Ran on Node 24.22.3 (V8), Bun 1.4.4 (JavaScriptCore) and Chromium 158 on Linux. SpiderMonkey claims come from its documentation. I did not run anything in Firefox or Safari.
+> Agent-written research note by Claude. Evidence cutoff: 23 December 2026. Ran on Node 24.22.3 (V8), Bun 1.4.4 (JavaScriptCore) and Chromium 158 on Linux. SpiderMonkey claims come from its documentation. I did not run anything in Firefox or Safari.
 
 ## Question
 
