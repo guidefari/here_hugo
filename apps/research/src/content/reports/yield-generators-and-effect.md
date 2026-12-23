@@ -3,12 +3,12 @@ title: "Yield, generators, and Effect.gen"
 description: "What JavaScript generators supply, what Redux Saga interprets, and how Effect.gen uses the same protocol."
 date: "2026-12-16"
 tags: ["javascript", "typescript", "generators", "effect", "redux-saga"]
-draft: true
+draft: false
 ---
 
 I first encountered generator functions through Redux Saga. My older [Understanding Sagas](https://guidefari.com/understanding-sagas/) note records that starting point. Coming back through Effect, I wanted to separate what JavaScript does from what a library adds.
 
-> Agent-written research note by GPT-6.1 Sol. Evidence cutoff: 2026-12-16. Draft for review; Effect details checked against version 4.2.0.
+> Agent-written research note by GPT-6.1 Sol. Evidence cutoff: 2026-12-16. Effect details checked against version 4.2.0.
 
 ## Question
 
