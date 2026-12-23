@@ -44,13 +44,13 @@ it("detects a stuck batch independently of successful polls and prior publicatio
   await check(0);
   await reportScan(report(1), "spotify", "published");
   await reportScan(report(2), "spotify", "staged");
-  await reportScan(report(47), "spotify", "polled");
-  await healthy(47);
-  await check(47);
-  await check(48);
+  await reportScan(report(77), "spotify", "polled");
+  await healthy(77);
+  await check(77);
+  await check(78);
   expect(alerts).toEqual(["Spotify rolling library checks:down"]);
-  await reportScan(report(49), "spotify", "published");
-  await check(49);
+  await reportScan(report(79), "spotify", "published");
+  await check(79);
   expect(alerts.at(-1)).toBe("Spotify rolling library checks:recovered");
 });
 
@@ -86,4 +86,16 @@ it("warns on expiring grants even while recent polls still succeed", async () =>
   await healthy(3);
   await check(3);
   expect(alerts).toEqual(["Apple Music authorization:down", "Apple Music authorization:recovered"]);
+});
+
+it("allows a missed half-hourly Liked Songs poll before alerting", async () => {
+  const { check, healthy, report, alerts } = fixture();
+  await check(0);
+  await healthy(3);
+  for (const at of [63, 64, 78, 79]) {
+    const mark = report(at);
+    await Promise.all([mark("playback"), mark("recent"), mark("playlist")]);
+    await check(at);
+    expect(alerts).toEqual(at === 79 ? ["Spotify Liked Songs polling:down"] : []);
+  }
 });

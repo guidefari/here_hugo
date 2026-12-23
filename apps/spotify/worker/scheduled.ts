@@ -126,9 +126,11 @@ export async function scheduled(
   ]);
   if (db) {
     everyFiveMinutes.set(0, () => pollHistory(store, db));
-    everyFiveMinutes.set(3, () =>
-      collectLikes(store, db, now, report).catch(warn("Spotify Liked Songs sync failed")),
-    );
+    if (minute % 30 === 3) {
+      everyFiveMinutes.set(3, () =>
+        collectLikes(store, db, now, report).catch(warn("Spotify Liked Songs sync failed")),
+      );
+    }
   }
   const job = musicJob("spotify.poll", "grant");
   let playbackOk = false;

@@ -7,6 +7,12 @@ Spotuify process or admin terminal needs to remain online.
 
 - The existing minute cron continues updating public now-playing.
 - Every fifth scheduled minute also runs Spotify history collection.
+- Liked Songs polling and one 40-song membership check run every 30 minutes.
+  Refusals on December 23, 2026 indicate that Spotify counts them in the same
+  24-hour quota as play history. Polling them every 5 and 15 minutes exhausted
+  that quota and stopped history for hours. Spotify does not publish the limit,
+  and [shares it across every app on the developer account](https://developer.spotify.com/documentation/web-api/concepts/rate-limits).
+  A full membership cycle takes about 8.5 days for 16,000 songs.
 - `HISTORY` binds the private Alchemy-owned D1 database
   `here-spotify-history-prod`.
 - Drizzle owns the application schema and queries. Alchemy applies generated
