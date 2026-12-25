@@ -33,6 +33,7 @@ import { libraryArtist } from "./library-artist";
 import { creditNames, libraryCredit } from "./library-credit";
 import { historyHealth } from "../../../packages/spotify-api/history-health";
 import { forgottenAlbums } from "./forgotten";
+import { recentlySaved } from "./recently-saved";
 import { onThisDay } from "./on-this-day";
 import { rediscovery } from "./rediscovery";
 import { listeningEntities } from "./listening-entities";
@@ -97,7 +98,11 @@ function edgeTtl(pathname: string, url: URL, now: number): number {
   if (pathname === "/api/listening/on-this-day" || pathname === "/api/listening/rediscovery") {
     return 3600;
   }
-  if (pathname === "/api/listening/credit-names" || pathname === "/api/listening/forgotten") {
+  if (
+    pathname === "/api/listening/credit-names" ||
+    pathname === "/api/listening/forgotten" ||
+    pathname === "/api/listening/recently-saved"
+  ) {
     return 300;
   }
   if (pathname === "/api/listening/history/query") {
@@ -283,6 +288,9 @@ export default {
     }
     if (pathname === "/api/listening/forgotten") {
       return cached(() => forgottenAlbums(request, current, now));
+    }
+    if (pathname === "/api/listening/recently-saved") {
+      return cached(() => recentlySaved(request, env.HISTORY, current, now));
     }
     if (pathname === "/api/listening/on-this-day") {
       return cached(() => onThisDay(request, current, now));
