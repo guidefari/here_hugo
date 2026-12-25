@@ -1,7 +1,8 @@
 import { Command, Component, Head, Renderer, Router, Subscription, UiSchema } from "effect/ui";
 import type { HtmlKeyboard } from "effect/ui/html";
 import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
-import { Effect, Layer, Option, Schema, Stream } from "effect";
+import { Effect, Layer, Option, Predicate, Schema, Stream } from "effect";
+import { HoverEntry } from "@here/annotated-code";
 import { Report } from "./report";
 import { readingPosition } from "./reader";
 import { view } from "./view";
@@ -14,8 +15,12 @@ import { engineTitle, isEnginePath } from "./m54/parts";
 import { locationHref } from "./routes";
 import { rooms } from "./rooms";
 import { indexEntries } from "./compass/entries";
+import { resolvePileupSelection } from "./pileup/scenarios";
 
 export const foundationsQueryId = "foundations-query";
+export const PILEUP_HOVER_DISMISS_EVENT = "pileup:dismiss-hover";
+export const HoverDictionary = Schema.Record(Schema.String, HoverEntry);
+export type HoverDictionary = typeof HoverDictionary.Type;
 export const WheelView = Schema.Literals(["Auto", "Closeup", "OnCar"]);
 export type WheelView = typeof WheelView.Type;
 
@@ -36,6 +41,12 @@ export const ResearchAppModel = Schema.Struct({
   sourcesOpen: Schema.Boolean,
   indexOpen: Schema.Boolean,
   indexQuery: Schema.String,
+  pileupScenario: Schema.String,
+  pileupVariant: Schema.String,
+  pileupHover: Schema.NullOr(Schema.String),
+  pileupHoverPinned: Schema.Boolean,
+  pileupHovers: Schema.NullOr(HoverDictionary),
+  pileupHoversRequested: Schema.Boolean,
 });
 export const Model = ResearchAppModel;
 export type Model = typeof ResearchAppModel.Type;
@@ -59,6 +70,13 @@ export const ResearchAppMessage = UiSchema.TaggedEnum({
   PressedIndexEnter: {},
   PressedRoomKey: { href: Schema.String, reload: Schema.Boolean },
   PickedEnginePart: { href: Schema.String },
+  SelectedPileupScenario: { scenario: Schema.String },
+  SelectedPileupVariant: { variant: Schema.String },
+  SelectedPileupCase: { scenario: Schema.String, variant: Schema.String },
+  HoveredPileupToken: { key: Schema.String },
+  PinnedPileupToken: { key: Schema.String },
+  DismissedPileupHover: { key: Schema.String },
+  LoadedPileupHovers: { hovers: HoverDictionary },
 });
 export const Message = ResearchAppMessage;
 export type Message = typeof ResearchAppMessage.Type;
@@ -81,7 +99,34 @@ export const {
   PressedIndexEnter,
   PressedRoomKey,
   PickedEnginePart,
+  SelectedPileupScenario,
+  SelectedPileupVariant,
+  SelectedPileupCase,
+  HoveredPileupToken,
+  PinnedPileupToken,
+  DismissedPileupHover,
+  LoadedPileupHovers,
 } = ResearchAppMessage;
+
+export class LoadPileupHovers extends Command.Service<LoadPileupHovers>()("LoadPileupHovers", {
+  args: {},
+  success: ResearchAppMessage,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.succeed(() =>
+      Effect.tryPromise(() =>
+        import("../.generated/pileup-hovers.json").then((mod) =>
+          Schema.decodeUnknownSync(HoverDictionary)(mod.default),
+        ),
+      ).pipe(
+        Effect.match({
+          onSuccess: (hovers) => LoadedPileupHovers({ hovers }),
+          onFailure: () => LoadedPileupHovers({ hovers: {} }),
+        }),
+      ),
+    ),
+  );
+}
 
 export class Navigate extends Command.Service<Navigate>()("Navigate", {
   args: { href: Schema.String },
@@ -156,6 +201,15 @@ const shortcutsFor = (model: Model) =>
     [
       { key: "/", message: OpenedIndex() },
       { key: "k", mod: true, whileTyping: true, message: OpenedIndex() },
+      ...(model.pileupHover !== null
+        ? [
+            {
+              key: "Escape",
+              whileTyping: true,
+              message: DismissedPileupHover({ key: model.pileupHover }),
+            },
+          ]
+        : []),
       ...chapterShortcuts(model),
       ...roomShortcuts,
     ],
@@ -232,6 +286,12 @@ export const ResearchAppNoDeps = Html.component({
       sourcesOpen: false,
       indexOpen: url.hash === "#index",
       indexQuery: "",
+      pileupScenario: "plain",
+      pileupVariant: "baseline",
+      pileupHover: null,
+      pileupHoverPinned: false,
+      pileupHovers: null,
+      pileupHoversRequested: false,
     }).run(focusCommand($.props.reports, url));
   },
   update: {
@@ -249,6 +309,8 @@ export const ResearchAppNoDeps = Html.component({
         sourcesOpen: false,
         indexOpen: url.hash === "#index",
         indexQuery: "",
+        pileupHover: null,
+        pileupHoverPinned: false,
       });
       const focus = focusCommand($.model.reports, url);
       return scroll ? next.run(focus, scroll) : next.run(focus);
@@ -281,9 +343,68 @@ export const ResearchAppNoDeps = Html.component({
     },
     PressedRoomKey: ($, { href, reload }) => $.evolve({ indexOpen: false }).run(goTo(href, reload)),
     PickedEnginePart: ($, { href }) => $.run(Navigate.make({ href })),
+    SelectedPileupScenario: ($, { scenario }) => {
+      const next = resolvePileupSelection(scenario, "");
+      return $.evolve({
+        pileupScenario: next.scenario.id,
+        pileupVariant: next.variant.id,
+        pileupHover: null,
+        pileupHoverPinned: false,
+      });
+    },
+    SelectedPileupVariant: ($, { variant }) => {
+      const next = resolvePileupSelection($.model.pileupScenario, variant);
+      return $.evolve({
+        pileupScenario: next.scenario.id,
+        pileupVariant: next.variant.id,
+        pileupHover: null,
+        pileupHoverPinned: false,
+      });
+    },
+    SelectedPileupCase: ($, { scenario, variant }) => {
+      const next = resolvePileupSelection(scenario, variant);
+      return $.evolve({
+        pileupScenario: next.scenario.id,
+        pileupVariant: next.variant.id,
+        pileupHover: null,
+        pileupHoverPinned: false,
+      });
+    },
+    HoveredPileupToken: ($, { key }) => {
+      if ($.model.pileupHoverPinned) {
+        return $.evolve({});
+      }
+      if (!$.model.pileupHoversRequested) {
+        return $.evolve({ pileupHover: key, pileupHoversRequested: true }).run(
+          LoadPileupHovers.make({}),
+        );
+      }
+      return $.evolve({ pileupHover: key });
+    },
+    PinnedPileupToken: ($, { key }) => {
+      if ($.model.pileupHover === key && $.model.pileupHoverPinned) {
+        return $.evolve({ pileupHover: null, pileupHoverPinned: false });
+      }
+      if (!$.model.pileupHoversRequested) {
+        return $.evolve({
+          pileupHover: key,
+          pileupHoverPinned: true,
+          pileupHoversRequested: true,
+        }).run(LoadPileupHovers.make({}));
+      }
+      return $.evolve({ pileupHover: key, pileupHoverPinned: true });
+    },
+    DismissedPileupHover: ($, { key }) =>
+      $.model.pileupHover === key || key === ""
+        ? $.evolve({ pileupHover: null, pileupHoverPinned: false })
+        : $.evolve({}),
+    LoadedPileupHovers: ($, { hovers }) => $.evolve({ pileupHovers: hovers }),
   },
   subscriptions: ({ model }) => [
     shortcutsFor(model),
+    HtmlSubscription.onCustomEvent(PILEUP_HOVER_DISMISS_EVENT, ({ detail }) =>
+      Predicate.isString(detail) ? DismissedPileupHover({ key: detail }) : undefined,
+    ),
     Subscription.make(
       "location",
       Stream.unwrap(
@@ -302,7 +423,9 @@ export const ResearchAppNoDeps = Html.component({
 });
 
 export const ResearchApp = ResearchAppNoDeps.pipe(
-  Component.provide(Layer.mergeAll(Navigate.layer, Visit.layer, ScrollToAnchor.layer)),
+  Component.provide(
+    Layer.mergeAll(Navigate.layer, Visit.layer, ScrollToAnchor.layer, LoadPileupHovers.layer),
+  ),
 );
 
 function isWheelPath(path: string): boolean {

@@ -20,6 +20,7 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.0",
+    "@here/annotated-code": "workspace:*",
     "@here/telemetry": "workspace:*",
     "@here/theme": "workspace:*",
     "@mediapipe/tasks-vision": "^1.2.0",

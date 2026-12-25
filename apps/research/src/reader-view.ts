@@ -4,9 +4,11 @@ import { ClickedContents, Message, Model } from "./app";
 import { Report } from "./report";
 import { readingPosition } from "./reader";
 import { RenderReportMarkup } from "./report-markup";
+import { pileupLabView } from "./pileup/view";
 
 export type HeaderVariant = "Full" | "Compact";
 type Chapter = Report["chapters"][number];
+export const PILEUP_LAB_MARKER = '<div data-interactive="pileup-lab"></div>';
 
 export function readerView(
   model: Model,
@@ -32,8 +34,10 @@ export function readerView(
         .attr("aria-label", "Current chapter")
         .children(
           progressView(report, index, h),
-          report.chapters.map((entry) =>
-            h.div
+          report.chapters.map((entry) => {
+            const slice = report.html.slice(entry.start, entry.end);
+            const splitAt = slice.indexOf(PILEUP_LAB_MARKER);
+            const base = h.div
               .key(`${report.id}:${entry.slug}`)
               .class("prose chapter-content")
               .ref(
@@ -44,9 +48,18 @@ export function readerView(
               )
               .attr("hidden", entry.slug !== chapter.slug ? "" : undefined)
               .attr("id", entry.slug === "reading-overview" ? "reading-overview" : undefined)
-              .attr("tabindex", "-1")
-              .onMount(RenderReportMarkup({ html: report.html.slice(entry.start, entry.end) })),
-          ),
+              .attr("tabindex", "-1");
+            if (splitAt === -1) {
+              return base.onMount(RenderReportMarkup({ html: slice }));
+            }
+            const before = slice.slice(0, splitAt);
+            const after = slice.slice(splitAt + PILEUP_LAB_MARKER.length);
+            return base.children(
+              h.div.onMount(RenderReportMarkup({ html: before })),
+              pileupLabView(model, h),
+              h.div.onMount(RenderReportMarkup({ html: after })),
+            );
+          }),
           paginationView(previous, next, h),
         ),
     ),

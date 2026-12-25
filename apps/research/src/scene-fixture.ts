@@ -5,7 +5,9 @@ import { Effect, Schema } from "effect";
 import generated from "../.generated/reports.json";
 import { ChangedLocation, ResearchAppNoDeps, ResearchAppProps, ScrollToAnchor } from "./app";
 import { readingPosition } from "./reader";
+import { PILEUP_LAB_MARKER } from "./reader-view";
 import { RenderReportMarkup } from "./report-markup";
+import { SyncPileupTooltip } from "./pileup/view";
 
 const propsAt = (path: string) =>
   Schema.decodeUnknownSync(ResearchAppProps)({
@@ -35,7 +37,15 @@ function acknowledgeMarkup(scene: ResearchScene, path: string) {
     return;
   }
   for (const chapter of report.chapters) {
-    scene.mounted(RenderReportMarkup({ html: report.html.slice(chapter.start, chapter.end) }));
+    const slice = report.html.slice(chapter.start, chapter.end);
+    const splitAt = slice.indexOf(PILEUP_LAB_MARKER);
+    if (splitAt === -1) {
+      scene.mounted(RenderReportMarkup({ html: slice }));
+    } else {
+      scene.mounted(RenderReportMarkup({ html: slice.slice(0, splitAt) }));
+      scene.mounted(SyncPileupTooltip({ active: null, pinned: false, ready: false }));
+      scene.mounted(RenderReportMarkup({ html: slice.slice(splitAt + PILEUP_LAB_MARKER.length) }));
+    }
   }
 }
 

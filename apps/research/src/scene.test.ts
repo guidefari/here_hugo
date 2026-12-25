@@ -3,8 +3,15 @@ import { HtmlCommand } from "effect/ui/html";
 import { HtmlLocator as L } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { describe, test } from "vitest";
+import pileupHovers from "../.generated/pileup-hovers.json";
 import reports from "../.generated/reports.json";
-import { ChangedLocation, Navigate, ScrollToAnchor } from "./app";
+import {
+  ChangedLocation,
+  LoadedPileupHovers,
+  LoadPileupHovers,
+  Navigate,
+  ScrollToAnchor,
+} from "./app";
 import { arrive, runScene } from "./scene-fixture";
 
 const reportCount = reports.length;
@@ -167,6 +174,50 @@ describe("research reader", () => {
       s.expect(L.role("link", { name: "Main blog" })).toHaveAttribute(
         "href",
         "https://guidefari.com",
+      );
+    }));
+
+  test("pileup lab starts on the plain harness and swaps in scenario and variant code", () =>
+    runScene("/reports/js-resource-pileup/#what-i-measured", (s) => {
+      s.expect(L.role("button", { name: "Plain harness" })).toHaveAttribute("aria-pressed", "true");
+      s.expect(Locator.text("Baseline")).toExist();
+      s.click(L.role("button", { name: "Listeners" }));
+      s.expect(L.role("button", { name: "Listeners" })).toHaveAttribute("aria-pressed", "true");
+      s.expect(L.role("button", { name: "Left behind" })).toHaveAttribute("aria-pressed", "true");
+      s.expect(Locator.text("Leaked")).toExist();
+      s.click(L.role("button", { name: "Type info for EventTarget" }));
+      s.expectExact(LoadPileupHovers.make({}));
+      s.expect(L.role("tooltip")).toHaveText("Loading definition…");
+      s.resolve(LoadPileupHovers, LoadedPileupHovers({ hovers: pileupHovers }));
+      s.expect(L.role("tooltip")).toExist();
+      s.expect(L.role("link", { name: "MDN Reference ↗" })).toHaveAttribute(
+        "href",
+        "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget",
+      );
+      s.fireDocument("keydown", { key: "Escape" }).expectDefaultPrevented();
+      s.expect(L.role("tooltip")).toBeAbsent();
+      s.click(L.role("button", { name: "AbortSignal cleanup" }));
+      s.expect(L.role("button", { name: "AbortSignal cleanup" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      s.expect(Locator.text("Freed")).toExist();
+      s.click(L.role("button", { name: "Detached DOM" }));
+      s.expect(Locator.text("20,105 nodes")).toExist();
+      s.click(
+        L.role("button", {
+          name: "100 / 100 · Leaked Promise.race against a shutdown promise adds up",
+        }),
+      );
+      s.expect(L.role("button", { name: "Promises" })).toHaveAttribute("aria-pressed", "true");
+      s.expect(L.role("button", { name: "Promise.race on shutdown" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      s.click(L.role("button", { name: "Type info for Promise.race" }));
+      s.expect(L.role("link", { name: "MDN Reference ↗" })).toHaveAttribute(
+        "href",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/race",
       );
     }));
 });
