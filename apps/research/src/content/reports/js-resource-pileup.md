@@ -40,25 +40,189 @@ const alive = refs.filter((ref) => ref.deref() !== undefined).length;
 // 100 = all leaked, 0 = all freed
 ```
 
-| Pattern  | Test case                                                             | Node (V8) | Bun (JSC) | Outcome      |
-| -------- | --------------------------------------------------------------------- | --------- | --------- | ------------ |
-| Listener | Listener left on a long-lived `EventTarget`                           | 100       | 100       | Leaked       |
-| Listener | Listener removed via `AbortSignal` on close                           | 0         | 0         | Freed        |
-| Timer    | `setInterval` callback never cleared                                  | 100       | 100       | Leaked       |
-| Timer    | `setInterval` cleared with `clearInterval`                            | 0         | 0         | Freed        |
-| Cache    | Objects stored in a `Map` with no eviction                            | 100       | 100       | Leaked       |
-| Cache    | Objects stored in a `Map` capped at the newest 10                     | 10        | 10        | Capped at 10 |
-| Cache    | Metadata stored in a `WeakMap` keyed by the object itself             | 0         | 0         | Freed        |
-| Promise  | Unsettled `new Promise(() => {})` with no external reference          | 0         | 0         | Freed        |
-| Promise  | `.then(...)` attached to one long-lived shutdown promise              | 100       | 100       | Leaked       |
-| Promise  | `Promise.race([work, shutdown])` against that same shutdown promise   | 100       | 100       | Leaked       |
-| Closure  | Kept callback shares a scope with a sibling closure referencing `view` | 100       | 100       | Leaked       |
-| Closure  | Kept callback created in its own function with no shared scope        | 0         | 0         | Freed        |
+Pick a scenario below to compare the leaking code, the fix, and the measured survivors in Node (V8), Bun (JavaScriptCore), and Chromium:
 
-A separate Chromium script (`browser-detached-dom.mjs`) appends 100 `<section>` panels (each containing 100 `<p>row</p>` elements), removes them from the page, and forces GC via DevTools (`HeapProfiler.collectGarbage`):
+<figure class="d-lab" aria-label="Measured leak scenarios">
+<fieldset>
+<legend>Scenario</legend>
+<div class="d-lab-tabs">
+<label for="leak-listeners"><input id="leak-listeners" type="radio" name="leak-scenario" checked>Listeners</label>
+<label for="leak-timers"><input id="leak-timers" type="radio" name="leak-scenario">Timers</label>
+<label for="leak-caches"><input id="leak-caches" type="radio" name="leak-scenario">Caches</label>
+<label for="leak-promises"><input id="leak-promises" type="radio" name="leak-scenario">Promises</label>
+<label for="leak-closures"><input id="leak-closures" type="radio" name="leak-scenario">Closures</label>
+<label for="leak-dom"><input id="leak-dom" type="radio" name="leak-scenario">Detached DOM</label>
+</div>
+</fieldset>
 
-- Keeping a JS reference to **one `<p>` row** from each removed panel left **20,105** DOM nodes in memory (100 detached subtrees × 201 nodes each, plus 5 document nodes), because a child node points back to its parent and keeps the whole removed subtree alive.
-- Keeping **no references** left **5** DOM nodes.
+<div class="d-lab-panel is-listeners">
+<p class="d-lab-summary">A long-lived <code>EventTarget</code> (like <code>window</code>) keeps every listener attached to it—and anything those listeners close over—until removed.</p>
+<div class="d-lab-cases">
+<div class="d-lab-case is-leak">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Listener left behind</span><span class="d-lab-case-result">Node 100 · Bun 100 · Leaked</span></div>
+
+```js
+const view = makeView(i);
+app.addEventListener("resize", () => view.rows.length);
+```
+
+</div>
+<div class="d-lab-case">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Removed through AbortSignal</span><span class="d-lab-case-result">Node 0 · Bun 0 · Freed</span></div>
+
+```js
+const view = makeView(i);
+const closed = new AbortController();
+app.addEventListener("resize", () => view.rows.length, { signal: closed.signal });
+closed.abort();
+```
+
+</div>
+</div>
+</div>
+
+<div class="d-lab-panel is-timers">
+<p class="d-lab-summary">An active interval is rooted by the runtime's timer queue. Until cleared, its callback keeps every captured value alive.</p>
+<div class="d-lab-cases">
+<div class="d-lab-case is-leak">
+<div class="d-lab-case-head"><span class="d-lab-case-title">setInterval never cleared</span><span class="d-lab-case-result">Node 100 · Bun 100 · Leaked</span></div>
+
+```js
+const view = makeView(i);
+setInterval(() => view.rows.length, 60_000);
+```
+
+</div>
+<div class="d-lab-case">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Cleared on close</span><span class="d-lab-case-result">Node 0 · Bun 0 · Freed</span></div>
+
+```js
+const view = makeView(i);
+const id = setInterval(() => view.rows.length, 60_000);
+clearInterval(id);
+```
+
+</div>
+</div>
+</div>
+
+<div class="d-lab-panel is-caches">
+<p class="d-lab-summary">A module-level <code>Map</code> lives as long as the app. Bound its size, or use a <code>WeakMap</code> when keying by an object owned elsewhere.</p>
+<div class="d-lab-cases">
+<div class="d-lab-case is-leak">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Unbounded Map</span><span class="d-lab-case-result">Node 100 · Bun 100 · Leaked</span></div>
+
+```js
+const result = makeView(i);
+cache.set(`query ${i}`, result);
+```
+
+</div>
+<div class="d-lab-case">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Map capped at 10 entries</span><span class="d-lab-case-result">Node 10 · Bun 10 · Capped</span></div>
+
+```js
+const result = makeView(i);
+recent.set(`query ${i}`, result);
+if (recent.size > 10) recent.delete(recent.keys().next().value);
+```
+
+</div>
+<div class="d-lab-case">
+<div class="d-lab-case-head"><span class="d-lab-case-title">WeakMap keyed by the object</span><span class="d-lab-case-result">Node 0 · Bun 0 · Freed</span></div>
+
+```js
+const result = makeView(i);
+metadata.set(result, "seen");
+```
+
+</div>
+</div>
+</div>
+
+<div class="d-lab-panel is-promises">
+<p class="d-lab-summary">An unreachable unsettled promise is collected. The leak happens when you attach reactions to a single long-lived promise (like a shutdown signal).</p>
+<div class="d-lab-cases">
+<div class="d-lab-case">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Unsettled promise, nobody holds it</span><span class="d-lab-case-result">Node 0 · Bun 0 · Freed</span></div>
+
+```js
+const view = makeView(i);
+void new Promise(() => {}).then(() => view.rows.length);
+```
+
+</div>
+<div class="d-lab-case is-leak">
+<div class="d-lab-case-head"><span class="d-lab-case-title">.then on a long-lived shutdown promise</span><span class="d-lab-case-result">Node 100 · Bun 100 · Leaked</span></div>
+
+```js
+const view = makeView(i);
+void shutdown.then(() => view.rows.length);
+```
+
+</div>
+<div class="d-lab-case is-leak">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Promise.race against that shutdown promise</span><span class="d-lab-case-result">Node 100 · Bun 100 · Leaked</span></div>
+
+```js
+const result = makeView(i);
+void Promise.race([Promise.resolve(result), shutdown]);
+```
+
+</div>
+</div>
+</div>
+
+<div class="d-lab-panel is-closures">
+<p class="d-lab-summary">Closures defined in the same lexical scope can share one captured environment in both V8 and JavaScriptCore.</p>
+<div class="d-lab-cases">
+<div class="d-lab-case is-leak">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Shared scope with sibling closure</span><span class="d-lab-case-result">Node 100 · Bun 100 · Leaked</span></div>
+
+```js
+const view = makeView(i);
+const label = `screen ${i}`;
+const unused = () => view.rows.length;
+handlers.push(() => label); // retains `view` via shared scope
+```
+
+</div>
+<div class="d-lab-case">
+<div class="d-lab-case-head"><span class="d-lab-case-title">Callback built in its own function</span><span class="d-lab-case-result">Node 0 · Bun 0 · Freed</span></div>
+
+```js
+const labelOnly = (text) => () => text;
+const view = makeView(i);
+handlers.push(labelOnly(`screen ${i}`));
+```
+
+</div>
+</div>
+</div>
+
+<div class="d-lab-panel is-dom">
+<p class="d-lab-summary">In Chromium (<code>browser-detached-dom.mjs</code>), 100 <code>&lt;section&gt;</code> panels with 100 <code>&lt;p&gt;row&lt;/p&gt;</code> children each are appended, removed, and garbage-collected via DevTools. Keeping one child keeps the whole detached subtree alive because every child points to its parent.</p>
+<div class="d-lab-cases">
+<div class="d-lab-case is-leak">
+<div class="d-lab-case-head"><span class="d-lab-case-title">One row kept from each removed panel</span><span class="d-lab-case-result">Chromium: 20,105 DOM nodes</span></div>
+
+```js
+panel.remove();
+window.closedPanels.push(panel.firstChild); // pins all 201 nodes per panel
+```
+
+</div>
+<div class="d-lab-case">
+<div class="d-lab-case-head"><span class="d-lab-case-title">No references kept after removal</span><span class="d-lab-case-result">Chromium: 5 DOM nodes</span></div>
+
+```js
+panel.remove();
+```
+
+</div>
+</div>
+</div>
+</figure>
 
 ### Three results worth a second look
 
@@ -66,21 +230,7 @@ A separate Chromium script (`browser-detached-dom.mjs`) appends 100 `<section>` 
 
 **`Promise.race` against a shutdown promise adds up.** Each race attaches a reaction to both promises, and the specification stores those reactions on each promise until it settles. [3] A shutdown promise that only settles at exit holds onto a reaction from every race run before it.
 
-**Sibling closures can share one captured environment.** In both V8 and JavaScriptCore, keeping a tiny callback that only reads `label` still retained `view` because another function in the same scope referenced `view`:
-
-```js
-// Leaks `view`: both closures share one scope
-const view = makeScreen();
-const label = `screen ${index}`;
-const unused = () => view.rows.length;
-handlers.push(() => label);
-
-// Freed: factory function creates a separate scope without `view`
-const labelOnly = (text) => () => text;
-handlers.push(labelOnly(`screen ${index}`));
-```
-
-Chrome's heap snapshots have a dedicated filter for retained closure scopes. [4] Because the ECMAScript specification does not mandate how engines share closure environments, treat this as engine behaviour that can change.
+**Sibling closures can share one captured environment.** In the **Closures** tab above, keeping a tiny callback that only reads `label` still retained `view` in both V8 and JavaScriptCore because `unused` captured `view` in the same scope. Chrome's heap snapshots have a dedicated filter for retained closure scopes. [4] Because the ECMAScript specification does not mandate how engines share closure environments, treat this as engine behaviour that can change.
 
 ## Wasted work is a different fix
 
