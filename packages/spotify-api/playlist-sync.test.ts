@@ -1,4 +1,6 @@
+import { Schema } from "effect";
 import { expect, it } from "vitest";
+import { Catalogue } from "../../apps/spotify/src/playlists";
 import { syncPlaylists } from "./playlist-sync";
 import type { PlaylistPage } from "./playlist-sync";
 
@@ -76,7 +78,8 @@ function fixture(hidden: ReadonlyArray<string> | null = [id("h")]) {
       entries.set(key, value);
     },
   };
-  const published = () => JSON.parse(entries.get("catalogue:public") ?? "{}");
+  const published = () =>
+    Schema.decodeUnknownSync(Schema.fromJsonString(Catalogue))(entries.get("catalogue:public"));
   return { store, published };
 }
 const input = { now, accountId: "me" };
@@ -86,7 +89,7 @@ it("adds new public playlists first, keeps tags and never exposes hidden or priv
   const read = pages([item("c"), item("a"), null], [item("b"), item("h"), item("p", false)]);
   expect(await syncPlaylists(f.store, input, read)).toBe("published");
   const { playlists, capturedAt, attribution } = f.published();
-  expect(playlists.map((p: { id: string }) => p.id)).toEqual([id("c"), id("a"), id("b")]);
+  expect(playlists.map((p) => p.id)).toEqual([id("c"), id("a"), id("b")]);
   expect(playlists[1]).toMatchObject({
     title: "New a",
     description: "kept",
