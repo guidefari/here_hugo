@@ -163,7 +163,7 @@ export async function edgeCached(
     readonly ttlSeconds: number;
     readonly ctx?: { waitUntil(task: Promise<unknown>): void } | undefined;
   },
-  produce: () => Promise<Response>,
+  produce: () => Response | Promise<Response>,
 ): Promise<Response> {
   const start = performance.now();
   if (typeof caches === "undefined" || options.ttlSeconds <= 0) {
