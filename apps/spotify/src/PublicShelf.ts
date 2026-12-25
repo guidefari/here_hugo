@@ -2,7 +2,7 @@ import { CoverTile, TileGrid } from "./CoverTile";
 import { count, meta } from "./counts";
 import { Notice, ShowMore } from "./Notice";
 import { PageHeader } from "./PageHeader";
-import { Message, Room, number } from "./room";
+import { date, Message, Room, number } from "./room";
 import type { Model } from "./room";
 import { publicInitial, tagName } from "./playlists";
 import { PlaylistFilters } from "./PlaylistFilters";
@@ -79,7 +79,7 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
           .attr("role", "status")
           .children(
             c
-              ? `${number(c.matched)} of ${number(c.total)} playlists${m.catalogueLoading ? " · Loading…" : ""}`
+              ? `${number(c.matched)} of ${number(c.total)} playlists, as of ${date(c.capturedAt)}${m.catalogueLoading ? " · Loading…" : ""}`
               : "Loading playlists…",
           ),
         h.button
@@ -153,7 +153,7 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
         : null,
       c
         ? h.p.class("picks-footnote").children(
-            `Snapshot ${new Date(c.capturedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Sounds combine curator declarations and release/artist associations, not audio analysis. Earlier broad mood tags remain suggestions.`,
+            `Sounds combine curator declarations and release/artist associations, not audio analysis. Earlier broad mood tags remain suggestions.`,
             c.license
               ? h.span.children(
                   ` ${c.attribution ?? "MusicBrainz and Wikidata contributors"}`,
