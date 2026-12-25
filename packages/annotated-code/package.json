@@ -1,0 +1,22 @@
+{
+  "name": "@here/annotated-code",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./compiler": "./src/compiler.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "shiki": "4.6.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

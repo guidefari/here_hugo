@@ -1,20 +1,11 @@
 import { Schema } from "effect";
+import { Line, ProseReference, Token } from "@here/annotated-code";
 import { RunExpectation } from "./run-state";
 import { PoolRun } from "./pool-state";
 import { TraceScenario } from "./trace-state";
 import { InlineExecution } from "./execution-state";
 
-export const Token = Schema.Struct({
-  text: Schema.String,
-  light: Schema.String,
-  dark: Schema.String,
-  hover: Schema.optional(Schema.String),
-});
-
-export const Line = Schema.Struct({
-  id: Schema.String,
-  tokens: Schema.Array(Token),
-});
+export { Line, Token };
 
 export const LiveRun = Schema.Struct({
   example: Schema.Literals(["original", "fetch-only", "typescript", "effect"]),
@@ -39,14 +30,7 @@ const Links = Schema.Array(
   }),
 );
 
-const References = Schema.Array(
-  Schema.Struct({
-    text: Schema.String,
-    key: Schema.String,
-    note: Schema.optional(Schema.String),
-    lines: Schema.optional(Schema.Array(Schema.String)),
-  }),
-);
+const References = Schema.Array(ProseReference);
 
 export const Frame = Schema.Struct({
   title: Schema.String,

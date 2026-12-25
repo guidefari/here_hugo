@@ -87,6 +87,7 @@
         "@fontsource-variable/geist": "^5.3.0",
         "@fontsource-variable/geist-mono": "^5.3.0",
         "@fontsource/instrument-serif": "^5.3.0",
+        "@here/annotated-code": "workspace:*",
         "@here/telemetry": "workspace:*",
         "@here/theme": "workspace:*",
         "@mediapipe/tasks-vision": "^1.2.0",
@@ -139,6 +140,7 @@
       "dependencies": {
         "@astrojs/markdown-satteri": "0.3.2",
         "@astrojs/rss": "4.0.18",
+        "@here/annotated-code": "workspace:*",
         "@here/telemetry": "workspace:*",
         "@here/theme": "workspace:*",
         "@pierre/diffs": "1.7.2",
@@ -160,6 +162,18 @@
         "monaco-editor": "0.58.0",
         "shiki": "4.6.0",
         "tailwindcss": "4.3.5",
+      },
+    },
+    "packages/annotated-code": {
+      "name": "@here/annotated-code",
+      "version": "0.0.1",
+      "dependencies": {
+        "effect": "4.2.0",
+      },
+      "devDependencies": {
+        "shiki": "4.6.0",
+        "typescript": "7.0.2",
+        "vitest": "5.1.2",
       },
     },
     "packages/spotify-api": {
@@ -474,6 +488,8 @@
     "@here-hugo/bandcamp-extension": ["@here-hugo/bandcamp-extension@workspace:apps/bandcamp-extension"],
 
     "@here-hugo/spotify": ["@here-hugo/spotify@workspace:apps/spotify"],
+
+    "@here/annotated-code": ["@here/annotated-code@workspace:packages/annotated-code"],
 
     "@here/content-cli": ["@here/content-cli@workspace:apps/content-cli"],
 

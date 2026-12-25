@@ -3,8 +3,8 @@ import light from "@pierre/theme/pierre-light";
 import { codeToTokens } from "shiki";
 import type { ThemeRegistration } from "shiki";
 import { Effect, Schema } from "effect";
+import { attachHovers } from "@here/annotated-code/compiler";
 import { computeHovers } from "./hover-types";
-import type { Hover } from "./hover-types";
 import { Walkthrough } from "./schema";
 import type { LiveRun } from "./schema";
 import type { TraceScenarioId } from "../cancellation-demo/composition";
@@ -82,16 +82,6 @@ function shikiTheme(theme: typeof dark): ThemeRegistration {
 }
 
 const themes = { light: shikiTheme(light), dark: shikiTheme(dark) };
-
-interface TokenColors {
-  readonly light: string;
-  readonly dark: string;
-}
-
-interface CompiledToken extends TokenColors {
-  readonly text: string;
-  readonly hover?: string;
-}
 
 interface CompiledReference {
   readonly key: string;
@@ -196,43 +186,7 @@ const validate = Effect.fnUntraced(function* (frames: ReadonlyArray<SourceFrame>
   }
 });
 
-export function attachHovers(
-  tokens: ReadonlyArray<TokenColors & { readonly text: string }>,
-  hovers: ReadonlyArray<Hover>,
-): ReadonlyArray<CompiledToken> {
-  const cuts = new Set(hovers.flatMap((hover) => [hover.start, hover.end]));
-  const pieces: Array<CompiledToken & { readonly start: number }> = [];
-  let column = 0;
-  for (const token of tokens) {
-    const end = column + token.text.length;
-    const bounds = [column, ...[...cuts].filter((cut) => cut > column && cut < end), end].sort(
-      (a, b) => a - b,
-    );
-    for (const [index, start] of bounds.slice(0, -1).entries()) {
-      const stop = bounds[index + 1] ?? end;
-      const hover = hovers.find((entry) => start >= entry.start && stop <= entry.end);
-      const text = token.text.slice(start - column, stop - column);
-      const previous = pieces.at(-1);
-      if (
-        hover &&
-        previous?.hover === hover.type &&
-        previous.start + previous.text.length === start
-      ) {
-        pieces[pieces.length - 1] = { ...previous, text: previous.text + text };
-      } else {
-        pieces.push(
-          hover
-            ? { start, text, light: token.light, dark: token.dark, hover: hover.type }
-            : { start, text, light: token.light, dark: token.dark },
-        );
-      }
-    }
-    column = end;
-  }
-  return pieces.map(({ text, light, dark, hover }) =>
-    hover === undefined ? { text, light, dark } : { text, light, dark, hover },
-  );
-}
+export { attachHovers };
 
 const compileFrames = Effect.fn("Walkthrough.compile")(function* (
   title: string,

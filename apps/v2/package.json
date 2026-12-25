@@ -22,6 +22,7 @@
   "dependencies": {
     "@astrojs/markdown-satteri": "0.3.2",
     "@astrojs/rss": "4.0.18",
+    "@here/annotated-code": "workspace:*",
     "@here/telemetry": "workspace:*",
     "@here/theme": "workspace:*",
     "@pierre/diffs": "1.7.2",

@@ -1,4 +1,6 @@
 import type { Html } from "effect/ui/html";
+import { hoverText, normalizeHoverKey, restingPositions } from "@here/annotated-code";
+import type { HoverMessages } from "@here/annotated-code";
 import { executionRows } from "./execution-view";
 import { permitRows } from "./permit-view";
 import type { RunState } from "./run-state";
@@ -7,78 +9,9 @@ import type { Frame, Walkthrough } from "./schema";
 
 const LINE_HEIGHT = 20 / 13;
 
-function restingPositions(order: ReadonlyArray<string>, positions: ReadonlyMap<string, number>) {
-  const resting = new Map<string, number>();
-  let previous = -1;
-  for (const id of order) {
-    const position = positions.get(id);
-    if (position === undefined) {
-      resting.set(id, previous + 1);
-    } else {
-      previous = position;
-    }
-  }
-  return resting;
-}
-
 export const TOOLTIP_ID = "walkthrough-type-tooltip";
-
-export interface HoverMessages<Msg> {
-  readonly active: string | null;
-  readonly show: (key: string) => Msg;
-  readonly hide: (key: string) => Msg;
-}
-
-export function normalizeHoverKey(key: string | null): string | undefined {
-  if (key === null) {
-    return undefined;
-  }
-  if (!key.startsWith("prose:")) {
-    return key;
-  }
-  const parts = key.split(":");
-  const [, encodedKey, encodedScope, index] = parts;
-  if (
-    parts.length !== 4 ||
-    !encodedKey ||
-    !encodedScope ||
-    index === undefined ||
-    !/^(0|[1-9]\d*)$/.test(index) ||
-    !Number.isSafeInteger(Number(index))
-  ) {
-    return undefined;
-  }
-  try {
-    const codeKey = decodeURIComponent(encodedKey);
-    const scope = decodeURIComponent(encodedScope);
-    return codeKey.length > 0 && scope.length > 0 ? codeKey : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function hoverText(frame: Frame, key: string | null) {
-  const codeKey = normalizeHoverKey(key);
-  if (codeKey === undefined) {
-    return undefined;
-  }
-  if (key?.startsWith("prose:")) {
-    const note = frame.references?.find(
-      (reference) => reference.key === codeKey && reference.note !== undefined,
-    )?.note;
-    if (note !== undefined) {
-      return note;
-    }
-  }
-  for (const line of frame.lines) {
-    for (const [index, token] of line.tokens.entries()) {
-      if (`${line.id}:${index}` === codeKey) {
-        return token.hover;
-      }
-    }
-  }
-  return undefined;
-}
+export { hoverText, normalizeHoverKey };
+export type { HoverMessages };
 
 export function codeView<Msg>(
   h: Html.H<Msg>,
@@ -184,7 +117,9 @@ export function codeView<Msg>(
                         pointerType === "mouse" ? hover.show(key) : undefined,
                       )
                       .on("pointerleave", ({ pointerType }) =>
-                        pointerType === "mouse" ? hover.hide(key) : undefined,
+                        pointerType === "mouse" && hover.hide !== undefined
+                          ? hover.hide(key)
+                          : undefined,
                       )
                       .on("focus", hover.show(key))
                       .on("click", hover.show(key))

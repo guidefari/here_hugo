@@ -1,5 +1,6 @@
 import { Effect, Exit, Fiber, Layer, Schema } from "effect";
 import { BrowserHost } from "effect/ui/html";
+import { placeTooltip } from "@here/annotated-code";
 import { CodeWalkthrough } from "./component";
 import { Walkthrough } from "./schema";
 import { SeriesNav } from "./series-nav";
@@ -33,21 +34,7 @@ function revealHighlight(root: HTMLElement, rows: ReadonlyArray<number>) {
   pane.scrollTo({ top: Math.max(0, top - lineHeight * 2), behavior: reduced ? "auto" : "smooth" });
 }
 
-function placeTooltip(root: HTMLElement) {
-  const tooltip = root.querySelector<HTMLElement>(".walkthrough-tooltip");
-  const anchor = root.querySelector<HTMLElement>(".walkthrough-hover.is-active");
-  if (!tooltip || tooltip.hidden || !anchor) {
-    return;
-  }
-  const target = anchor.getBoundingClientRect();
-  const margin = 8;
-  const { width, height } = tooltip.getBoundingClientRect();
-  const below = target.bottom + 6;
-  const top = below + height + margin > innerHeight ? target.top - height - 6 : below;
-  const left = Math.min(Math.max(margin, target.left), innerWidth - width - margin);
-  tooltip.style.setProperty("--tooltip-top", `${Math.max(margin, top)}px`);
-  tooltip.style.setProperty("--tooltip-left", `${Math.max(margin, left)}px`);
-}
+// Uses shared `placeTooltip` from @here/annotated-code.
 
 export function mountPlayers() {
   if (customElements.get("code-walkthrough-player")) {
