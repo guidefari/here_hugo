@@ -112,8 +112,10 @@ main { min-block-size: 55vh; padding-block-end: 4rem; }
 .prose blockquote { margin-inline: 0; border-inline-start: 3px solid var(--theme-quote-rule); padding-inline-start: 1.25rem; }
 .prose .table-scroll { max-inline-size: 100%; overflow-x: auto; }
 .prose .table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.prose table { border-collapse: collapse; font-size: 0.9rem; }
-.prose :is(th, td) { padding: 0.65rem; border: 1px solid var(--theme-border-strong); text-align: start; }
+.prose table { inline-size: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.5; }
+.prose thead th { background: var(--theme-panel); color: var(--theme-white); font-weight: 600; vertical-align: bottom; }
+.prose :is(th, td) { padding: 0.7rem 0.8rem; border: 1px solid var(--theme-border-strong); text-align: start; vertical-align: top; }
+.prose tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--theme-panel) 45%, transparent); }
 .cite { font-family: var(--font-mono); font-size: 0.72em; line-height: 0; margin-inline-start: 0.1em; }
 .cite a { text-decoration: none; padding-inline: 0.08em; }
 .cite a:hover { text-decoration: underline; }
