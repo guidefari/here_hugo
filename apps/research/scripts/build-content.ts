@@ -2,6 +2,7 @@ import { Glob } from "bun";
 import rss from "@astrojs/rss";
 import { compileReports } from "./content";
 import { compilePileupLab } from "./pileup-tokens";
+import { compileYieldTraces } from "./yield-trace-tokens";
 
 const directory = new URL("../src/content/reports/", import.meta.url).pathname;
 const files = await Array.fromAsync(new Glob("**/*.md").scan(directory));
@@ -22,6 +23,11 @@ await Bun.write(
 await Bun.write(
   new URL("../.generated/pileup-hovers.json", import.meta.url),
   JSON.stringify(pileupLab.hovers),
+);
+const yieldTraces = await compileYieldTraces();
+await Bun.write(
+  new URL("../.generated/yield-trace-tokens.json", import.meta.url),
+  JSON.stringify(yieldTraces),
 );
 const feed = await rss({
   title: "Guide Fari Research",

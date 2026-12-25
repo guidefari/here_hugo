@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 import generated from "../.generated/reports.json";
 import { ChangedLocation, ResearchAppNoDeps, ResearchAppProps, ScrollToAnchor } from "./app";
 import { readingPosition } from "./reader";
-import { PILEUP_LAB_MARKER } from "./reader-view";
+import { splitInteractiveMarkup } from "./reader-view";
 import { RenderReportMarkup } from "./report-markup";
 import { SyncPileupTooltip } from "./pileup/view";
 
@@ -38,13 +38,19 @@ function acknowledgeMarkup(scene: ResearchScene, path: string) {
   }
   for (const chapter of report.chapters) {
     const slice = report.html.slice(chapter.start, chapter.end);
-    const splitAt = slice.indexOf(PILEUP_LAB_MARKER);
-    if (splitAt === -1) {
+    const segments = splitInteractiveMarkup(slice);
+    if (segments === null) {
       scene.mounted(RenderReportMarkup({ html: slice }));
-    } else {
-      scene.mounted(RenderReportMarkup({ html: slice.slice(0, splitAt) }));
-      scene.mounted(SyncPileupTooltip({ active: null, pinned: false, ready: false }));
-      scene.mounted(RenderReportMarkup({ html: slice.slice(splitAt + PILEUP_LAB_MARKER.length) }));
+      continue;
+    }
+    for (const segment of segments) {
+      if (segment.kind === "html") {
+        scene.mounted(RenderReportMarkup({ html: segment.html }));
+      } else if (segment.widget === "pileup-lab") {
+        scene.mounted(SyncPileupTooltip({ active: null, pinned: false, ready: false }));
+      } else if (segment.widget !== "yield-trace") {
+        scene.mounted(RenderReportMarkup({ html: segment.raw }));
+      }
     }
   }
 }

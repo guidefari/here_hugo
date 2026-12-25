@@ -5,10 +5,71 @@ import { Report } from "./report";
 import { readingPosition } from "./reader";
 import { RenderReportMarkup } from "./report-markup";
 import { pileupLabView } from "./pileup/view";
+import { yieldTraceView } from "./yield-trace/view";
 
 export type HeaderVariant = "Full" | "Compact";
 type Chapter = Report["chapters"][number];
 export const PILEUP_LAB_MARKER = '<div data-interactive="pileup-lab"></div>';
+const INTERACTIVE_MARKER =
+  /<div data-interactive="([^"]+)"(?:\s+data-scenario="([^"]+)")?><\/div>/g;
+
+export type ChapterSegment =
+  | { readonly kind: "html"; readonly html: string }
+  | {
+      readonly kind: "widget";
+      readonly widget: string;
+      readonly scenario: string;
+      readonly raw: string;
+    };
+
+export function splitInteractiveMarkup(slice: string): ReadonlyArray<ChapterSegment> | null {
+  const matches = [...slice.matchAll(INTERACTIVE_MARKER)];
+  if (matches.length === 0) {
+    return null;
+  }
+  const segments: Array<ChapterSegment> = [];
+  let cursor = 0;
+  for (const match of matches) {
+    const start = match.index ?? 0;
+    if (start > cursor) {
+      segments.push({ kind: "html", html: slice.slice(cursor, start) });
+    }
+    segments.push({
+      kind: "widget",
+      widget: match[1] ?? "",
+      scenario: match[2] ?? "two-way",
+      raw: match[0],
+    });
+    cursor = start + match[0].length;
+  }
+  if (cursor < slice.length) {
+    segments.push({ kind: "html", html: slice.slice(cursor) });
+  }
+  return segments;
+}
+
+function renderChapterParts(
+  model: Model,
+  slice: string,
+  h: HtmlBuilder<Message>,
+): ReadonlyArray<Html> | null {
+  const segments = splitInteractiveMarkup(slice);
+  if (segments === null) {
+    return null;
+  }
+  return segments.map((segment, index) => {
+    if (segment.kind === "html") {
+      return h.div.key(`md:${index}`).onMount(RenderReportMarkup({ html: segment.html }));
+    }
+    if (segment.widget === "pileup-lab") {
+      return pileupLabView(model, h);
+    }
+    if (segment.widget === "yield-trace") {
+      return yieldTraceView(model, segment.scenario, h);
+    }
+    return h.div.key(`raw:${index}`).onMount(RenderReportMarkup({ html: segment.raw }));
+  });
+}
 
 export function readerView(
   model: Model,
@@ -36,7 +97,7 @@ export function readerView(
           progressView(report, index, h),
           report.chapters.map((entry) => {
             const slice = report.html.slice(entry.start, entry.end);
-            const splitAt = slice.indexOf(PILEUP_LAB_MARKER);
+            const parts = renderChapterParts(model, slice, h);
             const base = h.div
               .key(`${report.id}:${entry.slug}`)
               .class("prose chapter-content")
@@ -49,16 +110,10 @@ export function readerView(
               .attr("hidden", entry.slug !== chapter.slug ? "" : undefined)
               .attr("id", entry.slug === "reading-overview" ? "reading-overview" : undefined)
               .attr("tabindex", "-1");
-            if (splitAt === -1) {
+            if (parts === null) {
               return base.onMount(RenderReportMarkup({ html: slice }));
             }
-            const before = slice.slice(0, splitAt);
-            const after = slice.slice(splitAt + PILEUP_LAB_MARKER.length);
-            return base.children(
-              h.div.onMount(RenderReportMarkup({ html: before })),
-              pileupLabView(model, h),
-              h.div.onMount(RenderReportMarkup({ html: after })),
-            );
+            return base.children(...parts);
           }),
           paginationView(previous, next, h),
         ),

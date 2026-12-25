@@ -220,4 +220,22 @@ describe("research reader", () => {
         "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/race",
       );
     }));
+
+  test("yield trace viewer branches live on caller inputs, supports undo, and resets cleanly", () =>
+    runScene("/reports/yield-generators-and-effect/#values-go-out-and-come-back-in", (s) => {
+      s.expect(Locator.text("Not started")).toExist();
+      s.click(L.role("button", { name: "job.next() start body" }));
+      s.expect(Locator.text("Paused at line 2")).toExist();
+      s.expect(Locator.text('→ { value: "/api/products/42", done: false }')).toExist();
+      s.click(L.role("button", { name: "job.next(503) early return" }));
+      s.expect(Locator.text('→ { value: "failed (HTTP 503)", done: true }')).toExist();
+      s.click(L.role("button", { name: "Undo Two-way yield step" }));
+      s.expect(Locator.text("Paused at line 2")).toExist();
+      s.click(L.role("button", { name: "job.next(200) productStatus = 200" }));
+      s.expect(Locator.text('→ { value: "/api/products/42/stock", done: false }')).toExist();
+      s.click(L.role("button", { name: "job.next(404) out of stock" }));
+      s.expect(Locator.text('→ { value: "out of stock", done: true }')).toExist();
+      s.click(L.role("button", { name: "Reset Two-way yield trace" }));
+      s.expect(Locator.text("Not started")).toExist();
+    }));
 });

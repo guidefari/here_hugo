@@ -16,6 +16,7 @@ import { locationHref } from "./routes";
 import { rooms } from "./rooms";
 import { indexEntries } from "./compass/entries";
 import { resolvePileupSelection } from "./pileup/scenarios";
+import { resolveYieldTraceScenario } from "./yield-trace/scenarios";
 
 export const foundationsQueryId = "foundations-query";
 export const PILEUP_HOVER_DISMISS_EVENT = "pileup:dismiss-hover";
@@ -47,6 +48,7 @@ export const ResearchAppModel = Schema.Struct({
   pileupHoverPinned: Schema.Boolean,
   pileupHovers: Schema.NullOr(HoverDictionary),
   pileupHoversRequested: Schema.Boolean,
+  yieldTraceActions: Schema.Record(Schema.String, Schema.Array(Schema.String)),
 });
 export const Model = ResearchAppModel;
 export type Model = typeof ResearchAppModel.Type;
@@ -77,6 +79,9 @@ export const ResearchAppMessage = UiSchema.TaggedEnum({
   PinnedPileupToken: { key: Schema.String },
   DismissedPileupHover: { key: Schema.String },
   LoadedPileupHovers: { hovers: HoverDictionary },
+  DispatchedYieldTraceAction: { scenario: Schema.String, action: Schema.String },
+  UndidYieldTraceAction: { scenario: Schema.String },
+  ResetYieldTrace: { scenario: Schema.String },
 });
 export const Message = ResearchAppMessage;
 export type Message = typeof ResearchAppMessage.Type;
@@ -106,6 +111,9 @@ export const {
   PinnedPileupToken,
   DismissedPileupHover,
   LoadedPileupHovers,
+  DispatchedYieldTraceAction,
+  UndidYieldTraceAction,
+  ResetYieldTrace,
 } = ResearchAppMessage;
 
 export class LoadPileupHovers extends Command.Service<LoadPileupHovers>()("LoadPileupHovers", {
@@ -292,6 +300,7 @@ export const ResearchAppNoDeps = Html.component({
       pileupHoverPinned: false,
       pileupHovers: null,
       pileupHoversRequested: false,
+      yieldTraceActions: {},
     }).run(focusCommand($.props.reports, url));
   },
   update: {
@@ -399,6 +408,35 @@ export const ResearchAppNoDeps = Html.component({
         ? $.evolve({ pileupHover: null, pileupHoverPinned: false })
         : $.evolve({}),
     LoadedPileupHovers: ($, { hovers }) => $.evolve({ pileupHovers: hovers }),
+    DispatchedYieldTraceAction: ($, { scenario, action }) => {
+      const resolved = resolveYieldTraceScenario(scenario);
+      const current = $.model.yieldTraceActions[resolved.id] ?? [];
+      return $.evolve({
+        yieldTraceActions: {
+          ...$.model.yieldTraceActions,
+          [resolved.id]: [...current, action],
+        },
+      });
+    },
+    UndidYieldTraceAction: ($, { scenario }) => {
+      const resolved = resolveYieldTraceScenario(scenario);
+      const current = $.model.yieldTraceActions[resolved.id] ?? [];
+      return $.evolve({
+        yieldTraceActions: {
+          ...$.model.yieldTraceActions,
+          [resolved.id]: current.slice(0, -1),
+        },
+      });
+    },
+    ResetYieldTrace: ($, { scenario }) => {
+      const resolved = resolveYieldTraceScenario(scenario);
+      return $.evolve({
+        yieldTraceActions: {
+          ...$.model.yieldTraceActions,
+          [resolved.id]: [],
+        },
+      });
+    },
   },
   subscriptions: ({ model }) => [
     shortcutsFor(model),
