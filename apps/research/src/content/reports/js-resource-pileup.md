@@ -1,5 +1,5 @@
 ---
-title: "What a JavaScript app forgets to let go of"
+title: "JavaScript memory leaks, wasted work, and garbage collection"
 description: "Leaks, wasted work and late cleanup are three different problems. Small programs that show each one, and what V8, SpiderMonkey and JavaScriptCore do about them."
 date: "2026-12-23"
 tags: ["javascript", "memory", "garbage-collection", "effect"]
@@ -20,28 +20,33 @@ draft: false
 | **Wasted work**  | A request or timer runs on after its result stopped mattering  | No, it ends by itself                      | Your code, by cancelling    |
 | **Late cleanup** | Nothing points to the value, but the collector has not run yet | Rises and falls                            | The engine, in its own time |
 
-A collector cannot tell whether you still _need_ a value. It uses reachability instead: start from the roots, follow every reference, and keep whatever it finds. [1][2] So a leak is usually not a collector failure. It is a reference you forgot.
+Garbage collectors do not know whether an app will use a value again. They trace from roots and keep every value still reachable through a live reference, so leaks happen when code leaves an unwanted reference behind. [1][2]
 
-Day 2's request is **wasted work**. Once it settles, the request and its callbacks can be collected. It would become a leak only if something long-lived kept a reference to the result.
+[Day 2](https://guidefari.com/effect-pilled-day-2-cancellation/)'s request is **wasted work**. Once it settles, the request and its callbacks can be collected. It would become a leak only if something long-lived kept a reference to the result.
 
 <figure class="diagram" aria-labelledby="pileup-caption">
-<p class="diagram-title">Why closing the screen is not enough</p>
-<div class="d-stacks" style="--d-cols: 2">
-<p class="d-band is-strong">window: lives as long as the tab</p>
-<p class="d-band-edge" aria-hidden="true">↓ holds</p>
-<ol class="d-stack" aria-label="Listener left behind">
-<li class="d-stack-name">Listener left behind</li>
-<li>resize listener</li>
-<li>the closed screen</li>
-<li>its 10,000 rows</li>
-</ol>
-<ol class="d-stack" aria-label="Listener removed">
-<li class="d-stack-name">Listener removed</li>
-<li>nothing</li>
-<li>the closed screen can be collected</li>
+<p class="diagram-title">How a forgotten listener keeps a closed screen alive</p>
+<div class="d-lanes">
+<div class="d-lane">
+<p class="d-lane-name">Listener left behind — leaks</p>
+<ol class="d-flow has-edges">
+<li class="d-node is-plain"><em class="d-tag">GC root</em><b><code>window</code></b><span>Lives as long as the tab</span></li>
+<li class="d-edge">holds</li>
+<li class="d-node"><em class="d-tag">Listener</em><b>resize handler</b><span>Registered when the screen opened</span></li>
+<li class="d-edge">closes over</li>
+<li class="d-node"><em class="d-tag">Retained</em><b>Closed screen</b><span>And its 10,000 rows stay in memory</span></li>
 </ol>
 </div>
-<figcaption id="pileup-caption">Find the longest-lived thing in the chain. The first link you can cut is the one your code added.</figcaption>
+<div class="d-lane">
+<p class="d-lane-name">Listener removed on close — freed</p>
+<ol class="d-flow has-edges">
+<li class="d-node is-plain"><em class="d-tag">GC root</em><b><code>window</code></b><span>Lives as long as the tab</span></li>
+<li class="d-boundary">link cut</li>
+<li class="d-node is-sealed"><em class="d-tag">Unreachable</em><b>Closed screen</b><span>Collected along with its 10,000 rows</span></li>
+</ol>
+</div>
+</div>
+<figcaption id="pileup-caption">The garbage collector traces from live roots like <code>window</code>. Removing the listener breaks the path to the closed screen, so the screen and its rows become unreachable and can be collected.</figcaption>
 </figure>
 
 ## What I measured
