@@ -24,40 +24,21 @@ Garbage collectors do not know whether an app will use a value again. They trace
 
 [Day 2](https://guidefari.com/effect-pilled-day-2-cancellation/)'s request is **wasted work**. Once it settles, the request and its callbacks can be collected. It would become a leak only if something long-lived kept a reference to the result.
 
-<figure class="diagram" aria-labelledby="pileup-caption">
-<p class="diagram-title">How a forgotten listener keeps a closed screen alive</p>
-<div class="d-lanes">
-<div class="d-lane">
-<p class="d-lane-name">Listener left behind — leaks</p>
-<ol class="d-flow has-edges">
-<li class="d-node is-plain"><em class="d-tag">GC root</em><b><code>window</code></b><span>Lives as long as the tab</span></li>
-<li class="d-edge">holds</li>
-<li class="d-node"><em class="d-tag">Listener</em><b>resize handler</b><span>Registered when the screen opened</span></li>
-<li class="d-edge">closes over</li>
-<li class="d-node"><em class="d-tag">Retained</em><b>Closed screen</b><span>And its 10,000 rows stay in memory</span></li>
-</ol>
-</div>
-<div class="d-lane">
-<p class="d-lane-name">Listener removed on close — freed</p>
-<ol class="d-flow has-edges">
-<li class="d-node is-plain"><em class="d-tag">GC root</em><b><code>window</code></b><span>Lives as long as the tab</span></li>
-<li class="d-boundary">link cut</li>
-<li class="d-node is-sealed"><em class="d-tag">Unreachable</em><b>Closed screen</b><span>Collected along with its 10,000 rows</span></li>
-</ol>
-</div>
-</div>
-<figcaption id="pileup-caption">The garbage collector traces from live roots like <code>window</code>. Removing the listener breaks the path to the closed screen, so the screen and its rows become unreachable and can be collected.</figcaption>
-</figure>
-
 ## What I measured
 
-To test common leak patterns without a full app, each script in `apps/research/examples/resource-pileup` runs the same harness:
+Each test in `apps/research/examples/resource-pileup` creates 100 objects inside a loop, tracks them with `WeakRef` (which observes an object without keeping it alive), forces garbage collection, and counts how many are still in memory:
 
-1. Allocate 100 plain objects (`{ index, rows: new Array(10_000) }`) to stand in for opened-and-closed views, keeping only a `WeakRef` to each one.
-2. Run a leak pattern (or its cleanup) against each object, then drop all local variables.
-3. Force garbage collection (`--expose-gc` in Node, `Bun.gc(true)` in Bun) and count how many `ref.deref()` calls still return the object.
-
-**100** means every object stayed pinned in memory. **0** means every object was freed.
+```js
+const refs = [];
+for (let i = 0; i < 100; i++) {
+  const view = { i, rows: new Array(10_000) };
+  refs.push(new WeakRef(view));
+  app.addEventListener("resize", () => view.rows.length); // leak case
+}
+gc(); // `node --expose-gc` or `Bun.gc(true)`
+const alive = refs.filter((ref) => ref.deref() !== undefined).length;
+// 100 = all leaked, 0 = all freed
+```
 
 | Pattern  | Test case                                                             | Node (V8) | Bun (JSC) | Outcome      |
 | -------- | --------------------------------------------------------------------- | --------- | --------- | ------------ |
