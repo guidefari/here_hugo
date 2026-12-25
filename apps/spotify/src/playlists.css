@@ -1,50 +1,9 @@
-@property --fade-start {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --fade-end {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 56px;
-}
 .picks .picks-intro {
   margin: var(--space-3) 0 var(--space-4);
   max-width: 70ch;
 }
-.filter-chips {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
-    transparent 100%
-  );
-}
-@supports (animation-timeline: scroll()) {
-  .filter-chips {
-    animation: chip-fade linear both;
-    animation-timeline: scroll(self inline);
-  }
-  @keyframes chip-fade {
-    from {
-      --fade-start: 0px;
-      --fade-end: 56px;
-    }
-    to {
-      --fade-start: 56px;
-      --fade-end: 0px;
-    }
-  }
-}
 .filter-chip {
   min-height: 44px;
-}
-.filter-chips {
-  scroll-padding-inline: var(--space-14);
-  padding-inline-end: var(--space-14);
-  scrollbar-width: thin;
-  scrollbar-color: var(--accent) var(--line);
 }
 .filter-chip:focus-visible {
   outline-offset: -3px;
@@ -106,4 +65,20 @@
 }
 .picks-summary button:hover {
   color: var(--ink);
+}
+.filter-line .filter-chips {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+.filter-more {
+  min-height: 40px;
+}
+@media (max-width: 650px) {
+  .filter-line .filter-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .filter-more {
+    flex: none;
+  }
 }

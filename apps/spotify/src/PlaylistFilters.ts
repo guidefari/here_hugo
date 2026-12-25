@@ -3,25 +3,28 @@ import type { Model } from "./room";
 import { genreNames, moodNames } from "./playlists";
 import type { PublicFilter } from "./playlists";
 
+const shownChips = 10;
+
 export const PlaylistFilters = Room.fragment((h, m: typeof Model.Type) => {
   const f = m.publicFilter;
   const change = (next: Partial<typeof PublicFilter.Type>) =>
     Message.ChangedPublicFilter({ filter: { ...f, ...next, limit: 48 } });
-  const chips = (axis: "genre" | "mood", labels: Readonly<Record<string, string>>, all: string) =>
-    h.div.class("filter-line").children(
+  const chips = (axis: "genre" | "mood", labels: Readonly<Record<string, string>>, all: string) => {
+    const counts = m.catalogue?.[axis === "genre" ? "genres" : "moods"] ?? {};
+    const ranked = Object.entries(labels)
+      .filter(([id]) => (counts[id] ?? 0) > 0)
+      .sort(([a], [b]) => (counts[b] ?? 0) - (counts[a] ?? 0));
+    const top = ranked.slice(0, shownChips);
+    const rest = ranked.slice(shownChips).sort(([, a], [, b]) => a.localeCompare(b));
+    const picked = rest.filter(([id]) => id === f[axis]);
+    return h.div.class("filter-line").children(
       h.span.class("filter-label").children(axis === "genre" ? "Sound" : "Mood"),
       h.div
         .class("filter-chips")
         .attr("role", "group")
         .attr("aria-label", axis === "genre" ? "Filter by genre" : "Filter by mood")
         .children(
-          ...[
-            ["", all],
-            ...Object.entries(labels).filter(
-              ([id]) => (m.catalogue?.[axis === "genre" ? "genres" : "moods"][id] ?? 0) > 0,
-            ),
-            ["untagged", "Needs review"],
-          ].map(([id, label]) =>
+          ...[["", all], ...top, ...picked].map(([id = "", label = ""]) =>
             h.button
               .key(id)
               .class("filter-chip")
@@ -30,17 +33,33 @@ export const PlaylistFilters = Room.fragment((h, m: typeof Model.Type) => {
               .on("click", change({ [axis]: id }))
               .children(
                 label,
-                h.span.children(
-                  number(
-                    id
-                      ? (m.catalogue?.[axis === "genre" ? "genres" : "moods"][id] ?? 0)
-                      : (m.catalogue?.total ?? 0),
-                  ),
-                ),
+                h.span.children(number(id ? (counts[id] ?? 0) : (m.catalogue?.total ?? 0))),
               ),
           ),
+          rest.length
+            ? h.select
+                .key("more")
+                .class("field filter-more")
+                .attr("aria-label", axis === "genre" ? "More sounds" : "More moods")
+                .value("")
+                .disabled(m.catalogueBusy)
+                .on("change", ({ value }) => change({ [axis]: value }))
+                .children(
+                  h.option
+                    .key("")
+                    .attr("value", "")
+                    .children(`${number(rest.length)} more…`),
+                  ...rest.map(([id, label]) =>
+                    h.option
+                      .key(id)
+                      .attr("value", id)
+                      .children(`${label} (${number(counts[id] ?? 0)})`),
+                  ),
+                )
+            : null,
         ),
     );
+  };
   return h.div.class("playlist-filters").children(
     h.div.class("playlist-search-row").children(
       h.input
@@ -69,7 +88,7 @@ export const PlaylistFilters = Room.fragment((h, m: typeof Model.Type) => {
           ),
         ),
     ),
-    chips("genre", m.catalogue?.genreLabels ?? genreNames, "All sounds"),
-    chips("mood", moodNames, "Any mood"),
+    m.catalogue ? chips("genre", m.catalogue.genreLabels ?? genreNames, "All sounds") : null,
+    m.catalogue ? chips("mood", moodNames, "Any mood") : null,
   );
 });
