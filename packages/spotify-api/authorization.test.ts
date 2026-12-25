@@ -2,7 +2,13 @@ import { expect, it } from "vitest";
 import { Effect, Layer } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { exchangePlaybackCode } from "./spotify";
-import { collectionScopes, historySession } from "./token-store";
+import {
+  collectionScopes,
+  controlScopes,
+  historySession,
+  includesControl,
+  playlistScope,
+} from "./token-store";
 
 it.each(["owner", "other-account"])(
   "keeps the existing connection until consent and account identity are verified: %s",
@@ -60,3 +66,27 @@ it.each(["owner", "other-account"])(
     }
   },
 );
+
+const sessionWith = (scope: string) =>
+  historySession({
+    get: async () =>
+      JSON.stringify({
+        clientId: "app",
+        access: "a",
+        refresh: "r",
+        expires: 0,
+        scope,
+        accountId: "owner",
+      }),
+    put: async () => {},
+  });
+
+it("reads playlists only when granted, without losing library or control access", async () => {
+  expect(await sessionWith(collectionScopes)).toMatchObject({ library: true, playlists: false });
+  expect(await sessionWith(`${controlScopes} ${playlistScope}`)).toMatchObject({
+    library: true,
+    playlists: true,
+  });
+  expect(includesControl(`${controlScopes} ${playlistScope}`)).toBe(true);
+  expect(await sessionWith(playlistScope)).toBeNull();
+});

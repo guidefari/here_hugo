@@ -13,13 +13,20 @@ export const modifyPlaybackScope = "user-modify-playback-state";
 const recentScopes = `${playbackScope} ${historyScope}`;
 export const collectionScopes = `${recentScopes} user-library-read`;
 export const controlScopes = `${collectionScopes} ${modifyPlaybackScope}`;
-const includesHistory = (scope: string) =>
-  sameScopes(scope, recentScopes) ||
-  sameScopes(scope, collectionScopes) ||
-  sameScopes(scope, controlScopes);
+export const playlistScope = "playlist-read-private";
+const withoutPlaylists = (scope: string) =>
+  scope
+    .split(/\s+/)
+    .filter((part) => part !== playlistScope)
+    .join(" ");
+export const includesPlaylists = (scope: string) => scope.split(/\s+/).includes(playlistScope);
 export const includesCollection = (scope: string) =>
-  sameScopes(scope, collectionScopes) || sameScopes(scope, controlScopes);
-export const includesControl = (scope: string) => sameScopes(scope, controlScopes);
+  sameScopes(withoutPlaylists(scope), collectionScopes) ||
+  sameScopes(withoutPlaylists(scope), controlScopes);
+export const includesControl = (scope: string) =>
+  sameScopes(withoutPlaylists(scope), controlScopes);
+const includesHistory = (scope: string) =>
+  sameScopes(scope, recentScopes) || includesCollection(scope);
 export function sameScopes(actual: string, expected: string) {
   return (
     [...new Set(actual.split(/\s+/).filter(Boolean))].sort().join(" ") ===
@@ -109,6 +116,7 @@ export async function historySession(store: Store) {
   return {
     accountId: grant.value.accountId,
     library: includesCollection(grant.value.scope ?? ""),
+    playlists: includesPlaylists(grant.value.scope ?? ""),
     session: {
       clientId: grant.value.clientId,
       tokenStoreLayer: grantStore(store, grant.value.clientId, grant.value),

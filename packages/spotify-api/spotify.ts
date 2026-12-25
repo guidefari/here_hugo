@@ -6,13 +6,7 @@ import {
 } from "@planetaryescape/opensound";
 import type { SpotifyLayerOptions } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
-import {
-  collectionScopes,
-  controlScopes,
-  grantStore,
-  playbackScope,
-  sameScopes,
-} from "./token-store";
+import { grantStore, includesCollection, playbackScope, sameScopes } from "./token-store";
 import type { ObservedTrack } from "./comma-artists";
 import { collectRecent } from "./recent-history";
 import type { Store } from "./token-store";
@@ -83,11 +77,7 @@ export function exchangePlaybackCode(
     if (authorization) {
       const client = yield* SpotifyRequest;
       const account = yield* client.getJsonWithSchema("/me", Schema.Struct({ id: Schema.String }));
-      if (
-        account.id !== authorization.accountId ||
-        (!sameScopes(authorization.scope, collectionScopes) &&
-          !sameScopes(authorization.scope, controlScopes))
-      ) {
+      if (account.id !== authorization.accountId || !includesCollection(authorization.scope)) {
         return yield* Effect.fail(new Error("Spotify account or scope mismatch"));
       }
       yield* client.getJsonWithSchema("/me/player/recently-played", Recent, {
