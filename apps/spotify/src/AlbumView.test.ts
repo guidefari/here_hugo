@@ -79,7 +79,7 @@ it("renders a distinct native album link only for saved Spotify tracks with a re
   expect(html).toContain(`href="#/album?service=spotify&amp;id=${id}"`);
   expect(html).toContain(`href="${item.url}"`);
   expect(html).toContain("Earth, Wind &amp; Fire");
-  expect(html).toContain('aria-label="Saved 1 Dec 2026"');
+  expect(html).toContain("Saved 1 Dec 2026</h2>");
   const missing = await render(
     {
       ...model,

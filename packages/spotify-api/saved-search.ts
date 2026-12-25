@@ -85,6 +85,7 @@ export function savedTrackPage(
 ) {
   const relevance = savedSearch(filter.q);
   const after = cursor?.after;
+  let total = 0;
   const matches: Array<{
     track: LikedTrack;
     rank: number;
@@ -96,6 +97,7 @@ export function savedTrackPage(
     if (rank === null || hiddenListeningTrack({ ...track, url }, hidden)) {
       continue;
     }
+    total += 1;
     if (after && "trackId" in after) {
       const alreadySaved =
         track.savedAt > after.savedAt ||
@@ -110,9 +112,8 @@ export function savedTrackPage(
         continue;
       }
     }
-    matches.push({ track, rank, url });
-    if (!filter.q.trim() && matches.length > savedPageSize) {
-      break;
+    if (filter.q.trim() || matches.length <= savedPageSize) {
+      matches.push({ track, rank, url });
     }
   }
   if (filter.q.trim()) {
@@ -148,5 +149,6 @@ export function savedTrackPage(
           })
         : null,
     artwork: {},
+    total,
   };
 }

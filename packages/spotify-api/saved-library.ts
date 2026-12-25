@@ -66,4 +66,5 @@ export const SavedPage = Schema.Struct({
   items: Schema.Array(LibraryItem),
   nextCursor: Schema.NullOr(Schema.String),
   artwork: Schema.Record(Schema.String, Schema.String),
+  total: Schema.optionalKey(Schema.Int),
 });

@@ -7,9 +7,9 @@ import {
   savedTrackUri,
 } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
+import { count } from "./counts";
 import { albumRefOf } from "./cover-url";
 import { safeLink } from "./data";
-import { Captions } from "./ListeningParts";
 import { LogRow } from "./LogRow";
 import type { LogRowInput } from "./LogRow";
 import { appleArtwork } from "../shared/reminder-artwork";
@@ -20,7 +20,8 @@ import { Notice, ShowMore } from "./Notice";
 import { ownerPlayback } from "./OwnerPlayerControls";
 import { PageHeader } from "./PageHeader";
 import { savedTime } from "./saved-row";
-import { Message, Room, number } from "./room";
+import { Divider } from "./PageSection";
+import { date, Message, Room } from "./room";
 import type { Model } from "./room";
 
 const services = {
@@ -82,6 +83,45 @@ function savedRow(
   };
 }
 
+const dayTones = ["1", "2", "3", "4"];
+
+const SavedRows = Room.fragment((h, m: typeof Model.Type) => {
+  const items = m.saved?.items ?? [];
+  const dated =
+    items.length > 0 && !m.savedFilter.q.trim() && items.every((i) => i.savedAt !== null);
+  const playback = ownerPlayback(m);
+  let day = "";
+  let days = 0;
+  return h.ol.class("log-list").children(
+    ...items.flatMap((item, index) => {
+      const row = savedRow(item, index, m);
+      if (!dated || item.savedAt === null) {
+        return [LogRow(h, row, playback)];
+      }
+      const label = date(new Date(item.savedAt).toISOString());
+      const drawn = LogRow(h, { ...row, time: null }, playback);
+      if (label === day) {
+        return [drawn];
+      }
+      day = label;
+      days += 1;
+      return [
+        h.li
+          .class("log-day")
+          .key(`day-${index}`)
+          .children(
+            Divider(h, {
+              label: `Saved ${label}`,
+              note: null,
+              tone: dayTones[(days - 1) % dayTones.length] ?? "1",
+            }),
+          ),
+        drawn,
+      ];
+    }),
+  );
+});
+
 export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
   const page = m.saved;
   const filter = m.savedFilter;
@@ -100,8 +140,8 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
       PageHeader(h, {
         title: "Saved",
         meta:
-          page && !playlists
-            ? `${number(page.items.length)} loaded${page.nextCursor ? ", more available" : ""}`
+          page?.total !== undefined && !playlists
+            ? count(page.total, filter.q.trim() ? "match" : "track")
             : null,
       }),
       h.div
@@ -174,14 +214,7 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
             .attr("aria-label", `Saved ${kinds[filter.kind].toLowerCase()}`)
             .attr("aria-busy", m.savedLoading ? "true" : "false")
             .children(
-              Captions(h, ["Title and artist", "Saved"]),
-              h.ol
-                .class("log-list")
-                .children(
-                  ...page.items.map((item, index) =>
-                    LogRow(h, savedRow(item, index, m), ownerPlayback(m)),
-                  ),
-                ),
+              SavedRows(h, m),
               page.nextCursor
                 ? ShowMore(h, {
                     label: "Load more",
