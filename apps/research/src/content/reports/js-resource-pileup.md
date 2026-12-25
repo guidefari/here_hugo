@@ -55,7 +55,7 @@ Aborting closed the connection, and the server stopped because it was listening 
 | Uses back and forward                    | A whole page may be kept in the back/forward cache, on purpose     |
 | Switches to another tab                  | The browser may freeze or discard the page [5]                     |
 
-These rows describe where to look. The table above them is what I tested. The back/forward cache is not a leak, but open connections can stop a page from using it. [6]
+These rows describe where to look in a real app; the interactive harness above is what I actually measured. The back/forward cache is not a leak, but open connections can stop a page from using it. [6]
 
 ## A cleanup checklist, by owner
 
@@ -98,10 +98,10 @@ In plain TypeScript, create one `AbortController` when the view mounts, pass `{ 
 
 **Owns:** WebSockets, event subscriptions, web workers, and `MessagePort`s.
 
-Always close or release the previous instance before opening its replacement (for example on reconnect). In Effect, give each connection its own closeable `Scope` and close the old one before opening a new one, with a parent finalizer to clean up when the session ends:
+Always close or release the previous instance before opening its replacement (for example on reconnect). In Effect, serialize reconnects with a `Semaphore`, store the active closeable `Scope` in a `Ref`, and close the old scope before acquiring the next one (with a finalizer on the parent scope when the session ends):
 
 ```ts
-import { Effect, Exit, Scope } from "effect";
+import { Effect, Exit, Ref, Scope, Semaphore } from "effect";
 
 const connectSocket = (url: string) =>
   Effect.acquireRelease(
@@ -111,20 +111,29 @@ const connectSocket = (url: string) =>
 
 const makeReconnector = (url: string) =>
   Effect.gen(function* () {
-    let current: Scope.Closeable | undefined;
-    const closeCurrent = Effect.suspend(() =>
-      current !== undefined
-        ? Scope.close(current, Exit.succeed(undefined))
-        : Effect.void,
+    const gate = yield* Semaphore.make(1);
+    const current = yield* Ref.make<Scope.Closeable | undefined>(undefined);
+
+    const closeCurrent = Ref.getAndSet(current, undefined).pipe(
+      Effect.flatMap((prev) =>
+        prev !== undefined ? Scope.close(prev, Exit.succeed(undefined)) : Effect.void,
+      ),
     );
 
-    const reconnect = Effect.gen(function* () {
-      yield* closeCurrent;
-      current = yield* Scope.make();
-      return yield* connectSocket(url).pipe(Scope.provide(current));
-    });
+    const reconnect = gate.withPermits(1)(
+      Effect.gen(function* () {
+        yield* closeCurrent;
+        const next = yield* Scope.make();
+        const socket = yield* connectSocket(url).pipe(
+          Scope.provide(next),
+          Effect.onError(() => Scope.close(next, Exit.succeed(undefined))),
+        );
+        yield* Ref.set(current, next);
+        return socket;
+      }),
+    );
 
-    yield* Effect.addFinalizer(() => closeCurrent);
+    yield* Effect.addFinalizer(() => gate.withPermits(1)(closeCurrent));
     return { reconnect };
   });
 ```
@@ -138,9 +147,7 @@ Give every app-lived collection an explicit size or time bound when you create i
 ```ts
 import { Cache, Effect, Exit } from "effect";
 
-const makeResultCache = (
-  load: (query: string) => Effect.Effect<string, Error>,
-) =>
+const makeResultCache = <E>(load: (query: string) => Effect.Effect<string, E>) =>
   Cache.makeWith(load, {
     capacity: 100,
     timeToLive: (exit) => (Exit.isSuccess(exit) ? "5 minutes" : 0),
@@ -155,21 +162,29 @@ Use a native `WeakMap` only when the key is an object owned elsewhere (like a DO
 
 Consume or cancel every response body before the handler returns. Undici's documentation warns that Node collects less eagerly than a browser, so leaving an unread response body for GC can hold a connection open and stall the pool. [7]
 
-In Effect, wrap the fetch in `Effect.acquireUseRelease` so the fiber's `AbortSignal` cancels in-flight requests and the release step always cancels an unread body:
+In Effect, wrap the fetch in `Effect.acquireUseRelease` with a typed error so the fiber's `AbortSignal` cancels in-flight requests and the release step safely cancels an unread body (using `Effect.tryPromise(...).pipe(Effect.ignore)` so a rejected `cancel()` never turns into a defect):
 
 ```ts
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+
+class FetchFailed extends Schema.TaggedError<FetchFailed>()("FetchFailed", {
+  url: Schema.String,
+  cause: Schema.Unknown,
+}) {}
 
 const fetchStatus = (url: string) =>
   Effect.acquireUseRelease(
-    Effect.tryPromise((signal) => fetch(url, { signal })),
+    Effect.tryPromise({
+      try: (signal) => fetch(url, { signal }),
+      catch: (cause) => new FetchFailed({ url, cause }),
+    }),
     (res) => Effect.succeed(res.status),
-    (res) =>
-      Effect.promise(() =>
-        res.bodyUsed || res.body === null
-          ? Promise.resolve()
-          : res.body.cancel(),
-      ).pipe(Effect.ignore),
+    (res) => {
+      const body = res.bodyUsed ? null : res.body;
+      return body === null
+        ? Effect.void
+        : Effect.tryPromise(() => body.cancel()).pipe(Effect.ignore);
+    },
   );
 ```
 
@@ -248,9 +263,9 @@ That last row is why 1–3 objects occasionally survived a forced GC in Bun desp
 
 ## How to measure it
 
-### In the browser (Chrome DevTools 3-snapshot check)
+### In the browser (Chrome DevTools snapshot comparison)
 
-A sawtooth memory graph is normal—memory rises while you allocate and drops whenever the engine decides to collect. To prove a real leak instead of late cleanup:
+A sawtooth memory graph is normal: memory rises while you allocate and drops whenever the engine decides to collect. To prove a real leak instead of late cleanup:
 
 1. Open **DevTools → Memory → Heap snapshot**, click the **trash-can icon** (Collect garbage), and take **Snapshot 1** after doing the action once so one-time caches warm up.
 2. Perform the suspected action **10 times** and undo it each time (for example, open and close a modal or switch tabs back and forth 10 times).
@@ -260,34 +275,28 @@ A sawtooth memory graph is normal—memory rises while you allocate and drops wh
 
 ### In CI or unit tests (Node / Bun `WeakRef` regression check)
 
-You do not have to hunt leaks manually in DevTools. Run the suspect open/close lifecycle in a loop with a `WeakRef`, force a collection, and assert that `deref()` returns `undefined`:
+You do not have to hunt leaks manually in DevTools. Run the suspect open/close lifecycle in a loop with a `WeakRef`, force a collection (`node --expose-gc` or `Bun.gc(true)`), and assert that `deref()` returns `undefined`:
 
 ```ts
-// Run with: node --expose-gc leak.test.mjs  (or Bun.gc(true) in Bun)
-const collect = () => {
-  if (typeof Bun !== "undefined") {
-    Bun.gc(true);
-  } else if (typeof globalThis.gc === "function") {
-    globalThis.gc();
-  } else {
-    throw new Error("Run Node with --expose-gc to force collection");
+const assertNoLeak = (mount: (view: object) => () => void, forceGc: () => void) => {
+  const refs: Array<WeakRef<object>> = [];
+  for (let i = 0; i < 50; i++) {
+    const view = { i, payload: new Array(10_000) };
+    refs.push(new WeakRef(view));
+    const teardown = mount(view);
+    teardown();
+  }
+
+  forceGc();
+  const leaked = refs.filter((ref) => ref.deref() !== undefined).length;
+  // Expect 0 in Node (V8); allow a small stack-scan tolerance in Bun if needed
+  if (leaked > 0) {
+    throw new Error(`Expected 0 retained views after teardown, found ${leaked}`);
   }
 };
 
-const refs: Array<WeakRef<object>> = [];
-for (let i = 0; i < 50; i++) {
-  const view = { i, payload: new Array(10_000) };
-  refs.push(new WeakRef(view));
-  const teardown = mountWidget(view);
-  teardown();
-}
-
-collect();
-const leaked = refs.filter((ref) => ref.deref() !== undefined).length;
-// Expect 0 in Node (V8); allow a small stack-scan tolerance in Bun if needed
-if (leaked > 0) {
-  throw new Error(`Expected 0 retained views after teardown, found ${leaked}`);
-}
+// Node (--expose-gc): assertNoLeak(mountWidget, () => globalThis.gc?.());
+// Bun:                assertNoLeak(mountWidget, () => Bun.gc(true));
 ```
 
 `performance.measureUserAgentSpecificMemory()` can estimate whole-page memory in production telemetry, but only on cross-origin isolated pages (`COOP`/`COEP` headers enabled). [13]
