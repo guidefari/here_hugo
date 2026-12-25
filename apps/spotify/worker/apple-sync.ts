@@ -3,7 +3,7 @@ import type { LibraryPage } from "@planetaryescape/opensound/apple-effect";
 import { Effect, Option, Schema } from "effect";
 import { musicJob } from "@here/telemetry/music";
 import { appleFetch, grant, listener } from "./apple-client";
-import { kinds, project, Row, Snapshot, snapshotKey } from "./apple-snapshot";
+import { appleEntryKey, kinds, project, Row, Snapshot, snapshotKey } from "./apple-snapshot";
 import type { Kind } from "./apple-snapshot";
 import type { Store } from "./poll";
 import type { Report } from "./monitor/collectors";
@@ -19,9 +19,7 @@ const stage = Schema.decodeUnknownSync(
     }),
   ),
 );
-const checked = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.Struct({ checked: Schema.Int })),
-);
+const decodeSnapshot = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
 const lastRun = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Int));
 const hour = 3_600_000;
 
@@ -102,13 +100,27 @@ export async function syncApple(
     }
     throw error;
   }
-  const items = rows
-    .flatMap((row) => (row.entry ? [row.entry] : []))
-    .sort((a, b) => a.title.localeCompare(b.title, "en"));
   const current = await store.get(key);
-  if (current && checked(current).checked >= now) {
+  const previous = current ? decodeSnapshot(current) : null;
+  if (previous && previous.checked >= now) {
     return "current";
   }
+  const previousSeen = previous
+    ? new Map(previous.items.map((item) => [appleEntryKey(item), item.seenAt ?? null]))
+    : null;
+  const items = rows
+    .flatMap((row) => {
+      if (!row.entry) {
+        return [];
+      }
+      if (!previousSeen) {
+        return [row.entry];
+      }
+      const keyOf = appleEntryKey(row.entry);
+      const seenAt = previousSeen.has(keyOf) ? previousSeen.get(keyOf) : now;
+      return [typeof seenAt === "number" ? { ...row.entry, seenAt } : row.entry];
+    })
+    .sort((a, b) => a.title.localeCompare(b.title, "en"));
   await store.put(key, JSON.stringify(Snapshot.make({ checked: now, items })));
   await store.put(`${key}:completed`, JSON.stringify(now));
   if (state) {

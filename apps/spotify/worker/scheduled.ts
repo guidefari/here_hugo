@@ -11,6 +11,7 @@ import { pollApple } from "./apple";
 import { pollAppleLibrary } from "./apple-sync";
 import { pollEvidence } from "./evidence";
 import { collectLikes } from "./likes";
+import { collectSavedAlbums } from "./albums";
 import { collectLabels } from "./label-sync";
 import { enrichLabels } from "./label-facts";
 import { playedLabelItems } from "./bandcamp-played-labels";
@@ -129,6 +130,10 @@ export async function scheduled(
     if (minute % 30 === 3) {
       everyFiveMinutes.set(3, () =>
         collectLikes(store, db, now, report).catch(warn("Spotify Liked Songs sync failed")),
+      );
+    } else if (minute % 30 === 18) {
+      everyFiveMinutes.set(3, () =>
+        collectSavedAlbums(store, db, now).catch(warn("Spotify Saved Albums sync failed")),
       );
     }
   }

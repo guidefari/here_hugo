@@ -16,6 +16,9 @@ export const kinds = {
 } satisfies Record<string, LibraryKind>;
 export type Kind = keyof typeof kinds;
 export const snapshotKey = (kind: Kind) => `apple:library:v1:${kind}`;
+const SeenAt = Schema.Int.pipe(
+  Schema.check(Schema.isBetween({ minimum: 0, maximum: 8_640_000_000_000_000 })),
+);
 const Entry = Schema.Struct({
   ...LibraryItem.fields,
   url: Schema.NullOr(
@@ -28,10 +31,22 @@ const Entry = Schema.Struct({
   image: Schema.NullOr(Schema.String),
   isrc: Schema.NullOr(Schema.String),
   durationMs: Schema.NullOr(Schema.Int),
+  seenAt: Schema.optionalKey(Schema.NullOr(SeenAt)),
 });
+export type AppleLibraryEntry = typeof Entry.Type;
 export const Row = Schema.Struct({ id: Schema.NonEmptyString, entry: Schema.NullOr(Entry) });
 export const Snapshot = Schema.Struct({ checked: Schema.Int, items: Schema.Array(Entry) });
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
+
+const normalizeKeyPart = (value: string) => value.normalize("NFC").trim().toLowerCase();
+
+export function appleEntryKey(
+  entry: Pick<AppleLibraryEntry, "url" | "title" | "artist" | "album">,
+) {
+  return entry.url
+    ? `url:${entry.url}`
+    : `meta:${normalizeKeyPart(entry.title)}\u0000${normalizeKeyPart(entry.artist)}\u0000${normalizeKeyPart(entry.album)}`;
+}
 
 export function project(kind: Kind, region: string, row: LibraryResource): typeof Row.Type {
   const relations = row.relationships?.catalog?.data;

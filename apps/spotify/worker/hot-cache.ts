@@ -12,6 +12,7 @@ interface CacheEntry {
 
 const keyTtls = new Map<string, number>([
   ["spotify:likes:v1", 60_000],
+  ["spotify:albums:v1", 60_000],
   ["spotify:artist-credits:v1", 60_000],
   ["labels:v1", 60_000],
   ["labels:facts:v1", 60_000],

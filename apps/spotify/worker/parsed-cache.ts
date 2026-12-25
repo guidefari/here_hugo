@@ -2,11 +2,16 @@ import { Schema } from "effect";
 import { ArtistCreditIndex } from "../../../packages/spotify-api/artist-credits";
 import { LikedSnapshot } from "../../../packages/spotify-api/liked-metadata";
 import { ListeningVisibility } from "../../../packages/spotify-api/listening";
+import { SavedAlbumsSnapshot } from "../../../packages/spotify-api/saved-albums";
 import { Snapshot } from "./apple-snapshot";
 import { memoizeByRaw } from "./hot-cache";
 
 export const parseLikedSnapshot = memoizeByRaw(
   Schema.decodeUnknownSync(Schema.fromJsonString(LikedSnapshot)),
+);
+
+export const parseSavedAlbumsSnapshot = memoizeByRaw(
+  Schema.decodeUnknownSync(Schema.fromJsonString(SavedAlbumsSnapshot)),
 );
 
 export const parseArtistCredits = memoizeByRaw(

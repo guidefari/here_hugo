@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { visibleListening } from "../../../packages/spotify-api/listening";
 import { SavedCursor, SavedFilter } from "../../../packages/spotify-api/saved-library";
 import { syncApple } from "./apple-sync";
-import { liveApple, snapshotKey } from "./apple-snapshot";
+import { liveApple, Snapshot, snapshotKey } from "./apple-snapshot";
 
 function storage() {
   const entries = new Map<string, string>();
@@ -169,4 +169,34 @@ it("requires explicit playlist visibility and a single catalog identity, and exp
   expect(page?.items.map((i) => i.title)).toEqual(["Public"]);
   expect(await store.get(snapshotKey("playlist"))).not.toMatch(/private|secret/);
   expect((await list(3_600_003))?.items).toEqual([]);
+});
+
+it("leaves baseline items undated and stamps seenAt only on newly appearing items", async () => {
+  const store = storage();
+  const key = snapshotKey("track");
+  const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Snapshot));
+
+  await syncApple(store, "track", "za", 100, async (offset) => songs(offset, 2));
+  const first = decode(await store.get(key));
+  expect(first.items.map((item) => [item.title, item.seenAt])).toEqual([
+    ["Song 001", undefined],
+    ["Song 002", undefined],
+  ]);
+
+  await syncApple(store, "track", "za", 200, async (offset) => songs(offset, 3));
+  const second = decode(await store.get(key));
+  expect(second.items.map((item) => [item.title, item.seenAt])).toEqual([
+    ["Song 001", undefined],
+    ["Song 002", undefined],
+    ["Song 003", 200],
+  ]);
+
+  await syncApple(store, "track", "za", 300, async (offset) => songs(offset, 4));
+  const third = decode(await store.get(key));
+  expect(third.items.map((item) => [item.title, item.seenAt])).toEqual([
+    ["Song 001", undefined],
+    ["Song 002", undefined],
+    ["Song 003", 200],
+    ["Song 004", 300],
+  ]);
 });
