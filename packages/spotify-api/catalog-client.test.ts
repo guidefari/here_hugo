@@ -85,6 +85,19 @@ it.effect("increases backoff on later failures and resets it after recovery", ()
   }).pipe(Effect.provide(f.layer));
 });
 
+it.effect(
+  "retries soon when the provider asks for a short wait, and backs off if it repeats",
+  () => {
+    const f = fixture(() => new Response(null, { status: 503, headers: { "retry-after": "1" } }));
+    return Effect.gen(function* () {
+      const client = yield* MetadataCatalog;
+      expect(yield* client.get(release).pipe(Effect.flip)).toMatchObject({ until: 70_000 });
+      f.advance(60_000);
+      expect(yield* client.get(release).pipe(Effect.flip)).toMatchObject({ until: 190_000 });
+    }).pipe(Effect.provide(f.layer));
+  },
+);
+
 it.effect("honors HTTP-date Retry-After and safely defaults invalid values", () => {
   const f = fixture(
     () =>

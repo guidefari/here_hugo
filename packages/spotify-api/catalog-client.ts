@@ -51,6 +51,7 @@ export class MetadataCatalog extends Context.Service<
 const permit = Semaphore.makeUnsafe(1);
 const agent = "GuidefariListeningRoom/0.2.0 (https://music.guidefari.com)";
 const minimum = 30 * 60_000;
+const advised = 60_000;
 const maximum = 6 * 60 * 60_000;
 const scope = Effect.fn("Catalog.scope")((raw: string) => {
   return Effect.try({
@@ -189,11 +190,10 @@ export function metadataCatalogLayer(
                   const deadline = /^\d+$/.test(raw)
                     ? current + Number(raw) * 1000
                     : Date.parse(raw);
-                  const backoff = Math.min(maximum, minimum * 2 ** Math.min(failures - 1, 4));
-                  const until = Math.max(
-                    current + backoff,
-                    Number.isSafeInteger(deadline) ? deadline : 0,
-                  );
+                  const told = Number.isSafeInteger(deadline);
+                  const floor = told ? advised : minimum;
+                  const backoff = Math.min(maximum, floor * 2 ** Math.min(failures - 1, 9));
+                  const until = Math.max(current + backoff, told ? deadline : 0);
                   yield* write(name, { until, failures, next: current + 1100 });
                   return yield* Effect.fail(
                     new CatalogUnavailable({
