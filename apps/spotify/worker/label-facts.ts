@@ -149,7 +149,7 @@ export function dueLabels(
   index: FactsIndex,
   now: number,
 ) {
-  return candidates.filter(({ name }) => {
+  const due = candidates.filter(({ name }) => {
     const key = labelKey(name);
     if ((index.retry?.[key] ?? 0) > now) {
       return false;
@@ -163,6 +163,15 @@ export function dueLabels(
     }
     return checked <= now - (index.labels[key] ? found : missing);
   });
+  const deferred = ({ name }: LabelCandidate) => Boolean(index.retry?.[labelKey(name)]);
+  const fresh = due.filter((candidate) => !deferred(candidate));
+  const retries = due.filter(deferred);
+  return Array.from({ length: Math.max(fresh.length, retries.length) }, (_, i) => [
+    retries[i],
+    fresh[i],
+  ])
+    .flat()
+    .filter((candidate) => candidate !== undefined);
 }
 
 export const enrichLabelFacts = Effect.fn("Labels.enrichFacts")(function* (

@@ -222,8 +222,8 @@ it.effect("defers incomplete misses, preserves old facts and allows later labels
     expect(dueLabels(candidates, saved, 310_000).map((row) => row.name)).toEqual(["Third"]);
     expect(dueLabels(candidates, saved, 7_210_000).map((row) => row.name)).toEqual([
       "Ilian Tape",
-      "Warp",
       "Third",
+      "Warp",
     ]);
   }).pipe(
     Effect.provide(
