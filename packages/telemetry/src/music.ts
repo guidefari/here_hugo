@@ -9,6 +9,7 @@ type Job =
   | "spotify.history"
   | "spotify.likes"
   | "spotify.albums"
+  | "spotify.playlists"
   | "spotify.health"
   | "apple.recent"
   | "apple.library"

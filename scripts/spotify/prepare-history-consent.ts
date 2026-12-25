@@ -3,11 +3,13 @@ import { makeSpotifyLayer, SpotifyRequest } from "@planetaryescape/opensound";
 import {
   collectionScopes,
   controlScopes,
+  includesControl,
+  includesPlaylists,
   playbackSession,
+  playlistScope,
 } from "../../packages/spotify-api/token-store";
 import { cloudRequest, musicBindings } from "./cloud-admin";
-
-const requestedScopes = process.argv.includes("--control") ? controlScopes : collectionScopes;
+import { seedHiddenPlaylists } from "./hidden-playlists";
 
 const namespace = (await musicBindings()).find(
   (binding) => binding.name === "CURRENT",
@@ -23,6 +25,17 @@ const store = {
   },
 };
 const session = await playbackSession(store);
+const granted =
+  Schema.decodeUnknownSync(
+    Schema.fromJsonString(Schema.Struct({ scope: Schema.optionalKey(Schema.String) })),
+  )(await store.get("grant")).scope ?? "";
+const base =
+  process.argv.includes("--control") || includesControl(granted) ? controlScopes : collectionScopes;
+const playlists = process.argv.includes("--playlists") || includesPlaylists(granted);
+const requestedScopes = playlists ? `${base} ${playlistScope}` : base;
+if (playlists) {
+  await seedHiddenPlaylists(store);
+}
 const account = await Effect.gen(function* () {
   const client = yield* SpotifyRequest;
   return yield* client.getJsonWithSchema("/me", Schema.Struct({ id: Schema.NonEmptyString }));

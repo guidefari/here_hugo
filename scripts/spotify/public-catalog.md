@@ -52,16 +52,20 @@ appended IDs. GET retries stop after three attempts, retry only network errors,
 429s and 5xx responses, and respect short Retry-After values. Mutations are not
 blindly retried. Existing cards stay visible after pagination failures.
 
-## One-way sync target
+## Scheduled sync
 
-Spotify -> metadata snapshot -> changed playlist tracks -> optional Jev tags ->
-public projection. Keep user overrides separate and authoritative over suggested
-tags. Compare Spotify snapshot IDs before fetching tracks or reclassifying.
-Publish a complete projection atomically; a failed sync retains the last good one.
-Store sync errors, observation time and source snapshots independently of public
-metadata. Deletions or privacy changes remove entries only after a successful,
-complete source enumeration, not a failed or partial page fetch.
+With the `playlist-read-private` scope, the Worker lists `/me/playlists` every 30
+minutes and republishes `catalogue:public`. No track reads are needed. Only
+public playlists are shown, ids in `catalogue:hidden` stay hidden, tags and
+sounds are carried over by playlist id, and new playlists start untagged.
 
-The production grant currently reads playback only. Scheduled playlist sync needs
-a separate, explicitly approved grant, storage and deployment. This catalogue does
-not silently expand that grant or move the private listening archive.
+A failed or partial listing, a missing hidden list, or a listing more than 10%
+smaller than the shelf leaves the last good shelf in place.
+
+To enable it, deploy first, then run
+`bun scripts/spotify/prepare-history-consent.ts --playlists` with the Cloudflare
+credentials and approve the printed Spotify URL within ten minutes. It keeps the
+scopes already granted and seeds the hidden list.
+
+The owner publish flow also writes `catalogue:hidden`. It publishes the checked-in
+snapshot, which the next scheduled sync replaces with current Spotify data.

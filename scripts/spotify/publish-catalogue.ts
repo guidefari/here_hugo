@@ -1,6 +1,8 @@
 import { Schema } from "effect";
 import { Catalogue } from "../../apps/spotify/src/playlists";
 import { publicProjection } from "../../packages/spotify-api/catalogue-admin";
+import { hiddenPlaylistsKey } from "../../packages/spotify-api/playlist-sync";
+import { hiddenFrom } from "./hidden-playlists";
 
 const input = Schema.decodeUnknownSync(Schema.fromJsonString(Catalogue))(await Bun.stdin.text());
 const value = publicProjection(input, [], input.revision ?? 0);
@@ -33,6 +35,18 @@ const settingsData = Schema.decodeUnknownSync(bindings)(await settings.json());
 const namespace = settingsData.result.bindings.find((b) => b.name === "CURRENT")?.namespace_id;
 if (!namespace) {
   throw new Error("Playlist store unavailable");
+}
+const hidden = await fetch(
+  `${base}/storage/kv/namespaces/${namespace}/values/${hiddenPlaylistsKey}`,
+  {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "text/plain" },
+    body: JSON.stringify(hiddenFrom(value.playlists)),
+    signal: AbortSignal.timeout(15_000),
+  },
+);
+if (!hidden.ok) {
+  throw new Error("Hidden playlist list publishing failed");
 }
 const response = await fetch(`${base}/storage/kv/namespaces/${namespace}/values/catalogue:public`, {
   method: "PUT",
