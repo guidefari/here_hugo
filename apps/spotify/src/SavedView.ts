@@ -153,14 +153,14 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
       m.savedError
         ? Notice(h, {
             state: "failed",
-            text: page ? "More results couldn’t load." : "Saved items couldn’t load.",
+            text: page?.nextCursor ? "More results couldn’t load." : "Saved items couldn’t load.",
             retry: Message.RetrySaved(),
           })
         : null,
       m.savedLoading && !page
         ? Notice(h, { state: "loading", text: "Loading saved items…" })
         : null,
-      page?.items.length === 0
+      page?.items.length === 0 && !m.savedLoading && !m.savedError
         ? Notice(h, {
             state: "empty",
             text: filter.q.trim()
@@ -172,6 +172,7 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
         ? h.section
             .class("log-block")
             .attr("aria-label", `Saved ${kinds[filter.kind].toLowerCase()}`)
+            .attr("aria-busy", m.savedLoading ? "true" : "false")
             .children(
               Captions(h, ["Title and artist", "Saved"]),
               h.ol

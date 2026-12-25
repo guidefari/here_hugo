@@ -1098,9 +1098,11 @@ export const App = Room.make({
       ),
     ChangedSavedFilter: ($, { filter }) => {
       const playlists = isSpotifyPlaylists(filter);
+      const { saved, savedFilter } = $.model;
+      const sameList = savedFilter.service === filter.service && savedFilter.kind === filter.kind;
       const step = $.evolve({
         savedFilter: filter,
-        saved: null,
+        saved: sameList && saved ? { ...saved, nextCursor: null } : null,
         savedLoading: !playlists,
         savedError: false,
       });
