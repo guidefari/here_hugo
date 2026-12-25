@@ -260,6 +260,9 @@ it.each([
 
 it("still serves when the archive fails or is not bound", async () => {
   const broken: CoverBucket = {
+    head: async () => {
+      throw new Error("R2 head");
+    },
     get: async () => {
       throw new Error("R2 read");
     },

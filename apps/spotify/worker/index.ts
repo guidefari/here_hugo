@@ -224,7 +224,7 @@ export default {
       );
     }
     const now = Date.now();
-    const cached = async (produce: () => Promise<Response>) => {
+    const cached = async (produce: () => Response | Promise<Response>) => {
       const ttlSeconds = liveKv && request.method === "GET" ? edgeTtl(pathname, url, now) : 0;
       if (ttlSeconds <= 0) {
         return produce();
