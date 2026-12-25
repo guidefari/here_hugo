@@ -101,7 +101,6 @@
   background: var(--ink);
 }
 .month-nav select,
-.saved-search select,
 .timeline-days input,
 .field {
   min-height: 44px;
@@ -114,7 +113,6 @@
   font-weight: 600;
 }
 .month-nav select,
-.saved-search select,
 select.field {
   appearance: none;
   padding-right: var(--space-8);
@@ -129,10 +127,14 @@ select.field {
   display: none;
 }
 .saved-search {
-  grid-template-columns: auto auto minmax(0, 1fr);
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  margin: var(--space-4) 0 var(--space-6);
+}
+.saved-search input {
+  flex: 1 1 240px;
+  min-width: 0;
 }
 .saved-search input,
 .playlist-search-row input {
@@ -157,10 +159,16 @@ select.field {
     margin-top: var(--space-4);
     margin-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom) + var(--space-6));
   }
-  .saved-search {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .saved-search .segmented {
+    display: flex;
+    width: 100%;
+  }
+  .saved-search .segmented button {
+    flex: 1;
+    justify-content: center;
+    padding-inline: var(--space-1);
   }
   .saved-search input {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
 }

@@ -145,29 +145,43 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
             : null,
       }),
       h.div
-        .class("playlist-search-row saved-search")
+        .class("saved-search")
         .attr("role", "search")
         .children(
-          h.select
+          h.div
+            .class("segmented")
+            .attr("role", "group")
             .attr("aria-label", "Music service")
-            .value(filter.service)
-            .on("change", ({ value }) =>
-              change({ service: Option.getOrElse(decodeService(value), () => filter.service) }),
-            )
             .children(
               ...Object.entries(services).map(([value, label]) =>
-                h.option.key(value).attr("value", value).children(label),
+                h.button
+                  .key(value)
+                  .attr("type", "button")
+                  .attr("aria-pressed", filter.service === value ? "true" : "false")
+                  .on(
+                    "click",
+                    change({
+                      service: Option.getOrElse(decodeService(value), () => filter.service),
+                    }),
+                  )
+                  .children(label),
               ),
             ),
-          h.select
+          h.div
+            .class("segmented")
+            .attr("role", "group")
             .attr("aria-label", "Library collection")
-            .value(filter.kind)
-            .on("change", ({ value }) =>
-              change({ kind: Option.getOrElse(decodeKind(value), () => filter.kind) }),
-            )
             .children(
               ...Object.entries(kinds).map(([value, label]) =>
-                h.option.key(value).attr("value", value).children(label),
+                h.button
+                  .key(value)
+                  .attr("type", "button")
+                  .attr("aria-pressed", filter.kind === value ? "true" : "false")
+                  .on(
+                    "click",
+                    change({ kind: Option.getOrElse(decodeKind(value), () => filter.kind) }),
+                  )
+                  .children(label),
               ),
             ),
           playlists
@@ -180,9 +194,6 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
                 .value(filter.q)
                 .on("input", ({ value }) => change({ q: value })),
         ),
-      h.p
-        .class("page-note")
-        .children("Saved music by service. This is the library, not listening history."),
       playlists
         ? h.div
             .class("notice")
