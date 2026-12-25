@@ -50,8 +50,13 @@ export const libraryEntries = sqliteTable(
     artist: text("artist").notNull(),
     album: text("album").notNull(),
     url: text("url"),
+    savedAt: integer("saved_at"),
+    seenAt: integer("seen_at"),
   },
-  (table) => [primaryKey({ columns: [table.accountId, table.service, table.kind, table.entryId] })],
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.service, table.kind, table.entryId] }),
+    index("library_entries_dated").on(table.accountId, table.savedAt, table.seenAt),
+  ],
 );
 
 export const listeningPlays = sqliteTable(

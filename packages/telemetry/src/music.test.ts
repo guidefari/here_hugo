@@ -7,6 +7,7 @@ test.each([
   ["listening.timeline", "request", "listening"],
   ["listening.recording", "request", "listening"],
   ["spotify.likes", "grant", "spotify"],
+  ["spotify.albums", "grant", "spotify"],
 ] as const)(
   "%s uses its own child operations and stable music metrics",
   async (operation, stage, namespace) => {

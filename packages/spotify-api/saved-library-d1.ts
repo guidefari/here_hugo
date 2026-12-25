@@ -1,12 +1,24 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
-import { historySync, libraryEntries, savedTracks as saved } from "./history-schema";
+import {
+  historySync,
+  libraryEntries,
+  listeningPlays as plays,
+  savedTracks as saved,
+} from "./history-schema";
 import { listeningLink } from "./listening";
 import type { ListeningVisibility } from "./listening";
-import { ListeningUnavailable, notHiddenTrack } from "./listening-d1";
-import { LibraryItem, SavedPage, SavedTrack, savedPageSize } from "./saved-library";
+import { ListeningUnavailable, notHidden, notHiddenTrack } from "./listening-d1";
+import {
+  LibraryItem,
+  LibraryKind,
+  LibraryService,
+  SavedPage,
+  SavedTrack,
+  savedPageSize,
+} from "./saved-library";
 import type { SavedCursor, SavedFilter } from "./saved-library";
 import { savedTrackPage, searchSavedItems } from "./saved-search";
 
@@ -122,6 +134,101 @@ export function readSavedLibrary(
             : null,
         artwork: {},
       });
+    },
+    catch: () => new ListeningUnavailable(),
+  });
+}
+
+export const DatedLibraryEntry = Schema.Struct({
+  service: LibraryService,
+  kind: LibraryKind,
+  title: Schema.String,
+  artist: Schema.String,
+  album: Schema.String,
+  url: Schema.NullOr(Schema.String),
+  savedAt: Schema.NullOr(Schema.Int),
+  seenAt: Schema.NullOr(Schema.Int),
+});
+export type DatedLibraryEntry = typeof DatedLibraryEntry.Type;
+
+export const RecentPlayRow = Schema.Struct({
+  playedAt: Schema.Int,
+  uri: Schema.String,
+  artist: Schema.String,
+  album: Schema.String,
+});
+export type RecentPlayRow = typeof RecentPlayRow.Type;
+
+export function readDatedLibraryEntries(
+  binding: D1Database,
+  hidden: typeof ListeningVisibility.Type,
+) {
+  return Effect.tryPromise({
+    try: async () => {
+      const db = drizzle(binding);
+      const owner = db
+        .select({ accountId: historySync.accountId })
+        .from(historySync)
+        .where(eq(historySync.source, "spotify"));
+      const artist = sql`case when ${libraryEntries.kind} = 'artist' then coalesce(nullif(${libraryEntries.artist}, ''), ${libraryEntries.title}) else ${libraryEntries.artist} end`;
+      const album = sql`case when ${libraryEntries.kind} = 'album' then coalesce(nullif(${libraryEntries.album}, ''), ${libraryEntries.title}) else ${libraryEntries.album} end`;
+      const rows = await db
+        .select({
+          service: libraryEntries.service,
+          kind: libraryEntries.kind,
+          title: libraryEntries.title,
+          artist: libraryEntries.artist,
+          album: libraryEntries.album,
+          url: libraryEntries.url,
+          savedAt: libraryEntries.savedAt,
+          seenAt: libraryEntries.seenAt,
+        })
+        .from(libraryEntries)
+        .where(
+          and(
+            eq(libraryEntries.accountId, owner),
+            inArray(libraryEntries.kind, ["track", "album", "artist"]),
+            or(isNotNull(libraryEntries.savedAt), isNotNull(libraryEntries.seenAt)),
+            ...notHiddenTrack({ artist, album }, hidden),
+          ),
+        )
+        .orderBy(desc(sql`coalesce(${libraryEntries.savedAt}, ${libraryEntries.seenAt})`))
+        .limit(2000);
+      return Schema.decodeUnknownSync(Schema.Array(DatedLibraryEntry))(rows);
+    },
+    catch: () => new ListeningUnavailable(),
+  });
+}
+
+export function readPlaysSince(
+  binding: D1Database,
+  input: { readonly since: number; readonly hidden: typeof ListeningVisibility.Type },
+) {
+  return Effect.tryPromise({
+    try: async () => {
+      const db = drizzle(binding);
+      const owner = db
+        .select({ accountId: historySync.accountId })
+        .from(historySync)
+        .where(eq(historySync.source, "spotify"));
+      const rows = await db
+        .select({
+          playedAt: plays.playedAt,
+          uri: plays.uri,
+          artist: plays.artist,
+          album: plays.album,
+        })
+        .from(plays)
+        .where(
+          and(
+            eq(plays.accountId, owner),
+            gte(plays.playedAt, input.since),
+            ...notHidden(input.hidden),
+          ),
+        )
+        .orderBy(desc(plays.playedAt))
+        .limit(25_000);
+      return Schema.decodeUnknownSync(Schema.Array(RecentPlayRow))(rows);
     },
     catch: () => new ListeningUnavailable(),
   });

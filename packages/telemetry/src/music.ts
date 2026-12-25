@@ -8,6 +8,7 @@ type Job =
   | "spotify.connect"
   | "spotify.history"
   | "spotify.likes"
+  | "spotify.albums"
   | "spotify.health"
   | "apple.recent"
   | "apple.library"
