@@ -58,6 +58,7 @@ export interface RecentlySavedInput {
   readonly now: number;
   readonly hidden: Hidden;
   readonly likes: ReadonlyArray<LikedTrack>;
+  readonly completeLikes?: boolean;
   readonly savedAlbums: ReadonlyArray<SavedAlbum>;
   readonly artistCredits: typeof ArtistCreditIndex.Type | null;
   readonly appleAlbums: ReadonlyArray<AppleLibraryEntry>;
@@ -205,6 +206,7 @@ function countAtOrAfter(sortedAsc: ReadonlyArray<number> | undefined, since: num
 
 export function buildRecentlySaved(input: RecentlySavedInput): RecentlySavedPage {
   const { now, hidden, artistCredits } = input;
+  const completeLikes = input.completeLikes ?? true;
   const split = creditSplitter(
     artistCredits,
     commaNamesIn(artistCredits, () => false),
@@ -682,6 +684,10 @@ export function buildRecentlySaved(input: RecentlySavedInput): RecentlySavedPage
     let artist = "";
     let leadArtist = "";
     let bestRecentAt = -1;
+    let albumEventArtist: string | null = null;
+    let albumEventArtistRefs: ReadonlyArray<typeof LibraryArtistRef.Type> = [];
+    const recentTrackArtistLists: Array<ReadonlyArray<string>> = [];
+    const recentArtistRefByName = new Map<string, typeof LibraryArtistRef.Type>();
 
     for (const event of group) {
       if (event.trackKey) {
@@ -708,6 +714,18 @@ export function buildRecentlySaved(input: RecentlySavedInput): RecentlySavedPage
       services.add(event.service);
       if (event.isFullAlbum) {
         savedAlbum = true;
+        albumEventArtist = event.artist;
+        if (event.artistRefs.length) {
+          albumEventArtistRefs = event.artistRefs;
+        }
+      } else {
+        const parts = event.artistRefs.length
+          ? event.artistRefs.map((ref) => ref.name)
+          : split(event.sample ?? "", event.artist);
+        recentTrackArtistLists.push(parts.length ? parts : [event.artist]);
+      }
+      for (const ref of event.artistRefs) {
+        recentArtistRefByName.set(ref.name, ref);
       }
       if (event.trackKey) {
         recentTrackKeys.add(event.trackKey);
@@ -738,6 +756,27 @@ export function buildRecentlySaved(input: RecentlySavedInput): RecentlySavedPage
       }
     }
 
+    if (albumEventArtist) {
+      artist = albumEventArtist;
+      if (albumEventArtistRefs.length) {
+        artistRefs = albumEventArtistRefs;
+      }
+    } else if (recentTrackArtistLists.length > 1) {
+      const firstList = recentTrackArtistLists[0] ?? [];
+      const common = firstList.filter((name) =>
+        recentTrackArtistLists.every((list) => list.includes(name)),
+      );
+      if (common.length > 0) {
+        artist = common.join(", ");
+        leadArtist = common[0] ?? leadArtist;
+        const matchedRefs = common.flatMap((name) => {
+          const ref = recentArtistRefByName.get(name);
+          return ref ? [ref] : [];
+        });
+        artistRefs = matchedRefs.length === common.length ? matchedRefs : [];
+      }
+    }
+
     const normKey = normAlbumKey(leadArtist, title);
     const playsSince =
       playsByAlbum === null ? null : countAtOrAfter(playsByAlbum.get(normKey), firstRecentAt);
@@ -749,7 +788,7 @@ export function buildRecentlySaved(input: RecentlySavedInput): RecentlySavedPage
       savedAlbum,
       recentSongs: recentTrackKeys.size,
       totalSongs: Math.max(allTrackKeys.size, recentTrackKeys.size),
-      isNew: firstAllTimeAt >= localStart,
+      isNew: completeLikes && firstAllTimeAt >= localStart,
       latestAt,
       dateKind: hasExactSaved ? ("saved" as const) : ("seen" as const),
       playsSince,
@@ -884,7 +923,7 @@ export function buildRecentlySaved(input: RecentlySavedInput): RecentlySavedPage
       recentSongs: recentTrackKeys.size,
       totalSongs: Math.max(allTrackKeys.size, recentTrackKeys.size),
       recentAlbums: recentAlbumKeys.size,
-      firstEver: previousSaveAt === null,
+      firstEver: completeLikes && previousSaveAt === null,
       previousSaveAt,
       latestAt,
       dateKind: hasExactSaved ? ("saved" as const) : ("seen" as const),
@@ -947,11 +986,13 @@ export async function recentlySaved(
       { concurrency: "unbounded" },
     );
 
-    const likes = rawLikes
-      ? yield* Effect.try(() => parseLikedSnapshot(rawLikes).tracks).pipe(
-          Effect.catch(() => Effect.succeed([])),
+    const likedSnapshot = rawLikes
+      ? yield* Effect.try(() => parseLikedSnapshot(rawLikes)).pipe(
+          Effect.catch(() => Effect.succeed(null)),
         )
-      : [];
+      : null;
+    const likes = likedSnapshot?.tracks ?? [];
+    const completeLikes = (likedSnapshot?.completed ?? 0) > 0;
     const savedAlbums = rawAlbums
       ? yield* Effect.try(() => parseSavedAlbumsSnapshot(rawAlbums).albums).pipe(
           Effect.catch(() => Effect.succeed([])),
@@ -983,6 +1024,7 @@ export async function recentlySaved(
       now,
       hidden,
       likes,
+      completeLikes,
       savedAlbums,
       artistCredits,
       appleAlbums,
@@ -1007,6 +1049,7 @@ export async function recentlySaved(
             now,
             hidden,
             likes,
+            completeLikes,
             savedAlbums,
             artistCredits,
             appleAlbums,

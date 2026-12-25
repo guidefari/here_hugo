@@ -294,4 +294,31 @@ describe("buildRecentlySaved", () => {
     expect(page.albums).toHaveLength(1);
     expect(page.albums[0]?.title).toBe("Older Album");
   });
+
+  it("uses the shared album artist across tracks with different guests", () => {
+    const page = buildRecentlySaved(
+      baseInput({
+        likes: [
+          {
+            trackId: tid(1),
+            albumId: aid(1),
+            title: "Track 1",
+            artist: "Moor Mother, Guest A",
+            album: "Jazz Codes",
+            savedAt: now - 2 * day,
+          },
+          {
+            trackId: tid(2),
+            albumId: aid(1),
+            title: "Track 2",
+            artist: "Moor Mother, Guest B, Guest C",
+            album: "Jazz Codes",
+            savedAt: now - day,
+          },
+        ],
+      }),
+    );
+
+    expect(page.albums[0]?.artist).toBe("Moor Mother");
+  });
 });
