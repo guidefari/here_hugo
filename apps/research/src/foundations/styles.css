@@ -47,9 +47,9 @@ body:has(.foundations-page) :is(.site-header, .site-footer) { inline-size: min(1
 .fm-module .fm-mark { color: var(--theme-muted-strong); }
 .fm-module.is-selected { background: var(--theme-highlight); border-color: var(--theme-highlight); }
 .fm-module.is-selected :is(.fm-module-number, .fm-module-name, .fm-mark) { color: var(--theme-onHighlight); }
-.fm-module.is-helpsfirst { border-inline-start: 4px solid var(--theme-quote-rule); }
+.fm-module.is-helpsfirst { border-color: var(--theme-quote-rule); }
 .fm-module.is-helpsfirst .fm-mark { color: var(--theme-quote-rule); }
-.fm-module:is(.is-buildson, .is-on-route) { border-inline-start: 4px solid var(--theme-highlight); }
+.fm-module:is(.is-buildson, .is-on-route) { border-color: var(--theme-highlight); }
 .fm-module:is(.is-buildson, .is-on-route) .fm-mark { color: var(--theme-highlight); }
 .fm-module.is-unrelated { background: transparent; border-color: var(--theme-border); }
 .fm-module.is-unrelated .fm-module-name { color: var(--theme-text); font-weight: 500; }
@@ -200,8 +200,8 @@ body:has(.foundations-page) :is(.site-header, .site-footer) { inline-size: min(1
 .fm-graph-node > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .fm-graph-number { flex: none; font: 500 0.62rem/1 var(--font-mono); color: var(--theme-muted-strong); }
 a.fm-graph-node:hover { color: var(--theme-white); border-color: currentColor; }
-.fm-graph-node.is-before { border-inline-start: 3px solid var(--theme-quote-rule); }
-.fm-graph-node.is-after { border-inline-end: 3px solid var(--theme-highlight); }
+.fm-graph-node.is-before { border-color: var(--theme-quote-rule); }
+.fm-graph-node.is-after { border-color: var(--theme-highlight); }
 .fm-graph-node.is-self { block-size: auto; min-block-size: calc(var(--row) - 0.4rem); padding-block: 0.5rem; border-color: var(--theme-highlight); background: var(--theme-highlight); color: var(--theme-onHighlight); font-size: 0.8rem; font-weight: 650; }
 .fm-graph-node.is-self .fm-graph-number { color: inherit; }
 .fm-graph-node.is-empty { justify-content: center; border-style: dashed; background: transparent; color: var(--theme-muted-strong); font-weight: 400; font-style: italic; }
