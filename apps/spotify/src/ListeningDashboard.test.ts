@@ -120,3 +120,86 @@ it("suggests forgotten albums a shelf at a time and stays quiet without any", as
     (await render(page, { forgotten: { albums }, forgottenTurn: 2 })).match(/Old album 0/g),
   ).not.toBeNull();
 });
+
+it("shows recently saved albums and artists above Remember these? and stays quiet when empty", async () => {
+  expect(await render(page)).toMatch(/aria-hidden="true"[^]*Recently saved/);
+  expect(
+    await render(page, { recentlySaved: { windowDays: 90, albums: [], artists: [] } }),
+  ).not.toContain("Recently saved");
+
+  const albums = Array.from({ length: 10 }, (_, index) => ({
+    key: `spotify:album:${index}`,
+    title: `Saved album ${index}`,
+    artist: `Band ${index}`,
+    services: ["spotify"] as const,
+    savedAlbum: index === 0,
+    recentSongs: index === 0 ? 0 : 2,
+    totalSongs: 2,
+    isNew: true,
+    latestAt: Date.UTC(2026, 11, 20),
+    dateKind: "saved" as const,
+    playsSince: index === 0 ? 0 : 4,
+    url: null,
+    image: null,
+    sample: `spotify:track:${id}`,
+  }));
+  const artists = [
+    {
+      key: "artist:band 0",
+      name: "Band 0",
+      services: ["spotify", "apple_music"] as const,
+      recentSongs: 4,
+      totalSongs: 4,
+      recentAlbums: 2,
+      firstEver: true,
+      previousSaveAt: null,
+      latestAt: Date.UTC(2026, 11, 21),
+      dateKind: "saved" as const,
+      playsSince: 1,
+      url: null,
+      image: null,
+      sample: `spotify:track:${id}`,
+    },
+  ];
+  const forgotten = {
+    albums: [
+      {
+        title: "Old album 0",
+        detail: "Singer",
+        uri: null,
+        sample: `spotify:track:${id}`,
+        plays: 40,
+        last: Date.UTC(2022, 4, 31),
+      },
+    ],
+  };
+
+  const html = await render(page, {
+    recentlySaved: { windowDays: 90, albums, artists },
+    forgotten,
+  });
+  expect(html.indexOf("Recently saved")).toBeLessThan(html.indexOf("Remember these?"));
+  expect(html.match(/>Saved album \d<\/a>/g)).toHaveLength(8);
+  expect(html).toContain("Album · 0 plays");
+  expect(html).toContain("2 songs · 4 plays");
+  expect(html).toContain('aria-pressed="true"');
+  expect(html).toContain("Show others");
+  expect(html).toContain('href="#/saved"');
+
+  const second = await render(page, {
+    recentlySaved: { windowDays: 90, albums, artists },
+    recentlySavedTurn: 1,
+  });
+  expect(second.match(/>Saved album \d<\/a>/g)).toEqual([
+    ">Saved album 8</a>",
+    ">Saved album 9</a>",
+  ]);
+
+  const artistMode = await render(page, {
+    recentlySaved: { windowDays: 90, albums, artists },
+    recentlySavedKind: "artists",
+  });
+  expect(artistMode).toContain(">Band 0</a>");
+  expect(artistMode).toContain("First saved · 4 songs");
+  expect(artistMode).toContain("Spotify, Apple Music");
+});

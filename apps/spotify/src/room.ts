@@ -37,6 +37,7 @@ import { loadCreditNames } from "./credit-names-client";
 import { LabelDirectory, LabelLibrary, labelKey } from "../shared/labels";
 import { OnThisDayPage } from "../shared/on-this-day";
 import { OwnerPlayerState, PlayerActionResponse, PlayerErrorCode } from "../shared/owner-player";
+import { RecentlySavedPage } from "../shared/recently-saved";
 import { RediscoveryPage } from "../shared/rediscovery";
 import { readLabelDetail, readLabelDirectory } from "./labels-client";
 import { readOwnerPlayer, sendOwnerPlayerAction } from "./owner-player-client";
@@ -96,6 +97,9 @@ export const Model = Schema.Struct({
   entitiesError: Schema.Boolean,
   listening: Schema.NullOr(ListeningArchivePage),
   rotation: Schema.NullOr(ListeningPage),
+  recentlySaved: Schema.NullOr(RecentlySavedPage),
+  recentlySavedKind: Schema.Literals(["albums", "artists"]),
+  recentlySavedTurn: Schema.Int,
   forgotten: Schema.NullOr(ForgottenPage),
   forgottenTurn: Schema.Int,
   forgottenYear: Schema.NullOr(Schema.String),
@@ -187,6 +191,9 @@ export const Message = UiSchema.TaggedEnum({
   LoadedTimeline: { page: TimelinePage, cursor: Schema.NullOr(Schema.String) },
   TimelineFailed: { day: Schema.String },
   MoreTimeline: {},
+  LoadedRecentlySaved: { page: RecentlySavedPage },
+  SwitchedRecentlySavedKind: { kind: Schema.Literals(["albums", "artists"]) },
+  TurnedRecentlySaved: {},
   LoadedForgotten: { page: ForgottenPage },
   TurnedForgotten: {},
   LoadedEveryForgotten: { page: Schema.NullOr(ForgottenPage) },
@@ -389,6 +396,26 @@ export const LoadEveryForgotten = Command.make(
       Effect.match({
         onSuccess: (page) => Message.LoadedEveryForgotten({ page }),
         onFailure: () => Message.LoadedEveryForgotten({ page: null }),
+      }),
+    ),
+);
+export const LoadRecentlySaved = Command.make(
+  "room/LoadRecentlySaved",
+  { args: {}, mode: "switch" },
+  () =>
+    Effect.tryPromise(async (signal) => {
+      const response = await fetch("/api/listening/recently-saved", {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+      });
+      if (!response.ok) {
+        throw Error("Recently saved unavailable");
+      }
+      return Schema.decodeUnknownSync(RecentlySavedPage)(await response.json());
+    }).pipe(
+      Effect.match({
+        onSuccess: (page) => Message.LoadedRecentlySaved({ page }),
+        onFailure: () =>
+          Message.LoadedRecentlySaved({ page: { windowDays: 90, albums: [], artists: [] } }),
       }),
     ),
 );

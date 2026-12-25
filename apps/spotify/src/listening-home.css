@@ -291,11 +291,13 @@
   }
 }
 
-.forgotten .divider {
+.forgotten .divider,
+.recently-saved .divider {
   min-height: calc(var(--space-9) + 2px);
 }
 @media (max-width: 650px) {
-  .forgotten .divider > span:not(:first-child) {
+  .forgotten .divider > span:not(:first-child),
+  .recently-saved .divider > span:not(:first-child) {
     display: none;
   }
 }

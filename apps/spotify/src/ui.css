@@ -159,6 +159,22 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
 .divider-action:hover {
   text-decoration: underline;
 }
+.divider-action[aria-pressed="true"] {
+  position: relative;
+  color: var(--ink);
+}
+.divider-action[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-2) 0;
+  border-block-end: 2px solid var(--accent);
+}
+.divider-action[aria-pressed="false"] {
+  color: var(--muted);
+}
+.divider-action[aria-pressed="false"]:hover {
+  color: var(--ink);
+}
 .show-rest {
   margin-top: var(--space-4);
 }

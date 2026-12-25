@@ -11,6 +11,7 @@ import {
   LoadAppleDay,
   LoadRotation,
   LoadForgotten,
+  LoadRecentlySaved,
   LoadEveryForgotten,
   LoadOnThisDay,
   LoadRediscovery,
@@ -319,6 +320,9 @@ export const App = Room.make({
       entitiesError: false,
       listening: null,
       rotation: null,
+      recentlySaved: null,
+      recentlySavedKind: "albums",
+      recentlySavedTurn: 0,
       forgotten: null,
       forgottenTurn: 0,
       forgottenYear: forgottenYear(location.hash),
@@ -391,7 +395,9 @@ export const App = Room.make({
       Match.whenOr("artists", "albums", "tracks", (kind) =>
         shelved.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
       ),
-      Match.when("recent", () => shelved.run(LoadForgotten.make({}))),
+      Match.when("recent", () =>
+        shelved.run(LoadRecentlySaved.make({})).run(LoadForgotten.make({})),
+      ),
       Match.when("forgotten", () =>
         shelved
           .run(LoadEveryForgotten.make({}))
@@ -530,8 +536,14 @@ export const App = Room.make({
         ),
         Match.when("now", () => step.run(FocusMain.make({}).pipe(Command.asNoop))),
         Match.whenOr("recent", "history", "playlists", "upcoming", () => {
+          const withRecentlySaved =
+            view === "recent" && !$.model.recentlySaved
+              ? step.run(LoadRecentlySaved.make({}))
+              : step;
           const withForgotten =
-            view === "recent" && !$.model.forgotten ? step.run(LoadForgotten.make({})) : step;
+            view === "recent" && !$.model.forgotten
+              ? withRecentlySaved.run(LoadForgotten.make({}))
+              : withRecentlySaved;
           const withRotation =
             view === "recent" && !$.model.rotation
               ? withForgotten.run(LoadRotation.make({}))
@@ -957,6 +969,12 @@ export const App = Room.make({
       return wanted.reduce((step, day) => step.run(LoadAppleDay.make({ day })), updated);
     },
     LoadedRotation: ($, { page }) => (page ? $.evolve({ rotation: page }) : $),
+    LoadedRecentlySaved: ($, { page }) => $.evolve({ recentlySaved: page }),
+    SwitchedRecentlySavedKind: ($, { kind }) =>
+      $.model.recentlySavedKind === kind
+        ? $
+        : $.evolve({ recentlySavedKind: kind, recentlySavedTurn: 0 }),
+    TurnedRecentlySaved: ($) => $.evolve({ recentlySavedTurn: (turn) => turn + 1 }),
     LoadedForgotten: ($, { page }) => $.evolve({ forgotten: page }),
     LoadedEveryForgotten: ($, { page }) =>
       $.evolve({ everyForgotten: page, everyForgottenFailed: page === null }),

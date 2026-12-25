@@ -6,6 +6,7 @@ import { ListeningStatus } from "./ListeningStatus";
 import { ListeningControls } from "./ListeningControls";
 import { ownerPlayback } from "./OwnerPlayerControls";
 import { recentFeed } from "./recent-feed";
+import { RecentlySaved } from "./RecentlySaved";
 import { Forgotten } from "./Forgotten";
 import { Rotation, Stand } from "./Stand";
 
@@ -20,6 +21,7 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
     .children(
       h.h1.class("visually-hidden").children("Listening"),
       h.div.class("counter").children(Stand(h, { m, rows }), Rotation(h, m)),
+      RecentlySaved(h, m),
       Forgotten(h, m),
       h.div
         .class("bin-head")
