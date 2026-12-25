@@ -1,5 +1,7 @@
 .labels .label-search {
   grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 .letter-select {
   display: none;

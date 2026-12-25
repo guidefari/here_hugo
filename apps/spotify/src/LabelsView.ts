@@ -183,7 +183,7 @@ const Directory = Room.fragment(
     const shown = visible.slice(start, start + pageSize);
     return h.div.class("log-block").children(
       h.div
-        .class("playlist-search-row saved-search label-search")
+        .class("playlist-search-row label-search")
         .attr("role", "search")
         .children(
           h.input
@@ -193,6 +193,7 @@ const Directory = Room.fragment(
             .value(m.labelQuery)
             .on("input", ({ value }) => Message.SearchedLabels({ query: value })),
           h.select
+            .class("field")
             .attr("aria-label", "Sort labels")
             .value(m.labelSort)
             .on("change", ({ value }) =>
