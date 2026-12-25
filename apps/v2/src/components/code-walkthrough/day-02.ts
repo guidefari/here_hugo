@@ -293,7 +293,7 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
     explanation:
       "Request 1 gets a `503`, so the loop calls `sleep(3000)`. The user leaves 1.2s into the sleep.",
     implication:
-      "The 3s sleep finishes and request 2 goes out anyway. Fetching data for absolutely nobody. Memory leak type beat.",
+      "The 3s sleep finishes and request 2 goes out anyway. Fetching data for absolutely nobody. Memory leak type beat. Strictly, this is wasted work.",
     lines: originalLines,
     focus: ["plain-sleep"],
     references: [
@@ -302,6 +302,12 @@ export const day02Frames: ReadonlyArray<SourceFrame> = [
         line: "http-error",
         symbol: "HttpError",
         note: "503 is not ok, so this line throws HttpError.",
+      },
+    ],
+    links: [
+      {
+        text: "wasted work",
+        href: "https://research.guidefari.com/reports/js-resource-pileup/",
       },
     ],
     run: {
