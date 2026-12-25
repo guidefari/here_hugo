@@ -51,32 +51,55 @@ Garbage collectors do not know whether an app will use a value again. They trace
 
 ## What I measured
 
-Each program makes 100 screens, closes them, forces a collection, and counts the survivors. The code is in `apps/research/examples/resource-pileup`.
+To test common leak patterns without a full app, each script in `apps/research/examples/resource-pileup` runs the same harness:
 
-| What the screen left behind                       | Node (V8) | Bun (JavaScriptCore) |
-| ------------------------------------------------- | --------- | -------------------- |
-| Listener on a long-lived target                   | 100       | 100                  |
-| Listener removed through an `AbortSignal`         | 0         | 0                    |
-| `setInterval` never cleared                       | 100       | 100                  |
-| `setInterval` cleared                             | 0         | 0                    |
-| Results in a `Map` with no limit                  | 100       | 100                  |
-| Results in a `Map` that keeps 10                  | 10        | 10                   |
-| Notes in a `WeakMap` keyed by the result          | 0         | 0                    |
-| A promise that never settles, held by nobody      | 0         | 0                    |
-| `.then` on one long-lived promise                 | 100       | 100                  |
-| `Promise.race` against one long-lived promise     | 100       | 100                  |
-| A small callback beside a closure over the screen | 100       | 100                  |
-| The same callback made in its own function        | 0         | 0                    |
+1. Allocate 100 plain objects (`{ index, rows: new Array(10_000) }`) to stand in for opened-and-closed views, keeping only a `WeakRef` to each one.
+2. Run a leak pattern (or its cleanup) against each object, then drop all local variables.
+3. Force garbage collection (`--expose-gc` in Node, `Bun.gc(true)` in Bun) and count how many `ref.deref()` calls still return the object.
 
-In Chromium, removing 100 panels from the page but keeping one row from each left **20,105** DOM nodes in memory. Keeping nothing left 5. One node holds its whole detached tree, because a child can reach its parent.
+**100** means every object stayed pinned in memory. **0** means every object was freed.
+
+| Pattern  | Test case                                                             | Node (V8) | Bun (JSC) | Outcome      |
+| -------- | --------------------------------------------------------------------- | --------- | --------- | ------------ |
+| Listener | Listener left on a long-lived `EventTarget`                           | 100       | 100       | Leaked       |
+| Listener | Listener removed via `AbortSignal` on close                           | 0         | 0         | Freed        |
+| Timer    | `setInterval` callback never cleared                                  | 100       | 100       | Leaked       |
+| Timer    | `setInterval` cleared with `clearInterval`                            | 0         | 0         | Freed        |
+| Cache    | Objects stored in a `Map` with no eviction                            | 100       | 100       | Leaked       |
+| Cache    | Objects stored in a `Map` capped at the newest 10                     | 10        | 10        | Capped at 10 |
+| Cache    | Metadata stored in a `WeakMap` keyed by the object itself             | 0         | 0         | Freed        |
+| Promise  | Unsettled `new Promise(() => {})` with no external reference          | 0         | 0         | Freed        |
+| Promise  | `.then(...)` attached to one long-lived shutdown promise              | 100       | 100       | Leaked       |
+| Promise  | `Promise.race([work, shutdown])` against that same shutdown promise   | 100       | 100       | Leaked       |
+| Closure  | Kept callback shares a scope with a sibling closure referencing `view` | 100       | 100       | Leaked       |
+| Closure  | Kept callback created in its own function with no shared scope        | 0         | 0         | Freed        |
+
+A separate Chromium script (`browser-detached-dom.mjs`) appends 100 `<section>` panels (each containing 100 `<p>row</p>` elements), removes them from the page, and forces GC via DevTools (`HeapProfiler.collectGarbage`):
+
+- Keeping a JS reference to **one `<p>` row** from each removed panel left **20,105** DOM nodes in memory (100 detached subtrees × 201 nodes each, plus 5 document nodes), because a child node points back to its parent and keeps the whole removed subtree alive.
+- Keeping **no references** left **5** DOM nodes.
 
 ### Three results worth a second look
 
-**A promise that never settles is not a leak by itself.** If nothing can reach it, it goes, along with its callbacks. The trouble starts when the _long-lived_ side is the promise.
+**A promise that never settles is not a leak by itself.** If nothing outside points to it, the promise and its `.then` callbacks are collected. It leaks only when the long-lived object is the promise itself.
 
-**`Promise.race` against a shutdown promise adds up.** Each race adds a reaction to both promises. The specification stores those reactions on the promise until it settles. [3] A shutdown promise that settles once, at exit, collects a reaction for every race in the meantime.
+**`Promise.race` against a shutdown promise adds up.** Each race attaches a reaction to both promises, and the specification stores those reactions on each promise until it settles. [3] A shutdown promise that only settles at exit holds onto a reaction from every race run before it.
 
-**Neighbouring closures can share what they capture.** In both engines, a callback that only used `label` kept the whole screen alive, because another function in the same scope used the screen. Chrome's heap snapshots now have a filter for exactly this case. [4] The specification does not require it, so treat it as engine behaviour that could change.
+**Sibling closures can share one captured environment.** In both V8 and JavaScriptCore, keeping a tiny callback that only reads `label` still retained `view` because another function in the same scope referenced `view`:
+
+```js
+// Leaks `view`: both closures share one scope
+const view = makeScreen();
+const label = `screen ${index}`;
+const unused = () => view.rows.length;
+handlers.push(() => label);
+
+// Freed: factory function creates a separate scope without `view`
+const labelOnly = (text) => () => text;
+handlers.push(labelOnly(`screen ${index}`));
+```
+
+Chrome's heap snapshots have a dedicated filter for retained closure scopes. [4] Because the ECMAScript specification does not mandate how engines share closure environments, treat this as engine behaviour that can change.
 
 ## Wasted work is a different fix
 
