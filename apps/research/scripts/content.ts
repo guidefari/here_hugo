@@ -28,7 +28,7 @@ export async function compileReports(files: ReadonlyArray<{ id: string; text: st
       });
       if (data.draft === true) return [];
       const rendered = await markdown.render(parsed.content);
-      const html = wrapTables(rendered.code);
+      const html = wrapTables(linkCitations(rendered.code));
       return [
         {
           ...data,
@@ -57,4 +57,67 @@ function wrapTables(html: string) {
       '<div class="table-scroll" tabindex="0" role="group" aria-label="Table, scrolls sideways"><table>',
     )
     .replaceAll("</table>", "</table></div>");
+}
+
+function linkCitations(html: string) {
+  const sourcesHeading = html.match(/<h2\b[^>]*\bid="sources[^"]*"[^>]*>/);
+  if (!sourcesHeading || sourcesHeading.index === undefined) {
+    return html;
+  }
+  const headingStart = sourcesHeading.index;
+  const afterHeading = html.slice(headingStart);
+  const olMatch = afterHeading.match(/<ol\b[^>]*>[\s\S]*?<\/ol>/);
+  if (!olMatch || olMatch.index === undefined) {
+    return html;
+  }
+
+  let count = 0;
+  const numberedOl = olMatch[0].replaceAll(/<li(\b[^>]*)>/g, (tag, attrs: string) => {
+    count += 1;
+    if (/\bid=/.test(attrs)) {
+      return tag;
+    }
+    return `<li id="source-${count}"${attrs}>`;
+  });
+  if (count === 0) {
+    return html;
+  }
+
+  const olStart = headingStart + olMatch.index;
+  const olEnd = olStart + olMatch[0].length;
+  const beforeOl = replaceTextCitations(html.slice(0, olStart), count);
+  return `${beforeOl}${numberedOl}${html.slice(olEnd)}`;
+}
+
+function replaceTextCitations(html: string, maxSource: number) {
+  let codeDepth = 0;
+  let preDepth = 0;
+  let linkDepth = 0;
+  return html.replaceAll(/<[^>]+>|\[(\d+)\]/g, (token, digits: string | undefined) => {
+    if (digits === undefined) {
+      const lower = token.toLowerCase();
+      if (/^<code\b/.test(lower)) {
+        codeDepth += 1;
+      } else if (/^<\/code>/.test(lower)) {
+        codeDepth = Math.max(0, codeDepth - 1);
+      } else if (/^<pre\b/.test(lower)) {
+        preDepth += 1;
+      } else if (/^<\/pre>/.test(lower)) {
+        preDepth = Math.max(0, preDepth - 1);
+      } else if (/^<a\b/.test(lower)) {
+        linkDepth += 1;
+      } else if (/^<\/a>/.test(lower)) {
+        linkDepth = Math.max(0, linkDepth - 1);
+      }
+      return token;
+    }
+    if (codeDepth > 0 || preDepth > 0 || linkDepth > 0) {
+      return token;
+    }
+    const index = Number(digits);
+    if (index < 1 || index > maxSource) {
+      return token;
+    }
+    return `<sup class="cite"><a href="#source-${index}" aria-label="Source ${index}">[${index}]</a></sup>`;
+  });
 }

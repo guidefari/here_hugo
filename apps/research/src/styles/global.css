@@ -114,6 +114,11 @@ main { min-block-size: 55vh; padding-block-end: 4rem; }
 .prose .table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .prose table { border-collapse: collapse; font-size: 0.9rem; }
 .prose :is(th, td) { padding: 0.65rem; border: 1px solid var(--theme-border-strong); text-align: start; }
+.cite { font-family: var(--font-mono); font-size: 0.72em; line-height: 0; margin-inline-start: 0.1em; }
+.cite a { text-decoration: none; padding-inline: 0.08em; }
+.cite a:hover { text-decoration: underline; }
+.prose li[id^="source-"] { scroll-margin-block-start: 5rem; border-radius: 0.25rem; }
+.prose li[id^="source-"]:target { background: color-mix(in srgb, var(--theme-highlight) 18%, transparent); padding-inline: 0.4rem; margin-inline: -0.4rem; }
 .context-note { margin-block: 0 2rem; padding: 1rem 1.25rem; border-inline-start: 3px solid var(--theme-quote-rule); background: var(--theme-panel); border-radius: 0 0.375rem 0.375rem 0; }
 .context-note p { margin-block: 0; }
 .context-note .context-note-label { margin-block-end: 0.35rem; font-size: 0.7rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--theme-muted-strong); }

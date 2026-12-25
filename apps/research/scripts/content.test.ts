@@ -70,6 +70,25 @@ describe("research publication", () => {
     );
   });
 
+  test("turns numbered citations into clickable links targeting the Sources chapter", async () => {
+    const input = report("citations", "draft: false");
+    const [compiled] = await compileReports([
+      {
+        ...input,
+        text: `${input.text}\n\nClaims cite [1][2] and ignore [99] and \`arr[1]\`.\n\n## Sources\n\n1. [First source](https://example.com/1)\n2. [Second source](https://example.com/2)`,
+      },
+    ]);
+    expect(compiled?.html).toContain(
+      '<sup class="cite"><a href="#source-1" aria-label="Source 1">[1]</a></sup><sup class="cite"><a href="#source-2" aria-label="Source 2">[2]</a></sup>',
+    );
+    expect(compiled?.html).toContain("ignore [99]");
+    expect(compiled?.html).toContain("<code>arr[1]</code>");
+    expect(compiled?.html).toContain('<li id="source-1">');
+    expect(compiled?.html).toContain('<li id="source-2">');
+    const sourcesChapter = compiled?.chapters.find((chapter) => chapter.slug === "sources");
+    expect(sourcesChapter?.anchors).toEqual(["sources", "source-1", "source-2"]);
+  });
+
   test("excludes only explicitly marked drafts", async () => {
     expect(await compileReports([report("explicit", "draft: true")])).toEqual([]);
     const reports = await compileReports([report("implicit")]);
