@@ -20,7 +20,10 @@ export function view(model: Model, h: HtmlBuilder<Message>): Document {
   const room = roomView(model, h);
   return {
     title: room.title,
-    body: h.div.class("compass-host").children(room.body, indexDialogView(model, h)),
+    body: h.div
+      .class("compass-host")
+      .ref(Html.ref("page-top", "div"))
+      .children(room.body, indexDialogView(model, h)),
   };
 }
 

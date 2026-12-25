@@ -1,7 +1,10 @@
+import { Component } from "effect/ui";
+import { HtmlCommand } from "effect/ui/html";
 import { HtmlLocator as L } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { describe, test } from "vitest";
 import reports from "../.generated/reports.json";
+import { ChangedLocation, Navigate, ScrollToAnchor } from "./app";
 import { arrive, runScene } from "./scene-fixture";
 
 const reportCount = reports.length;
@@ -99,5 +102,71 @@ describe("research reader", () => {
       ).toHaveAttribute("aria-current", "step");
       arrive(s, "/reports/sops/#reading-overview");
       s.expect(L.role("link", { name: "Overview" })).toHaveAttribute("aria-current", "step");
+    }));
+
+  test("arrow keys move between report chapters and respect boundaries and modifiers", () =>
+    runScene("/reports/sops/", (s) => {
+      s.fireDocument("keydown", { key: "ArrowLeft" }).expectIgnored();
+      s.fireDocument("keydown", { key: "ArrowRight", alt: true }).expectIgnored();
+      s.fireDocument("keydown", { key: "ArrowRight", shift: true }).expectIgnored();
+      s.fireDocument("keydown", { key: "ArrowRight", editable: true }).expectIgnored();
+      s.fireDocument("keydown", { key: "ArrowRight", modal: true }).expectIgnored();
+      s.fireDocument("keydown", { key: "ArrowRight" })
+        .expectDefaultPrevented()
+        .expectExact(
+          Navigate.make({ href: "/reports/sops/#the-gitops-problem-before-the-encryption" }),
+        )
+        .resolve(Navigate, Component.noop);
+
+      arrive(s, "/reports/sops/#the-gitops-problem-before-the-encryption");
+      s.fireDocument("keydown", { key: "ArrowLeft" })
+        .expectDefaultPrevented()
+        .expectExact(Navigate.make({ href: "/reports/sops/#reading-overview" }))
+        .resolve(Navigate, Component.noop);
+
+      const lastSlug = reports.find((entry) => entry.id === "sops")?.chapters.at(-1)?.slug;
+      if (!lastSlug) {
+        throw new Error("Expected sops report to have chapters");
+      }
+      arrive(s, `/reports/sops/#${lastSlug}`);
+      s.fireDocument("keydown", { key: "ArrowRight" }).expectIgnored();
+    }));
+
+  test("switching report chapters scrolls to the top without focus fighting scroll", () =>
+    runScene("/reports/sops/", (s) => {
+      s.subscription(
+        "location",
+        ChangedLocation({
+          href: "https://research.test/reports/sops/#the-gitops-problem-before-the-encryption",
+        }),
+      );
+      s.expectExact(HtmlCommand.Focus, HtmlCommand.ScrollIntoView);
+      s.resolve(HtmlCommand.Focus, { found: true });
+      s.resolve(HtmlCommand.ScrollIntoView, { found: true });
+    }));
+
+  test("navigating to a subsection anchor scrolls to that anchor after the chapter opens", () =>
+    runScene("/reports/sops/", (s) => {
+      s.subscription(
+        "location",
+        ChangedLocation({
+          href: "https://research.test/reports/sops/#flux-in-a-kubernetes-cluster",
+        }),
+      );
+      s.expectExact(
+        HtmlCommand.Focus,
+        ScrollToAnchor.make({ anchor: "flux-in-a-kubernetes-cluster" }),
+      );
+      s.resolve(HtmlCommand.Focus, { found: true });
+      s.resolve(ScrollToAnchor, Component.noop);
+    }));
+
+  test("footer drops the shortcut legend and keeps RSS and main blog links", () =>
+    runScene("/reports/sops/", (s) => {
+      s.expect(Locator.text("Keyboard shortcuts")).toBeAbsent();
+      s.expect(L.role("link", { name: "Main blog" })).toHaveAttribute(
+        "href",
+        "https://guidefari.com",
+      );
     }));
 });

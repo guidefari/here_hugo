@@ -3,6 +3,7 @@ import type { HtmlKeyboard } from "effect/ui/html";
 import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { Report } from "./report";
+import { readingPosition } from "./reader";
 import { view } from "./view";
 import { boardTitle } from "./e46/board";
 import { selectedCover } from "./moodboard/covers";
@@ -46,6 +47,7 @@ export const ResearchAppMessage = UiSchema.TaggedEnum({
   ChangedFoundationsQuery: { value: Schema.String },
   ClickedClearFoundationsQuery: {},
   PressedCoverArrow: { href: Schema.String },
+  PressedChapterKey: { href: Schema.String },
   PressedWheelKey: { href: Schema.String },
   ClickedWheelView: { view: WheelView },
   ClickedWheelPhoto: { index: Schema.Number },
@@ -67,6 +69,7 @@ export const {
   ChangedFoundationsQuery,
   ClickedClearFoundationsQuery,
   PressedCoverArrow,
+  PressedChapterKey,
   PressedWheelKey,
   ClickedWheelView,
   ClickedWheelPhoto,
@@ -99,22 +102,67 @@ export class Visit extends Command.Service<Visit>()("Visit", {
   );
 }
 
+export class ScrollToAnchor extends Command.Service<ScrollToAnchor>()("ScrollToAnchor", {
+  args: { anchor: Schema.String },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.succeed(({ anchor }) =>
+      Effect.sync(() => {
+        document.getElementById(anchor)?.scrollIntoView({ block: "start", behavior: "instant" });
+      }),
+    ),
+  );
+}
+
 const goTo = (href: string, reload: boolean) =>
   reload ? Visit.make({ href }) : Navigate.make({ href });
 
-const indexShortcuts = HtmlSubscription.keySequences(
-  [
-    { key: "/", message: OpenedIndex() },
-    { key: "k", mod: true, whileTyping: true, message: OpenedIndex() },
-    ...rooms.map((room): HtmlKeyboard.Sequence<Message> => ({
-      keys: ["g", room.key],
-      message: PressedRoomKey({ href: room.href, reload: room.reload }),
-    })),
-  ],
-  { preventDefault: true },
+const findReport = (reports: ReadonlyArray<Report>, path: string): Report | undefined =>
+  reports.find((entry) => `/reports/${entry.id}/` === `${path.replace(/\/$/, "")}/`);
+
+const chapterShortcuts = (model: Model): ReadonlyArray<HtmlKeyboard.Shortcut<Message>> => {
+  const report = findReport(model.reports, model.path);
+  if (!report || report.chapters.length <= 1) {
+    return [];
+  }
+  const { previous, next } = readingPosition(report, model.anchor);
+  const rows: Array<HtmlKeyboard.Shortcut<Message>> = [];
+  if (previous) {
+    rows.push({
+      key: "ArrowLeft",
+      shift: false,
+      message: PressedChapterKey({ href: `/reports/${report.id}/#${previous.slug}` }),
+    });
+  }
+  if (next) {
+    rows.push({
+      key: "ArrowRight",
+      shift: false,
+      message: PressedChapterKey({ href: `/reports/${report.id}/#${next.slug}` }),
+    });
+  }
+  return rows;
+};
+
+const roomShortcuts: ReadonlyArray<HtmlKeyboard.Sequence<Message>> = rooms.map(
+  (room): HtmlKeyboard.Sequence<Message> => ({
+    keys: ["g", room.key],
+    message: PressedRoomKey({ href: room.href, reload: room.reload }),
+  }),
 );
 
-const focusCommand = (url: URL) => {
+const shortcutsFor = (model: Model) =>
+  HtmlSubscription.keySequences(
+    [
+      { key: "/", message: OpenedIndex() },
+      { key: "k", mod: true, whileTyping: true, message: OpenedIndex() },
+      ...chapterShortcuts(model),
+      ...roomShortcuts,
+    ],
+    { preventDefault: true },
+  );
+
+const focusCommand = (reports: ReadonlyArray<Report>, url: URL) => {
   if (url.pathname.replace(/\/$/, "") === "/e46") {
     return HtmlCommand.focus(Renderer.ref<HTMLElement>("main-content"), () => Component.noop);
   }
@@ -134,11 +182,34 @@ const focusCommand = (url: URL) => {
   ) {
     return HtmlCommand.focus(Renderer.ref<HTMLElement>(detailHeadingId), () => Component.noop);
   }
+  const report = findReport(reports, url.pathname);
+  if (report) {
+    const id = decodeURIComponent(url.hash.slice(1)) || "reading-overview";
+    return HtmlCommand.focus(Renderer.ref<HTMLElement>(id), () => Component.noop, {
+      preventScroll: true,
+    });
+  }
   const id =
     url.pathname.replace(/\/$/, "") === "/moodboard"
       ? selectedCover(url.hash.slice(1)).id
       : decodeURIComponent(url.hash.slice(1)) || "main-content";
   return HtmlCommand.focus(Renderer.ref<HTMLElement>(id), () => Component.noop);
+};
+
+const reportScrollCommand = (reports: ReadonlyArray<Report>, url: URL) => {
+  const report = findReport(reports, url.pathname);
+  if (!report) {
+    return undefined;
+  }
+  const anchor = decodeURIComponent(url.hash.slice(1));
+  const { chapter } = readingPosition(report, anchor);
+  if (chapter && anchor !== "" && anchor !== chapter.slug) {
+    return ScrollToAnchor.make({ anchor });
+  }
+  return HtmlCommand.scrollIntoView(Renderer.ref<HTMLElement>("page-top"), () => Component.noop, {
+    block: "start",
+    behavior: "instant",
+  });
 };
 
 export const ResearchAppNoDeps = Html.component({
@@ -161,12 +232,13 @@ export const ResearchAppNoDeps = Html.component({
       sourcesOpen: false,
       indexOpen: url.hash === "#index",
       indexQuery: "",
-    }).run(focusCommand(url));
+    }).run(focusCommand($.props.reports, url));
   },
   update: {
     ChangedLocation: ($, { href }) => {
       const url = new URL(href, "https://research.guidefari.com");
-      return $.evolve({
+      const scroll = reportScrollCommand($.model.reports, url);
+      const next = $.evolve({
         path: url.pathname,
         query: "",
         anchor: url.hash.slice(1),
@@ -177,7 +249,9 @@ export const ResearchAppNoDeps = Html.component({
         sourcesOpen: false,
         indexOpen: url.hash === "#index",
         indexQuery: "",
-      }).run(focusCommand(url));
+      });
+      const focus = focusCommand($.model.reports, url);
+      return scroll ? next.run(focus, scroll) : next.run(focus);
     },
     ChangedQuery: ($, { value }) => $.evolve({ query: value }),
     ChangedFoundationsQuery: ($, { value }) => $.evolve({ foundationsQuery: value }),
@@ -190,6 +264,7 @@ export const ResearchAppNoDeps = Html.component({
         contents: $.model.contents === "Collapsed" ? "Expanded" : "Collapsed",
       }),
     PressedCoverArrow: ($, { href }) => $.run(Navigate.make({ href })),
+    PressedChapterKey: ($, { href }) => $.run(Navigate.make({ href })),
     PressedWheelKey: ($, { href }) => $.run(Navigate.make({ href })),
     ClickedWheelView: ($, { view }) => $.evolve({ wheelView: view, wheelPhoto: 0 }),
     ClickedWheelPhoto: ($, { index }) => $.evolve({ wheelPhoto: index }),
@@ -207,8 +282,8 @@ export const ResearchAppNoDeps = Html.component({
     PressedRoomKey: ($, { href, reload }) => $.evolve({ indexOpen: false }).run(goTo(href, reload)),
     PickedEnginePart: ($, { href }) => $.run(Navigate.make({ href })),
   },
-  subscriptions: () => [
-    indexShortcuts,
+  subscriptions: ({ model }) => [
+    shortcutsFor(model),
     Subscription.make(
       "location",
       Stream.unwrap(
@@ -227,7 +302,7 @@ export const ResearchAppNoDeps = Html.component({
 });
 
 export const ResearchApp = ResearchAppNoDeps.pipe(
-  Component.provide(Layer.mergeAll(Navigate.layer, Visit.layer)),
+  Component.provide(Layer.mergeAll(Navigate.layer, Visit.layer, ScrollToAnchor.layer)),
 );
 
 function isWheelPath(path: string): boolean {
