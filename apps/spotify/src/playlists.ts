@@ -1,6 +1,7 @@
 import { Schema } from "effect";
-import { Sound } from "../../../packages/spotify-api/playlist-enrichment";
+import { Sound, canonicalSound, soundId } from "../../../packages/spotify-api/playlist-enrichment";
 import { terms } from "./music-taxonomy";
+import { TagState } from "../../../packages/spotify-api/library-tags";
 
 export const genreNames = {
   ambient: "Ambient",
@@ -45,6 +46,7 @@ export const Playlist = Schema.Struct({
   mood: Schema.optionalKey(mood),
   sounds: Schema.optionalKey(Schema.Array(Sound)),
   tagStatus: Schema.optionalKey(Schema.String),
+  tags: Schema.optionalKey(TagState),
 });
 export const Catalogue = Schema.Struct({
   capturedAt: Schema.String,
@@ -57,6 +59,7 @@ export const Catalogue = Schema.Struct({
   license: Schema.optionalKey(
     Schema.String.check(Schema.isPattern(/^https:\/\/creativecommons\.org\//)),
   ),
+  tagRevision: Schema.optionalKey(Schema.String),
 });
 export const CataloguePage = Schema.Struct({
   ...Catalogue.fields,
@@ -104,7 +107,7 @@ export function selectPlaylists(
   return items.filter(
     (p) =>
       (!query ||
-        `${p.title} ${p.description} ${p.owner} ${p.sounds?.map((s) => s.label).join(" ") ?? ""}`
+        `${p.title} ${p.description} ${p.owner} ${p.tags?.overridden ? "" : (p.sounds?.map((s) => s.label).join(" ") ?? "")} ${p.tags?.assignment?.broad.join(" ") ?? ""} ${p.tags?.assignment?.sounds.join(" ") ?? ""}`
           .toLocaleLowerCase()
           .includes(query)) &&
       (!filter.genre ||
@@ -125,6 +128,22 @@ const legacyRoots = new Map<string, string>([
 ]);
 export function genreIds(p: typeof Playlist.Type): ReadonlySet<string> {
   const ids = new Set<string>();
+  if (p.tags?.overridden && p.tags.assignment) {
+    for (const name of [...p.tags.assignment.broad, ...p.tags.assignment.sounds]) {
+      const id = canonicalSound(name)?.id ?? soundId(name);
+      ids.add(id);
+      const visit = (key: string) => {
+        for (const parent of termMap.get(key)?.parents ?? []) {
+          if (!ids.has(parent)) {
+            ids.add(parent);
+            visit(parent);
+          }
+        }
+      };
+      visit(id);
+    }
+    return ids;
+  }
   if (p.genre) {
     ids.add(p.genre);
     if (p.genre === "hiphop") {

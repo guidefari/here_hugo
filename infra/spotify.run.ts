@@ -63,6 +63,7 @@ export default Stack(
           "../../packages/telemetry/**",
           "../../packages/spotify-api/listening.ts",
           "../../packages/spotify-api/saved-library.ts",
+          "../../packages/spotify-api/library-tags.ts",
           "index.html",
           "package.json",
           "vite.config.ts",

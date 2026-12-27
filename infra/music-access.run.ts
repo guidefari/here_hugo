@@ -33,8 +33,8 @@ export default Stack(
     });
     const ownerPlayer = yield* Access.Application("OwnerPlayer", {
       type: "self_hosted",
-      name: "Listening room owner playback",
-      domain: `${resource.host}/api/owner/player`,
+      name: "Listening room owner controls",
+      domain: `${resource.host}/api/owner`,
       appLauncherVisible: false,
       sessionDuration: "24h",
       policies: [{ name: "Owner only", decision: "allow", include: [{ email: ownerEmail }] }],

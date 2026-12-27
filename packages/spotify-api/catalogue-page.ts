@@ -7,6 +7,7 @@ import {
 } from "../../apps/spotify/src/playlists";
 import { terms } from "../../apps/spotify/src/music-taxonomy";
 import type { Catalogue } from "../../apps/spotify/src/playlists";
+import { canonicalSound, soundId } from "./playlist-enrichment";
 
 const cursorSchema = Schema.Struct({
   offset: Schema.Int,
@@ -38,7 +39,7 @@ export function cataloguePage(
     limit,
   });
   const query = JSON.stringify([filter.q, filter.genre, filter.mood, owner, limit]);
-  const revision = `${catalogue.capturedAt}:${catalogue.revision ?? 0}:${catalogue.enrichmentVersion ?? ""}`;
+  const revision = `${catalogue.capturedAt}:${catalogue.revision ?? 0}:${catalogue.enrichmentVersion ?? ""}:${catalogue.tagRevision ?? ""}`;
   let offset = 0;
   const cursor = params.get("cursor");
   if (cursor) {
@@ -113,6 +114,12 @@ export function cataloguePage(
   for (const playlist of all) {
     for (const sound of playlist.sounds ?? []) {
       genreLabels[sound.id] = sound.label;
+    }
+    for (const label of [
+      ...(playlist.tags?.assignment?.broad ?? []),
+      ...(playlist.tags?.assignment?.sounds ?? []),
+    ]) {
+      genreLabels[canonicalSound(label)?.id ?? soundId(label)] = label;
     }
   }
   return {

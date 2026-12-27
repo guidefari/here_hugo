@@ -10,6 +10,7 @@ import {
   savedSearchLimit,
   savedTrackUri,
 } from "../../../packages/spotify-api/saved-library";
+import type { SavedPage } from "../../../packages/spotify-api/saved-library";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
@@ -17,6 +18,7 @@ import { appleLibrary } from "./apple-library";
 import { liveApple } from "./apple-snapshot";
 import { artistLibraryItems, optionalArtistCredits } from "./library-artists";
 import type { Store } from "./poll";
+import { tagSavedPage } from "./library-tags";
 
 const decodeCursor = Schema.decodeUnknownOption(Schema.fromJsonString(SavedCursor));
 const decodeFilter = Schema.decodeUnknownOption(SavedFilter);
@@ -64,7 +66,7 @@ export function savedLibrary(
     return new Response(null, { status: 503, headers });
   }
   return listeningVisibility(current).pipe(
-    Effect.flatMap((hidden) => {
+    Effect.flatMap((hidden): Effect.Effect<typeof SavedPage.Type, ListeningUnavailable> => {
       const archive = readSavedLibrary(binding, { filter, cursor: cursor.value, hidden });
       if (filter.service === "apple_music") {
         return Effect.tryPromise({
@@ -91,7 +93,7 @@ export function savedLibrary(
         try: () => liveLikes(current, filter, cursor.value, hidden),
         catch: () => new ListeningUnavailable(),
       }).pipe(
-        Effect.flatMap((page) => {
+        Effect.flatMap((page): Effect.Effect<typeof SavedPage.Type, ListeningUnavailable> => {
           if (!page) {
             return archive;
           }
@@ -103,6 +105,14 @@ export function savedLibrary(
         }),
       );
     }),
+    Effect.flatMap((page) =>
+      tagSavedPage(page, filter, current, binding).pipe(
+        Effect.map((tagged) => ({ ...tagged, tagStatus: "ready" as const })),
+        Effect.catchTag("TagsUnavailable", () =>
+          Effect.succeed({ ...page, tagStatus: "unavailable" as const }),
+        ),
+      ),
+    ),
     Effect.flatMap((page) => {
       if (!artwork || filter.service !== "spotify") {
         return Effect.succeed(page);

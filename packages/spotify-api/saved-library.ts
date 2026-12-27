@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { TagState } from "./library-tags";
 
 export const savedSearchLimit = 120;
 export const savedPageSize = 20;
@@ -61,10 +62,12 @@ export const LibraryItem = Schema.Struct({
   savedAt: Schema.NullOr(SavedAt),
   albumRef: Schema.optionalKey(Schema.NullOr(LibraryAlbumRef)),
   artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
+  tags: Schema.optionalKey(TagState),
 });
 export const SavedPage = Schema.Struct({
   items: Schema.Array(LibraryItem),
   nextCursor: Schema.NullOr(Schema.String),
   artwork: Schema.Record(Schema.String, Schema.String),
   total: Schema.optionalKey(Schema.Int),
+  tagStatus: Schema.optionalKey(Schema.Literals(["ready", "unavailable"])),
 });

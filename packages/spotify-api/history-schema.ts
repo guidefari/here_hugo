@@ -1,6 +1,12 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+export const libraryTagOverrides = sqliteTable("library_tag_overrides", {
+  subjectKey: text("subject_key").primaryKey(),
+  tags: text("tags"),
+  revision: integer("revision").notNull(),
+});
+
 export const listeningObservations = sqliteTable(
   "listening_observations",
   {

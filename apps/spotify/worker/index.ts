@@ -45,6 +45,8 @@ import type { ListenerEnv } from "./listener/config";
 import { ownerPlayer } from "./owner-player";
 import type { OwnerPlayerEnv } from "./owner-player";
 import { createHotStore, edgeCached, isLiveKv, memoizeByRaw } from "./hot-cache";
+import { ownerTagsResponse } from "./owner-tags";
+import { tagLibraryItems } from "./library-tags";
 
 interface Environment extends ListenerEnv, BandcampEnv, OwnerPlayerEnv {
   readonly CURRENT: Store;
@@ -111,7 +113,10 @@ function edgeTtl(pathname: string, url: URL, now: number): number {
     const targetYear = period > 9999 ? Math.floor(period / 100) : period;
     return targetYear > 0 && targetYear < currentYear ? 3600 : 120;
   }
-  if (pathname === "/api/listening/labels" || pathname === "/api/playlists") {
+  if (pathname === "/api/playlists") {
+    return 0;
+  }
+  if (pathname === "/api/listening/labels") {
     return 120;
   }
   if (pathname === "/api/listening") {
@@ -131,7 +136,7 @@ function edgeTtl(pathname: string, url: URL, now: number): number {
     return month && month < currentMonth ? 300 : 45;
   }
   if (pathname === "/api/listening/saved") {
-    return url.searchParams.get("q")?.trim() ? 30 : 60;
+    return 0;
   }
   if (
     pathname === "/api/listening/recording" ||
@@ -207,6 +212,9 @@ export default {
     }
     if (pathname === "/api/owner/player" || pathname.startsWith("/api/owner/player/")) {
       return ownerPlayer(request, { ...env, CURRENT: env.CURRENT }, Date.now());
+    }
+    if (pathname === "/api/owner/tags") {
+      return ownerTagsResponse(request, env);
     }
     if (pathname === "/api/health") {
       return historyHealth(request, env.HISTORY, Date.now());
@@ -313,9 +321,37 @@ export default {
           return new Response(null, { status: 503, headers });
         }
         const enrichment = extra ? decodeEnrichment(extra) : Option.none();
-        const catalogue = Option.isSome(enrichment)
+        let catalogue = Option.isSome(enrichment)
           ? applyEnrichment(value.value, enrichment.value)
           : value.value;
+        if (env.HISTORY) {
+          const items = catalogue.playlists.map((p) => ({
+            title: p.title,
+            artist: "",
+            album: "",
+            url: p.url,
+            savedAt: null,
+          }));
+          const tagged = await tagLibraryItems(
+            items,
+            { service: "spotify", kind: "playlist" },
+            current,
+            env.HISTORY,
+          ).pipe(Effect.option, Effect.runPromise);
+          if (Option.isSome(tagged)) {
+            catalogue = {
+              ...catalogue,
+              playlists: catalogue.playlists.map((p, index) => {
+                const tags = tagged.value[index]?.tags;
+                return tags ? { ...p, tags } : p;
+              }),
+            };
+            catalogue = {
+              ...catalogue,
+              tagRevision: hashText(JSON.stringify(tagged.value.map((item) => item.tags))),
+            };
+          }
+        }
         const page = cataloguePage(catalogue, url.searchParams);
         return Response.json(page.data, { status: page.status, headers });
       });

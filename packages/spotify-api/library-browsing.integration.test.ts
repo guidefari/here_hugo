@@ -70,7 +70,11 @@ async function archivePage(cursor: string | null, time: number) {
 }
 
 beforeAll(async () => {
-  for (const folder of ["20261218053551_calm_dark_beast", "20261218093406_saved_music_library"]) {
+  for (const folder of [
+    "20261218053551_calm_dark_beast",
+    "20261218093406_saved_music_library",
+    "20261227082201_library_tag_overrides",
+  ]) {
     const migration = await readFile(
       new URL(`./history-migrations/${folder}/migration.sql`, import.meta.url),
       "utf8",
@@ -277,7 +281,7 @@ it("uses the same search rules for imported albums and keeps other accounts excl
   }
 });
 
-it("keeps a library-sized fallback search to one scoped indexed read", async () => {
+it("keeps a library-sized fallback search to one scoped indexed read and one tag override batch", async () => {
   const statements: Array<string> = [];
   const counted: D1Database = {
     prepare(query) {
@@ -309,7 +313,9 @@ it("keeps a library-sized fallback search to one scoped indexed read", async () 
     const page = Schema.decodeUnknownSync(SavedPage)(await response.json());
     expect(page.items).toHaveLength(20);
     expect(page.nextCursor).not.toBeNull();
-    expect(statements).toHaveLength(1);
+    expect(page.tagStatus).toBe("ready");
+    expect(statements).toHaveLength(2);
+    expect(statements[1]).toContain("json_each");
     const query = statements[0];
     expect(query).toBeDefined();
     const plan = await database
@@ -317,6 +323,13 @@ it("keeps a library-sized fallback search to one scoped indexed read", async () 
       .bind("spotify", "[]", "[]", "[]", 50_001)
       .all<{ detail: string }>();
     expect(plan.results.map((row) => row.detail).join("\n")).toContain("saved_tracks_page");
+    const tagQuery = statements[1];
+    expect(tagQuery).toBeDefined();
+    const tagsPlan = await database
+      .prepare(`EXPLAIN QUERY PLAN ${tagQuery}`)
+      .bind(JSON.stringify(page.items.map((item) => item.tags?.key)))
+      .all<{ detail: string }>();
+    expect(tagsPlan.results.map((row) => row.detail).join("\n")).toContain("INDEX");
   } finally {
     await database.prepare("DELETE FROM saved_tracks WHERE title = 'Benchmark catalogue'").run();
   }
