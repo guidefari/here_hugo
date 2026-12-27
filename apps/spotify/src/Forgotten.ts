@@ -2,11 +2,11 @@ import { CoverTile, TileGrid } from "./CoverTile";
 import { ForgottenTile } from "./ForgottenTile";
 import { ownerPlayback } from "./OwnerPlayerControls";
 import { Section } from "./PageSection";
-import { forgottenHref } from "./route";
+import { homeListHref } from "./route";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
 
-const forgottenShown = 8;
+const forgottenShown = 7;
 
 const heading = {
   title: "Remember these?",
@@ -29,7 +29,7 @@ const Waiting = Room.fragment((h) =>
         meta: blank,
       }),
     ),
-    "rack",
+    "feature",
   ),
 );
 
@@ -58,16 +58,21 @@ export const Forgotten = Room.fragment((h, m: typeof Model.Type) => {
                 .on("click", Message.TurnedForgotten())
                 .children("Show others")
             : null,
-          h.a.class("divider-action").attr("href", forgottenHref()).children("See all"),
+          h.a.class("divider-action").attr("href", homeListHref("forgotten")).children("See all"),
         ),
     },
     [
       TileGrid(
         h,
-        shown.map((album) =>
-          ForgottenTile(h, { album, commaNames: m.creditNames, playback: ownerPlayback(m) }),
+        shown.map((album, index) =>
+          ForgottenTile(h, {
+            album,
+            commaNames: m.creditNames,
+            playback: ownerPlayback(m),
+            slot: index === 0 ? "behind" : "tile",
+          }),
         ),
-        "rack",
+        "feature",
       ),
     ],
   );

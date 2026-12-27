@@ -131,6 +131,16 @@ export function recordingHref(url: string | null) {
   const id = spotify?.[1] ?? (apple ? `apple:${apple[1]}` : null);
   return id ? `#/recording?id=${id}` : null;
 }
+export const HomeList = Schema.Literals(["forgotten", "rotation", "played"]);
+
+export function homeList(hash: string): typeof HomeList.Type | null {
+  const [path, query] = hash.split("?");
+  const list = Schema.decodeUnknownOption(HomeList)(new URLSearchParams(query).get("all"));
+  return path === "#/recent" && list._tag === "Some" ? list.value : null;
+}
+
+export const homeListHref = (list: typeof HomeList.Type) => `#/recent?all=${list}`;
+
 export const entityViews = ["artists", "albums", "tracks"] as const;
 const monthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
 

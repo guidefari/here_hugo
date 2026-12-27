@@ -65,7 +65,7 @@ export function paintTone(image: HTMLImageElement) {
   if (!context) {
     return;
   }
-  const { style } = document.documentElement;
+  const { style } = image.closest<HTMLElement>(".stand") ?? document.documentElement;
   try {
     context.drawImage(image, 0, 0, side, side);
     const { ground, ink } = toneOf(context.getImageData(0, 0, side, side).data);

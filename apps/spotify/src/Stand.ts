@@ -4,7 +4,8 @@ import { heardNow, heardStatus, longestWord } from "./heard";
 import { icons } from "./icons";
 import { providerName } from "./provider";
 import type { RecentRow } from "./recent-feed";
-import { recordingHref } from "./route";
+import { albumTarget, homeListHref, recordingHref } from "./route";
+import { QueueButton } from "./OwnerPlayerControls";
 import { ArtistCredit } from "./ArtistCredit";
 import { MusicLink } from "./MusicLink";
 import { albumCreditHref, namesFor } from "./credit-links";
@@ -16,7 +17,7 @@ import { AlbumGrid } from "./ListeningParts";
 import "./listening-home.css";
 
 const blank = "\u00a0";
-const rotationShown = 8;
+const rotationShown = 7;
 
 const Freshness = Room.fragment((h, m: typeof Model.Type) => {
   const last = m.listening?.health.lastSuccessAt ?? null;
@@ -69,6 +70,10 @@ export const Stand = Room.fragment(
     const external = safeLink(heard.url);
     const recording = recordingHref(external);
     const provider = providerName(external);
+    const playback = ownerPlayback(input.m);
+    const album = albumTarget(heard.albumHref ?? "");
+    const albumUrl =
+      album?.service === "spotify" ? `https://open.spotify.com/album/${album.id}` : null;
     return h.section
       .class(`stand is-${heard.state}`)
       .attr("aria-labelledby", "stand-title")
@@ -82,7 +87,7 @@ export const Stand = Room.fragment(
               h,
               heard.art,
               heard.state === "loading" ? "" : heard.album || heard.title,
-              "header",
+              "screen",
             ),
           ),
         h.div
@@ -130,6 +135,22 @@ export const Stand = Room.fragment(
               : heard.state === "loading"
                 ? h.p.class("stand-album").attr("aria-hidden", "true").children(blank)
                 : null,
+            playback && albumUrl
+              ? h.div.class("stand-actions").children(
+                  h.button
+                    .class("button")
+                    .attr("type", "button")
+                    .attr("aria-disabled", playback.ready ? undefined : "true")
+                    .on("click", Message.OwnerPlay({ url: albumUrl }))
+                    .children("Play album"),
+                  QueueButton(h, {
+                    url: albumUrl,
+                    title: heard.album,
+                    playback,
+                    class: "button stand-queue",
+                  }),
+                )
+              : null,
             external
               ? h.a
                   .class("button stand-open")
@@ -167,12 +188,12 @@ const WaitingRotation = Room.fragment((h) =>
             title: blank,
             href: null,
             art: null,
-            slot: "rack",
+            slot: "tile",
             credit: blank,
             meta: blank,
           }),
         ),
-        "rack",
+        "feature",
       ),
     ),
 );
@@ -190,17 +211,21 @@ export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
     .class("rotation")
     .attr("aria-labelledby", "rotation-title")
     .children(
-      h.div
-        .class("rotation-head")
-        .children(
-          h.h2.id("rotation-title").children("On rotation"),
-          h.p.children(`Most played albums, last ${page.days} days`),
-        ),
+      h.div.class("rotation-head").children(
+        h.h2.id("rotation-title").children("On rotation"),
+        h.p.children(`Most played albums, last ${page.days} days`),
+        page.albums.length > 5
+          ? h.a
+              .class("divider-action")
+              .attr("href", homeListHref("rotation"))
+              .children(`See all ${number(page.albums.length)}`)
+          : null,
+      ),
       AlbumGrid(h, {
         items: albums,
         artwork: page.artwork,
         commaNames: m.creditNames,
-        layout: "rack",
+        layout: "feature",
         playback: ownerPlayback(m),
       }),
     );

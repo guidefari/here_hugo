@@ -52,7 +52,7 @@ if (root) {
   root.addEventListener(
     "load",
     (event) => {
-      if (isImageElement(event.target) && event.target.closest(".now-screen")) {
+      if (isImageElement(event.target) && event.target.closest(".now-screen, .stand")) {
         paintTone(event.target);
       }
     },

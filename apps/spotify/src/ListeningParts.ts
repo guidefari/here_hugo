@@ -135,7 +135,7 @@ export const AlbumGrid = Room.fragment(
       items: ReadonlyArray<Rank>;
       artwork: Artwork;
       commaNames: ReadonlyArray<string>;
-      layout?: "wall" | "rack";
+      layout?: "wall" | "rack" | "feature";
       playback?: OwnerPlayback;
     },
   ) => {
@@ -151,7 +151,8 @@ export const AlbumGrid = Room.fragment(
           href: internal ?? listeningLink(entry.uri),
           external: !internal,
           art: pickArt(artFor(artwork, entry.sample), entry.albumRef, entry.sample),
-          slot: layout === "rack" ? "rack" : "tile",
+          slot:
+            layout === "rack" ? "rack" : layout === "feature" && index === 0 ? "behind" : "tile",
           credit: ArtistCredit(
             h,
             entry.detail,

@@ -108,14 +108,18 @@ it("suggests forgotten albums a shelf at a time and stays quiet without any", as
   }));
   const first = await render(page, { forgotten: { albums } });
   expect(first).toContain("Remember these?");
-  expect(first.match(/>Old album \d<\/a>/g)).toHaveLength(8);
+  expect(first.match(/>Old album \d<\/a>/g)).toHaveLength(7);
   expect(first).toContain("40 plays");
-  expect(first).toContain('href="#/forgotten"');
+  expect(first).toContain('href="#/recent?all=forgotten"');
   expect(first).toContain("40 plays · May 2022");
   expect(first).toContain('href="#/credit?artist=Singer&amp;album=Old+album+0"');
   expect(first).toContain(`/api/covers/spotify/track/${id}`);
   const second = await render(page, { forgotten: { albums }, forgottenTurn: 1 });
-  expect(second.match(/>Old album \d<\/a>/g)).toEqual([">Old album 8</a>", ">Old album 9</a>"]);
+  expect(second.match(/>Old album \d<\/a>/g)).toEqual([
+    ">Old album 7</a>",
+    ">Old album 8</a>",
+    ">Old album 9</a>",
+  ]);
   expect(
     (await render(page, { forgotten: { albums }, forgottenTurn: 2 })).match(/Old album 0/g),
   ).not.toBeNull();
@@ -179,7 +183,7 @@ it("shows recently saved albums and artists above Remember these? and stays quie
     forgotten,
   });
   expect(html.indexOf("Recently saved")).toBeLessThan(html.indexOf("Remember these?"));
-  expect(html.match(/>Saved album \d<\/a>/g)).toHaveLength(8);
+  expect(html.match(/>Saved album \d<\/a>/g)).toHaveLength(7);
   expect(html).toContain("Album · 20 Dec");
   expect(html).toContain("2 songs · 20 Dec");
   expect(html).toContain('aria-pressed="true"');
@@ -191,6 +195,7 @@ it("shows recently saved albums and artists above Remember these? and stays quie
     recentlySavedTurn: 1,
   });
   expect(second.match(/>Saved album \d<\/a>/g)).toEqual([
+    ">Saved album 7</a>",
     ">Saved album 8</a>",
     ">Saved album 9</a>",
   ]);

@@ -12,7 +12,7 @@ import { Message, Room } from "./room";
 import type { Model } from "./room";
 import { albumHref, artistHref } from "./route";
 
-const recentlySavedShown = 8;
+const recentlySavedShown = 7;
 const blank = "\u00a0";
 const sixMonthsMs = 180 * 86_400_000;
 
@@ -94,12 +94,12 @@ const Waiting = Room.fragment((h) =>
         title: blank,
         href: null,
         art: null,
-        slot: "rack",
+        slot: "tile",
         credit: blank,
         meta: blank,
       }),
     ),
-    "rack",
+    "feature",
   ),
 );
 
@@ -121,7 +121,7 @@ const AlbumTile = Room.fragment(
       href,
       external: !internal && href !== null,
       art: pickArt(album.image, album.albumRef, album.sample),
-      slot: "rack",
+      slot: "tile",
       credit: ArtistCredit(
         h,
         album.artist,
@@ -143,7 +143,7 @@ const ArtistTile = Room.fragment((h, artist: RecentSavedArtist) => {
     href,
     external: !internal && href !== null,
     art: pickArt(artist.image, artist.albumRef, artist.sample),
-    slot: "rack",
+    slot: "tile",
     meta: meta(artistSummary(artist), servicesLabel(artist.services)),
   });
 });
@@ -209,6 +209,6 @@ export const RecentlySaved = Room.fragment((h, m: typeof Model.Type) => {
         h.a.class("divider-action").attr("href", "#/saved").children("See all"),
       ),
     },
-    [TileGrid(h, tiles, "rack")],
+    [TileGrid(h, tiles, "feature")],
   );
 });

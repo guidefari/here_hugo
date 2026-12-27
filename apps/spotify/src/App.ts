@@ -71,6 +71,7 @@ import {
   labelName,
   labelRelease,
   forgottenYear,
+  homeList,
   parseRoute,
   recordingId,
   routeHref,
@@ -328,6 +329,7 @@ export const App = Room.make({
       forgotten: null,
       forgottenTurn: 0,
       forgottenYear: forgottenYear(location.hash),
+      homeList: homeList(location.hash),
       everyForgotten: null,
       everyForgottenFailed: false,
       onThisDay: null,
@@ -399,9 +401,15 @@ export const App = Room.make({
       Match.whenOr("artists", "albums", "tracks", (kind) =>
         shelved.run(LoadEntities.make({ kind, month: route.month, cursor: null, append: false })),
       ),
-      Match.when("recent", () =>
-        shelved.run(LoadRecentlySaved.make({})).run(LoadForgotten.make({})),
-      ),
+      Match.when("recent", () => {
+        const home = shelved
+          .run(LoadRecentlySaved.make({}))
+          .run(LoadForgotten.make({}))
+          .run(LoadOnThisDay.make({}));
+        return homeList(location.hash) === "forgotten"
+          ? home.run(LoadEveryForgotten.make({}))
+          : home;
+      }),
       Match.when("forgotten", () =>
         shelved
           .run(LoadEveryForgotten.make({}))
@@ -552,7 +560,21 @@ export const App = Room.make({
             view === "recent" && !$.model.rotation
               ? withForgotten.run(LoadRotation.make({}))
               : withForgotten;
-          let next = withRotation;
+          const withOnThisDay =
+            view === "recent" && !$.model.onThisDay
+              ? withRotation.run(LoadOnThisDay.make({}))
+              : withRotation;
+          const opened = view === "recent" ? target.homeList : null;
+          const withList =
+            opened === $.model.homeList
+              ? withOnThisDay
+              : withOnThisDay
+                  .evolve({ homeList: opened, everyForgottenFailed: false })
+                  .run(ShowRecord.make({}).pipe(Command.asNoop));
+          let next =
+            opened === "forgotten" && !$.model.everyForgotten
+              ? withList.run(LoadEveryForgotten.make({}))
+              : withList;
           if (view === "recent" && $.model.listening) {
             const page = $.model.listening;
             const oldest = page.recent.reduce(
