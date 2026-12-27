@@ -45,7 +45,7 @@ export function simulatedNetwork(
   const within = (signal: AbortSignal | undefined) =>
     signal ? AbortSignal.any([signal, lifetime]) : lifetime;
   return {
-    async fetch(_url, { signal } = {}) {
+    async fetch(_url, { signal }: Init = {}) {
       const combined = within(signal);
       combined.throwIfAborted();
       attempts += 1;
@@ -61,6 +61,6 @@ export function simulatedNetwork(
       onEvent({ type: "response", attempt, status });
       return new Response('{"name":"Studio headphones"}', { status });
     },
-    sleep: (ms, { signal } = {}) => sleep(ms, { signal: within(signal) }),
+    sleep: (ms, { signal }: Init = {}) => sleep(ms, { signal: within(signal) }),
   };
 }

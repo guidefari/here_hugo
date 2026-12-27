@@ -6,7 +6,8 @@ playground snapshots with Effect's recommended type-aware Oxlint rules.
 and execution tests.
 
 The repository pins `@effect/tsgo` for its TypeScript 7, TSRS and Oxlint versions.
-The `effect-tsgo oxlint` wrapper supplies the patched tools without modifying
+The `effect-tsgo --tsrs-lint oxlint` wrapper explicitly selects Effect-patched
+Rust lint and supplies the tools without modifying
 the installed compiler or globally changing other projects.
 
 `bun run check:effect-lint` proves the integration works: a temporary project

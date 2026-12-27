@@ -21,3 +21,9 @@ checkout also has the generated modules imported by application code and tests.
 The preset's permissive test overrides do not relax our bans on `any`,
 non-null assertions, or unsafe argument/member access in TypeScript tests.
 The compiler and behavior tests remain separate checks.
+
+Workspace typechecks use the pinned `tsrs`, with the same tsconfig options.
+Walkthrough snapshots run sequentially to bound aggregate memory. Their
+tsconfigs have no Effect plugin; the separate Effect lint checks remain required.
+General and GPU type-aware lint already use Rust through the installed tsrs.
+Staged commit checks deliberately remain syntax-only, without builds or types.

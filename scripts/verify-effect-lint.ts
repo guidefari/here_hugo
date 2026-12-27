@@ -53,6 +53,7 @@ try {
         "x",
         "--no-install",
         "effect-tsgo",
+        "--tsrs-lint",
         "oxlint",
         "--type-aware",
         "--deny-warnings",

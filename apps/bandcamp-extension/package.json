@@ -5,7 +5,7 @@
   "scripts": {
     "build": "bun run build.ts",
     "ship": "bun scripts/ship.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "test": "bun --bun x vitest run src"
   },
   "dependencies": {

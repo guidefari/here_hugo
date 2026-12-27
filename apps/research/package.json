@@ -7,7 +7,7 @@
     "dev": "bun run content:build && vite",
     "build": "bun run --cwd ../../packages/theme build:css && bun run content:build && vite build",
     "preview": "vite preview --port 1415",
-    "typecheck": "bun run content:build && tsc --noEmit",
+    "typecheck": "bun run content:build && tsrs --noEmit",
     "test": "bun run content:build && vitest run",
     "perf:capture": "bun run scripts/performance.ts",
     "perf:compare": "bun run scripts/performance-compare.ts",

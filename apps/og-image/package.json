@@ -6,11 +6,11 @@
   "scripts": {
     "build": "vite build",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
-    "@expo-google-fonts/jetbrains-mono": "0.4.1",
     "@cf-wasm/og": "0.4.1",
+    "@expo-google-fonts/jetbrains-mono": "0.4.1",
     "react": "19.2.8"
   },
   "devDependencies": {

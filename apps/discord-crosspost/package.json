@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "effect": "4.2.0",
