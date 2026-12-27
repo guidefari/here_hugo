@@ -17,11 +17,13 @@ export default defineConfig({
         extends: true,
         test: {
           name: "content",
-          include: ["scripts/**/*.test.ts"],
+          include: ["scripts/**/*.test.ts", "performance/**/*.test.ts"],
           environment: "node",
         },
       },
     ],
-    server: { deps: { inline: ["foldkit", "@foldkit/ui", "@foldkit/devtools"] } },
+    server: {
+      deps: { inline: ["foldkit", "@foldkit/ui", "@foldkit/devtools"] },
+    },
   },
 });

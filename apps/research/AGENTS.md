@@ -21,3 +21,26 @@
   experiment, and study page, not just room overviews.
 - Keep private repository findings in the notes vault, not in this repository,
   including drafts. Publication and deployment are separate approval steps.
+
+## Performance evidence
+
+- Capture a baseline before changing interactive studies, rendering, runtime
+  boundaries, asset loading or geometry. Capture comparable runs after changes.
+  Use `bun run perf:capture` and retain JSON records in `performance/runs/`.
+- Use the owner's real Mac browser for desktop evidence. Record implementation,
+  revision and dirty state, scenario, browser/device, viewport, DPR, reduced
+  motion, sampling duration and development versus built mode.
+- Keep the measured tab visible. Runs with visibility, viewport, route or study-setting
+  changes, truncated samples or no frames are invalid comparisons.
+- Repeat each scenario at least three times before claiming an improvement.
+  Compare equivalent geometry, camera, playback, cutaway and explosion settings.
+  Record camera framing separately until the harness can capture it.
+- Track frame-interval p50/p95/p99, slow intervals, long tasks, long animation frames, document-load
+  timings and observed resource sizes. Add simulation, Wasm bridge, CPU render
+  submission, GPU execution and memory measurements when those seams are
+  instrumented. Unsupported measurements remain unavailable, never zero.
+- rAF cadence is not rendered FPS. CPU render submission is not GPU time.
+  Resource timing sizes are not bundle sizes. A single document load is not a
+  cold-load distribution. Do not claim Blood is faster without measured evidence.
+- Keep collection explicit and local. Do not add per-frame remote telemetry,
+  change production instrumentation or enable MCP dispatch for benchmarks.

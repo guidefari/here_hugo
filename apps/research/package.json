@@ -9,6 +9,8 @@
     "preview": "vite preview --port 1415",
     "typecheck": "bun run content:build && tsc --noEmit",
     "test": "bun run content:build && vitest run",
+    "perf:capture": "bun run scripts/performance.ts",
+    "perf:compare": "bun run scripts/performance-compare.ts",
     "lint:gpu": "oxlint --config .oxlintrc-gpu.json src/gpu",
     "format:gpu": "prettier -w src/gpu",
     "verify": "bun run test && bun run typecheck && bun run build"
