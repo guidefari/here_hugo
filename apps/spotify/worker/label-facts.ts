@@ -11,7 +11,7 @@ import type { Store } from "./poll";
 export const factsKey = "labels:facts:v1";
 const found = 180 * 86_400_000;
 const missing = 45 * 86_400_000;
-const perRun = 2;
+const perRun = 10;
 const generic = new Set([
   "independent",
   "self-released",
@@ -165,7 +165,8 @@ export function dueLabels(
   });
   const deferred = ({ name }: LabelCandidate) => Boolean(index.retry?.[labelKey(name)]);
   const fresh = due.filter((candidate) => !deferred(candidate));
-  const retries = due.filter(deferred);
+  const retryAt = ({ name }: LabelCandidate) => index.retry?.[labelKey(name)] ?? 0;
+  const retries = due.filter(deferred).sort((a, b) => retryAt(a) - retryAt(b));
   return Array.from({ length: Math.max(fresh.length, retries.length) }, (_, i) => [
     retries[i],
     fresh[i],
@@ -178,10 +179,11 @@ export const enrichLabelFacts = Effect.fn("Labels.enrichFacts")(function* (
   store: Store,
   candidates: ReadonlyArray<LabelCandidate>,
   now: number,
+  limit: number = perRun,
 ) {
   const client = yield* MetadataCatalog;
   const index = yield* readFactsEffect(store);
-  const due = dueLabels(candidates, index, now).slice(0, perRun);
+  const due = dueLabels(candidates, index, now).slice(0, limit);
   if (!due.length) {
     return;
   }
@@ -237,7 +239,14 @@ export const enrichLabelFacts = Effect.fn("Labels.enrichFacts")(function* (
       }),
     );
   });
+  const cooling = Effect.forEach(
+    ["https://musicbrainz.org/ws/2/release/", "https://query.wikidata.org/sparql"],
+    (url) => client.limit(url),
+  ).pipe(Effect.map((limits) => limits.every(({ until }) => until > now)));
   for (const candidate of due) {
+    if (yield* cooling) {
+      break;
+    }
     const key = labelKey(candidate.name);
     const primary = yield* resultOf(readMusicBrainz(candidate));
     const fallback = primary.facts ? primary : yield* resultOf(readWikidata(candidate));

@@ -158,6 +158,16 @@ it("requires one exact Wikidata label and an associated known artist", () => {
   expect(query).toContain("GROUP BY ?label LIMIT 2");
 });
 
+it("takes the longest-waiting retry first", () => {
+  const candidates = ["Newer", "Older"].map((name) => ({ name, artists: ["A"] }));
+  const due = dueLabels(
+    candidates,
+    { labels: {}, checked: {}, retry: { newer: 2000, older: 1000 } },
+    5000,
+  );
+  expect(due.map((row) => row.name)).toEqual(["Older", "Newer"]);
+});
+
 it.effect("falls back on MusicBrainz throttling and saves attributed Wikidata facts", () => {
   const f = fixture();
   const requests: Array<string> = [];
@@ -214,7 +224,7 @@ it.effect("defers incomplete misses, preserves old facts and allows later labels
     { name: "Third", artists: ["B"] },
   ];
   return Effect.gen(function* () {
-    yield* enrichLabelFacts(f.store, candidates, 10_000);
+    yield* enrichLabelFacts(f.store, candidates, 10_000, 2);
     const saved = yield* Effect.promise(() => readFacts(f.store));
     expect(saved.labels["ilian tape"]).toEqual(old);
     expect(saved.checked["ilian tape"]).toBeUndefined();
