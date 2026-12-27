@@ -125,7 +125,7 @@ it("returns the same visible plays and measured thresholds from both provider ID
   const result: unknown = await response.json();
   expect(result).toEqual(await (await read("apple:123")).json());
   expect(result).toMatchObject({
-    plays: 3,
+    plays: 2,
     measured: 2,
     measuredMs: 94_000,
     qualified: 1,
@@ -133,7 +133,7 @@ it("returns the same visible plays and measured thresholds from both provider ID
     last: liveFrom,
     months: [
       { month: "2026-12", plays: 1 },
-      { month: "1970-01", plays: 2 },
+      { month: "1970-01", plays: 1 },
     ],
     playlists: [{ title: id }],
   });

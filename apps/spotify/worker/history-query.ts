@@ -2,7 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { Effect, Schema } from "effect";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { readListeningArchive } from "../../../packages/spotify-api/listening-archive-d1";
-import { atlasYears, liveFrom } from "../shared/atlas";
+import { atlasYears, countsAsPlay, liveFrom } from "../shared/atlas";
 import type { Atlas } from "../shared/atlas";
 import { HistoryQueryResponse } from "../shared/history-query";
 import type { HistoryEvent, HistoryRank } from "../shared/history-query";
@@ -71,6 +71,7 @@ export function queryAtlases(
     track: Atlas["tracks"][number];
   }> = [];
   let plays = 0;
+  let listed = 0;
   let totalMs = 0;
   let measured = 0;
   let skips = 0;
@@ -109,7 +110,8 @@ export function queryAtlases(
       }
       const month = monthOf(at);
       const year = Math.floor(month / 100);
-      const value = input.hours ? (ms ?? 0) : 1;
+      const counted = countsAsPlay(ms) ? 1 : 0;
+      const value = input.hours ? (ms ?? 0) : counted;
       if (!input.eventsOnly && !input.ranksOnly) {
         months.set(month, (months.get(month) ?? 0) + value);
         months.set(year, (months.get(year) ?? 0) + value);
@@ -117,7 +119,8 @@ export function queryAtlases(
       if (input.period && input.period !== month && input.period !== year) {
         continue;
       }
-      plays += 1;
+      listed += 1;
+      plays += counted;
       if (ms !== null) {
         totalMs += ms;
         measured += 1;
@@ -125,7 +128,9 @@ export function queryAtlases(
       skips += flags & 1;
       const [uri, title, artist, album] = track;
       if (!input.eventsOnly) {
-        artists.add(artist);
+        if (counted) {
+          artists.add(artist);
+        }
         if (value) {
           let key = artist;
           if (input.group === "Albums") {
@@ -188,7 +193,7 @@ export function queryAtlases(
     totalRanks,
     nextRankOffset,
     events,
-    totalEvents: plays,
+    totalEvents: listed,
     nextOffset,
   });
 }

@@ -13,6 +13,7 @@ it("picks plays matching the local calendar day and groups top albums", () => {
       [Date.UTC(2024, 11, 21, 22, 30), 0, 120_000, 0],
       [Date.UTC(2024, 11, 22, 10, 0), 1, 120_000, 0],
       [Date.UTC(2024, 11, 22, 11, 0), 2, 120_000, 0],
+      [Date.UTC(2024, 11, 22, 12, 0), 2, 29_999, 1],
       [Date.UTC(2024, 11, 22, 22, 0), 2, 120_000, 0],
     ],
   };

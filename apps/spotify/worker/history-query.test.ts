@@ -22,6 +22,7 @@ it("computes local months, filtered totals, ranked breakdowns and paginated even
         [Date.UTC(2026, 1, 28, 23), 0, 120_000, 0],
         [Date.UTC(2026, 1, 28, 21), 1, 60_000, 1],
         [Date.UTC(2025, 5, 1, 12), 0, 180_000, 0],
+        [Date.UTC(2025, 5, 1, 11), 1, 4000, 1],
       ],
     },
   ];
@@ -37,15 +38,21 @@ it("computes local months, filtered totals, ranked breakdowns and paginated even
     rankOffset: 0,
   });
   expect(all.plays).toBe(3);
-  expect(all.ms).toBe(360_000);
-  expect(all.measured).toBe(3);
-  expect(all.skips).toBe(1);
+  expect(all.ms).toBe(364_000);
+  expect(all.measured).toBe(4);
+  expect(all.skips).toBe(2);
+  expect(all.totalEvents).toBe(4);
   expect(all.artists).toBe(2);
   expect(all.ranks.map((r) => [r.key, r.value])).toEqual([
     ["Artist A", 2],
     ["Artist B", 1],
   ]);
-  expect(all.events.map((e) => e.track.title)).toEqual(["Song One", "Song Two", "Song One"]);
+  expect(all.events.map((e) => e.track.title)).toEqual([
+    "Song One",
+    "Song Two",
+    "Song One",
+    "Song Two",
+  ]);
   expect(new Map(all.months).get(2026 * 100 + 3)).toBe(1);
   expect(new Map(all.months).get(2026 * 100 + 2)).toBe(1);
 

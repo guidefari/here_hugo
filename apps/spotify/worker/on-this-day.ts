@@ -1,5 +1,5 @@
 import { DateTime, Effect, Option } from "effect";
-import { atlasYears } from "../shared/atlas";
+import { atlasYears, countsAsPlay } from "../shared/atlas";
 import type { Atlas } from "../shared/atlas";
 import { OnThisDayPage } from "../shared/on-this-day";
 import type { OnThisDayAlbum, OnThisDayYear } from "../shared/on-this-day";
@@ -50,8 +50,8 @@ export function extractOnThisDayYear(
     string,
     { title: string; detail: string; sample: string; plays: number }
   >();
-  for (const [at, id] of atlas.rows) {
-    if (at < window.start || at >= window.end) {
+  for (const [at, id, ms] of atlas.rows) {
+    if (at < window.start || at >= window.end || !countsAsPlay(ms)) {
       continue;
     }
     const track = atlas.tracks[id];

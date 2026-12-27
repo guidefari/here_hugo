@@ -2,7 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { Effect, Schema } from "effect";
 import { readListeningArchive } from "../../../packages/spotify-api/listening-archive-d1";
 import { ListeningCursor } from "../../../packages/spotify-api/listening";
-import { atlasYears, liveFrom } from "../shared/atlas";
+import { atlasYears, countsAsPlay, liveFrom } from "../shared/atlas";
 import { LabelPlays, labelKey } from "../shared/labels";
 import { readAtlas, visibleAtlas } from "./atlas";
 import { listeningVisibility } from "./listening-visibility";
@@ -84,9 +84,9 @@ export async function countLabelPlays(
       return;
     }
     const visible = visibleAtlas(atlas, hidden);
-    for (const [at, id] of visible.rows) {
+    for (const [at, id, ms] of visible.rows) {
       const track = visible.tracks[id];
-      if (track && at < liveFrom) {
+      if (track && at < liveFrom && countsAsPlay(ms)) {
         tally(plays, track[2], track[3], at);
       }
     }

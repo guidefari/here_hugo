@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { atlasYears, liveFrom } from "../shared/atlas";
+import { atlasYears, countsAsPlay, liveFrom } from "../shared/atlas";
 import type { Atlas } from "../shared/atlas";
 import { HistorySummary } from "../shared/history-summary";
 import { readAtlas, visibleAtlas } from "./atlas";
@@ -96,14 +96,17 @@ export function summarizeAtlas(
       }
       const month = monthOf(at);
       const value = duration ?? 0;
+      const counted = countsAsPlay(duration) ? 1 : 0;
       for (const key of [month, Math.floor(month / 100)]) {
         const row = months.get(key) ?? [0, 0];
-        row[0] += 1;
+        row[0] += counted;
         row[1] += value;
         months.set(key, row);
       }
-      artists.add(track[2]);
-      plays += 1;
+      if (counted) {
+        artists.add(track[2]);
+      }
+      plays += counted;
       ms += value;
       measured += duration === null ? 0 : 1;
       skips += flags & 1;

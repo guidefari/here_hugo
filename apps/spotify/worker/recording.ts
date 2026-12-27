@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 import { AppleRecent, ListeningPlay } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { SavedTrack, savedTrackUri } from "../../../packages/spotify-api/saved-library";
-import { liveFrom } from "../shared/atlas";
+import { countsAsPlay, liveFrom } from "../shared/atlas";
 import { RecordingPage } from "../shared/recording";
 import { Catalogue } from "../src/playlists";
 import { Snapshot, snapshotKey } from "./apple-snapshot";
@@ -202,10 +202,12 @@ function statistics(
     qualified = 0,
     known = 0;
   for (const { at, ms, uri } of events) {
-    const month = new Date(at).toISOString().slice(0, 7);
-    counts.set(month, (counts.get(month) ?? 0) + 1);
-    first = Math.min(first ?? at, at);
-    last = Math.max(last ?? at, at);
+    if (countsAsPlay(ms)) {
+      const month = new Date(at).toISOString().slice(0, 7);
+      counts.set(month, (counts.get(month) ?? 0) + 1);
+      first = Math.min(first ?? at, at);
+      last = Math.max(last ?? at, at);
+    }
     if (ms === null) {
       continue;
     }
@@ -222,7 +224,7 @@ function statistics(
     first,
     last,
     months,
-    plays: events.length,
+    plays: events.filter((event) => countsAsPlay(event.ms)).length,
     measured,
     measuredMs: measured ? measuredMs : null,
     qualified: known ? qualified : null,
