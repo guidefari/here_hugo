@@ -197,3 +197,20 @@ it("keeps plain text when refs are absent or malformed", () => {
     feedRow({ ...entry, albumRef: { service: "spotify", id: "../bad" } }, "x", []).releaseHref,
   ).toBeNull();
 });
+
+it("holds a day's loose Apple songs while earlier plays from that day are still to load", () => {
+  const page = {
+    ...base([play(at(19), "a"), play(at(15), "b")]),
+    nextCursor: "earlier",
+  };
+  const observations = [seen(at(18), at(18), "uncertain", [song("1")])];
+  expect(outline(recentFeed(page, observations, { paging: true }))).toEqual([
+    "# Today",
+    "Track a",
+    "Track b",
+  ]);
+  expect(outline(recentFeed(page, observations))).toContain("Song 1");
+  expect(
+    outline(recentFeed({ ...page, nextCursor: null }, observations, { paging: true })),
+  ).toContain("Song 1");
+});

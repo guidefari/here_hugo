@@ -11,7 +11,7 @@ import { Rotation, Stand } from "./Stand";
 export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
   const page = m.listening;
   const observations = Object.values(m.appleSeen).flat();
-  const rows = page ? recentFeed(page, observations) : [];
+  const rows = page ? recentFeed(page, observations, { paging: m.homeList === "played" }) : [];
   if (m.homeList) {
     return HomeListView(h, { m, rows });
   }

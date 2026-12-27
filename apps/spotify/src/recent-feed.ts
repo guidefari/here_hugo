@@ -125,6 +125,7 @@ export type MergeInput = {
   readonly now: number;
   readonly from: number | null;
   readonly loose?: { readonly at: number; readonly songs: ReadonlyArray<Song> } | null;
+  readonly unfinished?: number | null;
 };
 
 export function mergeLog(input: MergeInput) {
@@ -183,6 +184,9 @@ export function mergeLog(input: MergeInput) {
     for (const song of input.loose.songs) {
       addLoose(dayLabel(input.loose.at, input.now), input.loose.at, song);
     }
+  }
+  if (input.unfinished) {
+    loose.delete(dayLabel(input.unfinished, input.now));
   }
   for (const group of loose.values()) {
     for (const id of placed) {
@@ -257,14 +261,20 @@ export function mergeLog(input: MergeInput) {
   return rows;
 }
 
-export function recentFeed(page: Page, observations: ReadonlyArray<Seen> = []) {
+export function recentFeed(
+  page: Page,
+  observations: ReadonlyArray<Seen> = [],
+  { paging = false } = {},
+) {
   const oldest = page.recent.reduce((low, play) => Math.min(low, play.playedAt), Infinity);
+  const from = page.nextCursor && Number.isFinite(oldest) ? oldest : null;
   return mergeLog({
+    unfinished: paging ? from : null,
     plays: page.recent,
     artwork: page.artwork,
     observations,
     now: page.until,
-    from: page.nextCursor && Number.isFinite(oldest) ? oldest : null,
+    from,
     loose: observations.length
       ? null
       : page.apple
