@@ -63,7 +63,7 @@ it("names the four sections Listening, Charts, History and Library", async () =>
 });
 
 it("serves Latest and a chosen day with one heading and day stepping both ways", async () => {
-  const latest = await render("#/recent");
+  const latest = await render("#/recent?all=played");
   const dated = await render("#/timeline?day=2026-03-04");
   for (const html of [latest, dated]) {
     expect(count(html, /<h1[ >]/g)).toBe(1);
@@ -79,10 +79,10 @@ it("serves Latest and a chosen day with one heading and day stepping both ways",
   expect(dated).toMatch(/href="#\/timeline\?day=2026-03-05"[^>]*aria-keyshortcuts="\]"/);
 });
 
-it("keeps Latest free of a date field and offers Yesterday as the previous step", async () => {
+it("keeps the day controls off the home page", async () => {
   const html = await render("#/recent");
   expect(html).not.toContain('type="date"');
-  expect(html).toMatch(/aria-keyshortcuts="\["[^>]*>← Yesterday</);
+  expect(html).toContain('href="#/recent?all=played"');
 });
 
 it("moves focus to Close when About opens", async () => {

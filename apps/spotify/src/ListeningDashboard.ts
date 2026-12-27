@@ -30,10 +30,10 @@ export const RecentView = Room.fragment((h, m: typeof Model.Type) => {
           h.div
             .class("home-walls")
             .children(
-              Rotation(h, m),
-              RecentlySaved(h, m),
               Forgotten(h, m),
               OnThisDay(h, m, "feature"),
+              Rotation(h, m),
+              RecentlySaved(h, m),
             ),
         ),
     );

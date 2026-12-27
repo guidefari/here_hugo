@@ -1,8 +1,5 @@
-import { ArtistCredit } from "./ArtistCredit";
 import { pickArt } from "./cover-url";
-import { namesFor } from "./credit-links";
 import { safeLink } from "./data";
-import { ListeningControls } from "./ListeningControls";
 import { noPlayTimes } from "./ListeningParts";
 import { ListeningStatus } from "./ListeningStatus";
 import { Notice, ShowMore } from "./Notice";
@@ -42,40 +39,51 @@ const Song = Room.fragment((h, entry: RecentEntry) => {
     );
 });
 
+const Summary = Room.fragment((h, session: Session) => {
+  const [first] = session.entries;
+  const many = session.entries.length > 1;
+  return [
+    Cover(h, artOf(first), first.album || first.title, "row"),
+    h.span
+      .class("played-text")
+      .children(
+        h.strong.class("played-title").children(many ? first.album : first.title),
+        h.span
+          .class("played-credit")
+          .children(many ? `${first.artist} · ${session.entries.length} songs` : first.artist),
+      ),
+    heardAt(first)
+      ? h.span.class("played-time").children(heardAt(first))
+      : h.span.class("played-time").attr("title", noPlayTimes).children("Apple"),
+  ];
+});
+
 const Item = Room.fragment((h, input: { session: Session; m: typeof Model.Type }) => {
   const { session, m } = input;
   const [first] = session.entries;
   const many = session.entries.length > 1;
-  const title = many ? first.album : first.title;
-  const href = many ? albumHref(first.albumRef) : recordingHref(first.href);
+  const href = many ? null : recordingHref(first.href);
   const playback = ownerPlayback(m);
-  const album = albumTarget(albumHref(first.albumRef) ?? "");
+  const album = albumHref(first.albumRef);
+  const target = albumTarget(album ?? "");
   const albumUrl =
-    album?.service === "spotify" ? `https://open.spotify.com/album/${album.id}` : null;
+    target?.service === "spotify" ? `https://open.spotify.com/album/${target.id}` : null;
   return h.li
     .key(session.key)
     .class("played-item")
     .children(
-      Cover(h, artOf(first), first.album || first.title, "row"),
-      h.div
-        .class("played-text")
-        .children(
-          href
-            ? h.a.class("played-title").attr("href", href).children(title)
-            : h.strong.class("played-title").children(title),
-          h.span
-            .class("played-credit")
-            .children(
-              ArtistCredit(
-                h,
-                first.artist,
-                first.artistRefs,
-                namesFor(first.source === "spotify", m.creditNames),
-              ),
-              many ? ` · ${session.entries.length} songs` : null,
-            ),
-          h.span.class("played-time").children(heardAt(first) ?? noPlayTimes),
-        ),
+      many
+        ? h.details.children(
+            h.summary.class("played-row").children(...Summary(h, session)),
+            h.ol.children(...session.entries.map((entry) => Song(h, entry))),
+            album ? h.a.class("played-album").attr("href", album).children("Open album") : null,
+          )
+        : href
+          ? h.a
+              .class("played-row")
+              .attr("href", href)
+              .children(...Summary(h, session))
+          : h.div.class("played-row").children(...Summary(h, session)),
       h.div
         .class("played-actions")
         .children(
@@ -84,14 +92,6 @@ const Item = Room.fragment((h, input: { session: Session; m: typeof Model.Type }
             ? QueueButton(h, { url: albumUrl, title: first.album, playback, class: "row-queue" })
             : null,
         ),
-      many
-        ? h.details
-            .class("played-songs")
-            .children(
-              h.summary.children("Songs"),
-              h.ol.children(...session.entries.map((entry) => Song(h, entry))),
-            )
-        : null,
     );
 });
 
@@ -99,19 +99,17 @@ export const PlayedRail = Room.fragment(
   (h, input: { m: typeof Model.Type; rows: ReadonlyArray<RecentRow> }) => {
     const { m, rows } = input;
     const page = m.listening;
-    const days = sessionsOf(rows);
     return h.section
       .class("played-rail")
       .attr("aria-labelledby", "played-title")
       .attr("tabindex", "0")
       .children(
         h.div
-          .class("played-head")
+          .class("wall-head")
           .children(
             h.h2.id("played-title").children("Just played"),
-            h.a.class("divider-action").attr("href", homeListHref("played")).children("See all"),
+            h.a.class("button").attr("href", homeListHref("played")).children("See all"),
           ),
-        ListeningControls(h, m),
         ListeningStatus(h, m),
         m.listeningLoading && !page
           ? Notice(h, { state: "loading", text: "Loading plays…" })
@@ -119,7 +117,7 @@ export const PlayedRail = Room.fragment(
         page && !rows.length && !m.listeningLoading
           ? Notice(h, { state: "empty", text: "No plays recorded yet." })
           : null,
-        ...days.map((day) =>
+        ...sessionsOf(rows).map((day) =>
           h.div.class("played-day").children(
             h.h3.children(day.label),
             h.ol.children(
@@ -127,7 +125,7 @@ export const PlayedRail = Room.fragment(
                 block.type === "session"
                   ? Item(h, { session: block, m })
                   : h.li
-                      .class("log-group")
+                      .class("played-note")
                       .key(block.key)
                       .children(
                         h.h4.children(block.label),

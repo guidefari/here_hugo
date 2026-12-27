@@ -83,10 +83,9 @@ it("shows delay copy only in the header status, not inside the view", async () =
   expect(html).not.toContain("Collection delayed");
 });
 
-it("reserves rotation and week space while rotation data is still loading", async () => {
+it("reserves the rotation wall while rotation data is still loading", async () => {
   const html = await render(page, { rotation: null });
-  expect(html).toContain('class="rotation is-waiting"');
-  expect(html).toContain('class="stand-week is-placeholder"');
+  expect(html).toContain('class="wall rotation is-waiting"');
 });
 
 it("shows what is on the deck before the log", async () => {
@@ -95,7 +94,7 @@ it("shows what is on the deck before the log", async () => {
   expect(html.indexOf("stand-title")).toBeLessThan(html.indexOf("Just played"));
 });
 
-it("suggests forgotten albums a shelf at a time and stays quiet without any", async () => {
+it("suggests a wall of forgotten albums and stays quiet without any", async () => {
   expect(await render(page)).toMatch(/aria-hidden="true"[^]*Remember these\?/);
   expect(await render(page, { forgotten: { albums: [] } })).not.toContain("Remember these?");
   const albums = Array.from({ length: 10 }, (_, index) => ({
@@ -114,18 +113,9 @@ it("suggests forgotten albums a shelf at a time and stays quiet without any", as
   expect(first).toContain("40 plays · May 2022");
   expect(first).toContain('href="#/credit?artist=Singer&amp;album=Old+album+0"');
   expect(first).toContain(`/api/covers/spotify/track/${id}`);
-  const second = await render(page, { forgotten: { albums }, forgottenTurn: 1 });
-  expect(second.match(/>Old album \d<\/a>/g)).toEqual([
-    ">Old album 7</a>",
-    ">Old album 8</a>",
-    ">Old album 9</a>",
-  ]);
-  expect(
-    (await render(page, { forgotten: { albums }, forgottenTurn: 2 })).match(/Old album 0/g),
-  ).not.toBeNull();
 });
 
-it("shows recently saved albums and artists above Remember these? and stays quiet when empty", async () => {
+it("shows recently saved albums and artists below Remember these? and stays quiet when empty", async () => {
   expect(await render(page)).toMatch(/aria-hidden="true"[^]*Recently saved/);
   expect(
     await render(page, { recentlySaved: { windowDays: 90, albums: [], artists: [] } }),
@@ -182,23 +172,12 @@ it("shows recently saved albums and artists above Remember these? and stays quie
     recentlySaved: { windowDays: 90, albums, artists },
     forgotten,
   });
-  expect(html.indexOf("Recently saved")).toBeLessThan(html.indexOf("Remember these?"));
+  expect(html.indexOf("Recently saved")).toBeGreaterThan(html.indexOf("Remember these?"));
   expect(html.match(/>Saved album \d<\/a>/g)).toHaveLength(7);
   expect(html).toContain("Album · 20 Dec");
   expect(html).toContain("2 songs · 20 Dec");
   expect(html).toContain('aria-pressed="true"');
-  expect(html).toContain("Show others");
   expect(html).toContain('href="#/saved"');
-
-  const second = await render(page, {
-    recentlySaved: { windowDays: 90, albums, artists },
-    recentlySavedTurn: 1,
-  });
-  expect(second.match(/>Saved album \d<\/a>/g)).toEqual([
-    ">Saved album 7</a>",
-    ">Saved album 8</a>",
-    ">Saved album 9</a>",
-  ]);
 
   const artistMode = await render(page, {
     recentlySaved: { windowDays: 90, albums, artists },

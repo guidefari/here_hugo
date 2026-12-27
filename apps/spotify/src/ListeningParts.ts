@@ -128,7 +128,7 @@ export const RecentList = Room.fragment(
       ),
 );
 
-export const AlbumGrid = Room.fragment(
+export const albumTiles = Room.fragment(
   (
     h,
     input: {
@@ -140,37 +140,36 @@ export const AlbumGrid = Room.fragment(
     },
   ) => {
     const { items, artwork, commaNames, layout = "wall", playback = null } = input;
-    return TileGrid(
-      h,
-      items.map((entry, index) => {
-        const title = entry.title || "Untitled";
-        const internal = albumHref(entry.albumRef) ?? albumCreditHref(entry.detail, entry.title);
-        return CoverTile(h, {
-          key: `${entry.sample}:${entry.title}:${entry.detail}`,
-          title,
-          href: internal ?? listeningLink(entry.uri),
-          external: !internal,
-          art: pickArt(artFor(artwork, entry.sample), entry.albumRef, entry.sample),
-          slot:
-            layout === "rack" ? "rack" : layout === "feature" && index === 0 ? "behind" : "tile",
-          credit: ArtistCredit(
-            h,
-            entry.detail,
-            entry.artistRefs,
-            namesFor(isSpotifySample(entry.sample), commaNames),
-          ),
-          rank: layout === "wall" ? index + 1 : null,
-          playback,
-          meta: count(entry.plays, "play"),
-          extra:
-            remindersEnabled && layout === "wall"
-              ? ReminderAction(h, { kind: "album", title: entry.title }, true)
-              : null,
-        });
-      }),
-      layout,
-    );
+    return items.map((entry, index) => {
+      const title = entry.title || "Untitled";
+      const internal = albumHref(entry.albumRef) ?? albumCreditHref(entry.detail, entry.title);
+      return CoverTile(h, {
+        key: `${entry.sample}:${entry.title}:${entry.detail}`,
+        title,
+        href: internal ?? listeningLink(entry.uri),
+        external: !internal,
+        art: pickArt(artFor(artwork, entry.sample), entry.albumRef, entry.sample),
+        slot: layout === "rack" ? "rack" : layout === "feature" && index === 0 ? "behind" : "tile",
+        credit: ArtistCredit(
+          h,
+          entry.detail,
+          entry.artistRefs,
+          namesFor(isSpotifySample(entry.sample), commaNames),
+        ),
+        rank: layout === "wall" ? index + 1 : null,
+        playback,
+        meta: count(entry.plays, "play"),
+        extra:
+          remindersEnabled && layout === "wall"
+            ? ReminderAction(h, { kind: "album", title: entry.title }, true)
+            : null,
+      });
+    });
   },
+);
+
+export const AlbumGrid = Room.fragment((h, input: Parameters<typeof albumTiles>[1]) =>
+  TileGrid(h, albumTiles(h, input), input.layout ?? "wall"),
 );
 
 export const rankRows = (

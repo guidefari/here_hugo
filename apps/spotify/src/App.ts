@@ -325,9 +325,7 @@ export const App = Room.make({
       rotation: null,
       recentlySaved: null,
       recentlySavedKind: "albums",
-      recentlySavedTurn: 0,
       forgotten: null,
-      forgottenTurn: 0,
       forgottenYear: forgottenYear(location.hash),
       homeList: homeList(location.hash),
       everyForgotten: null,
@@ -997,10 +995,7 @@ export const App = Room.make({
     LoadedRotation: ($, { page }) => (page ? $.evolve({ rotation: page }) : $),
     LoadedRecentlySaved: ($, { page }) => $.evolve({ recentlySaved: page }),
     SwitchedRecentlySavedKind: ($, { kind }) =>
-      $.model.recentlySavedKind === kind
-        ? $
-        : $.evolve({ recentlySavedKind: kind, recentlySavedTurn: 0 }),
-    TurnedRecentlySaved: ($) => $.evolve({ recentlySavedTurn: (turn) => turn + 1 }),
+      $.model.recentlySavedKind === kind ? $ : $.evolve({ recentlySavedKind: kind }),
     LoadedForgotten: ($, { page }) => $.evolve({ forgotten: page }),
     LoadedEveryForgotten: ($, { page }) =>
       $.evolve({ everyForgotten: page, everyForgottenFailed: page === null }),
@@ -1128,7 +1123,6 @@ export const App = Room.make({
     },
     RetryEveryForgotten: ($) =>
       $.evolve({ everyForgottenFailed: false }).run(LoadEveryForgotten.make({})),
-    TurnedForgotten: ($) => $.evolve({ forgottenTurn: (turn) => turn + 1 }),
     LoadedAppleDay: ($, { day, observations }) =>
       $.evolve({ appleSeen: (seen) => ({ ...seen, [day]: observations }) }),
     ListeningFailed: ($) => $.evolve({ listeningLoading: false, listeningError: true }),

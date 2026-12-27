@@ -17,6 +17,8 @@
   --shelf: 0 1px 1px light-dark(#1c19151f, #0000008c), 0 6px 14px -6px var(--shadow);
   --sleeve-edge: light-dark(#1c19151a, #ffffff1a);
   --now-shadow: #00000080;
+  --on-art: #ffffff;
+  --art-scrim: linear-gradient(transparent 45%, #000000d9);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23857e74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
   --divider-1: light-dark(#e0a024, #e9b445);
   --divider-1-ink: #231a06;

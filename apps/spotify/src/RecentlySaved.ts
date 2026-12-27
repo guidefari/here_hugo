@@ -1,32 +1,23 @@
 import type { RecentSavedAlbum, RecentSavedArtist } from "../shared/recently-saved";
 import { ArtistCredit } from "./ArtistCredit";
-import { CoverTile, TileGrid } from "./CoverTile";
+import { CoverTile } from "./CoverTile";
+import { Wall, wallShown } from "./Wall";
 import { count, meta } from "./counts";
 import { pickArt } from "./cover-url";
 import { albumCreditHref, artistCreditHref, namesFor } from "./credit-links";
 import { safeLink } from "./data";
 import { ownerPlayback } from "./OwnerPlayerControls";
 import type { OwnerPlayback } from "./OwnerPlayerControls";
-import { Section } from "./PageSection";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
 import { albumHref, artistHref } from "./route";
 
-const recentlySavedShown = 7;
-const blank = "\u00a0";
 const sixMonthsMs = 180 * 86_400_000;
 
 const shortDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
 });
-
-const waitingHeading = {
-  title: "Recently saved",
-  holds: "saved",
-  note: "Last 90 days",
-  class: "recently-saved",
-} as const;
 
 const serviceLabel = {
   spotify: "Spotify",
@@ -85,24 +76,6 @@ function artistSummary(artist: RecentSavedArtist) {
   );
 }
 
-const Waiting = Room.fragment((h) =>
-  TileGrid(
-    h,
-    Array.from({ length: recentlySavedShown }, (_, index) =>
-      CoverTile(h, {
-        key: `recent-saved-waiting-${index}`,
-        title: blank,
-        href: null,
-        art: null,
-        slot: "tile",
-        credit: blank,
-        meta: blank,
-      }),
-    ),
-    "feature",
-  ),
-);
-
 const AlbumTile = Room.fragment(
   (
     h,
@@ -121,7 +94,6 @@ const AlbumTile = Room.fragment(
       href,
       external: !internal && href !== null,
       art: pickArt(album.image, album.albumRef, album.sample),
-      slot: "tile",
       credit: ArtistCredit(
         h,
         album.artist,
@@ -143,15 +115,15 @@ const ArtistTile = Room.fragment((h, artist: RecentSavedArtist) => {
     href,
     external: !internal && href !== null,
     art: pickArt(artist.image, artist.albumRef, artist.sample),
-    slot: "tile",
     meta: meta(artistSummary(artist), servicesLabel(artist.services)),
   });
 });
 
 export const RecentlySaved = Room.fragment((h, m: typeof Model.Type) => {
+  const heading = { title: "Recently saved", class: "recently-saved" };
   const page = m.recentlySaved;
   if (!page) {
-    return h.div.attr("aria-hidden", "true").children(Section(h, waitingHeading, [Waiting(h)]));
+    return Wall(h, { ...heading, tiles: null });
   }
   const hasAlbums = page.albums.length > 0;
   const hasArtists = page.artists.length > 0;
@@ -160,55 +132,29 @@ export const RecentlySaved = Room.fragment((h, m: typeof Model.Type) => {
   }
   const kind =
     m.recentlySavedKind === "artists" && hasArtists ? "artists" : hasAlbums ? "albums" : "artists";
-  const total = kind === "albums" ? page.albums.length : page.artists.length;
-  const turns = Math.ceil(total / recentlySavedShown);
-  const start = (m.recentlySavedTurn % turns) * recentlySavedShown;
-  const tiles =
-    kind === "albums"
-      ? page.albums
-          .slice(start, start + recentlySavedShown)
-          .map((album) =>
-            AlbumTile(h, { album, commaNames: m.creditNames, playback: ownerPlayback(m) }),
-          )
-      : page.artists
-          .slice(start, start + recentlySavedShown)
-          .map((artist) => ArtistTile(h, artist));
-  const note = page.windowDays <= 90 ? `Last ${page.windowDays} days` : "Most recent";
-
-  return Section(
-    h,
-    {
-      title: "Recently saved",
-      holds: "saved",
-      note,
-      class: "recently-saved",
-      action: h.div.class("divider-actions").children(
-        hasAlbums && hasArtists
-          ? h.button
-              .class("divider-action")
-              .attr("type", "button")
-              .attr("aria-pressed", kind === "albums" ? "true" : "false")
-              .on("click", Message.SwitchedRecentlySavedKind({ kind: "albums" }))
-              .children("Albums")
-          : null,
-        hasAlbums && hasArtists
-          ? h.button
-              .class("divider-action")
-              .attr("type", "button")
-              .attr("aria-pressed", kind === "artists" ? "true" : "false")
-              .on("click", Message.SwitchedRecentlySavedKind({ kind: "artists" }))
-              .children("Artists")
-          : null,
-        turns > 1
-          ? h.button
-              .class("divider-action")
-              .attr("type", "button")
-              .on("click", Message.TurnedRecentlySaved())
-              .children("Show others")
-          : null,
-        h.a.class("divider-action").attr("href", "#/saved").children("See all"),
+  const tab = (value: "albums" | "artists", label: string) =>
+    h.button
+      .class("wall-tab")
+      .attr("type", "button")
+      .attr("aria-pressed", kind === value ? "true" : "false")
+      .on("click", Message.SwitchedRecentlySavedKind({ kind: value }))
+      .children(label);
+  return Wall(h, {
+    ...heading,
+    actions: h.div
+      .class("wall-actions")
+      .children(
+        hasAlbums && hasArtists ? tab("albums", "Albums") : null,
+        hasAlbums && hasArtists ? tab("artists", "Artists") : null,
+        h.a.class("button").attr("href", "#/saved").children("See all"),
       ),
-    },
-    [TileGrid(h, tiles, "feature")],
-  );
+    tiles:
+      kind === "albums"
+        ? page.albums
+            .slice(0, wallShown)
+            .map((album) =>
+              AlbumTile(h, { album, commaNames: m.creditNames, playback: ownerPlayback(m) }),
+            )
+        : page.artists.slice(0, wallShown).map((artist) => ArtistTile(h, artist)),
+  });
 });
