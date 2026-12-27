@@ -7,7 +7,7 @@ import { appleEdition, spotifyEdition, visible } from "./recording-directory";
 import type { Edition } from "./recording-directory";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
-import { LabelDirectory, LabelLibrary, labelKey } from "../shared/labels";
+import { factsSummary, LabelDirectory, labelKey, LabelLibrary } from "../shared/labels";
 import { coversOf, labelIndex, rosterOf } from "../src/label-index";
 import { commaNamesIn, optionalArtistCredits } from "./library-artists";
 import { readFacts } from "./label-facts";
@@ -205,7 +205,9 @@ export async function labelLibrary(
         : null;
       const labels = [...grouped.entries()].map(([key, label]) => {
         const heard = plays?.labels?.[key]?.plays;
+        const sourced = facts?.labels[key];
         const entry = {
+          ...(sourced && { about: factsSummary(sourced) }),
           key,
           name: label.name,
           releases: label.releases.size,

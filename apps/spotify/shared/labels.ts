@@ -46,6 +46,15 @@ export const LabelFacts = Schema.Struct({
   source: FactsSource,
 });
 export type LabelFacts = typeof LabelFacts.Type;
+export function factsLine({ type, area, begin, end }: LabelFacts) {
+  const years = begin
+    ? end
+      ? `${begin.slice(0, 4)} to ${end.slice(0, 4)}`
+      : `since ${begin.slice(0, 4)}`
+    : "";
+  return [type, area, years].filter(Boolean).join(" · ");
+}
+export const factsSummary = (facts: LabelFacts) => factsLine(facts) || "Links found";
 export const LabelPlays = Schema.Struct({ plays: Schema.Int, last: Schema.NullOr(Schema.Int) });
 export const LabelLibrary = Schema.Struct({
   indexing: Schema.Boolean,
@@ -73,6 +82,7 @@ export const LabelDirectoryEntry = Schema.Struct({
   covers: Schema.Array(Schema.String),
   roster: Schema.Array(Schema.String),
   plays: Schema.optionalKey(Schema.Int),
+  about: Schema.optionalKey(Schema.String),
 });
 export type LabelDirectoryEntry = typeof LabelDirectoryEntry.Type;
 

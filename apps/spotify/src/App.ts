@@ -292,6 +292,7 @@ export const App = Room.make({
       labelLetter: "",
       labelPage: 0,
       labelSort: "count",
+      labelSourced: false,
       labels: null,
       labelDirectory: null,
       labelDetails: {},
@@ -636,6 +637,7 @@ export const App = Room.make({
     PagedLabels: ($, { page }) =>
       $.evolve({ labelPage: Math.max(0, page) }).run(ShowRecord.make({}).pipe(Command.asNoop)),
     SortedLabels: ($, { sort }) => $.evolve({ labelSort: sort, labelPage: 0 }),
+    ToggledSourcedLabels: ($) => $.evolve({ labelSourced: (on) => !on, labelPage: 0 }),
     ReceivedRecording: ($, { id, recording }) =>
       $.model.view === "recording" && $.model.recordingId === id ? $.evolve({ recording }) : $,
     RetryRecording: ($) => {

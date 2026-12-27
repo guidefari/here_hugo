@@ -1,4 +1,4 @@
-import { labelKey } from "../shared/labels";
+import { factsLine, factsSummary, labelKey } from "../shared/labels";
 import type { LabelDirectoryEntry, LabelFacts, LabelLibrary } from "../shared/labels";
 import { coverUrl } from "./cover-url";
 import { MusicLink } from "./MusicLink";
@@ -104,7 +104,9 @@ function directoryFromLibrary(
   const index = labelIndex(library);
   return [...index.entries()].map(([key, label]) => {
     const heard = library.plays?.[key]?.plays;
+    const sourced = library.facts?.[key];
     const entry: LabelDirectoryEntry = {
+      ...(sourced && { about: factsSummary(sourced) }),
       key,
       name: label.name,
       releases: label.releases.size,
@@ -134,6 +136,7 @@ let lastDirArgs: {
   query: string;
   letter: string;
   sort: "count" | "name";
+  sourced: boolean;
   result: ReadonlyArray<LabelDirectoryEntry>;
 } | null = null;
 
@@ -142,25 +145,30 @@ function filterDirectory(
   query: string,
   letter: string,
   sort: "count" | "name",
+  sourced: boolean,
 ) {
   if (
     lastDirArgs &&
     lastDirArgs.entries === entries &&
     lastDirArgs.query === query &&
     lastDirArgs.letter === letter &&
-    lastDirArgs.sort === sort
+    lastDirArgs.sort === sort &&
+    lastDirArgs.sourced === sourced
   ) {
     return lastDirArgs.result;
   }
   const result = entries
     .filter(
-      (label) => label.key.includes(query) && (letter === "" || letterOf(label.name) === letter),
+      (label) =>
+        label.key.includes(query) &&
+        (letter === "" || letterOf(label.name) === letter) &&
+        (!sourced || label.about !== undefined),
     )
     .sort((a, b) => {
       const difference = sort === "count" ? b.releases - a.releases : 0;
       return difference || a.name.localeCompare(b.name);
     });
-  lastDirArgs = { entries, query, letter, sort, result };
+  lastDirArgs = { entries, query, letter, sort, sourced, result };
   return result;
 }
 
@@ -176,7 +184,8 @@ const Directory = Room.fragment(
     const { entries, m } = input;
     const query = labelKey(m.labelQuery);
     const available = availableLetters(entries);
-    const visible = filterDirectory(entries, query, m.labelLetter, m.labelSort);
+    const visible = filterDirectory(entries, query, m.labelLetter, m.labelSort, m.labelSourced);
+    const withFacts = entries.filter((label) => label.about !== undefined).length;
     const pages = Math.max(1, Math.ceil(visible.length / pageSize));
     const page = Math.min(m.labelPage, pages - 1);
     const start = page * pageSize;
@@ -203,6 +212,12 @@ const Directory = Room.fragment(
               h.option.attr("value", "count").children("Most releases"),
               h.option.attr("value", "name").children("Alphabetical"),
             ),
+          h.button
+            .class("button label-facts-filter")
+            .attr("type", "button")
+            .attr("aria-pressed", m.labelSourced ? "true" : "false")
+            .on("click", Message.ToggledSourcedLabels())
+            .children(`With facts · ${number(withFacts)}`),
         ),
       LetterJump(h, { available, current: m.labelLetter }),
       LetterSelect(h, { available, current: m.labelLetter }),
@@ -248,6 +263,7 @@ const Directory = Room.fragment(
               picture: Mosaic(h, { name: label.name, covers: label.covers }),
               credit: label.roster.length ? Roster(h, label.roster) : null,
               meta: meta(count(label.releases, "release"), heard > 0 && count(heard, "play")),
+              extra: label.about ? h.p.class("label-about").children(label.about) : null,
             }),
           ];
         }),
@@ -280,12 +296,7 @@ const Facts = Room.fragment((h, facts: LabelFacts | undefined) => {
   if (!facts) {
     return h.p.class("label-sourced is-empty").children("No sourced label facts yet.");
   }
-  const years = facts.begin
-    ? facts.end
-      ? `${facts.begin.slice(0, 4)} to ${facts.end.slice(0, 4)}`
-      : `since ${facts.begin.slice(0, 4)}`
-    : "";
-  const line = [facts.type, facts.area, years].filter(Boolean).join(" · ");
+  const line = factsLine(facts);
   return h.div.class("label-sourced").children(
     line ? h.p.children(line) : null,
     h.p.class("label-links").children(

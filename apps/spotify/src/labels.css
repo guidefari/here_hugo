@@ -1,5 +1,5 @@
 .labels .label-search {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
@@ -305,5 +305,25 @@ html:active-view-transition-type(release)::view-transition-new(root) {
   }
   .release-title {
     font-size: var(--t-title);
+  }
+}
+.label-facts-filter[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.label-about {
+  font-size: var(--t-caption);
+  font-weight: 700;
+}
+.label-about::before {
+  content: "✓ ";
+  color: var(--accent);
+}
+@media (max-width: 650px) {
+  .labels .label-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .labels .label-search input {
+    grid-column: 1 / -1;
   }
 }
