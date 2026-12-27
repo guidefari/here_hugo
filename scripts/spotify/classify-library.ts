@@ -9,6 +9,12 @@ import { TagSnapshot, resolveTags } from "../../packages/spotify-api/library-tag
 import type { TagAssignment } from "../../packages/spotify-api/library-tags";
 import { genresToTags } from "../../packages/spotify-api/library-tag-genres";
 import { SoundReview } from "../../packages/spotify-api/sound-reviews";
+import {
+  ArtistCandidate,
+  ArtistGuess,
+  artistTagKey,
+  inferredArtistTags,
+} from "../../packages/spotify-api/library-tag-inference";
 
 const root = ".cache/library-tags";
 await mkdir(root, { recursive: true, mode: 0o700 });
@@ -201,6 +207,31 @@ for (const item of inventory.items) {
       item.url,
       "existing",
     );
+  }
+}
+const guessesFile = Bun.file(`${root}/jev-guesses.json`);
+if (await guessesFile.exists()) {
+  const candidates = Schema.decodeUnknownSync(Schema.Array(ArtistCandidate))(
+    await Bun.file(`${root}/jev-candidates.json`).json(),
+  );
+  const allowed = new Map(candidates.map((candidate) => [artistTagKey(candidate.name), candidate]));
+  for (const guess of Schema.decodeUnknownSync(Schema.Array(ArtistGuess))(
+    await guessesFile.json(),
+  )) {
+    const key = artistTagKey(guess.name);
+    const candidate = allowed.get(key);
+    if (!candidate) {
+      continue;
+    }
+    if (candidate.name !== guess.name || candidate.source !== guess.source) {
+      throw new Error("Jev result does not match an independently sourced candidate");
+    }
+    if (!subjects[key]) {
+      const tags = inferredArtistTags(guess);
+      if (tags) {
+        subjects[key] = tags;
+      }
+    }
   }
 }
 const snapshot = TagSnapshot.make({

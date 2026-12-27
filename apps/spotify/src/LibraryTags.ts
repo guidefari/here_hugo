@@ -30,7 +30,10 @@ export const LibraryTags = Room.fragment(
             h.span.class("library-tag").key(`sound-${tag}`).children(tag),
           ),
           state.overridden ? h.span.class("library-tag-basis").children("Your tags") : null,
-          assignment?.basis === "artist-associated"
+          assignment?.inferred
+            ? h.span.class("library-tag-basis").children("Estimated style")
+            : null,
+          assignment?.basis === "artist-associated" && !assignment.inferred
             ? h.span.class("library-tag-basis").children("Artist style")
             : null,
           assignment?.basis === "artist-declared"
@@ -46,7 +49,11 @@ export const LibraryTags = Room.fragment(
         ),
       assignment?.sources.length && owner
         ? h.details.class("library-tag-sources").children(
-            h.summary.children("Tag sources"),
+            h.summary.children(
+              assignment.inferred
+                ? "Artist identity source; style estimated by Jev"
+                : "Tag sources",
+            ),
             ...assignment.sources.map((url) =>
               h.a
                 .key(url)
@@ -138,6 +145,6 @@ export const TagAttribution = Room.fragment((h) =>
         .attr("target", "_blank")
         .attr("rel", "noreferrer")
         .children("MusicBrainz (CC BY-NC-SA 3.0)"),
-      ". Artist-style tags are associations, not audio analysis.",
+      ". Artist-style tags are associations, not audio analysis. Estimated styles are broad Jev guesses, not source-backed genre claims.",
     ),
 );

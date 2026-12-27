@@ -20,7 +20,15 @@ export const TagAssignment = Schema.Struct({
   sources: Schema.Array(Schema.String.check(Schema.isPattern(/^https:\/\//))).check(
     Schema.isMaxLength(12),
   ),
-});
+  inferred: Schema.optionalKey(Schema.Literal(true)),
+  model: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^jev-/), Schema.isMaxLength(64))),
+}).check(
+  Schema.makeFilter((assignment) =>
+    assignment.inferred
+      ? assignment.basis === "artist-associated" && assignment.model !== undefined
+      : assignment.model === undefined,
+  ),
+);
 export type TagAssignment = typeof TagAssignment.Type;
 export const TagSnapshot = Schema.Struct({
   version: Schema.Literal(1),
@@ -87,16 +95,21 @@ export function resolveTags(
   kind: string,
   snapshot: TagSnapshot,
 ): TagAssignment | null {
+  let estimate: TagAssignment | null = null;
   for (const key of tagSubjectKeys(item, kind)) {
     const found = snapshot.subjects[key];
     if (found && (found.broad.length || found.sounds.length)) {
+      if (found.inferred) {
+        estimate ??= found;
+        continue;
+      }
       if (key.startsWith("artist:") && kind !== "artist") {
         return { ...found, basis: "artist-associated" };
       }
       return found;
     }
   }
-  return null;
+  return estimate;
 }
 
 const uniqueTags = (values: ReadonlyArray<string>) => [
