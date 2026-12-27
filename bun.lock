@@ -124,6 +124,7 @@
       "name": "@here-hugo/spotify",
       "dependencies": {
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263",
+        "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@6679263",
         "@fontsource-variable/archivo": "^5.3.1",
         "@here/telemetry": "workspace:*",
         "@planetaryescape/opensound": "npm:@jsr/planetaryescape__opensound@0.10.0",
@@ -398,6 +399,8 @@
     "@effect/ui": ["@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@6679263", { "peerDependencies": { "effect": "^4.1.4" } }, "sha512-6me3Hc4i3BleHBD3UOKr3fdH2nZegOQ0RvxquNiNM//os0NCO3nyMDiToBWOkhgFYPpx01L5VXGqEdSbp91MaQ=="],
 
     "@effect/ui-devtools": ["@effect/ui-devtools@4.2.0", "", { "peerDependencies": { "@effect/platform-node": "^4.2.0", "effect": "^4.2.0" }, "optionalPeers": ["@effect/platform-node"], "bin": { "effect-ui-devtools": "./dist/node/internal/bin.js" } }, "sha512-E830ux0P0YtfYFI/GgDSc3jY4J+QECp1WRvcCPzGYjxnLCIkxTJlgwuNM9V72WQOsn1L8TCLjuxEpI+c/l1BLw=="],
+
+    "@effect/ui-kit": ["@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@6679263", { "peerDependencies": { "@effect/ui": "^0.0.0", "effect": "^4.1.6" } }, "sha512-BO8w0AeHop+pTbVKeQt6Y/TzCxGykXEWZE+IUc8a57jVch6mmE8dcxOJLaG0ON/rLBpAiHdA1p9I9P6fUyuM4Q=="],
 
     "@effect/vitest": ["@effect/vitest@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-Aifs7PrGY+6tSYrUjHsnWsdA/DY3RmPiwom0kIbF4U7pf3KwVPe5OllrBhUTQabdFiS4+trc76rPbPEwQBWIfA=="],
 
