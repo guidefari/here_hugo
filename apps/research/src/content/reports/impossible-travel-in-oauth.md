@@ -13,7 +13,7 @@ The idea of an "impossible travel" check was not new to me, but it was nice to r
 
 ## What happened
 
-I started a Convex sign-in on my desktop in Johannesburg, copied the link, and opened it in a browser in Zimbabwe. When the flow came back, it failed with an "impossible distance travelled" error. I saw this signing in with Google and with GitHub.
+I started a Convex sign-in on my desktop in Johannesburg, probably from the CLI, copied the link, and opened it in a browser in Zimbabwe. When the flow came back, it failed with an "impossible distance travelled" error. I saw this signing in with Google and with GitHub.
 
 ## Who sits in the middle
 
@@ -48,4 +48,4 @@ The [best current practice for cross-device flows](https://www.rfc-editor.org/rf
 
 ## Limitations
 
-This is one observation, not a controlled test. Convex using WorkOS is visible in its source. That Radar raised my error is an inference: I have not seen the detection record or Convex's Radar settings. I also did not record whether the link came from the dashboard or the CLI.
+This is one observation, not a controlled test. Convex using WorkOS is visible in its source. That Radar raised my error is an inference: I have not seen the detection record or Convex's Radar settings. I also did not record where the link came from. The CLI is my best recollection, which would make this the device flow.
