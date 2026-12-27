@@ -1,0 +1,78 @@
+.library-tags {
+  min-inline-size: 0;
+  margin-block-start: var(--space-1);
+}
+
+.library-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.library-tag,
+.library-tag-basis,
+.library-tag-edit,
+.library-tag-sources {
+  font-size: var(--t-small);
+}
+
+.library-tag {
+  color: var(--muted);
+}
+
+.library-tag.broad {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.library-tag-basis,
+.library-tag-help {
+  color: var(--muted);
+}
+
+.library-tag-edit,
+.library-tag-actions button {
+  min-block-size: var(--space-11);
+}
+
+.library-tag-editor {
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: 100%;
+  margin-block: var(--space-3);
+}
+
+.library-tag-editor input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: var(--space-11);
+  font: inherit;
+}
+
+.library-tag-help,
+.library-tag-error {
+  margin: 0;
+}
+
+.library-tag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.library-tag-error {
+  color: var(--stamp);
+}
+
+.library-tag-sources a {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.library-tag-attribution {
+  margin-block: var(--space-6);
+  color: var(--muted);
+  font-size: var(--t-small);
+  max-inline-size: var(--width);
+}

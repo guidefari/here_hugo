@@ -8,6 +8,7 @@ import { publicInitial, tagName } from "./playlists";
 import { PlaylistFilters } from "./PlaylistFilters";
 import type { Sound } from "../../../packages/spotify-api/playlist-enrichment";
 import type { Playlist } from "./playlists";
+import { LibraryTags, TagAttribution } from "./LibraryTags";
 import { ReminderAction } from "./ReminderAction";
 import { remindersEnabled } from "./data";
 
@@ -98,12 +99,21 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
               external: true,
               art: p.artwork,
               credit: meta(p.own ? "Guidefari" : p.owner, count(p.tracks, "track")),
-              meta:
-                meta(...soundLabels(p), tagName("mood", p.mood ?? "")) ||
-                (p.tagStatus === "empty" ? "Empty playlist" : "Needs genre evidence"),
+              meta: p.tags?.overridden
+                ? (tagName("mood", p.mood ?? "") ?? null)
+                : meta(...soundLabels(p), tagName("mood", p.mood ?? "")) ||
+                  (p.tagStatus === "empty" ? "Empty playlist" : "Needs genre evidence"),
               extra: [
-                p.sounds?.length
+                p.sounds?.length && !p.tags?.overridden
                   ? SoundEvidence(h, { sounds: p.sounds.slice(0, 3), title: p.title })
+                  : null,
+                p.tags
+                  ? LibraryTags(h, {
+                      state: p.tags,
+                      scope: `playlist-${p.id}`,
+                      owner: m.ownerMode,
+                      editor: m.tagEditor ?? null,
+                    })
                   : null,
                 remindersEnabled
                   ? ReminderAction(h, { kind: "playlist", title: p.title, url: p.url }, true)
@@ -136,6 +146,7 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
             retryLabel: "Retry playlists",
           })
         : null,
+      c?.playlists.some((p) => p.tags) ? TagAttribution(h) : null,
       !m.catalogueLoading && !m.catalogueError && c?.matched === 0
         ? Notice(h, {
             state: "empty",

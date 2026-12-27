@@ -129,7 +129,7 @@ export const OwnerModeToggle = Room.fragment((h, m: typeof Model.Type) =>
       .class("button")
       .attr("type", "button")
       .on("click", Message.ToggledOwnerMode())
-      .children(m.ownerMode ? "Disable owner playback controls" : "Enable owner playback controls"),
+      .children(m.ownerMode ? "Disable owner controls" : "Enable owner controls"),
     m.ownerMode && m.ownerPlayerStatus === "denied"
       ? h.a.class("button").attr("href", "/api/owner/player").children("Sign in as owner")
       : null,

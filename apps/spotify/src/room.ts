@@ -12,6 +12,8 @@ import {
 } from "../../../packages/spotify-api/listening";
 import { SavedFilter, SavedPage } from "../../../packages/spotify-api/saved-library";
 import { readSavedPage } from "./saved-client";
+import { LibraryTagEditor, saveLibraryTags } from "./library-tags-client";
+import { TagEdit, TagState } from "../../../packages/spotify-api/library-tags";
 import { readListeningPage } from "./listening-client";
 import {
   View,
@@ -119,6 +121,7 @@ export const Model = Schema.Struct({
   savedFilter: SavedFilter,
   savedLoading: Schema.Boolean,
   savedError: Schema.Boolean,
+  tagEditor: Schema.optionalKey(Schema.NullOr(LibraryTagEditor)),
   catalogue: Schema.NullOr(CataloguePage),
   catalogueLoading: Schema.Boolean,
   catalogueBusy: Schema.Boolean,
@@ -229,6 +232,12 @@ export const Message = UiSchema.TaggedEnum({
   SavedFailed: { filter: SavedFilter },
   MoreSaved: {},
   RetrySaved: {},
+  EditLibraryTags: { target: TagState },
+  ChangeLibraryTagDraft: { field: Schema.Literals(["broad", "sounds"]), value: Schema.String },
+  CloseLibraryTagEditor: {},
+  SaveLibraryTagDraft: { reset: Schema.Boolean },
+  LibraryTagsSaved: { state: TagState },
+  LibraryTagsFailed: { key: Schema.String, message: Schema.String },
   LoadedCatalogue: { page: CataloguePage, append: Schema.Boolean },
   CatalogueFailed: { message: Schema.String },
   MorePlaylists: {},
@@ -619,6 +628,31 @@ export const LoadSaved = Command.make(
       Effect.match({
         onSuccess: (page) => Message.LoadedSaved({ page, filter, append }),
         onFailure: () => Message.SavedFailed({ filter }),
+      }),
+    ),
+);
+export const SaveLibraryTags = Command.make(
+  "room/SaveLibraryTags",
+  { args: { edit: TagEdit } },
+  ({ edit }) =>
+    saveLibraryTags(edit).pipe(
+      Effect.match({
+        onSuccess: (state) => Message.LibraryTagsSaved({ state }),
+        onFailure: (error) => {
+          const messages = {
+            denied: "Sign in through Owner controls, then retry. Your tags have not changed.",
+            conflict:
+              "These tags changed elsewhere. Close the editor and reload Saved before retrying.",
+            invalid: "Use up to 12 broad genres and 24 sounds, each under 80 characters.",
+            unavailable:
+              "Tags could not be saved. Reload to check whether the save completed before retrying.",
+            transport:
+              "The connection failed. Reload to check whether the save completed before retrying.",
+            decoding:
+              "The save response could not be read. Reload to check the stored tags before retrying.",
+          };
+          return Message.LibraryTagsFailed({ key: edit.key, message: messages[error.reason] });
+        },
       }),
     ),
 );

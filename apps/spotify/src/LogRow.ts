@@ -14,6 +14,9 @@ import type { OwnerPlayback } from "./OwnerPlayerControls";
 import { ArtistCredit } from "./ArtistCredit";
 import { albumCreditHref } from "./credit-links";
 import type { CommaNames } from "./credit-links";
+import { LibraryTags } from "./LibraryTags";
+import type { TagState } from "../../../packages/spotify-api/library-tags";
+import type { LibraryTagEditor } from "./library-tags-client";
 import type {
   LibraryAlbumRef,
   LibraryArtistRef,
@@ -60,6 +63,9 @@ export type LogRowInput = {
   readonly reminderUrl?: string | null;
   readonly tag?: string | null;
   readonly bare?: boolean;
+  readonly libraryTags?: TagState | undefined;
+  readonly tagOwner?: boolean;
+  readonly tagEditor?: typeof LibraryTagEditor.Type | null | undefined;
 };
 
 const SourceMark = Room.fragment((h, source: RecentSource) =>
@@ -176,26 +182,32 @@ export const LogRow = Room.fragment((h, row: LogRowInput, playback: OwnerPlaybac
       row.lead === null ? null : h.span.class("log-lead").children(String(row.lead)),
       row.bare ? null : Cover(h, rowArt(row, external), row.release || row.title, "row"),
       RowPlay(h, { url: external, title: row.title, playback }),
-      h.div
-        .class("log-name")
-        .children(
-          title,
-          row.credit || row.release
-            ? h.span
-                .class("log-credit")
-                .children(
-                  row.kind === "playlist"
-                    ? row.credit
-                    : ArtistCredit(h, row.credit, row.artistRefs, row.commaNames),
-                  row.release && (row.release !== row.title || row.releaseHref)
-                    ? Release(h, row)
-                    : null,
-                  row.label
-                    ? h.span.class("log-label").attr("title", "Record label").children(row.label)
-                    : null,
-                )
-            : null,
-        ),
+      h.div.class("log-name").children(
+        title,
+        row.credit || row.release
+          ? h.span
+              .class("log-credit")
+              .children(
+                row.kind === "playlist"
+                  ? row.credit
+                  : ArtistCredit(h, row.credit, row.artistRefs, row.commaNames),
+                row.release && (row.release !== row.title || row.releaseHref)
+                  ? Release(h, row)
+                  : null,
+                row.label
+                  ? h.span.class("log-label").attr("title", "Record label").children(row.label)
+                  : null,
+              )
+          : null,
+        row.libraryTags
+          ? LibraryTags(h, {
+              state: row.libraryTags,
+              scope: row.id,
+              owner: row.tagOwner ?? false,
+              editor: row.tagEditor ?? null,
+            })
+          : null,
+      ),
       row.time || row.source
         ? h.span
             .class("log-time")

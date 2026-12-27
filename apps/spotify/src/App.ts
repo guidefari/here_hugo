@@ -25,6 +25,7 @@ import {
   LoadLabels,
   LoadLabelDetail,
   LoadSaved,
+  SaveLibraryTags,
   LoadEntities,
   WatchRoute,
   LoadArchive,
@@ -85,6 +86,7 @@ import { OwnerNotice, OwnerTransport } from "./OwnerTransport";
 import { Playback } from "./Playback";
 import { isSpotifyPlaylists, savedInitial } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
+import { splitTags } from "./library-tags-client";
 
 const ShowRecord = Command.make("room/ShowRecord", { args: {} }, () =>
   Effect.sync(() => {
@@ -1105,8 +1107,90 @@ export const App = Room.make({
         saved: sameList && saved ? { ...saved, nextCursor: null } : null,
         savedLoading: !playlists,
         savedError: false,
+        tagEditor: null,
       });
       return playlists ? step : step.run(LoadSaved.make({ filter, cursor: null, append: false }));
+    },
+    EditLibraryTags: ($, { target }) => {
+      if (!$.model.ownerMode || $.model.tagEditor?.busy) {
+        return $;
+      }
+      return $.evolve({
+        tagEditor: {
+          target,
+          broad: target.assignment?.broad.join(", ") ?? "",
+          sounds: target.assignment?.sounds.join(", ") ?? "",
+          busy: false,
+          error: null,
+        },
+      });
+    },
+    ChangeLibraryTagDraft: ($, { field, value }) => {
+      const editor = $.model.tagEditor;
+      return editor && !editor.busy
+        ? $.evolve({ tagEditor: { ...editor, [field]: value, error: null } })
+        : $;
+    },
+    CloseLibraryTagEditor: ($) => ($.model.tagEditor?.busy ? $ : $.evolve({ tagEditor: null })),
+    SaveLibraryTagDraft: ($, { reset }) => {
+      const editor = $.model.tagEditor;
+      if (!$.model.ownerMode || !editor || editor.busy) {
+        return $;
+      }
+      return $.evolve({ tagEditor: { ...editor, busy: true, error: null } }).run(
+        SaveLibraryTags.make({
+          edit: {
+            key: editor.target.key,
+            revision: editor.target.revision,
+            tags: reset
+              ? null
+              : { broad: splitTags(editor.broad), sounds: splitTags(editor.sounds) },
+          },
+        }),
+      );
+    },
+    LibraryTagsSaved: ($, { state }) => {
+      const editor = $.model.tagEditor;
+      if (!editor || editor.target.key !== state.key) {
+        return $;
+      }
+      const saved = $.model.saved;
+      const next = $.evolve({
+        tagEditor: null,
+        saved: saved
+          ? {
+              ...saved,
+              items: saved.items.map((item) =>
+                item.tags?.key === state.key ? { ...item, tags: state } : item,
+              ),
+            }
+          : null,
+        catalogue: $.model.catalogue
+          ? {
+              ...$.model.catalogue,
+              playlists: $.model.catalogue.playlists.map((p) =>
+                p.tags?.key === state.key ? { ...p, tags: state } : p,
+              ),
+            }
+          : null,
+      });
+      if (!state.overridden && $.model.view === "saved") {
+        return next.run(
+          LoadSaved.make({ filter: $.model.savedFilter, cursor: null, append: false }),
+        );
+      }
+      if (!state.overridden && $.model.view === "playlists") {
+        return next.run(
+          LoadCatalogue.make({ filter: $.model.publicFilter, cursor: null, append: false }),
+        );
+      }
+      return next;
+    },
+    LibraryTagsFailed: ($, { key, message }) => {
+      const editor = $.model.tagEditor;
+      return editor?.target.key === key
+        ? $.evolve({ tagEditor: { ...editor, busy: false, error: message } })
+        : $;
     },
     LoadedSaved: ($, { page, filter, append }) => {
       if (!sameSavedFilter($.model.savedFilter, filter)) {

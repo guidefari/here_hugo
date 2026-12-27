@@ -23,6 +23,7 @@ import { savedTime } from "./saved-row";
 import { Divider } from "./PageSection";
 import { date, Message, Room } from "./room";
 import type { Model } from "./room";
+import { TagAttribution } from "./LibraryTags";
 
 const services = {
   spotify: "Spotify",
@@ -80,6 +81,9 @@ function savedRow(
     lead: null,
     plays: null,
     reminderUrl: filter.service === "spotify" || filter.service === "apple_music" ? link : null,
+    libraryTags: item.tags,
+    tagOwner: m.ownerMode,
+    tagEditor: m.tagEditor,
   };
 }
 
@@ -208,6 +212,12 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
             retry: Message.RetrySaved(),
           })
         : null,
+      page?.tagStatus === "unavailable"
+        ? h.p
+            .class("notice")
+            .attr("role", "status")
+            .children("Music tags are temporarily unavailable. Your saved items are still here.")
+        : null,
       m.savedLoading && !page
         ? Notice(h, { state: "loading", text: "Loading saved items…" })
         : null,
@@ -237,5 +247,6 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
                 : null,
             )
         : null,
+      page?.tagStatus === "ready" ? TagAttribution(h) : null,
     );
 });

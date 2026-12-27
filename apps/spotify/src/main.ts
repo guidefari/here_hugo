@@ -8,6 +8,7 @@ import "./playlists.css";
 import "./ui.css";
 import "./song-row.css";
 import "./credit.css";
+import "./library-tags.css";
 import { BrowserHost } from "@effect/ui/html";
 import { Effect, Layer, Schema } from "effect";
 import { App } from "./App";
