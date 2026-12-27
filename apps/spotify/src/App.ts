@@ -54,7 +54,7 @@ import { ForgottenView } from "./ForgottenView";
 import { LabelsView } from "./LabelsView";
 import { SavedView } from "./SavedView";
 import { EntityView } from "./EntityView";
-import { SectionTabs, SubTabs, TabBar, Utilities } from "./Navigation";
+import { SideNav, SubTabs, TabBar, Utilities } from "./Navigation";
 import { About } from "./About";
 import { ArtistCredit } from "./ArtistCredit";
 import { MusicLink } from "./MusicLink";
@@ -337,6 +337,8 @@ export const App = Room.make({
       ownerPlayerStatus: ownerMode ? "loading" : "idle",
       ownerPlayerBusy: false,
       ownerPlayerError: null,
+      ownerQueueNote: null,
+      ownerQueueTitle: null,
       listeningLoading: true,
       listeningError: false,
       listeningAppend: false,
@@ -1027,9 +1029,25 @@ export const App = Room.make({
                 : deviceId
                   ? RunOwnerPlayerAction.make({ action: "play", deviceId })
                   : RunOwnerPlayerAction.make({ action: "play" });
-      return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null }).run(command);
+      return $.evolve({ ownerPlayerBusy: true, ownerPlayerError: null, ownerQueueNote: null }).run(
+        command,
+      );
     },
-    DismissedOwnerError: ($) => $.evolve({ ownerPlayerError: null }),
+    OwnerQueue: ($, { url, title }) => {
+      const target = spotifyTargetFromUrl(url);
+      if (!canControl($.model) || !target) {
+        return $;
+      }
+      const deviceId = $.model.ownerPlayer?.deviceId;
+      const request = { action: "queue", ...target } as const;
+      return $.evolve({
+        ownerPlayerBusy: true,
+        ownerPlayerError: null,
+        ownerQueueTitle: title,
+        ownerQueueNote: `Adding ${title} to your queue…`,
+      }).run(RunOwnerPlayerAction.make(deviceId ? { ...request, deviceId } : request));
+    },
+    DismissedOwnerError: ($) => $.evolve({ ownerPlayerError: null, ownerQueueNote: null }),
     OwnerPause: ($) => {
       if (!canControl($.model)) {
         return $;
@@ -1067,7 +1085,19 @@ export const App = Room.make({
       );
     },
     OwnerActionFinished: ($, { result }) => {
+      const title = $.model.ownerQueueTitle;
+      const queued = result.queued ?? 0;
+      const note =
+        title === null
+          ? null
+          : result.ok
+            ? `Added ${title} to your queue.`
+            : queued > 0
+              ? `Only ${queued} songs from ${title} were queued.`
+              : null;
       const next = $.evolve({
+        ownerQueueTitle: null,
+        ownerQueueNote: note,
         ownerPlayerBusy: false,
         ownerPlayerError: result.ok ? null : (result.error ?? "unavailable"),
         ownerPlayerStatus: result.error === "denied" ? "denied" : $.model.ownerPlayerStatus,
@@ -1385,12 +1415,20 @@ export const App = Room.make({
     }
     return h.div
       .key("room")
+      .class("app")
       .children(
         h.button
           .class("skip-link")
           .attr("type", "button")
           .on("click", Message.SkippedToContent())
           .children("Skip to content"),
+        h.aside
+          .class("sidebar")
+          .children(
+            h.a.class("brand").attr("href", "/").children("Listening room"),
+            SideNav(h, m),
+            Utilities(h, m),
+          ),
         h.div
           .class("chrome")
           .children(
@@ -1398,14 +1436,11 @@ export const App = Room.make({
               .class("station")
               .children(
                 h.a.class("brand").attr("href", "/").children("Listening room"),
-                SectionTabs(h, m),
-                Playback(h, m),
-                OwnerTransport(h, m),
                 Utilities(h, m),
               ),
             h.div.class("station-sub").children(SubTabs(h, m), LogClock(h, m)),
-            OwnerNotice(h, m),
           ),
+        h.div.class("player").children(Playback(h, m), OwnerTransport(h, m), OwnerNotice(h, m)),
         TabBar(h, m),
         About(h, m),
         m.notFound

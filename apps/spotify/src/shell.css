@@ -28,32 +28,6 @@
   color: var(--ink);
   opacity: 0.8;
 }
-.section-tabs {
-  display: flex;
-  align-self: stretch;
-  gap: var(--space-6);
-  flex: none;
-}
-.section-tabs svg {
-  display: none;
-}
-.section-tabs a {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: -1px;
-  border-block: 2px solid transparent;
-  color: var(--muted);
-  font-size: var(--t-body);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.section-tabs a:hover {
-  color: var(--ink);
-}
-.section-tabs [aria-current="page"] {
-  border-bottom-color: var(--accent);
-  color: var(--ink);
-}
 .sub-tabs a,
 .sub-tabs button {
   display: inline-flex;
@@ -80,8 +54,7 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  max-width: 240px;
-  margin-left: auto;
+  max-width: 320px;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-row);
   transition: background-color var(--quick) var(--ease);
@@ -364,12 +337,6 @@
   .station {
     column-gap: var(--space-5);
   }
-  .section-tabs {
-    gap: var(--space-4);
-  }
-  .station:has(.nav-transport) .brand {
-    display: none;
-  }
 }
 @media (max-width: 650px) {
   .station {
@@ -379,14 +346,9 @@
     min-height: var(--top-bar);
     padding-block: 0;
   }
-  .brand,
-  .section-tabs {
-    display: none;
-  }
   .nav-now {
     grid-template-columns: var(--space-10) minmax(0, 1fr);
     max-width: none;
-    margin-inline: 0 auto;
   }
   .nav-transport {
     width: calc(3 * var(--space-9));
@@ -477,4 +439,234 @@
 }
 .station > .utilities {
   margin-inline: calc(-1 * var(--space-4)) calc(-1 * var(--space-3));
+}
+.app {
+  padding-left: var(--side-bar);
+  padding-bottom: var(--player-bar);
+}
+.sidebar {
+  position: fixed;
+  inset: 0 auto var(--player-bar) 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: var(--side-bar);
+  padding: var(--space-3);
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.sidebar .brand {
+  padding-inline: var(--space-3);
+}
+.side-nav {
+  display: grid;
+  gap: var(--space-3);
+}
+.side-nav > div {
+  display: grid;
+  gap: var(--space-0-5);
+}
+.side-heading {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--t-caption);
+  font-weight: 750;
+}
+.side-nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-10);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--t-small);
+  font-weight: 650;
+}
+.side-nav a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.side-nav [aria-current="page"] {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.side-nav [aria-current="page"] svg {
+  color: var(--accent);
+}
+.sidebar > .utilities {
+  margin-top: auto;
+}
+.player {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--player-bar);
+  padding-inline: var(--space-4);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.player .nav-now {
+  justify-self: start;
+}
+.player .nav-transport {
+  grid-column: 2;
+  margin-inline: 0;
+}
+.player .nav-notice p {
+  inset: auto var(--space-4) 100% auto;
+  margin: 0 0 var(--space-2);
+}
+.player .nav-notice .queue-note {
+  padding: var(--space-3) var(--space-4);
+  animation: queue-note 0s 4s forwards;
+}
+.player .nav-notice .queue-note.is-pending {
+  animation: none;
+}
+@keyframes queue-note {
+  to {
+    visibility: hidden;
+  }
+}
+.row-queue {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--muted);
+}
+.row-queue:hover {
+  color: var(--accent);
+}
+.queue-album svg {
+  display: none;
+}
+.queue-album::after {
+  content: "Add to queue";
+}
+.tile-actions {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  aspect-ratio: 1;
+  padding: var(--space-2);
+  pointer-events: none;
+}
+.tile-actions button {
+  display: grid;
+  place-items: center;
+  width: var(--space-11);
+  height: var(--space-11);
+  border-radius: var(--radius-round);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 4px 12px -2px var(--shadow);
+  pointer-events: auto;
+}
+.tile-actions .tile-play {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.tile-actions .tile-play svg {
+  fill: currentColor;
+}
+.tile-actions [aria-disabled="true"],
+.row-queue[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (hover: hover) {
+  .tile-actions {
+    opacity: 0;
+    transition: opacity var(--quick) var(--ease);
+  }
+  .tile:hover .tile-actions,
+  .tile:focus-within .tile-actions {
+    opacity: 1;
+  }
+}
+@media (min-width: 651px) {
+  .station {
+    display: none;
+  }
+  .station-sub {
+    border-top: 0;
+  }
+  .sub-tabs a {
+    display: none;
+  }
+  .station-sub:not(:has(button, .log-clock)),
+  .chrome:not(:has(button, .log-clock)) {
+    display: none;
+  }
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  .app {
+    --side-bar: 64px;
+  }
+  .sidebar {
+    padding-inline: var(--space-2);
+  }
+  .sidebar .brand,
+  .side-heading,
+  .side-nav a span {
+    display: none;
+  }
+  .side-nav a {
+    justify-content: center;
+    padding: 0;
+  }
+  .sidebar > .utilities {
+    flex-direction: column;
+    align-items: center;
+    margin-inline: 0;
+  }
+}
+@media (max-width: 650px) {
+  .app {
+    --player-bar: 60px;
+    padding-left: 0;
+    padding-bottom: var(--player-bar);
+  }
+  .sidebar {
+    display: none;
+  }
+  .station .utilities {
+    margin-left: auto;
+  }
+  .station .brand {
+    display: inline-flex;
+  }
+  .player {
+    bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+  .player .nav-transport {
+    grid-column: 2;
+  }
+  .row-queue {
+    width: var(--space-9);
+  }
+  .tile-actions {
+    gap: var(--space-1);
+    padding: var(--space-1-5);
+  }
+  .tile-actions button {
+    width: var(--space-9);
+    height: var(--space-9);
+  }
 }

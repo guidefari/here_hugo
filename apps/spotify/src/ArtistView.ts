@@ -32,7 +32,11 @@ const Results = Room.fragment((h, page: typeof LibraryArtistPage.Type, m: typeof
         OpenIn(h, page.url),
       ],
     }),
-    AlbumWall(h, { albums, note: "From songs you’ve saved or played, not full albums" }),
+    AlbumWall(h, {
+      albums,
+      note: "From songs you’ve saved or played, not full albums",
+      playback: ownerPlayback(m),
+    }),
     named
       ? MostPlayed(h, {
           history: named.history,

@@ -9,6 +9,7 @@ import { PlaylistFilters } from "./PlaylistFilters";
 import type { Sound } from "../../../packages/spotify-api/playlist-enrichment";
 import type { Playlist } from "./playlists";
 import { LibraryTags, TagAttribution } from "./LibraryTags";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { ReminderAction } from "./ReminderAction";
 import { remindersEnabled } from "./data";
 
@@ -98,6 +99,7 @@ export const PublicShelf = Room.fragment((h, m: typeof Model.Type) => {
               href: p.url,
               external: true,
               art: p.artwork,
+              playback: ownerPlayback(m),
               credit: meta(p.own ? "Guidefari" : p.owner, count(p.tracks, "track")),
               meta: p.tags?.overridden
                 ? (tagName("mood", p.mood ?? "") ?? null)

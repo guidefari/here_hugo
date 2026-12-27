@@ -1,3 +1,4 @@
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { safeLink } from "./data";
 import { heardNow, heardStatus, longestWord } from "./heard";
 import { icons } from "./icons";
@@ -200,6 +201,7 @@ export const Rotation = Room.fragment((h, m: typeof Model.Type) => {
         artwork: page.artwork,
         commaNames: m.creditNames,
         layout: "rack",
+        playback: ownerPlayback(m),
       }),
     );
 });

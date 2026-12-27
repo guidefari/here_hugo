@@ -131,6 +131,7 @@ export const Rediscovery = Room.fragment((h, m: typeof Model.Type) => {
                   href,
                   art: pickArt(null, era.albumRef, era.sample),
                   slot: "rack",
+                  playback,
                   credit: ArtistCredit(
                     h,
                     era.topArtist,

@@ -58,6 +58,7 @@ export const EntityView = Room.fragment((h, m: typeof Model.Type) => {
                     items: items.items,
                     artwork: items.artwork,
                     commaNames: m.creditNames,
+                    playback: ownerPlayback(m),
                   })
                 : RankList(h, {
                     items: items.items,

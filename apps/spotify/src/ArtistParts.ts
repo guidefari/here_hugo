@@ -18,23 +18,30 @@ const shownPlays = 5;
 const shownPeople = 12;
 const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
-const Wall = Room.fragment((h, albums: ReadonlyArray<ArtistAlbum>) =>
+const Wall = Room.fragment((h, albums: ReadonlyArray<ArtistAlbum>, playback: OwnerPlayback) =>
   TileGrid(
     h,
-    albums.map((album) => CoverTile(h, album)),
+    albums.map((album) => CoverTile(h, { ...album, playback })),
   ),
 );
 
 export const AlbumWall = Room.fragment(
-  (h, { albums, note }: { albums: ReadonlyArray<ArtistAlbum>; note: string }) =>
+  (
+    h,
+    {
+      albums,
+      note,
+      playback,
+    }: { albums: ReadonlyArray<ArtistAlbum>; note: string; playback: OwnerPlayback },
+  ) =>
     albums.length
       ? Section(h, { title: "Albums", holds: "albums", note }, [
-          Wall(h, albums.slice(0, shownAlbums)),
+          Wall(h, albums.slice(0, shownAlbums), playback),
           albums.length > shownAlbums
             ? ShowRest(
                 h,
                 `Show ${count(albums.length - shownAlbums, "more album")}`,
-                Wall(h, albums.slice(shownAlbums)),
+                Wall(h, albums.slice(shownAlbums), playback),
               )
             : null,
         ])

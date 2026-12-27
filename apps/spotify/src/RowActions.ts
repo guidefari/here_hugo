@@ -2,6 +2,9 @@ import { remindersEnabled, safeLink } from "./data";
 import { icons } from "./icons";
 import { providerName } from "./provider";
 import { ReminderAction } from "./ReminderAction";
+import { spotifyTargetFromUrl } from "../shared/owner-player";
+import { QueueButton } from "./OwnerPlayerControls";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 import { Icon, Room } from "./room";
 
 type Remind = {
@@ -15,6 +18,7 @@ type Input = {
   readonly title: string;
   readonly external: string | null;
   readonly remind: Remind | null;
+  readonly queue?: { readonly url: string | null; readonly playback: OwnerPlayback };
 };
 
 const dots = "M5 12h.01M12 12h.01M19 12h.01";
@@ -32,9 +36,16 @@ export const OpenLink = Room.fragment((h, input: { title: string; href: string }
 export const RowActions = Room.fragment((h, input: Input) => {
   const open = safeLink(input.external);
   const remind = remindersEnabled ? input.remind : null;
+  const url = input.queue?.url;
+  const playback = input.queue?.playback;
+  const queue =
+    url && playback && spotifyTargetFromUrl(url)?.uri
+      ? QueueButton(h, { url, title: input.title, playback, class: "row-queue" })
+      : null;
   if (open && remind) {
     const anchor = { "--anchor": `--${input.id}` };
     return h.div.class("row-actions").children(
+      queue,
       h.button
         .class("row-more")
         .attr("type", "button")
@@ -55,6 +66,7 @@ export const RowActions = Room.fragment((h, input: Input) => {
   return h.div
     .class("row-actions")
     .children(
+      queue,
       remind ? ReminderAction(h, remind, true) : null,
       !remind && open ? OpenLink(h, { title: input.title, href: open }) : null,
     );

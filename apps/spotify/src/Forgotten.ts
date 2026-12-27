@@ -1,5 +1,6 @@
 import { CoverTile, TileGrid } from "./CoverTile";
-import { ForgottenTile, LastPlayed } from "./ForgottenTile";
+import { ForgottenTile } from "./ForgottenTile";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { Section } from "./PageSection";
 import { forgottenHref } from "./route";
 import { Message, Room } from "./room";
@@ -26,7 +27,6 @@ const Waiting = Room.fragment((h) =>
         art: null,
         credit: blank,
         meta: blank,
-        extra: LastPlayed(h, blank),
       }),
     ),
     "rack",
@@ -64,7 +64,9 @@ export const Forgotten = Room.fragment((h, m: typeof Model.Type) => {
     [
       TileGrid(
         h,
-        shown.map((album) => ForgottenTile(h, { album, commaNames: m.creditNames })),
+        shown.map((album) =>
+          ForgottenTile(h, { album, commaNames: m.creditNames, playback: ownerPlayback(m) }),
+        ),
         "rack",
       ),
     ],

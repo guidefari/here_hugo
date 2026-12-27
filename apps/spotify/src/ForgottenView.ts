@@ -4,6 +4,7 @@ import { TileGrid } from "./CoverTile";
 import { count } from "./counts";
 import { ForgottenTile } from "./ForgottenTile";
 import { Notice } from "./Notice";
+import { ownerPlayback } from "./OwnerPlayerControls";
 import { OnThisDay } from "./OnThisDay";
 import { PageHeader } from "./PageHeader";
 import { Rediscovery } from "./Rediscovery";
@@ -51,7 +52,9 @@ const Shown = Room.fragment((h, m: typeof Model.Type, albums: Albums) => {
     [
       TileGrid(
         h,
-        shown.map((album) => ForgottenTile(h, { album, commaNames: m.creditNames })),
+        shown.map((album) =>
+          ForgottenTile(h, { album, commaNames: m.creditNames, playback: ownerPlayback(m) }),
+        ),
       ),
     ],
   );

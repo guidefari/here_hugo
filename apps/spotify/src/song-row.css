@@ -6,9 +6,16 @@
   display: grid;
   grid-template-columns:
     var(--col-lead,) var(--col-cover, [cover] 52px) [name] minmax(0, 1fr)
-    var(--col-time, [time] minmax(5.5rem, auto)) var(--col-count,) [actions] 44px;
+    var(--col-time, [time] minmax(5.5rem, auto)) var(--col-count,) [actions] var(
+      --actions-width,
+      44px
+    );
   column-gap: var(--space-4);
   align-items: center;
+}
+.log-block:has(.row-queue),
+.section:has(.row-queue) {
+  --actions-width: 88px;
 }
 .rank-block {
   --col-lead: [lead] 2.75rem;
@@ -229,6 +236,10 @@
   background: var(--accent);
 }
 @media (max-width: 650px) {
+  .log-block:has(.row-queue),
+  .section:has(.row-queue) {
+    --actions-width: 80px;
+  }
   .log-block,
   .section {
     --col-cover: [cover] 48px;
@@ -286,5 +297,23 @@
   }
   .log-row:has(.log-time:not(:has(time, .no-time))) .log-time {
     display: none;
+  }
+}
+@media (max-width: 480px) {
+  .log-block:has(.row-queue),
+  .section:has(.row-queue) {
+    --col-time: ;
+  }
+  .log-row:has(.row-queue):has(.log-time) > :not(.log-name, .log-time, .library-tags) {
+    grid-row: 1 / span 2;
+  }
+  .log-row:has(.row-queue) .log-time {
+    grid-row: 2;
+    grid-column: name;
+    justify-items: start;
+    font-size: var(--t-caption);
+  }
+  .log-row:has(.row-queue):has(.log-time) > .library-tags {
+    grid-row: 3;
   }
 }

@@ -56,7 +56,7 @@ export function readOwnerPlayer(send: typeof window.fetch = fetch) {
   }).pipe(Effect.catch(() => Effect.succeed<OwnerPlayerLoadResult>({ status: "failed" })));
 }
 
-export type OwnerPlayerActionKind = "play" | "pause" | "next" | "previous" | "transfer";
+export type OwnerPlayerActionKind = "play" | "pause" | "next" | "previous" | "transfer" | "queue";
 
 export function sendOwnerPlayerAction(
   action: OwnerPlayerActionKind,
@@ -78,7 +78,7 @@ export function sendOwnerPlayerAction(
         "X-Owner-Control": "1",
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(action === "queue" ? 30_000 : 10_000)]),
     });
     if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) {
       return { ok: false, error: "denied" };

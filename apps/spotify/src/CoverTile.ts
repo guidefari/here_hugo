@@ -1,4 +1,9 @@
-import { Cover, Room } from "./room";
+import { spotifyTargetFromUrl } from "../shared/owner-player";
+import { icons } from "./icons";
+import { QueueButton } from "./OwnerPlayerControls";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
+import { albumTarget } from "./route";
+import { Cover, Icon, Message, Room } from "./room";
 import type { CoverSlot } from "./room";
 import type { Slot, Slots } from "./slot";
 
@@ -15,7 +20,37 @@ type Input = {
   readonly meta?: string | null;
   readonly extra?: Slot;
   readonly expanded?: boolean;
+  readonly playback?: OwnerPlayback;
+  readonly playUrl?: string | null;
 };
+
+function playableUrl(href: string | null) {
+  const album = albumTarget(href ?? "");
+  if (album?.service === "spotify") {
+    return `https://open.spotify.com/album/${album.id}`;
+  }
+  return spotifyTargetFromUrl(href)?.contextUri ? href : null;
+}
+
+const TileActions = Room.fragment((h, { href, title, playback, playUrl }: Input) => {
+  const url = playableUrl(playUrl ?? href);
+  if (!url || !playback) {
+    return null;
+  }
+  return h.div.class("tile-actions").children(
+    spotifyTargetFromUrl(url)?.contextUri?.startsWith("spotify:album:")
+      ? QueueButton(h, { url, title, playback, class: "tile-queue" })
+      : null,
+    h.button
+      .class("tile-play")
+      .attr("type", "button")
+      .attr("title", "Play")
+      .attr("aria-label", `Play ${title}`)
+      .attr("aria-disabled", playback.ready ? undefined : "true")
+      .on("click", Message.OwnerPlay({ url }))
+      .children(Icon(h, icons.play)),
+  );
+});
 
 const TileTitle = Room.fragment((h, { title, href, external, expanded }: Input) => {
   if (!href) {
@@ -51,6 +86,7 @@ export const CoverTile = Room.fragment((h, tile: Input) =>
             )
         : null,
       tile.extra ? h.div.class("tile-extra").children(tile.extra) : null,
+      TileActions(h, tile),
     ),
 );
 

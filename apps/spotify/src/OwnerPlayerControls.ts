@@ -35,6 +35,18 @@ export const RowPlay = Room.fragment(
   },
 );
 
+export const QueueButton = Room.fragment(
+  (h, input: { url: string; title: string; playback: NonNullable<OwnerPlayback>; class: string }) =>
+    h.button
+      .class(input.class)
+      .attr("type", "button")
+      .attr("title", "Add to queue")
+      .attr("aria-label", `Add ${input.title} to queue`)
+      .attr("aria-disabled", input.playback.ready ? undefined : "true")
+      .on("click", Message.OwnerQueue({ url: input.url, title: input.title }))
+      .children(Icon(h, icons.queue)),
+);
+
 export const OwnerPlayButton = Room.fragment(
   (h, input: { url: string | null | undefined; m: typeof Model.Type; label?: string }) => {
     const { url, m, label = "Play" } = input;

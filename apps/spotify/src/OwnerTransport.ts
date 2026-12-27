@@ -40,8 +40,15 @@ export const OwnerNotice = Room.fragment((h, m: typeof Model.Type) =>
         .class("nav-notice")
         .attr("role", "status")
         .children(
+          m.ownerQueueNote && !m.ownerPlayerError
+            ? h.p
+                .key(m.ownerQueueNote)
+                .class(m.ownerPlayerBusy ? "queue-note is-pending" : "queue-note")
+                .children(m.ownerQueueNote)
+            : null,
           m.ownerPlayerError
             ? h.p.children(
+                m.ownerQueueNote ? `${m.ownerQueueNote} ` : "",
                 errorText[m.ownerPlayerError],
                 h.a.attr("href", "#/now").children("Devices"),
                 h.button

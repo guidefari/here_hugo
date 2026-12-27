@@ -114,6 +114,8 @@ export const Model = Schema.Struct({
   ownerPlayerStatus: Schema.Literals(["idle", "loading", "ready", "denied", "failed"]),
   ownerPlayerBusy: Schema.Boolean,
   ownerPlayerError: Schema.NullOr(PlayerErrorCode),
+  ownerQueueNote: Schema.NullOr(Schema.String),
+  ownerQueueTitle: Schema.NullOr(Schema.String),
   listeningLoading: Schema.Boolean,
   listeningError: Schema.Boolean,
   listeningAppend: Schema.Boolean,
@@ -212,6 +214,7 @@ export const Message = UiSchema.TaggedEnum({
   DismissedOwnerError: {},
   OwnerPause: {},
   OwnerNext: {},
+  OwnerQueue: { url: Schema.String, title: Schema.String },
   OwnerPrevious: {},
   OwnerTransfer: { deviceId: Schema.String },
   OwnerActionFinished: { result: PlayerActionResponse },
@@ -502,7 +505,7 @@ export const RunOwnerPlayerAction = Command.make(
   "room/RunOwnerPlayerAction",
   {
     args: {
-      action: Schema.Literals(["play", "pause", "next", "previous", "transfer"]),
+      action: Schema.Literals(["play", "pause", "next", "previous", "transfer", "queue"]),
       uri: Schema.optionalKey(Schema.String),
       contextUri: Schema.optionalKey(Schema.String),
       deviceId: Schema.optionalKey(Schema.String),

@@ -111,7 +111,7 @@ it("suggests forgotten albums a shelf at a time and stays quiet without any", as
   expect(first.match(/>Old album \d<\/a>/g)).toHaveLength(8);
   expect(first).toContain("40 plays");
   expect(first).toContain('href="#/forgotten"');
-  expect(first).toContain("Last in May 2022");
+  expect(first).toContain("40 plays · May 2022");
   expect(first).toContain('href="#/credit?artist=Singer&amp;album=Old+album+0"');
   expect(first).toContain(`/api/covers/spotify/track/${id}`);
   const second = await render(page, { forgotten: { albums }, forgottenTurn: 1 });
@@ -180,8 +180,8 @@ it("shows recently saved albums and artists above Remember these? and stays quie
   });
   expect(html.indexOf("Recently saved")).toBeLessThan(html.indexOf("Remember these?"));
   expect(html.match(/>Saved album \d<\/a>/g)).toHaveLength(8);
-  expect(html).toContain("Album · 0 plays");
-  expect(html).toContain("2 songs · 4 plays");
+  expect(html).toContain("Album · 20 Dec");
+  expect(html).toContain("2 songs · 20 Dec");
   expect(html).toContain('aria-pressed="true"');
   expect(html).toContain("Show others");
   expect(html).toContain('href="#/saved"');

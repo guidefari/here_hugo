@@ -136,9 +136,10 @@ export const AlbumGrid = Room.fragment(
       artwork: Artwork;
       commaNames: ReadonlyArray<string>;
       layout?: "wall" | "rack";
+      playback?: OwnerPlayback;
     },
   ) => {
-    const { items, artwork, commaNames, layout = "wall" } = input;
+    const { items, artwork, commaNames, layout = "wall", playback = null } = input;
     return TileGrid(
       h,
       items.map((entry, index) => {
@@ -158,6 +159,7 @@ export const AlbumGrid = Room.fragment(
             namesFor(isSpotifySample(entry.sample), commaNames),
           ),
           rank: layout === "wall" ? index + 1 : null,
+          playback,
           meta: count(entry.plays, "play"),
           extra:
             remindersEnabled && layout === "wall"

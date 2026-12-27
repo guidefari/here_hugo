@@ -55,7 +55,7 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
   padding-bottom: var(--space-3);
 }
 .page-header.has-art {
-  --art: clamp(160px, 24vw, 280px);
+  --art: clamp(140px, 16vw, 200px);
   display: grid;
   grid-template-columns: var(--art) minmax(0, 1fr);
   align-items: center;
@@ -65,7 +65,7 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
   gap: calc(var(--art) * 0.36 + var(--space-6));
 }
 .page-header.has-art h1 {
-  font-size: var(--t-display);
+  font-size: var(--t-heading);
 }
 .page-credit {
   font-size: var(--t-title);
@@ -262,6 +262,20 @@ main :is(.log-title, .tile-title, .stand-title, .release-title) a[href]:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+.tile-extra .row-open span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tile-extra .row-open {
+  display: grid;
+  place-items: center;
+  width: var(--space-11);
+  height: var(--space-11);
+  color: var(--muted);
 }
 .people {
   display: flex;

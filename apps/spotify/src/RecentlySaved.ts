@@ -1,15 +1,12 @@
-import type {
-  RecentSavedAlbum,
-  RecentSavedArtist,
-  RecentSavedDateKind,
-} from "../shared/recently-saved";
+import type { RecentSavedAlbum, RecentSavedArtist } from "../shared/recently-saved";
 import { ArtistCredit } from "./ArtistCredit";
 import { CoverTile, TileGrid } from "./CoverTile";
 import { count, meta } from "./counts";
 import { pickArt } from "./cover-url";
 import { albumCreditHref, artistCreditHref, namesFor } from "./credit-links";
 import { safeLink } from "./data";
-import { LastPlayed } from "./ForgottenTile";
+import { ownerPlayback } from "./OwnerPlayerControls";
+import type { OwnerPlayback } from "./OwnerPlayerControls";
 import { Section } from "./PageSection";
 import { Message, Room } from "./room";
 import type { Model } from "./room";
@@ -24,13 +21,6 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
   month: "short",
 });
 
-const serviceLabel = {
-  spotify: "Spotify",
-  apple_music: "Apple Music",
-  bandcamp: "Bandcamp",
-  tidal: "TIDAL",
-} as const;
-
 const waitingHeading = {
   title: "Recently saved",
   holds: "saved",
@@ -38,27 +28,26 @@ const waitingHeading = {
   class: "recently-saved",
 } as const;
 
-function savedWhen(
-  at: number,
-  dateKind: RecentSavedDateKind,
-  services: ReadonlyArray<keyof typeof serviceLabel>,
-) {
-  const verb = dateKind === "seen" ? "Seen" : "Saved";
-  const date = `${verb} ${shortDate.format(at)}`;
-  const showServices = services.length > 1 || services[0] !== "spotify";
-  return showServices ? meta(date, services.map((s) => serviceLabel[s]).join(", ")) : date;
-}
+const serviceLabel = {
+  spotify: "Spotify",
+  apple_music: "Apple Music",
+  bandcamp: "Bandcamp",
+  tidal: "TIDAL",
+} as const;
+
+const servicesLabel = (services: ReadonlyArray<keyof typeof serviceLabel>) =>
+  (services.length > 1 || services[0] !== "spotify") &&
+  services.map((service) => serviceLabel[service]).join(", ");
 
 function albumSummary(album: RecentSavedAlbum) {
   const songs =
-    album.savedAlbum && album.recentSongs === 0
+    album.recentSongs === 0
       ? "Album"
-      : album.savedAlbum
-        ? meta("Album", count(album.recentSongs, "song"))
-        : !album.isNew && album.totalSongs > album.recentSongs
-          ? `+${count(album.recentSongs, "song")} (${album.totalSongs} saved)`
-          : count(album.recentSongs, "song");
-  return meta(songs, album.playsSince !== null && count(album.playsSince, "play"));
+      : !album.savedAlbum && !album.isNew && album.totalSongs > album.recentSongs
+        ? `+${count(album.recentSongs, "song")}`
+        : count(album.recentSongs, "song");
+  const day = shortDate.format(album.latestAt);
+  return meta(songs, album.dateKind === "seen" ? `seen ${day}` : day);
 }
 
 function artistSummary(artist: RecentSavedArtist) {
@@ -108,7 +97,6 @@ const Waiting = Room.fragment((h) =>
         slot: "rack",
         credit: blank,
         meta: blank,
-        extra: LastPlayed(h, blank),
       }),
     ),
     "rack",
@@ -116,8 +104,15 @@ const Waiting = Room.fragment((h) =>
 );
 
 const AlbumTile = Room.fragment(
-  (h, input: { album: RecentSavedAlbum; commaNames: ReadonlyArray<string> }) => {
-    const { album, commaNames } = input;
+  (
+    h,
+    input: {
+      album: RecentSavedAlbum;
+      commaNames: ReadonlyArray<string>;
+      playback: OwnerPlayback;
+    },
+  ) => {
+    const { album, commaNames, playback } = input;
     const internal = albumHref(album.albumRef) ?? albumCreditHref(album.artist, album.title);
     const href = internal ?? safeLink(album.url);
     return CoverTile(h, {
@@ -134,7 +129,7 @@ const AlbumTile = Room.fragment(
         namesFor(album.services.includes("spotify"), commaNames),
       ),
       meta: albumSummary(album),
-      extra: LastPlayed(h, savedWhen(album.latestAt, album.dateKind, album.services)),
+      playback,
     });
   },
 );
@@ -149,8 +144,7 @@ const ArtistTile = Room.fragment((h, artist: RecentSavedArtist) => {
     external: !internal && href !== null,
     art: pickArt(artist.image, artist.albumRef, artist.sample),
     slot: "rack",
-    meta: artistSummary(artist),
-    extra: LastPlayed(h, savedWhen(artist.latestAt, artist.dateKind, artist.services)),
+    meta: meta(artistSummary(artist), servicesLabel(artist.services)),
   });
 });
 
@@ -173,7 +167,9 @@ export const RecentlySaved = Room.fragment((h, m: typeof Model.Type) => {
     kind === "albums"
       ? page.albums
           .slice(start, start + recentlySavedShown)
-          .map((album) => AlbumTile(h, { album, commaNames: m.creditNames }))
+          .map((album) =>
+            AlbumTile(h, { album, commaNames: m.creditNames, playback: ownerPlayback(m) }),
+          )
       : page.artists
           .slice(start, start + recentlySavedShown)
           .map((artist) => ArtistTile(h, artist));

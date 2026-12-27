@@ -8,8 +8,12 @@ import {
 } from "../../../packages/spotify-api/saved-library";
 import type { SavedFilter } from "../../../packages/spotify-api/saved-library";
 import { count } from "./counts";
-import { albumRefOf } from "./cover-url";
-import { safeLink } from "./data";
+import { albumRefOf, pickArt } from "./cover-url";
+import { remindersEnabled, safeLink } from "./data";
+import { ArtistCredit } from "./ArtistCredit";
+import { CoverTile, TileGrid } from "./CoverTile";
+import { ReminderAction } from "./ReminderAction";
+import { OpenLink } from "./RowActions";
 import { LogRow } from "./LogRow";
 import type { LogRowInput } from "./LogRow";
 import { appleArtwork } from "../shared/reminder-artwork";
@@ -23,7 +27,7 @@ import { savedTime } from "./saved-row";
 import { Divider } from "./PageSection";
 import { date, Message, Room } from "./room";
 import type { Model } from "./room";
-import { TagAttribution } from "./LibraryTags";
+import { LibraryTags, TagAttribution } from "./LibraryTags";
 
 const services = {
   spotify: "Spotify",
@@ -86,6 +90,46 @@ function savedRow(
     tagEditor: m.tagEditor,
   };
 }
+
+const SavedTiles = Room.fragment((h, m: typeof Model.Type) => {
+  const playback = ownerPlayback(m);
+  return TileGrid(
+    h,
+    (m.saved?.items ?? []).map((item, index) => {
+      const row = savedRow(item, index, m);
+      const link = safeLink(row.href);
+      const internal = row.titleHref;
+      return CoverTile(h, {
+        key: row.key,
+        title: row.title,
+        href: internal ?? link,
+        external: !internal,
+        art: pickArt(row.art, row.albumRef, link),
+        credit:
+          row.credit && row.kind !== "playlist"
+            ? ArtistCredit(h, row.credit, row.artistRefs, row.commaNames)
+            : row.credit || null,
+        meta: item.savedAt === null ? null : date(new Date(item.savedAt).toISOString()),
+        playback,
+        playUrl: link,
+        extra: [
+          internal && link ? OpenLink(h, { title: row.title, href: link }) : null,
+          item.tags
+            ? LibraryTags(h, {
+                state: item.tags,
+                scope: row.id,
+                owner: m.ownerMode,
+                editor: m.tagEditor ?? null,
+              })
+            : null,
+          remindersEnabled && row.reminderUrl
+            ? ReminderAction(h, { kind: row.kind, title: row.title, url: row.reminderUrl }, true)
+            : null,
+        ],
+      });
+    }),
+  );
+});
 
 const dayTones = ["1", "2", "3", "4"];
 
@@ -235,7 +279,7 @@ export const SavedView = Room.fragment((h, m: typeof Model.Type) => {
             .attr("aria-label", `Saved ${kinds[filter.kind].toLowerCase()}`)
             .attr("aria-busy", m.savedLoading ? "true" : "false")
             .children(
-              SavedRows(h, m),
+              filter.kind === "track" ? SavedRows(h, m) : SavedTiles(h, m),
               page.nextCursor
                 ? ShowMore(h, {
                     label: "Load more",

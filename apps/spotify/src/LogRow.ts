@@ -223,6 +223,7 @@ export const LogRow = Room.fragment((h, row: LogRowInput, playback: OwnerPlaybac
         id: row.id,
         title: row.title,
         external: recording || row.titleHref ? external : null,
+        queue: { url: external, playback },
         remind: {
           kind: row.kind,
           title: row.title,

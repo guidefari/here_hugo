@@ -17,12 +17,43 @@ const SectionLinks = Room.fragment((h, m: typeof Model.Type) => {
   );
 });
 
-export const SectionTabs = Room.fragment((h, m: typeof Model.Type) =>
-  h.nav
-    .class("section-tabs")
+const viewIcons = {
+  recent: icons.headphones,
+  timeline: icons.headphones,
+  artists: icons.person,
+  albums: icons.disc,
+  tracks: icons.note,
+  forgotten: icons.recent,
+  history: icons.calendar,
+  saved: icons.heart,
+  playlists: icons.playlist,
+  labels: icons.tag,
+} as const;
+
+export const SideNav = Room.fragment((h, m: typeof Model.Type) => {
+  const current = currentSection(m.view);
+  return h.nav
+    .class("side-nav")
     .attr("aria-label", "Sections")
-    .children(...SectionLinks(h, m)),
-);
+    .children(
+      ...sections.map((section) => {
+        const links = section.peers ? section.views : section.views.slice(0, 1);
+        return h.div.key(section.id).children(
+          section.peers ? h.p.class("side-heading").children(section.label) : null,
+          ...links.map((link) => {
+            const label = section.peers ? link.label : section.label;
+            const active = section.peers ? m.view === link.view : current?.id === section.id;
+            return h.a
+              .key(link.view)
+              .attr("href", routeHref(link.view, m.month))
+              .attr("title", label)
+              .attr("aria-current", active ? "page" : undefined)
+              .children(Icon(h, viewIcons[link.view]), h.span.children(label));
+          }),
+        );
+      }),
+    );
+});
 
 export const TabBar = Room.fragment((h, m: typeof Model.Type) =>
   h.nav

@@ -79,6 +79,7 @@ const Results = Room.fragment((h, page: Page, m: typeof Model.Type) => {
     ? h.div.children(
         AlbumWall(h, {
           albums: creditedAlbums(page),
+          playback: ownerPlayback(m),
           note: "From songs you’ve saved or played, not full albums",
         }),
         MostPlayed(h, {
