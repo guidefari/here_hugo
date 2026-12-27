@@ -192,7 +192,6 @@
   top: var(--space-4);
   max-height: calc(100dvh - var(--player-bar) - var(--space-8));
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 .played-rail > .wall-head {
