@@ -34,6 +34,23 @@ function merge(known: typeof CommaArtists.Type.names, observed: ReadonlyArray<Ob
     : null;
 }
 
+export function leadCredit(artist: string, commaNames: ReadonlyArray<string>) {
+  const whole = commaNames
+    .filter((name) => `${artist}, `.startsWith(`${name}, `))
+    .sort((a, b) => b.length - a.length)[0];
+  return whole ?? artist.split(", ")[0] ?? artist;
+}
+
+export function readCommaNames(store: Pick<Store, "get">) {
+  return Effect.tryPromise(() => store.get(commaArtistsKey)).pipe(
+    Effect.flatMap((raw) =>
+      raw === null ? Effect.succeed({ names: [] }) : decodeCommaArtists(raw),
+    ),
+    Effect.map(({ names }) => names.map(({ name }) => name)),
+    Effect.catch(() => Effect.succeed([])),
+  );
+}
+
 export function rememberCommaArtists(store: Store, observed: ReadonlyArray<ObservedTrack>) {
   if (!observed.some(({ artists }) => artists.some((name) => name.includes(", ")))) {
     return Promise.resolve();

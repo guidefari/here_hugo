@@ -4,6 +4,7 @@ import { LibraryAlbumRef, LibraryArtistRef } from "./saved-library";
 export const playThresholdMs = 30_000;
 export const countsAsPlay = (ms: number | null) => ms === null || ms >= playThresholdMs;
 export const albumListen = { songs: 3, gapMs: 30 * 60_000 };
+export const liveFrom = Date.UTC(2026, 11, 13);
 export const ListeningDays = Schema.Literals(["7", "30", "90"]);
 export const ListeningCursor = Schema.Struct({
   at: Schema.Int,

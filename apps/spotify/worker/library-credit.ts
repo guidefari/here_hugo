@@ -3,7 +3,11 @@ import { and, eq, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Option, Schema } from "effect";
 import { artistCreditsKey } from "../../../packages/spotify-api/artist-credits";
-import { commaArtistsKey, decodeCommaArtists } from "../../../packages/spotify-api/comma-artists";
+import {
+  commaArtistsKey,
+  decodeCommaArtists,
+  readCommaNames,
+} from "../../../packages/spotify-api/comma-artists";
 import type { BandcampReleases } from "../../../packages/spotify-api/bandcamp-d1";
 import { bandcampAlbumUrl } from "./bandcamp-albums";
 import { bandcampReleases } from "./bandcamp-releases";
@@ -167,16 +171,6 @@ function readHistory(
   });
 }
 
-function rememberedCommaNames(current: Store) {
-  return Effect.tryPromise(() => current.get(commaArtistsKey)).pipe(
-    Effect.flatMap((raw) =>
-      raw === null ? Effect.succeed({ names: [] }) : decodeCommaArtists(raw),
-    ),
-    Effect.map(({ names }) => names.map(({ name }) => name)),
-    Effect.catch(() => Effect.succeed([])),
-  );
-}
-
 function playedCommaNames(current: Store, hidden: Hidden) {
   return Effect.tryPromise(() => current.get(commaArtistsKey)).pipe(
     Effect.flatMap((raw) =>
@@ -281,7 +275,7 @@ export function libraryCredit(request: Request, binding: D1Database | undefined,
       [
         listeningVisibility(current),
         optionalArtistCredits(current),
-        selected.album === null ? Effect.succeed([]) : rememberedCommaNames(current),
+        selected.album === null ? Effect.succeed([]) : readCommaNames(current),
       ],
       { concurrency: "unbounded" },
     );

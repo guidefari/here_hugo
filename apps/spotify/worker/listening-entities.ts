@@ -4,6 +4,7 @@ import { readEntities } from "../../../packages/spotify-api/listening-entities";
 import { EntityCursor, EntityKind, monthRange } from "../../../packages/spotify-api/listening";
 import type { EntityPage, ListeningVisibility } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
+import { readCommaNames } from "../../../packages/spotify-api/comma-artists";
 import { listeningVisibility } from "./listening-visibility";
 import { bandcampReleases, withBandcampLink } from "./bandcamp-releases";
 import { loadLikeAssociations, playRefs, withAlbumRankRefs } from "./listening-refs";
@@ -80,9 +81,13 @@ export async function listeningEntities(
   if (!binding) {
     return new Response(null, { status: 503, headers });
   }
-  return listeningVisibility(current).pipe(
-    Effect.flatMap((hidden) =>
+  return Effect.all([
+    listeningVisibility(current),
+    kind.value === "artists" ? readCommaNames(current) : Effect.succeed([]),
+  ]).pipe(
+    Effect.flatMap(([hidden, commaNames]) =>
       readEntities(binding, {
+        commaNames,
         kind: kind.value,
         month,
         from: range.from,

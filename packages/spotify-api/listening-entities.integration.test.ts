@@ -347,7 +347,7 @@ it("adds proven artist refs to track ranks only, matching the displayed credit",
   ]);
   expect(tracks.items[0]).not.toHaveProperty("albumRef");
   for (const [kind, expected] of [
-    ["artists", ["listening:hidden"]],
+    ["artists", ["listening:hidden", "spotify:comma-artists:v1"]],
     ["albums", ["listening:hidden", "spotify:likes:v1", artistCreditsKey]],
   ] as const) {
     const { current, reads } = likedStore();

@@ -151,7 +151,7 @@ it("ranks an album once when some songs credit guests", async () => {
     .bind(uri(0))
     .run();
   const page = await read();
-  expect(page.summary).toMatchObject({ artists: 3, albums: 2 });
+  expect(page.summary).toMatchObject({ artists: 2, albums: 2 });
   expect(page.albums.map(({ detail, plays }) => [detail, plays])).toEqual([
     ["Artist 0", 4],
     ["Artist 1", 4],
@@ -359,5 +359,32 @@ it("ranks albums by sittings of three songs ahead of repeated songs", async () =
   expect(page.albums.map(({ title, plays, listens }) => [title, plays, listens])).toEqual([
     ["Played through", 6, 2],
     ["Looped", 9, 0],
+  ]);
+});
+
+it("ranks live collaborations under the first credited artist, keeping names with commas", async () => {
+  const insert = database.prepare(`INSERT INTO listening_plays
+    (account_id, played_at, uri, title, artist, album, collected_at)
+    VALUES ('owner-private-id', ?, ?, 'Song', ?, 'Record', ?)`);
+  const credits = [
+    "Anna Wise",
+    "Anna Wise, Maurice II",
+    "Tyler, The Creator",
+    "Tyler, The Creator, Guest",
+    "Hidden, Guest",
+  ];
+  await database.batch(
+    credits.map((artist, index) => insert.bind(now - index * 60_000, uri(index), artist, now)),
+  );
+  const page = await readListening(database, {
+    days: "30",
+    cursor: null,
+    now,
+    hidden: { ...visibleListening, artists: ["Hidden"] },
+    commaNames: ["Tyler, The Creator"],
+  }).pipe(Effect.runPromise);
+  expect(page.artists.map(({ title, plays }) => [title, plays])).toEqual([
+    ["Anna Wise", 2],
+    ["Tyler, The Creator", 2],
   ]);
 });

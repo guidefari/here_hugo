@@ -247,7 +247,9 @@ it.each(loaders)("%s leaves a removed like and missing metadata plain", async (_
 it.each(loaders)("%s reads likes and credits once regardless of rows", async (_, read) => {
   const current = store({});
   await read(current);
-  const keys = current.reads.filter((key) => key !== "listening:hidden" && key !== "apple:recent");
+  const keys = current.reads.filter(
+    (key) => !["listening:hidden", "apple:recent", "spotify:comma-artists:v1"].includes(key),
+  );
   expect(keys.sort()).toEqual(["spotify:artist-credits:v1", "spotify:likes:v1"]);
 });
 

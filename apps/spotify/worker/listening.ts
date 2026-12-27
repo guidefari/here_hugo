@@ -3,6 +3,7 @@ import { Effect, Option, Schema } from "effect";
 import { readListening } from "../../../packages/spotify-api/listening-d1";
 import { ListeningCursor, ListeningDays } from "../../../packages/spotify-api/listening";
 import type { Store } from "./poll";
+import { readCommaNames } from "../../../packages/spotify-api/comma-artists";
 import { albumGroups, artworkFor } from "./artwork";
 import type { ArtworkLookup } from "./artwork";
 import { listeningVisibility } from "./listening-visibility";
@@ -41,11 +42,17 @@ export async function listening(
   if (!binding) {
     return new Response(null, { status: 503, headers });
   }
-  return listeningVisibility(current).pipe(
-    Effect.flatMap((hidden) =>
+  return Effect.all([listeningVisibility(current), readCommaNames(current)]).pipe(
+    Effect.flatMap(([hidden, commaNames]) =>
       Effect.all(
         [
-          readListening(binding, { days: days.value, cursor: cursor.value, now, hidden }),
+          readListening(binding, {
+            days: days.value,
+            cursor: cursor.value,
+            now,
+            hidden,
+            commaNames,
+          }),
           loadLikeAssociations(current, hidden),
         ],
         { concurrency: "unbounded" },

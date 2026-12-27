@@ -10,6 +10,7 @@ import { readAtlas, visibleAtlas } from "./atlas";
 import { monthStarts } from "./history-summary";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
+import { leadCredit, readCommaNames } from "../../../packages/spotify-api/comma-artists";
 
 const eventPageSize = 50;
 const rankPageSize = 50;
@@ -57,6 +58,7 @@ export function queryAtlases(
   atlases: ReadonlyArray<Atlas>,
   starts: ReadonlyArray<{ at: number; key: number }>,
   input: HistoryQueryInput,
+  commaNames: ReadonlyArray<string> = [],
 ): HistoryQueryResponse {
   const search = input.query.trim().toLowerCase();
   const months = new Map<number, number>();
@@ -128,11 +130,15 @@ export function queryAtlases(
       skips += flags & 1;
       const [uri, title, artist, album] = track;
       if (!input.eventsOnly) {
+        const credited =
+          at >= liveFrom && uri.startsWith("spotify:track:")
+            ? leadCredit(artist, commaNames)
+            : artist;
         if (counted) {
-          artists.add(artist);
+          artists.add(credited);
         }
         if (value) {
-          let key = artist;
+          let key = credited;
           if (input.group === "Albums") {
             key = `${album || "Unknown album"} · ${artist}`;
           } else if (input.group === "Tracks") {
@@ -141,7 +147,8 @@ export function queryAtlases(
           }
           ranksMap.set(key, (ranksMap.get(key) ?? 0) + value);
           if (!credits.get(key)?.uri.startsWith("lastfm:")) {
-            credits.set(key, { uri, title, artist, album });
+            const byline = input.group === "Artists" ? credited : artist;
+            credits.set(key, { uri, title, artist: byline, album });
           }
         }
       }
@@ -277,6 +284,7 @@ export async function historyQuery(request: Request, store: Store, db?: D1Databa
         : atlasYears;
     const needLive = slice === null || targetYear === 0 || targetYear >= 2026;
     const hidden = await Effect.runPromise(listeningVisibility(store));
+    const commaNames = await Effect.runPromise(readCommaNames(store));
     const [live, ...loaded] = await Promise.all([
       needLive ? readLiveAtlas(db, hidden).catch(() => null) : Promise.resolve(null),
       ...yearsToLoad.map((year) => readAtlas(store, year)),
@@ -290,18 +298,23 @@ export async function historyQuery(request: Request, store: Store, db?: D1Databa
     }
     const lastYear = Math.max(Number(atlasYears.at(-1)), new Date().getUTCFullYear());
     const starts = cachedMonthStarts(zone, Number(atlasYears[0]), lastYear);
-    const result = queryAtlases(visible, starts, {
-      zone,
-      period,
-      query,
-      flag,
-      hours,
-      group,
-      offset,
-      rankOffset,
-      eventsOnly: slice === "events",
-      ranksOnly: slice === "ranks",
-    });
+    const result = queryAtlases(
+      visible,
+      starts,
+      {
+        zone,
+        period,
+        query,
+        flag,
+        hours,
+        group,
+        offset,
+        rankOffset,
+        eventsOnly: slice === "events",
+        ranksOnly: slice === "ranks",
+      },
+      commaNames,
+    );
     return Response.json(result, { headers });
   } catch {
     return new Response(null, { status: 503, headers });

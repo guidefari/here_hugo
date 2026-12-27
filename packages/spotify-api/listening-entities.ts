@@ -8,6 +8,8 @@ import {
   albumListens,
   albumSample,
   counted,
+  creditedArtist,
+  notRemoved,
   leadArtist,
   ListeningUnavailable,
   notHidden,
@@ -38,6 +40,7 @@ export function readEntities(
     readonly now: number;
     readonly cursor: typeof EntityCursor.Type | null;
     readonly hidden: typeof ListeningVisibility.Type;
+    readonly commaNames?: ReadonlyArray<string>;
   },
 ) {
   return Effect.tryPromise({
@@ -49,10 +52,16 @@ export function readEntities(
         .from(historySync)
         .where(eq(historySync.source, "spotify"));
       const visible = [eq(plays.accountId, owner), counted, ...notHidden(input.hidden)];
-      const scope = and(...visible, gte(plays.playedAt, input.from), lte(plays.playedAt, until));
+      const artist = creditedArtist(input.commaNames ?? []);
+      const scope = and(
+        ...visible,
+        gte(plays.playedAt, input.from),
+        lte(plays.playedAt, until),
+        input.kind === "artists" ? notRemoved(artist, input.hidden) : undefined,
+      );
       const count = sql<number>`count(*)`;
       const grouped = {
-        artists: { key: () => sql<string>`min(${plays.artist})`, by: [plays.artist] },
+        artists: { key: () => sql<string>`min(${artist})`, by: [artist] },
         albums: {
           key: () => sql<string>`json_array(${leadArtist}, ${plays.album})`,
           by: [leadArtist, plays.album],
@@ -61,7 +70,7 @@ export function readEntities(
       }[input.kind];
       const fields = {
         artists: {
-          title: sql<string>`min(${plays.artist})`,
+          title: sql<string>`min(${artist})`,
           detail: sql<string>`''`,
           uri: sql<null>`null`,
         },
@@ -77,7 +86,7 @@ export function readEntities(
         },
       }[input.kind];
       const distinct = {
-        artists: sql<number>`count(distinct ${plays.artist})`,
+        artists: sql<number>`count(distinct ${artist})`,
         albums: albumCount,
         tracks: sql<number>`count(distinct ${plays.uri})`,
       }[input.kind];

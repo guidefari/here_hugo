@@ -13,6 +13,7 @@ import {
   ListeningSummary,
   playThresholdMs,
   albumListen,
+  liveFrom,
 } from "./listening";
 import type { ListeningCursor, ListeningDays, ListeningVisibility } from "./listening";
 
@@ -41,6 +42,15 @@ export const notHidden = (hidden: typeof ListeningVisibility.Type) => notHiddenT
 export const leadArtist = sql<string>`substr(${plays.artist}, 1, instr(${plays.artist} || ', ', ', ') - 1)`;
 export const albumCount = sql<number>`count(distinct json_array(${leadArtist}, ${plays.album}))`;
 export const albumSample = sql<string>`coalesce(min(case when ${plays.uri} like 'spotify:track:%' then ${plays.uri} end), min(${plays.uri}))`;
+
+export const creditedArtist = (commaNames: ReadonlyArray<string>) =>
+  sql<string>`case when ${plays.playedAt} >= ${liveFrom} and ${plays.uri} like 'spotify:track:%' and instr(${plays.artist}, ', ') > 0
+    then coalesce((select value from json_each(${JSON.stringify(commaNames)})
+      where instr(${plays.artist} || ', ', value || ', ') = 1 order by length(value) desc limit 1), ${leadArtist})
+    else ${plays.artist} end`;
+
+export const notRemoved = (artist: SQL, hidden: typeof ListeningVisibility.Type) =>
+  sql`${artist} not in (select value from json_each(${JSON.stringify(hidden.artists)}))`;
 
 export function albumListens(db: DrizzleD1Database, where: SQL | undefined) {
   const album = [leadArtist, plays.album];
@@ -116,6 +126,7 @@ export function readListening(
     readonly cursor: typeof ListeningCursor.Type | null;
     readonly now: number;
     readonly hidden: typeof ListeningVisibility.Type;
+    readonly commaNames?: ReadonlyArray<string>;
   },
 ) {
   return Effect.tryPromise({
@@ -146,12 +157,13 @@ export function readListening(
         : scope;
       const count = sql<number>`count(*)`;
       const listens = albumListens(db, tallied);
+      const artist = creditedArtist(input.commaNames ?? []);
       const raw: unknown = await db.batch([
         db
           .select({
             plays: count,
             tracks: sql<number>`count(distinct ${plays.uri})`,
-            artists: sql<number>`count(distinct ${plays.artist})`,
+            artists: sql<number>`count(distinct ${artist})`,
             albums: albumCount,
             firstAt: sql<number | null>`min(${plays.playedAt})`,
           })
@@ -171,16 +183,16 @@ export function readListening(
           .limit(31),
         db
           .select({
-            title: plays.artist,
+            title: sql<string>`${artist}`.as("credited_artist"),
             detail: sql<string>`''`,
             uri: sql<null>`null`,
             sample: sql<string>`min(${plays.uri})`,
             plays: count,
           })
           .from(plays)
-          .where(tallied)
-          .groupBy(plays.artist)
-          .orderBy(desc(count), asc(plays.artist))
+          .where(and(tallied, notRemoved(artist, input.hidden)))
+          .groupBy(artist)
+          .orderBy(desc(count), asc(artist))
           .limit(10),
         db
           .select({
