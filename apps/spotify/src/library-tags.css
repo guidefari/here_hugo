@@ -3,6 +3,11 @@
   margin-block-start: var(--space-1);
 }
 
+.log-row > .library-tags {
+  grid-column: name / -1;
+  grid-row: 2;
+}
+
 .library-tag-list {
   display: flex;
   flex-wrap: wrap;

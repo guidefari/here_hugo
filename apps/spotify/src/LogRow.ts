@@ -182,32 +182,34 @@ export const LogRow = Room.fragment((h, row: LogRowInput, playback: OwnerPlaybac
       row.lead === null ? null : h.span.class("log-lead").children(String(row.lead)),
       row.bare ? null : Cover(h, rowArt(row, external), row.release || row.title, "row"),
       RowPlay(h, { url: external, title: row.title, playback }),
-      h.div.class("log-name").children(
-        title,
-        row.credit || row.release
-          ? h.span
-              .class("log-credit")
-              .children(
-                row.kind === "playlist"
-                  ? row.credit
-                  : ArtistCredit(h, row.credit, row.artistRefs, row.commaNames),
-                row.release && (row.release !== row.title || row.releaseHref)
-                  ? Release(h, row)
-                  : null,
-                row.label
-                  ? h.span.class("log-label").attr("title", "Record label").children(row.label)
-                  : null,
-              )
-          : null,
-        row.libraryTags
-          ? LibraryTags(h, {
-              state: row.libraryTags,
-              scope: row.id,
-              owner: row.tagOwner ?? false,
-              editor: row.tagEditor ?? null,
-            })
-          : null,
-      ),
+      h.div
+        .class("log-name")
+        .children(
+          title,
+          row.credit || row.release
+            ? h.span
+                .class("log-credit")
+                .children(
+                  row.kind === "playlist"
+                    ? row.credit
+                    : ArtistCredit(h, row.credit, row.artistRefs, row.commaNames),
+                  row.release && (row.release !== row.title || row.releaseHref)
+                    ? Release(h, row)
+                    : null,
+                  row.label
+                    ? h.span.class("log-label").attr("title", "Record label").children(row.label)
+                    : null,
+                )
+            : null,
+        ),
+      row.libraryTags
+        ? LibraryTags(h, {
+            state: row.libraryTags,
+            scope: row.id,
+            owner: row.tagOwner ?? false,
+            editor: row.tagEditor ?? null,
+          })
+        : null,
       row.time || row.source
         ? h.span
             .class("log-time")
