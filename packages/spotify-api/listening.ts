@@ -1,6 +1,8 @@
 import { Schema } from "effect";
 import { LibraryAlbumRef, LibraryArtistRef } from "./saved-library";
 
+export const playThresholdMs = 30_000;
+export const countsAsPlay = (ms: number | null) => ms === null || ms >= playThresholdMs;
 export const ListeningDays = Schema.Literals(["7", "30", "90"]);
 export const ListeningCursor = Schema.Struct({
   at: Schema.Int,

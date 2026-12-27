@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
 import { historySync, listeningPlays as plays } from "./history-schema";
-import { albumSample, leadArtist, ListeningUnavailable } from "./listening-d1";
+import { albumSample, counted, leadArtist, ListeningUnavailable } from "./listening-d1";
 
 const Samples = Schema.Array(Schema.Struct({ sample: Schema.String }));
 
@@ -18,7 +18,7 @@ export function readPlayedAlbums(binding: D1Database, minimumPlays: number) {
       const raw: unknown = await db
         .select({ sample: albumSample.as("album_sample") })
         .from(plays)
-        .where(and(eq(plays.accountId, owner), sql`${plays.uri} like 'spotify:track:%'`))
+        .where(and(eq(plays.accountId, owner), counted, sql`${plays.uri} like 'spotify:track:%'`))
         .groupBy(leadArtist, plays.album)
         .having(sql`count(*) >= ${minimumPlays}`);
       return Schema.decodeUnknownSync(Samples)(raw).map(({ sample }) => sample);

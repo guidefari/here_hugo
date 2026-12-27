@@ -58,6 +58,14 @@ beforeAll(async () => {
   for (const statement of migration.split("--> statement-breakpoint").filter((s) => s.trim())) {
     await database.prepare(statement).run();
   }
+  await database
+    .prepare(
+      await readFile(
+        new URL("./history-migrations/20261227132905_play_duration/migration.sql", import.meta.url),
+        "utf8",
+      ),
+    )
+    .run();
 });
 beforeEach(async () => {
   await database.batch([
@@ -321,4 +329,16 @@ it("honors listening removals in now-playing and fails closed when the policy is
   expect(
     (await worker.fetch(new Request("https://music.example/api/now-playing"), env)).status,
   ).toBe(503);
+});
+
+it("leaves plays under thirty seconds out of totals but keeps them in the log", async () => {
+  await seed(8);
+  await database
+    .prepare("UPDATE listening_plays SET ms_played = CASE WHEN uri = ? THEN 29999 ELSE 30000 END")
+    .bind(uri(0))
+    .run();
+  const page = await read();
+  expect(page.summary.plays).toBe(7);
+  expect(page.tracks.map((track) => track.uri)).not.toContain(uri(0));
+  expect(page.recent).toHaveLength(8);
 });

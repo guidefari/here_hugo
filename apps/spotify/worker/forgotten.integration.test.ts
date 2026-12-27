@@ -38,6 +38,17 @@ const sql = await readFile(
 for (const statement of sql.split("--> statement-breakpoint").filter((part) => part.trim())) {
   await db.prepare(statement).run();
 }
+await db
+  .prepare(
+    await readFile(
+      new URL(
+        "../../../packages/spotify-api/history-migrations/20261227132905_play_duration/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  )
+  .run();
 await db.prepare("INSERT INTO history_sync(source,account_id) VALUES('spotify','owner')").run();
 beforeEach(() => db.prepare("DELETE FROM listening_plays").run());
 
@@ -53,7 +64,9 @@ async function seed(
   await db.batch(
     Array.from({ length: plays }, (_, index) =>
       db
-        .prepare("INSERT INTO listening_plays VALUES(?,?,?,'Song',?,?,?)")
+        .prepare(
+          "INSERT INTO listening_plays(account_id,played_at,uri,title,artist,album,collected_at) VALUES(?,?,?,'Song',?,?,?)",
+        )
         .bind(
           account,
           now - ago * day - index * 60_000,

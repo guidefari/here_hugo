@@ -67,6 +67,14 @@ beforeAll(async () => {
     .filter(Boolean)) {
     await database.prepare(statement).run();
   }
+  await database
+    .prepare(
+      await readFile(
+        new URL("./history-migrations/20261227132905_play_duration/migration.sql", import.meta.url),
+        "utf8",
+      ),
+    )
+    .run();
 });
 beforeEach(async () => {
   await database.batch([

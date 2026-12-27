@@ -23,7 +23,11 @@ const runtime = new Miniflare({
 });
 afterAll(() => runtime.dispose());
 const db = await runtime.getD1Database("HISTORY");
-for (const migration of ["20261218053551_calm_dark_beast", "20261222112746_bandcamp_plays"]) {
+for (const migration of [
+  "20261218053551_calm_dark_beast",
+  "20261227132905_play_duration",
+  "20261222112746_bandcamp_plays",
+]) {
   const sql = await readFile(
     new URL(
       `../../../packages/spotify-api/history-migrations/${migration}/migration.sql`,

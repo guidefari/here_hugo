@@ -6,6 +6,7 @@ import { historySync, listeningPlays as plays } from "./history-schema";
 import {
   albumCount,
   albumSample,
+  counted,
   leadArtist,
   ListeningUnavailable,
   notHidden,
@@ -45,7 +46,7 @@ export function readEntities(
         .select({ accountId: historySync.accountId })
         .from(historySync)
         .where(eq(historySync.source, "spotify"));
-      const visible = [eq(plays.accountId, owner), ...notHidden(input.hidden)];
+      const visible = [eq(plays.accountId, owner), counted, ...notHidden(input.hidden)];
       const scope = and(...visible, gte(plays.playedAt, input.from), lte(plays.playedAt, until));
       const count = sql<number>`count(*)`;
       const grouped = {

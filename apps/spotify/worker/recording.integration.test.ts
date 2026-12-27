@@ -63,7 +63,9 @@ const playlist = (key: string) => ({
 const excluded = "b".repeat(22);
 for (const owner of ["owner", "other"]) {
   await db
-    .prepare("INSERT INTO listening_plays VALUES(?,?,?,'Song','Artist','Record',?)")
+    .prepare(
+      "INSERT INTO listening_plays(account_id,played_at,uri,title,artist,album,collected_at) VALUES(?,?,?,'Song','Artist','Record',?)",
+    )
     .bind(owner, liveFrom, uri, liveFrom)
     .run();
 }

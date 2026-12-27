@@ -1,0 +1,1 @@
+ALTER TABLE `listening_plays` ADD `ms_played` integer;

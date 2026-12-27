@@ -41,7 +41,11 @@ const evidence = (url: string) => ({
   checked: 1,
 });
 beforeAll(async () => {
-  for (const folder of ["20261218053551_calm_dark_beast", "20261218093406_saved_music_library"]) {
+  for (const folder of [
+    "20261218053551_calm_dark_beast",
+    "20261227132905_play_duration",
+    "20261218093406_saved_music_library",
+  ]) {
     const sql = await readFile(
       new URL(
         `../../../packages/spotify-api/history-migrations/${folder}/migration.sql`,

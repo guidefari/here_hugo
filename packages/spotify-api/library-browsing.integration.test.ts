@@ -72,6 +72,7 @@ async function archivePage(cursor: string | null, time: number) {
 beforeAll(async () => {
   for (const folder of [
     "20261218053551_calm_dark_beast",
+    "20261227132905_play_duration",
     "20261218093406_saved_music_library",
     "20261227082201_library_tag_overrides",
   ]) {

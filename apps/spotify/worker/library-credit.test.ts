@@ -38,6 +38,17 @@ const migration = await readFile(
 for (const statement of migration.split("--> statement-breakpoint")) {
   await db.prepare(statement).run();
 }
+await db
+  .prepare(
+    await readFile(
+      new URL(
+        "../../../packages/spotify-api/history-migrations/20261227132905_play_duration/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  )
+  .run();
 await db.prepare("INSERT INTO history_sync(source,account_id) VALUES('spotify','owner')").run();
 
 const id = (n: number) => String(n).padStart(22, "0");
@@ -58,7 +69,9 @@ const track = (n: number, artist = "Sjava", album = "Album"): LikedTrack => ({
 
 const play = (at: number, n: number, artist: string, album = "Album", account = "owner") =>
   db
-    .prepare("INSERT INTO listening_plays VALUES(?,?,?,?,?,?,?)")
+    .prepare(
+      "INSERT INTO listening_plays(account_id,played_at,uri,title,artist,album,collected_at) VALUES(?,?,?,?,?,?,?)",
+    )
     .bind(account, at, uri(n), `Song ${n}`, artist, album, at)
     .run();
 
@@ -178,7 +191,9 @@ it("keeps a provider's comma name whole", async () => {
 });
 
 it("never splits non-Spotify text", async () => {
-  const insert = db.prepare("INSERT INTO listening_plays VALUES('owner',?,?,'Apple song',?,?,?)");
+  const insert = db.prepare(
+    "INSERT INTO listening_plays(account_id,played_at,uri,title,artist,album,collected_at) VALUES('owner',?,?,'Apple song',?,?,?)",
+  );
   await insert.bind(910, "apple:1", "Ann & Bo", "Album", 910).run();
   await insert.bind(911, "apple:2", "Cy, Di", "Album", 911).run();
   for (const [artist, plays] of [

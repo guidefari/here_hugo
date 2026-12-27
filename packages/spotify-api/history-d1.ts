@@ -72,6 +72,7 @@ export function historyStore(binding: D1Database) {
               artist: sql<string>`json_extract(value, '$.artist')`.as("artist"),
               album: sql<string>`json_extract(value, '$.album')`.as("album"),
               collectedAt: sql<number>`${now}`.as("collected_at"),
+              msPlayed: sql<null>`null`.as("ms_played"),
             })
             .from(sql`json_each(${JSON.stringify(rows)})`)
             .where(

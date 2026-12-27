@@ -75,6 +75,7 @@ export const listeningPlays = sqliteTable(
     artist: text("artist").notNull(),
     album: text("album").notNull(),
     collectedAt: integer("collected_at").notNull(),
+    msPlayed: integer("ms_played"),
   },
   (table) => [primaryKey({ columns: [table.accountId, table.playedAt, table.uri] })],
 );

@@ -10,6 +10,7 @@ import {
   ListeningPlay,
   ListeningRank,
   ListeningSummary,
+  playThresholdMs,
 } from "./listening";
 import type { ListeningCursor, ListeningDays, ListeningVisibility } from "./listening";
 
@@ -30,6 +31,8 @@ export const notHiddenTrack = (
     where json_extract(value, '$.artist') = ${track.artist}
     and json_extract(value, '$.album') = ${track.album})`,
 ];
+
+export const counted = sql`(${plays.msPlayed} is null or ${plays.msPlayed} >= ${playThresholdMs})`;
 
 export const notHidden = (hidden: typeof ListeningVisibility.Type) => notHiddenTrack(plays, hidden);
 
@@ -77,6 +80,7 @@ export function readListening(
         lte(plays.playedAt, until),
         ...notHidden(input.hidden),
       );
+      const tallied = and(scope, counted);
       const cursor = input.cursor;
       const recentScope = cursor
         ? and(
@@ -98,7 +102,7 @@ export function readListening(
             firstAt: sql<number | null>`min(${plays.playedAt})`,
           })
           .from(plays)
-          .where(scope),
+          .where(tallied),
         db
           .select({
             playedAt: plays.playedAt,
@@ -120,7 +124,7 @@ export function readListening(
             plays: count,
           })
           .from(plays)
-          .where(scope)
+          .where(tallied)
           .groupBy(plays.artist)
           .orderBy(desc(count), asc(plays.artist))
           .limit(10),
@@ -134,7 +138,7 @@ export function readListening(
             plays: count,
           })
           .from(plays)
-          .where(scope)
+          .where(tallied)
           .groupBy(leadArtist, plays.album)
           .orderBy(desc(count), asc(plays.album), asc(leadArtist))
           .limit(10),
@@ -147,7 +151,7 @@ export function readListening(
             plays: count,
           })
           .from(plays)
-          .where(scope)
+          .where(tallied)
           .groupBy(plays.uri)
           .orderBy(desc(count), asc(plays.uri))
           .limit(10),

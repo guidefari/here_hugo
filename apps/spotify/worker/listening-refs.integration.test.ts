@@ -31,6 +31,7 @@ afterAll(() => runtime.dispose());
 const db = await runtime.getD1Database("HISTORY");
 for (const migration of [
   "20261218053551_calm_dark_beast",
+  "20261227132905_play_duration",
   "20261220011937_listening_observations",
 ]) {
   const sql = await readFile(
@@ -52,7 +53,9 @@ const day = Date.UTC(2026, 11, 18);
 const now = day + 3_600_000;
 const play = (at: number, uri: string, artist: string, album: string) =>
   db
-    .prepare("INSERT INTO listening_plays VALUES('owner',?,?,'Title',?,?,?)")
+    .prepare(
+      "INSERT INTO listening_plays(account_id,played_at,uri,title,artist,album,collected_at) VALUES('owner',?,?,'Title',?,?,?)",
+    )
     .bind(at, uri, artist, album, at)
     .run();
 const uri = (n: number) => `spotify:track:${id(n)}`;

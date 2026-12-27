@@ -8,6 +8,7 @@ import type { BandcampReleases } from "../../../packages/spotify-api/bandcamp-d1
 import { bandcampAlbumUrl } from "./bandcamp-albums";
 import { bandcampReleases } from "./bandcamp-releases";
 import { historySync, listeningPlays as plays } from "../../../packages/spotify-api/history-schema";
+import { counted } from "../../../packages/spotify-api/listening-d1";
 import { hiddenListeningTrack, listeningLink } from "../../../packages/spotify-api/listening";
 import type { ListeningVisibility } from "../../../packages/spotify-api/listening";
 import { ListeningUnavailable, notHidden } from "../../../packages/spotify-api/listening-d1";
@@ -148,6 +149,7 @@ function readHistory(
         .where(
           and(
             eq(plays.accountId, owner),
+            counted,
             target.album === null
               ? or(
                   eq(plays.artist, target.artist),

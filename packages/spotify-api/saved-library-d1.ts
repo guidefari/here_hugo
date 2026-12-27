@@ -8,6 +8,7 @@ import {
   listeningPlays as plays,
   savedTracks as saved,
 } from "./history-schema";
+import { counted } from "./listening-d1";
 import { listeningLink } from "./listening";
 import type { ListeningVisibility } from "./listening";
 import { ListeningUnavailable, notHidden, notHiddenTrack } from "./listening-d1";
@@ -222,6 +223,7 @@ export function readPlaysSince(
         .where(
           and(
             eq(plays.accountId, owner),
+            counted,
             gte(plays.playedAt, input.since),
             ...notHidden(input.hidden),
           ),

@@ -7,6 +7,7 @@ import { ForgottenAlbum } from "./listening";
 import type { ListeningVisibility } from "./listening";
 import {
   albumSample,
+  counted,
   leadArtist,
   ListeningUnavailable,
   notHidden,
@@ -45,6 +46,7 @@ export function readForgottenAlbums(
         .where(
           and(
             eq(plays.accountId, owner),
+            counted,
             sql`trim(${plays.album}) <> '' and lower(${plays.album}) <> 'unknown album'`,
             ...notHidden(input.hidden),
           ),

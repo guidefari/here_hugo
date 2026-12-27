@@ -25,6 +25,7 @@ afterAll(() => runtime.dispose());
 const db = await runtime.getD1Database("HISTORY");
 for (const migration of [
   "20261218053551_calm_dark_beast",
+  "20261227132905_play_duration",
   "20261220011937_listening_observations",
 ]) {
   const sql = await readFile(
@@ -60,7 +61,9 @@ async function read(query: string) {
 }
 const play = (at: number, uri: string, account = "owner") =>
   db
-    .prepare("INSERT INTO listening_plays VALUES(?,?,?,'Title','Artist','Album',?)")
+    .prepare(
+      "INSERT INTO listening_plays(account_id,played_at,uri,title,artist,album,collected_at) VALUES(?,?,?,'Title','Artist','Album',?)",
+    )
     .bind(account, at, uri, at)
     .run();
 const song = (id: string, artist = "Artist", album = "Album") => ({
