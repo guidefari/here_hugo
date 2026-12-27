@@ -69,7 +69,7 @@ async function seed(
         )
         .bind(
           account,
-          now - ago * day - index * 60_000,
+          now - ago * day - Math.floor(index / 8) * 3_600_000 - index * 60_000,
           uri(`${album.replaceAll(/\W/g, "")}${index % songs}`),
           index % 4 ? artist : `${artist}, Guest`,
           album,
@@ -113,6 +113,7 @@ it("finds albums played often and then left alone", async () => {
       uri: null,
       sample: uri("Loved0"),
       plays: 32,
+      listens: 4,
       last: now - 400 * day,
     },
   ]);

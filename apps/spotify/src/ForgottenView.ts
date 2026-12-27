@@ -2,6 +2,7 @@ import { forgottenPicks } from "../../../packages/spotify-api/listening";
 import type { ForgottenAlbum } from "../../../packages/spotify-api/listening";
 import { TileGrid } from "./CoverTile";
 import { count } from "./counts";
+import { byHeard } from "./ListeningParts";
 import { ForgottenTile } from "./ForgottenTile";
 import { Notice } from "./Notice";
 import { ownerPlayback } from "./OwnerPlayerControls";
@@ -34,7 +35,7 @@ const YearNav = Room.fragment((h, albums: Albums, selected: string | null) => {
 const Shown = Room.fragment((h, m: typeof Model.Type, albums: Albums) => {
   const year = m.forgottenYear;
   const shown = year
-    ? albums.filter((album) => yearOf(album) === year).sort((a, b) => b.plays - a.plays)
+    ? albums.filter((album) => yearOf(album) === year).sort(byHeard)
     : albums.slice(0, forgottenPicks);
   if (!shown.length) {
     return Notice(h, {

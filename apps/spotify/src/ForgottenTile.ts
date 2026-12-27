@@ -5,7 +5,8 @@ import type { TileInput } from "./CoverTile";
 import type { Slot } from "./slot";
 import type { CoverSlot } from "./room";
 import type { CommaNames } from "./credit-links";
-import { count, meta } from "./counts";
+import { meta } from "./counts";
+import { albumHeard } from "./ListeningParts";
 import { pickArt } from "./cover-url";
 import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
 import { albumHref } from "./route";
@@ -29,7 +30,7 @@ export const forgottenTile = (
   href: albumHref(album.albumRef) ?? albumCreditHref(album.detail, album.title),
   art: pickArt(null, album.albumRef, album.sample),
   credit: credit(namesFor(isSpotifySample(album.sample), commaNames)),
-  meta: meta(count(album.plays, "play"), month.format(album.last)),
+  meta: meta(albumHeard(album), month.format(album.last)),
   playback,
 });
 

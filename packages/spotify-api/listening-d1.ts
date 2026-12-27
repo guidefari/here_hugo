@@ -1,7 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { and, asc, desc, eq, gte, lte, or, sql } from "drizzle-orm";
-import type { SQLWrapper } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Effect, Schema } from "effect";
 import { historySync, listeningPlays as plays } from "./history-schema";
 import {
@@ -11,6 +12,7 @@ import {
   ListeningRank,
   ListeningSummary,
   playThresholdMs,
+  albumListen,
 } from "./listening";
 import type { ListeningCursor, ListeningDays, ListeningVisibility } from "./listening";
 
@@ -39,6 +41,57 @@ export const notHidden = (hidden: typeof ListeningVisibility.Type) => notHiddenT
 export const leadArtist = sql<string>`substr(${plays.artist}, 1, instr(${plays.artist} || ', ', ', ') - 1)`;
 export const albumCount = sql<number>`count(distinct json_array(${leadArtist}, ${plays.album}))`;
 export const albumSample = sql<string>`coalesce(min(case when ${plays.uri} like 'spotify:track:%' then ${plays.uri} end), min(${plays.uri}))`;
+
+export function albumListens(db: DrizzleD1Database, where: SQL | undefined) {
+  const album = [leadArtist, plays.album];
+  const partition = sql.join(album, sql`, `);
+  const marked = db
+    .select({
+      lead: sql<string>`${leadArtist}`.as("marked_lead"),
+      album: sql<string>`${plays.album}`.as("marked_album"),
+      uri: sql<string>`${plays.uri}`.as("marked_uri"),
+      at: sql<number>`${plays.playedAt}`.as("marked_at"),
+      fresh:
+        sql<number>`coalesce(${plays.playedAt} - lag(${plays.playedAt}) over (partition by ${partition} order by ${plays.playedAt}) > ${albumListen.gapMs}, 1)`.as(
+          "marked_fresh",
+        ),
+    })
+    .from(plays)
+    .where(where)
+    .as("marked");
+  const numbered = db
+    .select({
+      lead: marked.lead,
+      album: marked.album,
+      uri: marked.uri,
+      sitting:
+        sql<number>`sum(${marked.fresh}) over (partition by ${marked.lead}, ${marked.album} order by ${marked.at} rows unbounded preceding)`.as(
+          "sitting",
+        ),
+    })
+    .from(marked)
+    .as("numbered");
+  const sittings = db
+    .select({ lead: numbered.lead, album: numbered.album })
+    .from(numbered)
+    .groupBy(numbered.lead, numbered.album, numbered.sitting)
+    .having(sql`count(distinct ${numbered.uri}) >= ${albumListen.songs}`)
+    .as("sittings");
+  const totals = db
+    .select({
+      lead: sql<string>`${sittings.lead}`.as("listen_lead"),
+      album: sql<string>`${sittings.album}`.as("listen_album"),
+      count: sql<number>`count(*)`.as("listen_count"),
+    })
+    .from(sittings)
+    .groupBy(sittings.lead, sittings.album)
+    .as("listens");
+  return {
+    table: totals,
+    on: sql`${totals.lead} = ${leadArtist} and ${totals.album} = ${plays.album}`,
+    count: sql<number>`coalesce(max(${totals.count}), 0)`,
+  };
+}
 
 export function sharedCredit(first: string, last: string) {
   const names = last.split(", ");
@@ -92,6 +145,7 @@ export function readListening(
           )
         : scope;
       const count = sql<number>`count(*)`;
+      const listens = albumListens(db, tallied);
       const raw: unknown = await db.batch([
         db
           .select({
@@ -136,11 +190,13 @@ export function readListening(
             uri: sql<null>`null`,
             sample: albumSample.as("album_sample"),
             plays: count,
+            listens: listens.count.as("album_listens"),
           })
           .from(plays)
+          .leftJoin(listens.table, listens.on)
           .where(tallied)
           .groupBy(leadArtist, plays.album)
-          .orderBy(desc(count), asc(plays.album), asc(leadArtist))
+          .orderBy(desc(listens.count), desc(count), asc(plays.album), asc(leadArtist))
           .limit(10),
         db
           .select({

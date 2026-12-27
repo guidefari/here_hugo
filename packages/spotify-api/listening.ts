@@ -3,6 +3,7 @@ import { LibraryAlbumRef, LibraryArtistRef } from "./saved-library";
 
 export const playThresholdMs = 30_000;
 export const countsAsPlay = (ms: number | null) => ms === null || ms >= playThresholdMs;
+export const albumListen = { songs: 3, gapMs: 30 * 60_000 };
 export const ListeningDays = Schema.Literals(["7", "30", "90"]);
 export const ListeningCursor = Schema.Struct({
   at: Schema.Int,
@@ -36,6 +37,7 @@ export const ListeningRank = Schema.Struct({
   uri: Schema.NullOr(Schema.String),
   sample: Schema.NullOr(Schema.String),
   plays: Schema.Int,
+  listens: Schema.optionalKey(Schema.Int),
   url: Schema.optionalKey(Schema.String),
   albumRef: Schema.optionalKey(LibraryAlbumRef),
   artistRefs: Schema.optionalKey(Schema.Array(LibraryArtistRef)),
@@ -115,6 +117,7 @@ export function hiddenListeningTrack(
 
 export const EntityKind = Schema.Literals(["artists", "albums", "tracks"]);
 export const EntityCursor = Schema.Struct({
+  listens: Schema.optionalKey(Schema.Int),
   plays: Schema.Int,
   key: Schema.String,
   until: Schema.Int,

@@ -3,7 +3,7 @@ import { BackLink } from "./BackLink";
 import { VirtualTiles } from "./CoverTile";
 import { count } from "./counts";
 import { forgottenTile } from "./ForgottenTile";
-import { AlbumGrid, RecentList } from "./ListeningParts";
+import { AlbumGrid, byHeard, RecentList } from "./ListeningParts";
 import { ListeningControls } from "./ListeningControls";
 import { ListeningStatus } from "./ListeningStatus";
 import { Notice, ShowMore } from "./Notice";
@@ -28,7 +28,7 @@ const Forgotten = Room.fragment((h, m: typeof Model.Type) => {
   return VirtualTiles(
     h,
     [...albums]
-      .sort((a, b) => b.plays - a.plays)
+      .sort(byHeard)
       .map((album) =>
         forgottenTile({ album, commaNames: m.creditNames, playback }, (names) =>
           ArtistCredit(h, album.detail, undefined, names),

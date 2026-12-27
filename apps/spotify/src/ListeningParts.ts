@@ -128,6 +128,14 @@ export const RecentList = Room.fragment(
       ),
 );
 
+export const albumHeard = (album: { readonly plays: number; readonly listens?: number }) =>
+  album.listens ? count(album.listens, "listen") : count(album.plays, "song play");
+
+export const byHeard = (
+  a: { readonly plays: number; readonly listens?: number },
+  b: { readonly plays: number; readonly listens?: number },
+) => (b.listens ?? 0) - (a.listens ?? 0) || b.plays - a.plays;
+
 export const albumTiles = Room.fragment(
   (
     h,
@@ -158,7 +166,7 @@ export const albumTiles = Room.fragment(
         ),
         rank: layout === "wall" ? index + 1 : null,
         playback,
-        meta: count(entry.plays, "play"),
+        meta: albumHeard(entry),
         extra:
           remindersEnabled && layout === "wall"
             ? ReminderAction(h, { kind: "album", title: entry.title }, true)

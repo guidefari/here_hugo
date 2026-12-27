@@ -1,6 +1,7 @@
 import { ArtistCredit } from "./ArtistCredit";
 import { CoverTile, TileGrid } from "./CoverTile";
 import { count } from "./counts";
+import { albumHeard } from "./ListeningParts";
 import { pickArt } from "./cover-url";
 import { albumCreditHref, isSpotifySample, namesFor } from "./credit-links";
 import { Section } from "./PageSection";
@@ -40,7 +41,7 @@ export const OnThisDay = Room.fragment(
             album.artistRefs,
             namesFor(isSpotifySample(album.sample), m.creditNames),
           ),
-          meta: count(album.plays, "play"),
+          meta: albumHeard(album),
         });
       });
     const [latest] = page.years;

@@ -32,8 +32,8 @@ async function render() {
 it("states rank and plays separately so a count never reads as a decimal", async () => {
   const html = await render();
   expect(html).toContain(">No. 1<");
-  expect(html).toContain(">24 plays<");
-  expect(html).toContain(">1 play<");
+  expect(html).toContain(">24 song plays<");
+  expect(html).toContain(">1 song play<");
   expect(html).not.toContain("1. 24");
   expect(html).toContain('href="#/credit?artist=Artist&amp;album=Album+One">Album One</a>');
   expect(html).toContain('href="#/credit?artist=Artist">Artist</a>');

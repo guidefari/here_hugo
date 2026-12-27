@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect";
 import { historySync, listeningPlays as plays } from "./history-schema";
 import {
   albumCount,
+  albumListens,
   albumSample,
   counted,
   leadArtist,
@@ -17,6 +18,7 @@ import type { EntityCursor, EntityKind, ListeningVisibility } from "./listening"
 
 const Row = Schema.Struct({
   ...ListeningRank.fields,
+  listens: Schema.Int,
   key: Schema.String,
   detailEnd: Schema.String,
 });
@@ -80,6 +82,26 @@ export function readEntities(
         tracks: sql<number>`count(distinct ${plays.uri})`,
       }[input.kind];
       const cursor = input.cursor;
+      const listens = input.kind === "albums" ? albumListens(db, scope) : null;
+      const listened = listens?.count ?? sql<number>`0`;
+      const after =
+        cursor &&
+        sql`(count(*) < ${cursor.plays} or (count(*) = ${cursor.plays} and ${grouped.key()} > ${cursor.key}))`;
+      const items = db
+        .select({
+          title: fields.title.as("entity_title"),
+          detail: fields.detail.as("entity_detail"),
+          detailEnd: sql<string>`max(${plays.artist})`.as("entity_detail_end"),
+          uri: fields.uri.as("entity_uri"),
+          sample: (input.kind === "albums" ? albumSample : sql<string>`min(${plays.uri})`).as(
+            "entity_sample",
+          ),
+          plays: count,
+          listens: listened.as("entity_listens"),
+          key: grouped.key().as("group_key"),
+        })
+        .from(plays)
+        .$dynamic();
       const raw: unknown = await db.batch([
         db
           .select({
@@ -88,27 +110,15 @@ export function readEntities(
           })
           .from(plays)
           .where(scope),
-        db
-          .select({
-            title: fields.title.as("entity_title"),
-            detail: fields.detail.as("entity_detail"),
-            detailEnd: sql<string>`max(${plays.artist})`.as("entity_detail_end"),
-            uri: fields.uri.as("entity_uri"),
-            sample: (input.kind === "albums" ? albumSample : sql<string>`min(${plays.uri})`).as(
-              "entity_sample",
-            ),
-            plays: count,
-            key: grouped.key().as("group_key"),
-          })
-          .from(plays)
+        (listens ? items.leftJoin(listens.table, listens.on) : items)
           .where(scope)
           .groupBy(...grouped.by)
           .having(
-            cursor
-              ? sql`(count(*) < ${cursor.plays} or (count(*) = ${cursor.plays} and ${grouped.key()} > ${cursor.key}))`
-              : undefined,
+            cursor && listens
+              ? sql`(${listened} < ${cursor.listens ?? 0} or (${listened} = ${cursor.listens ?? 0} and ${after}))`
+              : (after ?? undefined),
           )
-          .orderBy(desc(count), asc(grouped.key()))
+          .orderBy(...(listens ? [desc(listened)] : []), desc(count), asc(grouped.key()))
           .limit(entityPageSize + 1),
         db
           .select({ earliest: sql<number | null>`min(${plays.playedAt})` })
@@ -129,10 +139,16 @@ export function readEntities(
           uri: row.uri,
           sample: row.sample,
           plays: row.plays,
+          ...(listens && { listens: row.listens }),
         })),
         nextCursor:
           rows.length > entityPageSize && last
-            ? JSON.stringify({ plays: last.plays, key: last.key, until })
+            ? JSON.stringify({
+                ...(listens && { listens: last.listens }),
+                plays: last.plays,
+                key: last.key,
+                until,
+              })
             : null,
         earliest: earliest[0]?.earliest ?? null,
         artwork: {},

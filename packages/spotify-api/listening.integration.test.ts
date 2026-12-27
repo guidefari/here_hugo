@@ -342,3 +342,22 @@ it("leaves plays under thirty seconds out of totals but keeps them in the log", 
   expect(page.tracks.map((track) => track.uri)).not.toContain(uri(0));
   expect(page.recent).toHaveLength(8);
 });
+
+it("ranks albums by sittings of three songs ahead of repeated songs", async () => {
+  const insert = database.prepare(`INSERT INTO listening_plays
+    (account_id, played_at, uri, title, artist, album, collected_at)
+    VALUES ('owner-private-id', ?, ?, 'Song', 'Artist', ?, ?)`);
+  const heard = (album: string, song: number, minutesAgo: number) =>
+    insert.bind(now - minutesAgo * 60_000, uri(song), album, now);
+  await database.batch([
+    ...Array.from({ length: 9 }, (_, index) => heard("Looped", 1, 500 + index)),
+    ...[0, 100].flatMap((sitting) =>
+      [2, 3, 4].map((song) => heard("Played through", song, sitting + song)),
+    ),
+  ]);
+  const page = await read();
+  expect(page.albums.map(({ title, plays, listens }) => [title, plays, listens])).toEqual([
+    ["Played through", 6, 2],
+    ["Looped", 9, 0],
+  ]);
+});

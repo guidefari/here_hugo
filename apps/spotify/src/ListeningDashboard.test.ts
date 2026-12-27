@@ -108,9 +108,9 @@ it("suggests a wall of forgotten albums and stays quiet without any", async () =
   const first = await render(page, { forgotten: { albums } });
   expect(first).toContain("Remember these?");
   expect(first.match(/>Old album \d<\/a>/g)).toHaveLength(7);
-  expect(first).toContain("40 plays");
+  expect(first).toContain("40 song plays");
   expect(first).toContain('href="#/recent?all=forgotten"');
-  expect(first).toContain("40 plays · May 2022");
+  expect(first).toContain("40 song plays · May 2022");
   expect(first).toContain('href="#/credit?artist=Singer&amp;album=Old+album+0"');
   expect(first).toContain(`/api/covers/spotify/track/${id}`);
 });
