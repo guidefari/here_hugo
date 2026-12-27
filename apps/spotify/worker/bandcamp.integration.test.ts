@@ -111,7 +111,7 @@ it("counts a repeat of the same track as another play", async () => {
 });
 
 it.each([
-  ["too short", { ...play, listenedMs: 198_000 }],
+  ["too short", { ...play, listenedMs: 29_999 }],
   ["a clip", { ...play, durationMs: 30_000, listenedMs: 30_000 }],
   ["more listening than time has passed", { ...play, startedAt: now - 1000 }],
   ["a link that is not a release", { ...play, url: "https://bandcamp.com/guidefari" }],

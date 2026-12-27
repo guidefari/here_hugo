@@ -28,8 +28,10 @@ export function advance(listen: Listen, now: Moment): Listen {
   return { ...listen, listenedMs: listen.listenedMs + heard, last: now };
 }
 
+const playThresholdMs = 30_000;
+
 export const countsAt = (durationMs: number) =>
-  durationMs > 30_000 ? Math.min(durationMs / 2, 240_000) : null;
+  durationMs > playThresholdMs ? playThresholdMs : null;
 
 export function counts(listen: Pick<Listen, "durationMs" | "listenedMs">) {
   const needed = countsAt(Math.round(listen.durationMs));

@@ -1,4 +1,3 @@
-import { qualifiesForScrobble } from "@planetaryescape/opensound";
 import { expect, it } from "vitest";
 import { advance, counts, countsAt, trackIdOf } from "./listening";
 import type { Listen, Moment } from "./listening";
@@ -51,22 +50,9 @@ it("does not count muted playback", () => {
   );
 });
 
-it("counts at half the track or four minutes, never for clips", () => {
-  expect(countsAt(396_000)).toBe(198_000);
-  expect(countsAt(900_000)).toBe(240_000);
+it("counts after thirty seconds, never for clips", () => {
+  expect(countsAt(396_000)).toBe(30_000);
   expect(countsAt(30_000)).toBeNull();
-  expect(counts({ durationMs: 396_000, listenedMs: 197_999 })).toBe(false);
-  expect(counts({ durationMs: 396_000, listenedMs: 198_000 })).toBe(true);
-});
-
-it("agrees with the rule the Listening room enforces", () => {
-  for (const durationMs of [29_999, 30_000, 30_001, 61_001, 396_656, 479_999, 480_001, 900_000]) {
-    for (const listenedMs of [0, 15_000, 15_001, 30_500, 30_501, 198_328, 239_999, 240_000]) {
-      const listen = { durationMs, listenedMs };
-      expect([listen, counts(listen)]).toEqual([
-        listen,
-        qualifiesForScrobble(durationMs, listenedMs) === true,
-      ]);
-    }
-  }
+  expect(counts({ durationMs: 396_000, listenedMs: 29_999 })).toBe(false);
+  expect(counts({ durationMs: 396_000, listenedMs: 30_000 })).toBe(true);
 });

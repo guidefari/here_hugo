@@ -1,5 +1,4 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { qualifiesForScrobble } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
 import type { JWTVerifyGetKey } from "jose";
 import { BandcampNowPlaying, BandcampPlay } from "../../../packages/spotify-api/bandcamp";
@@ -9,6 +8,7 @@ import { saveBandcampPlaying } from "./bandcamp-playing";
 import { rememberPlayedAlbum } from "./bandcamp-albums";
 import { rememberPlayedLabel } from "./bandcamp-played-labels";
 import { accessKeys, BandcampAccess, requireOwner } from "./bandcamp-access";
+import { playThresholdMs } from "../../../packages/spotify-api/listening";
 
 export interface BandcampEnv {
   readonly CURRENT?: Store;
@@ -81,7 +81,7 @@ const recordPlay = Effect.fn("Bandcamp.recordPlay")(function* (
   now: number,
 ) {
   const play = yield* readPlay(request, now);
-  if (qualifiesForScrobble(play.durationMs, play.listenedMs) !== true) {
+  if (play.durationMs <= playThresholdMs || play.listenedMs < playThresholdMs) {
     return yield* new PlayRejected({ reason: "too-short" });
   }
   yield* saveBandcampPlay(binding, play, now);

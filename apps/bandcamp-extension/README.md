@@ -2,8 +2,7 @@
 
 Counts what you play on bandcamp.com in the [Listening room](https://music.guidefari.com).
 
-A play counts after half the track or four minutes, whichever comes first. Tracks of 30 seconds or
-less never count. Skipped-over, paused and muted time is not counted.
+A play counts after 30 seconds. Tracks of 30 seconds or less never count. Skipped-over, paused and muted time is not counted.
 
 The site also shows what is playing now. A track appears once a few seconds have been heard, and goes
 when it is paused, skipped or turned off, or about two minutes after the browser goes quiet. If Spotify
