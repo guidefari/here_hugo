@@ -18,6 +18,9 @@ const monthDayTitle = new Intl.DateTimeFormat("en-GB", {
 export const OnThisDay = Room.fragment(
   (h, m: typeof Model.Type, layout: "rack" | "feature" = "rack") => {
     const page = m.onThisDay;
+    if (!page && layout === "feature") {
+      return Wall(h, { title: "On this day", class: "on-this-day", tiles: null });
+    }
     if (!page || !page.years.length) {
       return null;
     }
