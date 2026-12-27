@@ -153,7 +153,7 @@ export async function historySummary(request: Request, store: Store) {
     const hidden = await Effect.runPromise(listeningVisibility(store));
     const version = await fingerprint(JSON.stringify(hidden));
     const key = new Request(
-      `https://history-summary.invalid/v1?zone=${encodeURIComponent(zone)}&hidden=${version}`,
+      `https://history-summary.invalid/v2?zone=${encodeURIComponent(zone)}&hidden=${version}`,
     );
     const cache = typeof caches === "undefined" ? null : await caches.open("history-summary");
     const cached = await cache?.match(key);
