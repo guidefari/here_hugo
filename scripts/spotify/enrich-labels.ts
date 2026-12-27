@@ -10,12 +10,13 @@ import {
 } from "../../apps/spotify/worker/label-facts";
 import type { FactsIndex } from "../../apps/spotify/worker/label-facts";
 import { labelCandidates } from "../../apps/spotify/worker/record-labels";
-import { LabelLibrary, labelKey } from "../../apps/spotify/shared/labels";
+import { LabelFacts, LabelLibrary, labelKey } from "../../apps/spotify/shared/labels";
 import { metadataCatalogLayer } from "../../packages/spotify-api/catalog-client";
 
 const namespaceTitle = "here-spotify-CurrentTrack-prod";
 const longestPause = 30_000;
-const flushEvery = 25;
+const flushEvery = 10;
+const bandcampFile = ".cache/label-facts/bandcamp.json";
 const file = join(tmpdir(), `label-facts-${process.pid}.json`);
 
 async function cf(...args: ReadonlyArray<string>) {
@@ -66,11 +67,27 @@ const remote = async () => {
   return readFacts({ get: async () => raw });
 };
 
+async function bandcamp() {
+  const source = Bun.file(bandcampFile);
+  return (await source.exists())
+    ? Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, LabelFacts)))(
+        await source.text(),
+      )
+    : {};
+}
+
 async function flush() {
   const [saved, local] = [await remote(), await readFacts(store)];
   const checked = { ...saved.checked };
   for (const [key, at] of Object.entries(local.checked)) {
     checked[key] = Math.max(at, checked[key] ?? 0);
+  }
+  const labels = { ...saved.labels, ...local.labels };
+  for (const [key, facts] of Object.entries(await bandcamp())) {
+    if (!labels[key]) {
+      labels[key] = facts;
+      checked[key] = Date.now();
+    }
   }
   const retry = Object.fromEntries(
     Object.entries({ ...saved.retry, ...local.retry }).map(([key, at]) => [
@@ -78,7 +95,7 @@ async function flush() {
       checked[key] === undefined ? at : 0,
     ]),
   );
-  const merged: FactsIndex = { labels: { ...saved.labels, ...local.labels }, checked, retry };
+  const merged: FactsIndex = { labels, checked, retry };
   await Bun.write(file, JSON.stringify(merged));
   await cf("kv", "keys", "put", factsKey, "--namespace-id", namespaceId, "--file", file);
   values.set(factsKey, JSON.stringify(merged));
@@ -93,13 +110,18 @@ const start = await remote();
 values.set(factsKey, JSON.stringify(start));
 
 const pause = Effect.gen(function* () {
-  for (const scope of ["musicbrainz", "wikidata:sparql"]) {
+  for (const scope of ["wikidata:sparql"]) {
     const raw = yield* Effect.promise(() => limited.get(`catalog:limits:v1:${scope}`));
     const until = raw ? Number(/"until":(\d+)/.exec(raw)?.[1] ?? 0) : 0;
     yield* Effect.sleep(Math.max(0, until - Date.now()));
   }
 });
 
+await flush();
+if (process.argv.includes("--import-only")) {
+  await unlink(file);
+  process.exit(0);
+}
 for (const round of [1, 2]) {
   const index = await readFacts(store);
   const retry = Object.fromEntries(
