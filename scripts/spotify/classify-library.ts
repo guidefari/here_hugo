@@ -234,6 +234,15 @@ if (await guessesFile.exists()) {
     }
   }
 }
+const appleFile = Bun.file(`${root}/apple-genres.json`);
+if (await appleFile.exists()) {
+  const taken = new Set(Object.keys(subjects));
+  for (const row of Schema.decodeUnknownSync(Reviewed)(await appleFile.json())) {
+    if (!taken.has(row.key)) {
+      add(row.key, row.names, row.source, row.basis);
+    }
+  }
+}
 const snapshot = TagSnapshot.make({
   version: 1,
   generatedAt: new Date().toISOString(),
