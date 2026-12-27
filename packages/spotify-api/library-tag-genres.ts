@@ -23,6 +23,29 @@ const families: ReadonlyArray<readonly [RegExp, string]> = [
     "Electronic",
   ],
 ];
+const vocabulary = new Map<string, string>([
+  ["edm", "Electronic"],
+  ["drum bass", "Electronic"],
+  ["ukg", "Electronic"],
+  ["electropop", "Pop"],
+  ["bassline", "Electronic"],
+  ["chillstep", "Electronic"],
+  ["juke", "Electronic"],
+  ["moombahton", "Electronic"],
+  ["ragga", "Reggae & dub"],
+  ["chillout", "Electronic"],
+  ["hauntology", "Experimental"],
+  ["world fusion", "Experimental"],
+  ["electroacoustic", "Electronic"],
+  ["uk funky", "Electronic"],
+  ["complextro", "Electronic"],
+  ["future bass", "Electronic"],
+  ["horrorcore", "Hip-hop"],
+  ["dark wave", "Rock"],
+  ["synthwave", "Electronic"],
+  ["spoken word", "Spoken word"],
+  ["rapping", "Hip-hop"],
+]);
 
 export function genresToTags(names: ReadonlyArray<string>): TagSet {
   const broad = new Set<string>();
@@ -34,7 +57,11 @@ export function genresToTags(names: ReadonlyArray<string>): TagSet {
       continue;
     }
     const matched = families.flatMap(([pattern, label]) => (pattern.test(text) ? [label] : []));
-    if (!matched.length) {
+    const family = vocabulary.get(text);
+    if (family && !matched.includes(family)) {
+      matched.push(family);
+    }
+    if (!matched.length && !canonical && text !== "lo fi" && text !== "ballad") {
       continue;
     }
     for (const label of matched) {

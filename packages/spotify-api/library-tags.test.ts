@@ -66,4 +66,6 @@ it("keeps source subgenre specificity and does not turn place names into sounds"
   expect(tags.broad).toEqual(["Electronic", "Pop"]);
   expect(genresToTags(["Afrobeat"]).broad).toEqual(["Afrobeat"]);
   expect(genresToTags(["Afrobeats"]).broad).toEqual(["Afrobeats & pop"]);
+  expect(genresToTags(["Juke", "Synthwave", "Moombahton"]).broad).toEqual(["Electronic"]);
+  expect(genresToTags(["Juke", "Synthwave"]).sounds).toEqual(["Juke", "Synthwave"]);
 });
