@@ -101,7 +101,7 @@ it("commits plays and checkpoints together, deduplicates retries, and preserves 
   expect(await count()).toBe(1);
   await run(
     (after) => {
-      expect(after).toBe(Date.parse(play.playedAt) - 300_000);
+      expect(after).toBe(Date.parse(play.playedAt) - 86_400_000);
       return Effect.succeed({
         ...batch,
         plays: [play, { ...play, playedAt: "2026-12-18T12:00:00Z" }],

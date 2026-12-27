@@ -1,5 +1,6 @@
 import { Context, Effect, Option, Schema } from "effect";
 
+const lateSyncMs = 86_400_000;
 const Timestamp = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const HistoryPlay = Schema.Struct({
   playedAt: Schema.String.check(Schema.makeFilter((value) => Number.isFinite(Date.parse(value)))),
@@ -60,7 +61,7 @@ export const collectHistory = Effect.fn("History.collect")(function* (run: {
   const lease = acquired.value;
   const work = Effect.gen(function* () {
     const after =
-      lease.checkpointAt === null ? undefined : Math.max(0, lease.checkpointAt - 300_000);
+      lease.checkpointAt === null ? undefined : Math.max(0, lease.checkpointAt - lateSyncMs);
     const batch = yield* source.read(after).pipe(
       Effect.timeout("45 seconds"),
       Effect.catchTag("TimeoutError", () => Effect.fail(new HistoryFailure({ kind: "timeout" }))),
