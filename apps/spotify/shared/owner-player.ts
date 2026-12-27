@@ -28,6 +28,7 @@ export const PlayerErrorCode = Schema.Literals([
 export const PlayerActionResponse = Schema.Struct({
   ok: Schema.Boolean,
   error: Schema.optionalKey(PlayerErrorCode),
+  queued: Schema.optionalKey(Schema.Int),
 });
 
 export const SpotifyTrackUri = Schema.String.check(
@@ -40,6 +41,15 @@ export const SpotifyContextUri = Schema.String.check(
 export const PlayRequestBody = Schema.Struct({
   uri: Schema.optionalKey(SpotifyTrackUri),
   contextUri: Schema.optionalKey(SpotifyContextUri),
+  deviceId: Schema.optionalKey(Schema.NonEmptyString),
+});
+
+export const SpotifyAlbumUri = Schema.String.check(
+  Schema.isPattern(/^spotify:album:[a-zA-Z0-9]{22}$/),
+);
+export const QueueRequestBody = Schema.Struct({
+  uri: Schema.optionalKey(SpotifyTrackUri),
+  contextUri: Schema.optionalKey(SpotifyAlbumUri),
   deviceId: Schema.optionalKey(Schema.NonEmptyString),
 });
 

@@ -1,4 +1,4 @@
-import { makeSpotifyLayer, Player } from "@planetaryescape/opensound";
+import { Albums, makeSpotifyLayer, Player } from "@planetaryescape/opensound";
 import type { SpotifyLayerOptions } from "@planetaryescape/opensound";
 import { Effect, Schema } from "effect";
 import type { JWTVerifyGetKey } from "jose";
@@ -11,6 +11,7 @@ import {
   OwnerPlayerState,
   PlayerActionResponse,
   PlayRequestBody,
+  QueueRequestBody,
   TransferRequestBody,
 } from "../shared/owner-player";
 import type { PlayerErrorCode } from "../shared/owner-player";
@@ -28,6 +29,10 @@ const decodeAccess = Schema.decodeUnknownEffect(BandcampAccess);
 const decodePlay = Schema.decodeUnknownEffect(Schema.fromJsonString(PlayRequestBody), {
   onExcessProperty: "error",
 });
+const decodeQueue = Schema.decodeUnknownEffect(Schema.fromJsonString(QueueRequestBody), {
+  onExcessProperty: "error",
+});
+const queueLimit = 50;
 const decodeDevice = Schema.decodeUnknownEffect(Schema.fromJsonString(DeviceRequestBody), {
   onExcessProperty: "error",
 });
@@ -208,6 +213,7 @@ export async function ownerPlayer(
     "/api/owner/player/next",
     "/api/owner/player/previous",
     "/api/owner/player/transfer",
+    "/api/owner/player/queue",
   ]);
   if (!actions.has(pathname)) {
     return replyAction(false, 404, "invalid");
@@ -271,6 +277,44 @@ export async function ownerPlayer(
       playOptions.uris = [uri];
     }
     return runAction((player) => player.play(playOptions));
+  }
+
+  if (pathname === "/api/owner/player/queue") {
+    const body = await decodeQueue(raw).pipe(Effect.option, Effect.runPromise);
+    if (body._tag === "None" || !body.value.uri === !body.value.contextUri) {
+      return replyAction(false, 400, "invalid");
+    }
+    const { uri, contextUri, deviceId } = body.value;
+    const target = deviceId ? { device_id: deviceId } : undefined;
+    let queued = 0;
+    return Effect.gen(function* () {
+      const player = yield* Player;
+      const albums = yield* Albums;
+      const uris = uri
+        ? [uri]
+        : (yield* albums.getAlbumTracks(contextUri?.split(":")[2] ?? "", {
+            limit: queueLimit,
+          })).items.map((track) => track.uri);
+      for (const next of uris) {
+        yield* player.addToQueue(next, target);
+        queued += 1;
+      }
+    }).pipe(
+      Effect.provide(layer),
+      Effect.timeout("25 seconds"),
+      Effect.match({
+        onSuccess: () =>
+          Response.json(PlayerActionResponse.make({ ok: true, queued }), { headers }),
+        onFailure: (cause) => {
+          const mapped = classifySpotifyError(cause);
+          return Response.json(
+            PlayerActionResponse.make({ ok: false, error: mapped.error, queued }),
+            { status: mapped.status, headers },
+          );
+        },
+      }),
+      Effect.runPromise,
+    );
   }
 
   if (pathname === "/api/owner/player/transfer") {

@@ -225,6 +225,78 @@ it("reads live devices and dispatches play/pause actions when control scope is g
   ).toBe(true);
 });
 
+it("queues every track of an album in order and rejects other contexts", async () => {
+  const { keys, token } = await makeAuth();
+  const queued: Array<string> = [];
+  const tracks = ["1", "2"].map((n) => `spotify:track:${n.repeat(22)}`);
+  const httpClientLayer = Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request) => {
+      if (request.url.endsWith("/tracks")) {
+        const items = tracks.map((uri, index) => ({
+          artists: [],
+          available_markets: [],
+          disc_number: 1,
+          duration_ms: 1000,
+          explicit: false,
+          external_urls: {},
+          href: "https://api.spotify.com/v1/tracks/x",
+          id: uri.slice(-22),
+          name: `Track ${index}`,
+          preview_url: null,
+          track_number: index + 1,
+          type: "track",
+          uri,
+          is_local: false,
+        }));
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            Response.json({
+              href: request.url,
+              items,
+              limit: 50,
+              next: null,
+              offset: 0,
+              previous: null,
+              total: 2,
+            }),
+          ),
+        );
+      }
+      queued.push(UrlParams.toString(request.urlParams));
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(request, new Response(null, { status: 204 })),
+      );
+    }),
+  );
+  const env = {
+    CURRENT: storeWithScope(controlScopes),
+    OWNER_ACCESS_ISSUER: issuer,
+    OWNER_ACCESS_AUDIENCE: audience,
+  };
+  const queue = (contextUri: string) =>
+    ownerPlayer(
+      new Request("https://music.guidefari.com/api/owner/player/queue", {
+        method: "POST",
+        headers: {
+          "Cf-Access-Jwt-Assertion": token,
+          Origin: "https://music.guidefari.com",
+          "X-Owner-Control": "1",
+        },
+        body: JSON.stringify({ contextUri }),
+      }),
+      env,
+      now,
+      { keys, httpClientLayer },
+    );
+
+  const album = await queue(`spotify:album:${"3".repeat(22)}`);
+  expect(await album.json()).toEqual({ ok: true, queued: 2 });
+  expect(queued.map((query) => new URLSearchParams(query).get("uri"))).toEqual(tracks);
+  expect((await queue(`spotify:playlist:${"3".repeat(22)}`)).status).toBe(400);
+});
+
 it("extracts Spotify track and context URIs from open.spotify.com links", () => {
   const id = "A".repeat(22);
   expect(spotifyTargetFromUrl(`https://open.spotify.com/track/${id}`)).toEqual({
