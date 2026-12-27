@@ -316,7 +316,9 @@ const Facts = Room.fragment((h, facts: LabelFacts | undefined) => {
         .children(
           facts.source.startsWith("https://www.wikidata.org/")
             ? "Facts from Wikidata"
-            : "Facts from MusicBrainz",
+            : facts.source.startsWith("https://musicbrainz.org/")
+              ? "Facts from MusicBrainz"
+              : "Facts from Bandcamp",
         ),
     ),
   );

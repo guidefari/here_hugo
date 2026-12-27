@@ -33,7 +33,7 @@ const link = Schema.String.check(
 );
 const FactsSource = Schema.String.check(
   Schema.isPattern(
-    /^https:\/\/(?:musicbrainz\.org\/label\/[0-9a-f-]{36}|www\.wikidata\.org\/entity\/Q[1-9]\d*)$/,
+    /^https:\/\/(?:musicbrainz\.org\/label\/[0-9a-f-]{36}|www\.wikidata\.org\/entity\/Q[1-9]\d*|[a-z0-9-]+\.bandcamp\.com\/)$/,
   ),
 );
 export const LabelFacts = Schema.Struct({
