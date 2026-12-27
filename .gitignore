@@ -27,8 +27,4 @@ apps/research/public/rss.xml
 .env
 .env.development.local
 apps/research/public/wheels/
-/.cache/music-*
-/.cache/history-*
-/.cache/playlist-*
-/.cache/library-tags/
-/.cache/library-tag-inventory.log
+/.cache/
