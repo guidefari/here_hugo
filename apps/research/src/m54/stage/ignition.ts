@@ -7,9 +7,10 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { cylinderPhase, cylinders } from "../engine";
 import type { Assembly } from "./assembly";
-import { merge, rodAlongX, turned } from "./geometry";
+import { merge, plate, rodAlongX, roundedRectangle, turned } from "./geometry";
 import {
   blockLength,
   cylinderX,
@@ -38,10 +39,11 @@ export function buildIgnition({
 
   const root = group("ignition");
   const coilsGroup = new Group();
+  const harnessGroup = new Group();
   const plugsGroup = new Group();
   const camSensorsGroup = new Group();
   const blockSensorsGroup = new Group();
-  root.add(coilsGroup, plugsGroup, camSensorsGroup, blockSensorsGroup);
+  root.add(coilsGroup, harnessGroup, plugsGroup, camSensorsGroup, blockSensorsGroup);
 
   const base = deckHeight + 1.4;
   const valleyTop = headTop + 18.5;
@@ -78,7 +80,7 @@ export function buildIgnition({
     merge(...cylinders.map((c) => plugMetal.clone().translate(cylinderX(c), 0, 0))),
     steel,
     plugsGroup,
-  );
+  ).name = "Spark plugs, seated in the cylinder head";
   add(
     "ignition",
     merge(...cylinders.map((c) => plugCeramic.clone().translate(cylinderX(c), 0, 0))),
@@ -123,22 +125,40 @@ export function buildIgnition({
     merge(...cylinders.map((c) => boot.clone().translate(cylinderX(c), 0, 0))),
     rubber,
     coilsGroup,
-  );
+  ).name = "Coil boots, into the plug wells";
   boot.dispose();
 
   const coilBodies = cylinders.map((c) => {
     const x = cylinderX(c);
     return merge(
-      new BoxGeometry(36, 22, 36).translate(x, valleyTop + 14, 0),
-      new BoxGeometry(16, 8, 52).translate(x, valleyTop + 6, 0),
-      new BoxGeometry(18, 13, 14).translate(x, valleyTop + 16, 22),
+      new RoundedBoxGeometry(40, 22, 40, 2, 3).translate(x, valleyTop + 15, 0),
+      new RoundedBoxGeometry(21, 13, 14, 2, 2).translate(x, valleyTop + 16, -25),
     );
   });
-  add("ignition", merge(...coilBodies), plastic, coilsGroup);
+  add("ignition", merge(...coilBodies), plastic, coilsGroup).name =
+    "Ignition coil packs above the plug wells";
 
+  const plates = cylinders.map((c) => {
+    const x = cylinderX(c);
+    return plate(
+      roundedRectangle(64, 60, 8, x),
+      [
+        { x: x - 24, z: 21, radius: 4 },
+        { x: x + 24, z: -21, radius: 4 },
+      ],
+      3,
+      valleyTop + 2,
+      0.6,
+    );
+  });
+  add("ignition", merge(...plates), steel, coilsGroup).name = "Early bolted-coil mounting plates";
   const coilBolts = cylinders.flatMap((c) =>
-    [-21, 21].map((z) =>
-      new CylinderGeometry(4.2, 4.2, 10, 6).translate(cylinderX(c), valleyTop + 12, z),
+    [-1, 1].map((side) =>
+      new CylinderGeometry(4.2, 4.2, 8, 6).translate(
+        cylinderX(c) + side * 24,
+        valleyTop + 8,
+        -side * 21,
+      ),
     ),
   );
   add("ignition", merge(...coilBolts), steel, coilsGroup);
@@ -149,10 +169,18 @@ export function buildIgnition({
   add("ignition", merge(...groundStraps), copper, coilsGroup);
 
   const loom = merge(
-    new BoxGeometry(blockLength - 46, 12, 12).translate(0, valleyTop + 18, 36),
-    ...cylinders.map((c) => new BoxGeometry(12, 9, 10).translate(cylinderX(c), valleyTop + 17, 29)),
+    new BoxGeometry(blockLength - 46, 12, 12).translate(0, valleyTop + 18, -36),
+    ...cylinders.map((c) =>
+      new BoxGeometry(12, 9, 10).translate(cylinderX(c), valleyTop + 17, -29),
+    ),
   );
-  add("ignition", loom, dark, coilsGroup);
+  add("ignition", loom, dark, harnessGroup).name = "Ignition wiring loom, exhaust side";
+  add(
+    "ignition",
+    new BoxGeometry(7, 2, 23).translate((cylinderX(2) + cylinderX(3)) / 2, valleyTop + 12, -36),
+    copper,
+    harnessGroup,
+  );
 
   const frontX = -blockLength / 2;
   const camSensor = (y: number, z: number) =>
@@ -233,4 +261,15 @@ export function buildIgnition({
     camSensorsGroup.position.set(-28 * amount, (300 - liftY) * amount, 0);
     blockSensorsGroup.position.set(0, (215 - liftY) * amount, 50 * amount);
   });
+  return {
+    setAccess: (coilsLift: number, coverLift: number) => {
+      coilsGroup.position.y = coilsLift;
+      harnessGroup.position.set(0, coverLift * 0.25, -coverLift * 0.7);
+      if (coilsLift > 0) {
+        sparks.forEach(({ mesh }) => {
+          mesh.visible = false;
+        });
+      }
+    },
+  };
 }

@@ -21,6 +21,7 @@ const resting: StageSettings = {
   rpm: 6,
   explode: 0,
   cutaway: true,
+  inspection: "Assembled",
 };
 
 const makeStudy = (path: string) => HtmlScene.make(EngineStudy, { path });
@@ -29,6 +30,50 @@ const runStudy = (path: string, check: (scene: StudyScene) => void) =>
   Effect.runPromise(Effect.scoped(Effect.map(makeStudy(path), check)));
 
 describe("M54 engine study", () => {
+  test("opens the tappet-cover gasket inspection and can seat the cover again", () =>
+    runStudy("/m54/valve-cover/", (s) => {
+      s.expectMount(
+        EngineStage({
+          ...resting,
+          part: "valve-cover",
+          cutaway: false,
+          inspection: "CoverGasket",
+        }),
+      );
+      s.expect(L.role("button", { name: "Seat tappet cover" })).toExist();
+      s.click(L.role("button", { name: "Seat tappet cover" }));
+      s.expectMount(
+        EngineStage({
+          ...resting,
+          part: "valve-cover",
+          inspection: "Assembled",
+        }),
+      );
+      s.expect(L.role("button", { name: "Show gasket location" })).toExist();
+    }));
+
+  test("opens coil access without opening the functional valve cover", () =>
+    runStudy("/m54/ignition/", (s) => {
+      s.mounted(EngineStage, StageReport.Ready({ reducedMotion: false }));
+      s.expectMount(
+        EngineStage({
+          ...resting,
+          part: "ignition",
+          cutaway: false,
+          inspection: "Coils",
+        }),
+      );
+      s.click(L.role("button", { name: "Seat coil packs" }));
+      s.expectMount(
+        EngineStage({
+          ...resting,
+          part: "ignition",
+          inspection: "Assembled",
+          playing: true,
+        }),
+      );
+    }));
+
   test("picking a part on the model opens its page", () =>
     runScene("/m54/", (s) => {
       s.childEmit(EngineStudy, "m54-study", StudyEvents.ChosePart({ part: "pistons" }));

@@ -7,6 +7,7 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Assembly } from "./assembly";
 import { merge, rodAlongX } from "./geometry";
 import { blockLength, cylinderX, explodedOffset } from "./layout";
@@ -20,6 +21,7 @@ export function buildCooling({ finishes, add, group, onTurn, onExplode }: Assemb
   const plasticSolid = finishes.finish("cooling", "plastic");
   const rubber = finishes.finish("cooling", "rubber", "Unfocused");
   const steel = finishes.finish("cooling", "steel");
+  const dark = finishes.finish("cooling", "dark", "Unfocused");
   const brass = finishes.finish("cooling", "brass");
   const coolant = finishes.finish("cooling", "coolant", "Unfocused");
   const gasket = finishes.finish("cooling", "gasket");
@@ -27,9 +29,9 @@ export function buildCooling({ finishes, add, group, onTurn, onExplode }: Assemb
   const root = group("cooling");
   const pumpX = -blockLength / 2 - 44;
   const pumpY = 148;
-  const statY = 244;
-  const statZ = 18;
-  const radX = -blockLength / 2 - 225;
+  const statY = 234;
+  const statZ = 14;
+  const radX = -blockLength / 2 - 246;
 
   const pumpGroup = new Group();
   const statGroup = new Group();
@@ -49,7 +51,7 @@ export function buildCooling({ finishes, add, group, onTurn, onExplode }: Assemb
   );
   const pumpOring = add(
     "cooling",
-    new TorusGeometry(34, 2.6, 8, 36).rotateY(Math.PI / 2).translate(pumpX + 10, pumpY, 0),
+    new TorusGeometry(34, 2.2, 8, 32).rotateY(Math.PI / 2).translate(pumpX + 10, pumpY, 0),
     gasket,
     pumpGroup,
   );
@@ -68,93 +70,130 @@ export function buildCooling({ finishes, add, group, onTurn, onExplode }: Assemb
     merge(
       rodAlongX(12, 22, 22, 0, 0),
       ...blades,
-      rodAlongX(54, 14, -42, 0, 0),
-      rodAlongX(20, 18, -52, 0, 0),
+      rodAlongX(53, 14, -40, 0, 0),
+      rodAlongX(20, 16, -49, 0, 0),
     ),
     plasticSolid,
     rotor,
   );
-  add("cooling", rodAlongX(14, 10, -58, 0, 0), steel, rotor);
+  add(
+    "cooling",
+    merge(
+      new CylinderGeometry(16, 16, 12, 6).rotateZ(Math.PI / 2).translate(-58, 0, 0),
+      rodAlongX(11, 14, -67, 0, 0),
+    ),
+    steel,
+    rotor,
+  );
 
   add(
     "cooling",
     merge(
-      new BoxGeometry(36, 48, 56).translate(pumpX - 6, statY, statZ),
-      rodAlongX(17, 30, pumpX - 30, statY + 10, statZ + 12),
-      rodAlongX(17, 30, pumpX - 30, statY - 12, statZ - 10),
+      new RoundedBoxGeometry(34, 46, 54, 2, 4).translate(pumpX - 4, statY, statZ),
+      rodAlongX(15.5, 30, pumpX - 28, statY + 10, statZ + 13),
+      rodAlongX(15.5, 30, pumpX - 28, statY - 12, statZ - 11),
+      new RoundedBoxGeometry(16, 18, 16, 1, 2).translate(pumpX - 8, statY + 26, statZ - 6),
     ),
     plasticSolid,
     statGroup,
   );
   const statGasket = add(
     "cooling",
-    new TorusGeometry(24, 2.2, 8, 32).rotateY(Math.PI / 2).translate(pumpX + 13, statY, statZ),
+    new TorusGeometry(22, 1.8, 8, 28).rotateY(Math.PI / 2).translate(pumpX + 12, statY, statZ),
     gasket,
     statGroup,
   );
 
-  add("cooling", new BoxGeometry(28, 290, 290).translate(radX, 130, 0), alloy, radGroup);
+  const coreHeight = 282;
+  const coreWidth = 372;
+  const coreY = 132;
+  const finRibs = Array.from({ length: 9 }, (_, index) => {
+    const y = coreY - 118 + (index / 8) * 236;
+    return new BoxGeometry(28, 3, coreWidth - 6).translate(radX, y, 0);
+  });
+  add(
+    "cooling",
+    merge(new BoxGeometry(24, coreHeight, coreWidth).translate(radX, coreY, 0), ...finRibs),
+    alloy,
+    radGroup,
+  );
+
+  const tankX = radX + 26;
+  const tankZ = coreWidth / 2 + 6;
   add(
     "cooling",
     merge(
-      new BoxGeometry(36, 304, 26).translate(radX, 130, -152),
-      new BoxGeometry(36, 304, 26).translate(radX, 130, 152),
-      new BoxGeometry(32, 18, 330).translate(radX, 278, 0),
-      new BoxGeometry(32, 18, 330).translate(radX, -18, 0),
+      new RoundedBoxGeometry(36, coreHeight + 16, 28, 2, 3).translate(
+        radX,
+        coreY,
+        -(coreWidth / 2 + 12),
+      ),
+      new RoundedBoxGeometry(36, coreHeight + 16, 28, 2, 3).translate(
+        radX,
+        coreY,
+        coreWidth / 2 + 12,
+      ),
+      new BoxGeometry(30, 14, coreWidth + 52).translate(radX, coreY + coreHeight / 2 + 7, 0),
+      new BoxGeometry(30, 14, coreWidth + 52).translate(radX, coreY - coreHeight / 2 - 7, 0),
+      new RoundedBoxGeometry(58, 198, 60, 2, 6).translate(tankX, 154, tankZ),
+      new CylinderGeometry(24, 25, 16, 24).translate(tankX, 260, tankZ),
+      new CylinderGeometry(7, 7, 10, 12).translate(tankX - 18, 254, tankZ - 26),
     ),
     plastic,
     radGroup,
   );
-  add(
-    "cooling",
-    merge(
-      new BoxGeometry(58, 210, 62).translate(radX + 34, 155, 138),
-      new CylinderGeometry(24, 24, 18, 24).translate(radX + 34, 268, 138),
-    ),
-    plastic,
-    radGroup,
-  );
-  add("cooling", new BoxGeometry(60, 14, 44).translate(radX + 34, 200, 138), coolant, radGroup);
+  add("cooling", new BoxGeometry(60, 12, 42).translate(tankX, 196, tankZ), coolant, radGroup);
 
   const upperHose = new CatmullRomCurve3([
-    new Vector3(pumpX - 42, statY + 10, statZ + 12),
-    new Vector3(pumpX - 96, statY + 16, 70),
-    new Vector3(radX + 60, 250, 118),
-    new Vector3(radX + 14, 250, 142),
+    new Vector3(pumpX - 38, statY + 10, statZ + 13),
+    new Vector3(pumpX - 96, statY + 14, 72),
+    new Vector3(radX + 78, 248, 138),
+    new Vector3(radX + 18, 246, coreWidth / 2 + 4),
   ]);
   const lowerHose = new CatmullRomCurve3([
-    new Vector3(pumpX - 42, statY - 12, statZ - 10),
-    new Vector3(pumpX - 96, 95, -55),
-    new Vector3(radX + 64, 30, -110),
-    new Vector3(radX + 14, 25, -142),
+    new Vector3(pumpX - 38, statY - 12, statZ - 11),
+    new Vector3(pumpX - 92, 118, -68),
+    new Vector3(radX + 86, 36, -138),
+    new Vector3(radX + 18, 28, -(coreWidth / 2 + 4)),
   ]);
   add(
     "cooling",
     merge(
-      new TubeGeometry(upperHose, 28, 13, 12, false),
-      new TubeGeometry(lowerHose, 28, 13, 12, false),
+      new TubeGeometry(upperHose, 28, 12.5, 12, false),
+      new TubeGeometry(lowerHose, 28, 12.5, 12, false),
     ),
     rubber,
     radGroup,
   );
+  add(
+    "cooling",
+    merge(
+      rodAlongX(16, 16, pumpX - 38, statY + 10, statZ + 13),
+      rodAlongX(16, 16, pumpX - 38, statY - 12, statZ - 11),
+      rodAlongX(16, 16, radX + 20, 246, coreWidth / 2 + 4),
+      rodAlongX(16, 16, radX + 20, 28, -(coreWidth / 2 + 4)),
+    ),
+    dark,
+    radGroup,
+  );
 
   const rearPipe1 = new CatmullRomCurve3([
-    new Vector3(pumpX + 20, 186, 74),
-    new Vector3(-110, 184, 78),
-    new Vector3(cylinderX(5), 184, 78),
+    new Vector3(-188, 184, 74),
+    new Vector3(-110, 184, 76),
+    new Vector3(cylinderX(5), 184, 76),
     new Vector3(cylinderX(6) + 18, 188, 66),
   ]);
   const rearPipe2 = new CatmullRomCurve3([
-    new Vector3(pumpX + 20, 162, 74),
-    new Vector3(-110, 160, 78),
-    new Vector3(cylinderX(5), 160, 78),
+    new Vector3(-188, 160, 74),
+    new Vector3(-110, 160, 76),
+    new Vector3(cylinderX(5), 160, 76),
     new Vector3(cylinderX(6) + 18, 166, 66),
   ]);
   add(
     "cooling",
     merge(
-      new TubeGeometry(rearPipe1, 24, 7.5, 10, false),
-      new TubeGeometry(rearPipe2, 24, 7.5, 10, false),
+      new TubeGeometry(rearPipe1, 22, 7, 10, false),
+      new TubeGeometry(rearPipe2, 22, 7, 10, false),
     ),
     plastic,
     pipesGroup,

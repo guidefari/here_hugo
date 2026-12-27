@@ -18,6 +18,7 @@ export const StudyModel = Schema.Struct({
   rpm: Schema.Number,
   explode: Schema.Number,
   cutaway: Schema.Boolean,
+  inspectionOpen: Schema.Boolean,
 });
 export type StudyModel = typeof StudyModel.Type;
 
@@ -29,6 +30,7 @@ export const StudyMessage = UiSchema.TaggedEnum({
   ClickedSpeed: { rpm: Schema.Number },
   ClickedCutaway: {},
   ClickedVariant: { variant: VariantId },
+  ClickedInspection: {},
 });
 export type StudyMessage = typeof StudyMessage.Type;
 

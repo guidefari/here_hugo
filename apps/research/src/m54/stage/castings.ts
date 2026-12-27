@@ -1,15 +1,11 @@
-import {
-  BoxGeometry,
-  CylinderGeometry,
-  ExtrudeGeometry,
-  Shape,
-  TorusGeometry,
-  Vector2,
-} from "three";
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Path, Shape, TorusGeometry } from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { cylinders } from "../engine";
 import type { Assembly } from "./assembly";
-import { alongX, arc, frame, merge, plate, roundedRectangle, turned } from "./geometry";
-import type { Hole, Point } from "./geometry";
+import { blockDetails, coverDetails } from "./casting-details";
+import { buildCoverGasket } from "./cover-gasket";
+import { alongX, arc, frame, loftRings, merge, plate, roundedRectangle, turned } from "./geometry";
+import type { Hole, Point, Point3 } from "./geometry";
 import {
   blockLength,
   boltX,
@@ -28,13 +24,56 @@ const upperWidth = 126;
 const skirtWidth = 196;
 const skirtBottom = -58;
 const headWidth = 186;
+const timingExtend = 40;
 
 const boreHoles = (radius: number): ReadonlyArray<Hole> =>
   cylinders.map((cylinder) => ({ x: cylinderX(cylinder), z: 0, radius }));
 const boltHoles = (radius: number): ReadonlyArray<Hole> =>
   boltX.flatMap((x) => [-boltZ, boltZ].map((z) => ({ x, z, radius })));
 
-export function buildBlock({ variant, finishes, add }: Assembly) {
+function roundedRectPath(cx: number, cy: number, width: number, height: number, radius: number) {
+  const x0 = cx - width / 2;
+  const x1 = cx + width / 2;
+  const y0 = cy - height / 2;
+  const y1 = cy + height / 2;
+  return new Path()
+    .moveTo(x0 + radius, y0)
+    .lineTo(x1 - radius, y0)
+    .quadraticCurveTo(x1, y0, x1, y0 + radius)
+    .lineTo(x1, y1 - radius)
+    .quadraticCurveTo(x1, y1, x1 - radius, y1)
+    .lineTo(x0 + radius, y1)
+    .quadraticCurveTo(x0, y1, x0, y1 - radius)
+    .lineTo(x0, y0 + radius)
+    .quadraticCurveTo(x0, y0, x0 + radius, y0);
+}
+
+function sampleArchRing(
+  z0: number,
+  z1: number,
+  yBase: number,
+  yPeak: number,
+  shapePower: number,
+  segments = 16,
+): ReadonlyArray<readonly [y: number, z: number]> {
+  const pts: Array<readonly [number, number]> = [];
+  const mid = (z0 + z1) / 2;
+  const half = (z1 - z0) / 2;
+  const rise = yPeak - yBase;
+  for (let i = 0; i <= segments; i++) {
+    const theta = (i / segments) * Math.PI;
+    const c = Math.cos(theta);
+    const s = Math.sin(theta);
+    const z = mid - Math.sign(c) * Math.abs(c) ** shapePower * half;
+    const y = yBase + s ** shapePower * rise;
+    pts.push([y, z]);
+  }
+  pts.push([yBase, z1 - 4], [yBase, z0 + 4]);
+  return pts;
+}
+
+export function buildBlock(assembly: Assembly) {
+  const { variant, finishes, add } = assembly;
   const alloy = finishes.finish("block", "aluminium", true);
   const iron = finishes.finish("block", "iron", true);
   const linerOuter = variant.bore / 2 + 2.4;
@@ -119,10 +158,11 @@ export function buildBlock({ variant, finishes, add }: Assembly) {
     iron,
   );
   liner.dispose();
+  blockDetails(assembly);
 }
 
 export function buildHeadGasket({ variant, finishes, add }: Assembly) {
-  const outline = roundedRectangle(blockLength, upperWidth, 16);
+  const outline = roundedRectangle(blockLength - 2, upperWidth - 2, 15);
   const passages = cylinders.flatMap((cylinder) =>
     [-1, 1].flatMap((side) =>
       [-17, 17].map((offset): Hole => ({
@@ -168,6 +208,7 @@ export function buildHead({ variant, finishes, add }: Assembly) {
   add("head", plate(deck, [...openings, ...boltHoles(6)], 11, base + 5), alloy);
   add("head", frame(blockLength, upperWidth + 6, 7, 16, 6, base), alloy);
 
+  const portY = base + 60;
   const flare = [-1, 1].map((side) => {
     const low = side * (upperWidth / 2 + 3);
     const high = side * (headWidth / 2);
@@ -175,31 +216,126 @@ export function buildHead({ variant, finishes, add }: Assembly) {
       [base + 5, low - side * 7],
       [base + 5, low],
       [base + 34, high],
-      [headTop, high],
-      [headTop, high - side * 7],
       [base + 37, high - side * 7],
     ];
-    const ports = cylinders.map((cylinder) =>
-      new TorusGeometry(17, 3.6, 10, 36)
-        .scale(1.35, 1, 1)
-        .translate(cylinderX(cylinder), base + 60, high),
+    const face = new Shape()
+      .moveTo(-blockLength / 2, base + 34)
+      .lineTo(blockLength / 2, base + 34)
+      .lineTo(blockLength / 2, headTop)
+      .lineTo(-blockLength / 2, headTop)
+      .closePath();
+
+    const padHeight = side > 0 ? 44 : 40;
+    const padFace = new Shape()
+      .moveTo(-blockLength / 2 + 14, portY - padHeight / 2)
+      .lineTo(blockLength / 2 - 14, portY - padHeight / 2)
+      .lineTo(blockLength / 2 - 14, portY + padHeight / 2)
+      .lineTo(-blockLength / 2 + 14, portY + padHeight / 2)
+      .closePath();
+
+    for (const cylinder of cylinders) {
+      const cx = cylinderX(cylinder);
+      if (side > 0) {
+        face.holes.push(roundedRectPath(cx, portY, 48, 30, 9));
+        padFace.holes.push(roundedRectPath(cx, portY, 48, 30, 9));
+      } else {
+        face.holes.push(roundedRectPath(cx, portY, 36, 26, 10));
+        padFace.holes.push(roundedRectPath(cx, portY, 36, 26, 10));
+      }
+    }
+
+    const upperBandRibs = mainJournalX.map((x) =>
+      new BoxGeometry(7, 28, 5).translate(x, headTop - 16, high + side * 2),
     );
-    return merge(alongX(outline, blockLength), ...ports);
-  });
-  add("head", merge(...flare), alloy);
-  add(
-    "head",
-    merge(
-      ...[-1, 1].map((end) =>
-        new BoxGeometry(7, headTop - base - 5, headWidth - 14).translate(
-          end * (blockLength / 2 - 3.5),
-          (headTop + base + 5) / 2,
-          0,
+    const studBosses = cylinders.flatMap((cylinder) => {
+      const cx = cylinderX(cylinder);
+      const offsets = side > 0 ? [-31, 31] : [-23, 23];
+      return offsets.flatMap((dx) =>
+        [-1, 1].map((dy) =>
+          new CylinderGeometry(4.5, 5, 5, 12)
+            .rotateX(Math.PI / 2)
+            .translate(cx + dx, portY + dy * (side > 0 ? 18 : 16), high + side * 4.5),
         ),
-      ),
-    ),
-    alloy,
+      );
+    });
+
+    const lower = alongX(outline, blockLength, 0, [], 1);
+    const wall = new ExtrudeGeometry(face, {
+      depth: 7,
+      bevelEnabled: false,
+      curveSegments: 16,
+    }).translate(0, 0, high - (side > 0 ? 7 : 0));
+    const manifoldPad = new ExtrudeGeometry(padFace, {
+      depth: 4,
+      bevelEnabled: false,
+      curveSegments: 16,
+    }).translate(0, 0, side > 0 ? high : high - 4);
+    const upperLip = new BoxGeometry(blockLength - 8, 8, 5).translate(
+      0,
+      headTop - 4,
+      high + side * 2,
+    );
+
+    return merge(lower, wall, manifoldPad, upperLip, ...upperBandRibs, ...studBosses);
+  });
+
+  const frontTimingChest = (() => {
+    const startX = -blockLength / 2;
+    const endX = startX - timingExtend;
+    const chestHalfZ = headWidth / 2;
+    const sideWalls = [-1, 1].map((side) => {
+      const stations: ReadonlyArray<readonly [x: number, halfLow: number, halfHigh: number]> = [
+        [endX + 2, 58, 82],
+        [endX + 12, 62, 88],
+        [startX, upperWidth / 2 + 2, chestHalfZ],
+      ];
+      const rings: Array<Array<Point3>> = stations.map(([x, lowZ, highZ]) => [
+        [x, base, side * (lowZ - 8)],
+        [x, base, side * lowZ],
+        [x, base + 34, side * highZ],
+        [x, headTop, side * highZ],
+        [x, headTop, side * (highZ - 8)],
+        [x, base + 36, side * (highZ - 8)],
+      ]);
+      return loftRings(side > 0 ? rings : rings.map((r) => [...r].reverse()), true, true);
+    });
+
+    const frontFaceOutline: ReadonlyArray<Point> = [
+      [base, -58],
+      [base + 34, -82],
+      [headTop, -82],
+      [headTop, 82],
+      [base + 34, 82],
+      [base, 58],
+    ];
+    const vanosOpening: ReadonlyArray<Point> = [
+      [headTop - 42, exhaustBank.cam.z - 22],
+      [headTop - 4, exhaustBank.cam.z - 22],
+      [headTop - 4, intakeBank.cam.z + 22],
+      [headTop - 42, intakeBank.cam.z + 22],
+    ];
+    const statOpening = arc([base + 24, 14], 18, 0, Math.PI * 2, 20);
+    const frontFace = alongX(frontFaceOutline, 8, endX + 4, [vanosOpening, statOpening], 1);
+    const statPad = new RoundedBoxGeometry(10, 44, 58, 2, 4).translate(endX + 2, base + 24, 14);
+    const topRim = frame(
+      blockLength + timingExtend,
+      headWidth,
+      8,
+      16,
+      7,
+      headTop - 7,
+      -timingExtend / 2,
+    );
+    return merge(...sideWalls, frontFace, statPad, topRim);
+  })();
+
+  const rearEndPlate = new BoxGeometry(8, headTop - base - 5, headWidth - 14).translate(
+    blockLength / 2 - 4,
+    (headTop + base + 5) / 2,
+    0,
   );
+
+  add("head", merge(...flare, frontTimingChest, rearEndPlate), alloy);
 
   const ledges = [intakeBank, exhaustBank].flatMap(({ cam }) =>
     mainJournalX.map((x) => {
@@ -253,120 +389,211 @@ export function buildHead({ variant, finishes, add }: Assembly) {
 export function buildPan({ finishes, add }: Assembly) {
   const alloy = finishes.finish("oil-pan", "aluminium", true);
   const top = skirtBottom - 2.4;
-  add("oil-pan", frame(blockLength, skirtWidth, 15, 14, 9, top - 9), alloy);
+  add("oil-pan", frame(blockLength + 4, skirtWidth + 4, 17, 15, 9, top - 9), alloy);
 
   const gasket = add(
     "oil-pan",
-    frame(blockLength, skirtWidth, 11, 14, 2.4, top),
+    frame(blockLength - 4, skirtWidth - 4, 11, 14, 2.4, top),
     finishes.finish("oil-pan", "gasket"),
   );
 
-  const shallow = -92;
-  const deep = -158;
-  const wall = 6;
+  const shallow = -114;
+  const deep = -185;
   const half = blockLength / 2 - 6;
-  const step = -60;
-  const side: ReadonlyArray<readonly [number, number]> = [
-    [-half, top - 4],
-    [-half, shallow - 40],
-    [-half + 14, deep],
-    [step - 30, deep],
-    [step + 12, shallow],
-    [half, shallow],
-    [half, top - 4],
+
+  const panStations: ReadonlyArray<
+    readonly [x: number, floorY: number, bottomZ: number, topZ: number]
+  > = [
+    [-half, top - 18, 48, 84],
+    [-half + 12, shallow + 8, 56, 88],
+    [-half + 28, shallow, 60, 89],
+    [-120, shallow, 60, 89],
+    [16, shallow, 62, 89],
+    [42, shallow - 6, 66, 89],
+    [62, -138, 70, 89],
+    [80, -168, 72, 89],
+    [102, deep, 70, 89],
+    [176, deep, 68, 89],
+    [244, deep + 4, 64, 89],
+    [266, deep + 22, 58, 88],
+    [half, top - 24, 52, 86],
   ];
-  const profile = new Shape(side.map(([x, y]) => new Vector2(x, y)));
-  const sides = [-1, 1].map((face) =>
-    new ExtrudeGeometry(profile, { depth: wall, bevelEnabled: false }).translate(
-      0,
-      0,
-      face * (skirtWidth / 2 - 12) - wall / 2,
-    ),
-  );
-  const floor = side.slice(0, -1).flatMap(([x, y], index) => {
-    const next = side[index + 1];
-    if (!next) {
-      return [];
+
+  const panRing = (x: number, floorY: number, bottomZ: number, topZ: number): Array<Point3> => {
+    const pts: Array<Point3> = [];
+    const midY = (top - 8 + floorY) * 0.5;
+    const segments = 16;
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const angle = t * Math.PI;
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const z = Math.sign(c) * Math.abs(c) ** 0.72 * (bottomZ + (topZ - bottomZ) * (1 - s));
+      const y = top - 8 - s ** 0.78 * (top - 8 - floorY);
+      pts.push([x, y, z]);
     }
-    const length = Math.hypot(next[0] - x, next[1] - y);
-    return [
-      new BoxGeometry(length + wall, wall, skirtWidth - 22)
-        .rotateZ(Math.atan2(next[1] - y, next[0] - x))
-        .translate((x + next[0]) / 2, (y + next[1]) / 2, 0),
-    ];
-  });
-  add("oil-pan", merge(...sides, ...floor), alloy);
+    pts.push(
+      [x, top - 8, -(topZ - 6)],
+      [x, midY * 0.35 + (top - 8) * 0.65, 0],
+      [x, top - 8, topZ - 6],
+    );
+    return pts;
+  };
+
+  const panShell = loftRings(
+    panStations.map(([x, fy, bz, tz]) => panRing(x, fy, bz, tz)),
+    true,
+    true,
+  );
+
+  const flangeBolts = Array.from({ length: 11 }, (_, index) => {
+    const x = -half + 12 + (index / 10) * (blockLength - 36);
+    return [-1, 1].map((side) =>
+      new CylinderGeometry(7.5, 9, 10, 12).translate(x, top - 5, side * 98),
+    );
+  }).flat();
+
+  const shallowRibs = [-22, 22].map((z) =>
+    new RoundedBoxGeometry(270, 6, 5, 1, 1.5).translate(-120, shallow - 2, z),
+  );
+  const bowlSideRibs = [-1, 1].flatMap((side) =>
+    [112, 152, 192, 232].map((x) => {
+      const before = [...panStations].reverse().find(([stationX]) => stationX <= x);
+      const after = panStations.find(([stationX]) => stationX >= x);
+      if (!before || !after) {
+        throw new Error("Oil-pan rib lies outside the casting stations");
+      }
+      const fraction = before[0] === after[0] ? 0 : (x - before[0]) / (after[0] - before[0]);
+      const interpolate = (from: number, to: number) => from + (to - from) * fraction;
+      const ring = panRing(
+        x,
+        interpolate(before[1], after[1]),
+        interpolate(before[2], after[2]),
+        interpolate(before[3], after[3]),
+      );
+      const surface = side > 0 ? ring.slice(1, 8) : ring.slice(9, 16);
+      const outline: ReadonlyArray<Point> = [
+        ...surface.map(([, y, z]): Point => [y + 1, z - side]),
+        ...[...surface].reverse().map(([, y, z]): Point => [y - 3, z + side * 3]),
+      ];
+      return alongX(outline, 5, x, [], 0.35);
+    }),
+  );
+  const drainBoss = new CylinderGeometry(13.5, 15.5, 12, 18)
+    .rotateX(Math.PI / 2)
+    .translate(186, deep + 24, -76);
+  const dipstickBoss = new CylinderGeometry(11.5, 13.5, 14, 16)
+    .rotateX(Math.PI / 2)
+    .translate(14, top - 16, 88);
+  const sensorFlange = merge(
+    new CylinderGeometry(28, 30, 6, 28).translate(178, deep - 3, 0),
+    ...[0, 1, 2].map((i) => {
+      const a = (i / 3) * Math.PI * 2;
+      return new CylinderGeometry(3.5, 3.5, 10, 10).translate(
+        178 + Math.cos(a) * 23,
+        deep - 6,
+        Math.sin(a) * 23,
+      );
+    }),
+  );
+
   add(
     "oil-pan",
-    new CylinderGeometry(9, 9, 10, 6).translate(-170, deep - 6, -40),
+    merge(panShell, ...flangeBolts, ...shallowRibs, drainBoss, dipstickBoss, sensorFlange),
+    alloy,
+  ).name = "Oil pan casting";
+  add("oil-pan", merge(...bowlSideRibs), alloy).name = "Oil pan cast side ribs";
+  add(
+    "oil-pan",
+    new CylinderGeometry(9.5, 9.5, 10, 6).rotateX(Math.PI / 2).translate(186, deep + 24, -84),
     finishes.finish("oil-pan", "dark"),
   );
   return { gasket, gasketLift: panGasketLift };
 }
 
-export function buildCover({ finishes, add }: Assembly) {
+export function buildCover(assembly: Assembly) {
+  const { finishes, add } = assembly;
   const plastic = finishes.finish("valve-cover", "plastic", true);
-  const rubber = finishes.finish("valve-cover", "gasket");
   const rim = headTop + 3.5;
-  const outer = frame(blockLength, headWidth, 5, 16, 3.5, headTop);
-  const well = frame(blockLength - 74, 34, 4, 15, 3.5, headTop + 11);
-  const gasket = add("valve-cover", merge(outer, well), rubber);
+  const seals = buildCoverGasket(assembly);
 
-  add("valve-cover", frame(blockLength, headWidth, 10, 16, 8, rim), plastic);
-  const roof = (side: number): ReadonlyArray<Point> => [
-    [rim + 4, side * (headWidth / 2 - 1)],
-    [rim + 28, side * (headWidth / 2 - 6)],
-    [rim + 42, side * 66],
-    [rim + 42, side * 40],
-    [rim + 22, side * 21],
-    [rim + 10, side * 21],
-    [rim + 10, side * 16],
-    [rim + 26, side * 16],
-    [rim + 47, side * 37],
-    [rim + 47, side * 68],
-    [rim + 32, side * (headWidth / 2)],
-    [rim + 4, side * (headWidth / 2 + 3)],
-  ];
-  add("valve-cover", merge(...[-1, 1].map((side) => alongX(roof(side), blockLength - 6))), plastic);
-  const valley = roundedRectangle(blockLength - 6, 42, 6);
+  const outerLength = blockLength + timingExtend;
+  const outerCentreX = -timingExtend / 2;
+
+  add("valve-cover", frame(outerLength, headWidth, 10, 18, 9, rim, outerCentreX), plastic);
+
+  const buildBankLoft = (z0: number, z1: number, peak: number, power: number) => {
+    const stations: ReadonlyArray<readonly [x: number, scaleY: number, inset: number]> = [
+      [-264, 1.0, 0],
+      [-210, 1.0, 0],
+      [0, 1.0, 0],
+      [230, 1.0, 0],
+      [262, 0.94, 3],
+      [276, 0.74, 8],
+      [284, 0.36, 15],
+    ];
+    const rings: Array<Array<Point3>> = stations.map(([x, sy, inset]) => {
+      const arch = sampleArchRing(
+        z0 + inset * 0.4,
+        z1 - inset * 0.6,
+        rim + 6,
+        rim + 6 + (peak - 6) * sy,
+        power,
+        16,
+      );
+      return arch.map(([y, z]) => [x, y, z]);
+    });
+    return loftRings(rings, true, true);
+  };
+
+  const intakeBankShell = buildBankLoft(18, headWidth / 2 - 1, 56, 0.62);
+  const exhaustBankShell = buildBankLoft(-(headWidth / 2 - 1), -18, 53, 0.88);
+
+  const valley = roundedRectangle(blockLength - 18, 42, 6, 9);
   add("valve-cover", plate(valley, boreHoles(13), 5, rim + 10), plastic);
+
+  const vanosStations: ReadonlyArray<
+    readonly [x: number, peakY: number, halfZ: number, power: number]
+  > = [
+    [-332, rim + 42, 72, 0.78],
+    [-326, rim + 54, 83, 0.72],
+    [-318, rim + 61, 89, 0.68],
+    [-306, rim + 64, 91, 0.66],
+    [-292, rim + 64, 92, 0.65],
+    [-276, rim + 60, 92, 0.65],
+    [-258, rim + 56, 92, 0.65],
+  ];
+  const vanosDome = loftRings(
+    vanosStations.map(([x, peakY, halfZ, power]) =>
+      sampleArchRing(-halfZ, halfZ, rim + 6, peakY, power, 20).map(([y, z]) => [x, y, z]),
+    ),
+    true,
+    true,
+  );
+
+  const fillerX = -178;
+  const fillerZ = 56;
+  const fillerNeck = new CylinderGeometry(22, 26, 12, 24).translate(fillerX, rim + 56, fillerZ);
+  const fillerCap = merge(
+    new RoundedBoxGeometry(44, 15, 46, 3, 8).translate(fillerX, rim + 67, fillerZ),
+    new RoundedBoxGeometry(32, 4.5, 11, 2, 2).translate(fillerX, rim + 76, fillerZ),
+  );
+
+  const breatherPort = new CylinderGeometry(10, 11.5, 34, 18)
+    .rotateZ(Math.PI / 2)
+    .rotateY(-0.55)
+    .rotateZ(-0.22)
+    .translate(-blockLength / 2 + 8, rim + 26, headWidth / 2 - 4);
+
   add(
     "valve-cover",
-    merge(
-      ...[-1, 1].flatMap((end) =>
-        [-1, 1].map((side) =>
-          alongX(
-            [
-              [rim + 4, side * 18],
-              [rim + 24, side * 18],
-              [rim + 44, side * 38],
-              [rim + 44, side * 67],
-              [rim + 30, side * (headWidth / 2 - 3)],
-              [rim + 4, side * (headWidth / 2 - 3)],
-            ],
-            5,
-            end * (blockLength / 2 - 5.5),
-          ),
-        ),
-      ),
-    ),
+    merge(intakeBankShell, exhaustBankShell, vanosDome, fillerNeck, fillerCap, breatherPort),
     plastic,
   );
-  add(
-    "valve-cover",
-    merge(
-      ...[-1, 1].flatMap((side) =>
-        Array.from({ length: 6 }, (_, index) =>
-          new CylinderGeometry(5.5, 5.5, 9, 6).translate(
-            (index - 2.5) * 108,
-            rim + 11,
-            side * (headWidth / 2 - 4),
-          ),
-        ),
-      ),
-    ),
-    finishes.finish("valve-cover", "steel"),
-  );
-  add("valve-cover", new CylinderGeometry(21, 23, 15, 32).translate(-190, rim + 52, 53), plastic);
-  return { gasket, gasketLift: coverGasketLift };
+
+  coverDetails(assembly);
+  return {
+    ...seals,
+    gasketLift: coverGasketLift,
+  };
 }

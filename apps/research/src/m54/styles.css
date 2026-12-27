@@ -71,10 +71,50 @@
   border-block-end: 1px solid var(--m54-rule);
 }
 .m54-canvas {
+  position: relative;
   grid-area: 1 / 1;
   min-block-size: 0;
   min-inline-size: 0;
   overflow: hidden;
+}
+.m54-inspection {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--m54-rule);
+  border-radius: 0.4rem;
+  background: var(--theme-bg);
+  font-size: 0.8rem;
+}
+.m54-inspection p {
+  margin-block: 0.35rem 0.6rem;
+}
+.m54-annotations {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.m54-marker {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  max-inline-size: 13rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--theme-highlight);
+  border-radius: 0.25rem;
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font: 500 0.75rem/1.3 var(--font-sans);
+}
+.m54-marker::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.3rem;
+  inset-inline-start: -0.3rem;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: var(--theme-highlight);
 }
 .m54-canvas canvas {
   display: block;
@@ -132,6 +172,10 @@
 }
 .m54-button:hover {
   border-color: var(--theme-highlight);
+}
+.m54-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .m54-button[aria-pressed="true"] {
   background: var(--theme-panel-sunken);

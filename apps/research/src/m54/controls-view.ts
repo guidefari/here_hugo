@@ -7,7 +7,7 @@ import type { StudyModel } from "./study-model";
 
 type Builder = HtmlBuilder<StudyMessage>;
 
-export function controlsView(model: StudyModel, h: Builder) {
+export function controlsView(model: StudyModel, h: Builder, inspectionActive = false) {
   return h.div.class("m54-controls").children(
     cycleView(model, h),
     h.div.class("m54-control-row").children(
@@ -19,6 +19,7 @@ export function controlsView(model: StudyModel, h: Builder) {
           h.button
             .attr("type", "button")
             .class("m54-button is-primary")
+            .attr("disabled", inspectionActive ? "" : undefined)
             .on("click", () => StudyMessage.ClickedPlay())
             .children(model.playing ? "Pause" : "Play"),
           speeds.map(({ rpm, label }) =>
@@ -27,6 +28,7 @@ export function controlsView(model: StudyModel, h: Builder) {
               .attr("type", "button")
               .class("m54-button")
               .attr("aria-pressed", model.rpm === rpm ? "true" : "false")
+              .attr("disabled", inspectionActive ? "" : undefined)
               .on("click", () => StudyMessage.ClickedSpeed({ rpm }))
               .children(label),
           ),
@@ -39,6 +41,7 @@ export function controlsView(model: StudyModel, h: Builder) {
           .attr("min", "0")
           .attr("max", "100")
           .attr("step", "1")
+          .attr("disabled", inspectionActive ? "" : undefined)
           .value(String(Math.round(model.explode * 100)))
           .on("input", ({ value }) =>
             StudyMessage.ChangedExplode({ explode: Number(value) / 100 }),
@@ -48,6 +51,7 @@ export function controlsView(model: StudyModel, h: Builder) {
         .attr("type", "button")
         .class("m54-button")
         .attr("aria-pressed", model.cutaway ? "true" : "false")
+        .attr("disabled", inspectionActive ? "" : undefined)
         .on("click", () => StudyMessage.ClickedCutaway())
         .children("Cutaway"),
       h.div

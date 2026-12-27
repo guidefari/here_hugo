@@ -11,7 +11,7 @@ export const systemParts: ReadonlyArray<Part> = [
       "Timing comes from four sensors: a Hall crankshaft sensor reading a 58-tooth wheel with a two-tooth gap at the rear of the block, Hall sensors on both camshafts at the front of the head, and two knock sensors bolted under the intake manifold that retard a knocking cylinder in 3-degree steps.",
     ],
     tryThis:
-      "Leave the cutaway on and watch the plug tips as the engine turns. Each tip flashes right at top dead centre as its cylinder switches from compression to power.",
+      "The inspection view lifts the coils straight out of the central plug wells, leaving the valve cover fitted. The connector sockets and ignition cable duct face the exhaust side, opposite the oil filler. The rail on the intake side is the fuel rail, not the ignition loom.",
     seal: "Each coil boot seals the top of the spark plug well, while the valve cover's inner plug-well gaskets keep oil out from below. Both camshaft sensors seal into the front of the head with 17×3 O-rings, and the intake VANOS solenoid needs a new sealing ring whenever it comes out for access.",
     failures: [
       {
@@ -143,7 +143,14 @@ export const systemParts: ReadonlyArray<Part> = [
         source: "catSensors",
       },
     ],
-    sources: ["bmwMs43", "bmwX5Engine", "tisPlugs", "tisFiring", "catCoilsLate"],
+    sources: [
+      "bmwMs43",
+      "bmwX5Engine",
+      "tisPlugs",
+      "tisFiring",
+      "catCoilsLate",
+      "tisIgnitionHarness",
+    ],
   },
   {
     id: "vanos",

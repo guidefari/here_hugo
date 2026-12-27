@@ -6,15 +6,21 @@ import type { EngineSelection, Evidence, Note, Part, PartId, Tool } from "./part
 import { sources } from "./sources";
 import type { SourceId } from "./sources";
 import type { StudyMessage } from "./study-model";
+import { inspectionView } from "./inspection-view";
 
 type Builder = HtmlBuilder<StudyMessage>;
 
-export function panelView(selection: EngineSelection, variant: VariantId, h: Builder) {
+export function panelView(
+  selection: EngineSelection,
+  variant: VariantId,
+  h: Builder,
+  inspectionOpen = true,
+) {
   switch (selection._tag) {
     case "Overview":
       return overviewView(variant, h);
     case "Part":
-      return partView(selection.part, selection.index, h);
+      return partView(selection.part, selection.index, h, inspectionOpen);
     case "Missing":
       return h.article
         .key("missing")
@@ -151,7 +157,7 @@ function sizesView(selected: VariantId, h: Builder) {
     );
 }
 
-function partView(part: Part, index: number, h: Builder) {
+function partView(part: Part, index: number, h: Builder, inspectionOpen: boolean) {
   const previous = parts[index - 1];
   const next = parts[index + 1];
   const cited: ReadonlyArray<Evidence> = [
@@ -166,6 +172,7 @@ function partView(part: Part, index: number, h: Builder) {
     h.a.class("m54-back").attr("href", engineHref).children("Whole engine"),
     h.h1.children(part.name),
     h.p.class("m54-lede").children(part.summary),
+    inspectionView(part.id, inspectionOpen, h),
     part.job.map((text) => h.p.key(text).children(text)),
     h.aside
       .class("m54-try")

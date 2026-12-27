@@ -24,6 +24,7 @@ const finishes = {
   brass: { color: "#bfa04c", metalness: 0.82, roughness: 0.36 },
   exhaust: { color: "#7f6c5c", metalness: 0.66, roughness: 0.54 },
   coolant: { color: "#3e88b8", metalness: 0.1, roughness: 0.35 },
+  dipstick: { color: "#b6342a", metalness: 0.08, roughness: 0.45 },
 } as const;
 
 export type Finish = keyof typeof finishes;

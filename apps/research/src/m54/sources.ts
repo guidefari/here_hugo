@@ -22,6 +22,19 @@ const tisSaloon = (path: string, title: string) => ({
 });
 
 export const sources = {
+  tisIgnitionHarness: tisSaloon(
+    "2_repair_instructions/12__engine_electrical_system_(m54)/51__engine_wiring_loom/2_ra__replacing_wiring_harness_section_for_ignition_coils_(m54)/",
+    "ignition-coil harness and cable-duct routing, E46 320i M54",
+  ),
+  tisCylinderHeadCover: tisSaloon(
+    "2_repair_instructions/11__engine_(m54)/12__cylinder_head_with_cover/1_ra__removing_and_installing_sealing_cylinder_head_cover_(m52tu___m54___m56)/",
+    "cylinder-head cover removal and sealing, E46 320i M54",
+  ),
+  earlyCoverGasket: {
+    title: "Elring early M54 gasket set: outer seal and two three-well strips (11129070990)",
+    href: "https://www.bimmerworld.com/Engine/Gaskets/Valve-Cover-Gasket-Set-OEM-Elring-11129070990.html",
+    kind: "Component supplier photograph",
+  },
   bmwE46Engines: {
     title: "BMW Technical Training ST034: E46 Engines (M52TU and M54)",
     href: `${training}/ST034%20E46%20Complete%20Vehicle/9%20Engines.pdf`,

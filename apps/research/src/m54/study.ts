@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { controlsView } from "./controls-view";
+import { inspectionFor } from "./inspection-view";
 import { wrap } from "./engine";
 import { panelView } from "./panel-view";
 import { engineSelection } from "./parts";
@@ -24,6 +25,7 @@ export const EngineStudy = Html.component({
     rpm: 6,
     explode: 0,
     cutaway: true,
+    inspectionOpen: true,
   }),
   update: {
     ReportedStage: ($, { report }) =>
@@ -39,10 +41,20 @@ export const EngineStudy = Html.component({
     ClickedSpeed: ($, { rpm }) => $.evolve({ rpm, playing: true }),
     ClickedCutaway: ($) => $.evolve({ cutaway: !$.model.cutaway }),
     ClickedVariant: ($, { variant }) => $.evolve({ variant }),
+    ClickedInspection: ($) => $.evolve({ inspectionOpen: !$.model.inspectionOpen }),
   },
   view: (h, model) => {
     const selection = engineSelection(h.props.path);
     const { variant, crank, playing, rpm, explode, cutaway } = model;
+    const part = selection._tag === "Part" ? selection.part.id : null;
+    const inspection = inspectionFor(part, model.inspectionOpen);
+    const inspectionActive = inspection !== "Assembled";
+    const visibleModel = {
+      ...model,
+      playing: !inspectionActive && playing,
+      explode: inspectionActive ? 0 : explode,
+      cutaway: !inspectionActive && cutaway,
+    };
     return h.div.class("m54-study").children(
       h.section
         .class("m54-stage")
@@ -50,13 +62,14 @@ export const EngineStudy = Html.component({
         .children(
           h.div.class("m54-canvas").onMount(
             EngineStage({
-              part: selection._tag === "Part" ? selection.part.id : null,
+              part,
               variant,
               crank,
-              playing,
+              playing: visibleModel.playing,
               rpm,
-              explode,
-              cutaway,
+              explode: visibleModel.explode,
+              cutaway: visibleModel.cutaway,
+              inspection,
             }).pipe(Mount.map((report) => StudyMessage.ReportedStage({ report }))),
           ),
           model.stage === "Ready"
@@ -69,9 +82,11 @@ export const EngineStudy = Html.component({
                     ? "Building the engine…"
                     : "The 3D model needs WebGL, which this browser could not start. The notes and parts lists still work.",
                 ),
-          controlsView(model, h),
+          controlsView(visibleModel, h, inspectionActive),
         ),
-      h.div.class("m54-panel").children(panelView(selection, model.variant, h)),
+      h.div
+        .class("m54-panel")
+        .children(panelView(selection, model.variant, h, model.inspectionOpen)),
     );
   },
 });

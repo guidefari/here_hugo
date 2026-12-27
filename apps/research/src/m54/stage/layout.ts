@@ -117,15 +117,15 @@ export const focuses: Readonly<Record<PartId, Focus>> = {
     company: ["crankshaft", "camshafts"],
   },
   "valve-cover": {
-    target: [0, 365, 0],
-    direction: [-0.7, 0.65, 1],
-    radius: 300,
-    company: ["ignition"],
+    target: [0, 390, 0],
+    direction: [-0.45, 0.9, -1],
+    radius: 325,
+    company: ["ignition", "head"],
   },
   ignition: {
-    target: [-30, 315, 0],
-    direction: [-0.65, 0.55, 1],
-    radius: 325,
+    target: [-30, 405, 0],
+    direction: [-0.45, 0.85, -1],
+    radius: 315,
     company: ["valve-cover", "head", "pistons"],
   },
   vanos: {

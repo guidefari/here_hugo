@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, Shape, Vector2 } from "three";
+import { CylinderGeometry, ExtrudeGeometry, Group, Shape, Vector2 } from "three";
 import { cylinders, firingAngle, pinHeight } from "../engine";
 import type { Assembly } from "./assembly";
 import { alongX, arc, merge, rodAlongX, sprocket, turned } from "./geometry";
@@ -82,31 +82,43 @@ function rodGeometry(length: number) {
   const bigEnd = arc([0, 0], 34, 0, Math.PI * 2, 48);
   const smallEnd = arc([length, 0], 17, 0, Math.PI * 2, 32);
   const beam: ReadonlyArray<Point> = [
-    [29, -15],
-    [length - 14, -9],
-    [length - 14, 9],
-    [29, 15],
+    [20, -24],
+    [30, -17],
+    [43, -11],
+    [length - 35, -7],
+    [length - 19, -11],
+    [length - 9, -14],
+    [length - 9, 14],
+    [length - 19, 11],
+    [length - 35, 7],
+    [43, 11],
+    [30, 17],
+    [20, 24],
   ];
-  const web: ReadonlyArray<Point> = [
-    [31, -9],
-    [length - 14, -5],
-    [length - 14, 5],
-    [31, 9],
+  const recess: ReadonlyArray<Point> = [
+    [36, -9],
+    [48, -6],
+    [length - 34, -3.5],
+    [length - 23, -6],
+    [length - 23, 6],
+    [length - 34, 3.5],
+    [48, 6],
+    [36, 9],
+  ];
+  const capOutline: ReadonlyArray<Point> = [
+    ...arc([0, 0], 34, Math.PI / 2, Math.PI * 1.5, 28),
+    [-1, -34],
+    [-1, -24],
+    ...arc([0, 0], 24, Math.PI * 1.5, Math.PI / 2, 24),
+    [-1, 34],
   ];
   return merge(
     alongX(bigEnd, 21, 0, [arc([0, 0], pinRadius + 1.5, 0, Math.PI * 2, 40)], 1),
+    alongX(capOutline, 22, 0, [], 0.6),
     alongX(smallEnd, 21, 0, [arc([length, 0], smallEndRadius, 0, Math.PI * 2, 28)], 1),
-    ...[-1, 1].map((side) => new BoxGeometry(21, 38, 13).translate(0, 0, side * 29.5)),
-    alongX(beam, 7, 0),
-    ...[-1, 1].map((side) =>
-      alongX(
-        side < 0
-          ? [beam[0], beam[1], web[1], web[0]].filter((point) => point !== undefined)
-          : [web[3], web[2], beam[2], beam[3]].filter((point) => point !== undefined),
-        18,
-        0,
-      ),
-    ),
+    ...[-1, 1].map((side) => new CylinderGeometry(8, 9, 31, 16).translate(0, -3, side * 28)),
+    alongX(beam, 5, 0, [], 1),
+    ...[-1, 1].map((side) => alongX(beam, 5, side * 6.5, [recess], 0.7)),
   );
 }
 
@@ -144,7 +156,7 @@ export function buildRods({ variant, finishes, add, group, onTurn }: Assembly) {
 
 export function buildPistons({ variant, finishes, add, group, onTurn }: Assembly) {
   const crown = deckHeight - variant.stroke / 2 - variant.rod;
-  const radius = variant.bore / 2 - 0.6;
+  const radius = variant.bore / 2 - 0.15;
   const land = radius - 0.4;
   const groove = radius - 3.4;
   const grooves = [crown - 6, crown - 11, crown - 17];
@@ -193,26 +205,50 @@ export function buildPistons({ variant, finishes, add, group, onTurn }: Assembly
             (angle) => new Vector2(Math.cos(angle) * (radius - 4), Math.sin(angle) * (radius - 4)),
           ),
       ]);
-      return new ExtrudeGeometry(shape, { depth: 26, bevelEnabled: false })
+      const height = variant.id === "B22" ? 49.5 : 47;
+      return new ExtrudeGeometry(shape, {
+        depth: height - 21,
+        bevelEnabled: false,
+      })
         .rotateX(-Math.PI / 2)
-        .translate(0, crown - 47, 0);
+        .translate(0, crown - height, 0);
     }),
   );
   const bosses = merge(
     ...[-1, 1].map((side) =>
-      alongX(arc([0, 0], 16, 0, Math.PI * 2, 32), 15, side * 20.5, [
+      alongX(arc([0, 0], 16, 0, Math.PI * 2, 32), 13, side * 19, [
         arc([0, 0], smallEndRadius, 0, Math.PI * 2, 24),
       ]),
     ),
   );
   const bridges = merge(
     ...[-1, 1].map((side) =>
-      new BoxGeometry(5, crown - 10, radius * 1.32).translate(side * 26, (crown - 10) / 2, 0),
+      alongX(
+        [
+          [crown - 22, -27],
+          [crown - 8, -28],
+          [crown - 8, 28],
+          [crown - 22, 27],
+          [-17, 15],
+          [-17, -15],
+        ],
+        4,
+        side * 28,
+        [
+          arc([crown - 17, -19], 6, 0, Math.PI * 2, 20),
+          arc([crown - 17, 19], 6, 0, Math.PI * 2, 20),
+          arc([0, 0], 11, 0, Math.PI * 2, 28),
+        ],
+        0.6,
+      ),
     ),
   );
-  const pin = alongX(arc([0, 0], smallEndRadius, 0, Math.PI * 2, 32), 60, 0, [
-    arc([0, 0], 6.5, 0, Math.PI * 2, 24),
-  ]);
+  const pin = alongX(
+    arc([0, 0], smallEndRadius, 0, Math.PI * 2, 32),
+    variant.id === "B22" ? 51 : 60,
+    0,
+    [arc([0, 0], 6.5, 0, Math.PI * 2, 24)],
+  );
   const ring = (y: number, height: number) =>
     turned(
       [
@@ -224,8 +260,11 @@ export function buildPistons({ variant, finishes, add, group, onTurn }: Assembly
       ],
       64,
     );
-  const compressionRings = merge(...grooves.slice(0, 2).map((y) => ring(y, 1.3)));
-  const oilRing = ring(crown - 17, 2.2);
+  const ringHeights = variant.id === "B22" ? [1.2, 1.5] : [1.3, 1.3];
+  const compressionRings = merge(
+    ...grooves.slice(0, 2).map((y, index) => ring(y, ringHeights[index] ?? 1.3)),
+  );
+  const oilRing = ring(crown - 17, variant.id === "B22" ? 2 : 2.2);
 
   for (const cylinder of cylinders) {
     const piston = new Group();

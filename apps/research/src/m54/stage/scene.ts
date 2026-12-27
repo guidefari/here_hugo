@@ -13,9 +13,13 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { createM54Profiler } from "../../../performance/stage-profiler";
 import { cycle, wrap } from "../engine";
+import { parts } from "../parts";
 import type { PartId } from "../parts";
 import { createEngineModel } from "./engine-model";
+import { createInspectionLabels } from "./inspection-labels";
+import { inspectionMarkers } from "./inspection-layout";
 import { explodedOffset, focuses, overviewFocus } from "./layout";
 import { StageReport } from "./settings";
 import type { StageSettings } from "./settings";
@@ -62,6 +66,7 @@ export function createScene(
 
   const camera = new PerspectiveCamera(30, 1, 10, 12_000);
   const controls = new OrbitControls(camera, canvas);
+  const annotations = createInspectionLabels(host, camera);
   controls.enablePan = false;
   controls.enableDamping = !reducedMotion;
   controls.dampingFactor = 0.12;
@@ -81,6 +86,7 @@ export function createScene(
   let previous = performance.now();
   let reported = 0;
   let frame = 0;
+  let benchmarkEpoch: number | null = null;
 
   const goalTarget = new Vector3();
   const goalPosition = new Vector3();
@@ -118,6 +124,9 @@ export function createScene(
   const present = () => {
     const { part } = settings;
     model.prominence((candidate) => {
+      if (settings.inspection === "CoverGasket" && candidate === "head") {
+        return "Solid";
+      }
       if (part === null || candidate === part) {
         return "Solid";
       }
@@ -156,6 +165,26 @@ export function createScene(
     }
   };
 
+  const profiler = createM54Profiler({
+    enabled:
+      import.meta.env.DEV && new URLSearchParams(window.location.search).get("profile") === "1",
+    host,
+    reset: () => {
+      benchmarkEpoch = performance.now();
+      crank = 40;
+      explode = settings.explode;
+      camera.position.copy(goalPosition);
+      controls.target.copy(goalTarget);
+      controls.update();
+      steering = false;
+      settled = true;
+      dirty = true;
+    },
+    stop: () => {
+      benchmarkEpoch = null;
+    },
+  });
+
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     const elapsed = Math.min(now - previous, 60);
@@ -163,7 +192,11 @@ export function createScene(
     const rate = 1 - (1 - cameraEase) ** (elapsed / 16.7);
 
     if (settings.playing) {
-      crank = wrap(crank + (settings.rpm / 60) * 360 * (elapsed / 1000));
+      if (benchmarkEpoch !== null) {
+        crank = wrap(40 + (settings.rpm / 60) * 360 * ((now - benchmarkEpoch) / 1000));
+      } else {
+        crank = wrap(crank + (settings.rpm / 60) * 360 * (elapsed / 1000));
+      }
       dirty = true;
       if (now - reported > reportInterval) {
         reported = now;
@@ -182,15 +215,46 @@ export function createScene(
       return;
     }
     dirty = false;
+    const startedAt = profiler === null ? 0 : performance.now();
     model.turn(crank);
-    model.explode(explode);
-    model.showGases(explode < 0.02 && settings.cutaway && gasParts.has(settings.part));
+    model.explode(explode, settings.inspection);
+    model.showGases(
+      settings.inspection === "Assembled" &&
+        explode < 0.02 &&
+        settings.cutaway &&
+        gasParts.has(settings.part),
+    );
+    const updatedAt = profiler === null ? 0 : performance.now();
     renderer.render(scene, camera);
+    if (profiler !== null) {
+      profiler.record(
+        { start: startedAt, updated: updatedAt, submitted: performance.now() },
+        {
+          implementation: "threejs-typescript",
+          deterministicClock: benchmarkEpoch !== null,
+          variant: settings.variant,
+          part: settings.part,
+          playing: settings.playing,
+          rpm: settings.rpm,
+          cutaway: settings.cutaway,
+          explode,
+          crank,
+          frameId: renderer.info.render.frame,
+          drawCalls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          cameraPosition: camera.position.toArray(),
+          cameraTarget: controls.target.toArray(),
+        },
+      );
+    }
+    annotations.show(settings.inspection, inspectionMarkers(settings.inspection, explode));
   };
 
   const raycaster = new Raycaster();
   const pointer = new Vector2();
-  const partAt = (event: PointerEvent): PartId | undefined => {
+  const partAt = (event: PointerEvent) => {
     const box = canvas.getBoundingClientRect();
     pointer.set(
       ((event.clientX - box.left) / box.width) * 2 - 1,
@@ -204,9 +268,10 @@ export function createScene(
       }
       const { part, material } = owner;
       const removed = (material.clippingPlanes?.length ?? 0) > 0 && point.z > 0;
-      return removed ? [] : [{ part, solid: !material.transparent }];
+      const label = object.name || parts.find((candidate) => candidate.id === part)?.name || part;
+      return removed ? [] : [{ part, label, solid: !material.transparent }];
     });
-    return (hits.find(({ solid }) => solid) ?? hits[0])?.part;
+    return hits.find(({ solid }) => solid) ?? hits[0];
   };
 
   const listening = new AbortController();
@@ -226,7 +291,7 @@ export function createScene(
       pressed = undefined;
       const part = still ? partAt(event) : undefined;
       if (part) {
-        report(StageReport.Picked({ part }));
+        report(StageReport.Picked({ part: part.part }));
       }
     },
     { signal },
@@ -235,7 +300,9 @@ export function createScene(
     "pointermove",
     (event) => {
       if (event.pointerType === "mouse" && event.buttons === 0) {
-        canvas.style.cursor = partAt(event) ? "pointer" : "grab";
+        const hit = partAt(event);
+        canvas.style.cursor = hit ? "pointer" : "grab";
+        canvas.title = hit?.label ?? "Drag to orbit the engine";
       }
     },
     { signal },
@@ -271,11 +338,16 @@ export function createScene(
       if (
         next.part !== last.part ||
         next.variant !== last.variant ||
-        next.cutaway !== last.cutaway
+        next.cutaway !== last.cutaway ||
+        next.inspection !== last.inspection
       ) {
         present();
       }
-      if (next.part !== last.part || next.explode !== last.explode) {
+      if (
+        next.part !== last.part ||
+        next.explode !== last.explode ||
+        next.inspection !== last.inspection
+      ) {
         aim();
       }
     },
@@ -284,6 +356,8 @@ export function createScene(
       listening.abort();
       observer.disconnect();
       controls.dispose();
+      profiler?.dispose();
+      annotations.dispose();
       model.dispose();
       lighting.dispose();
       renderer.dispose();

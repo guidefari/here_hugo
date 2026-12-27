@@ -11,6 +11,8 @@ import { buildBlock, buildCover, buildHead, buildHeadGasket, buildPan } from "./
 import { buildCooling } from "./cooling";
 import { buildExhaust } from "./exhaust";
 import { createFinishes, strokeColours } from "./finishes";
+import type { Inspection } from "./settings";
+import { inspectionPose } from "./inspection-layout";
 import type { Prominence } from "./finishes";
 import { buildFrontEnd } from "./front-end";
 import { buildIgnition } from "./ignition";
@@ -56,7 +58,7 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
   buildChains(assembly);
   const pan = buildPan(assembly);
   const cover = buildCover(assembly);
-  buildIgnition(assembly);
+  const ignition = buildIgnition(assembly);
   buildVanos(assembly);
   buildCooling(assembly);
   buildBreathing(assembly);
@@ -74,7 +76,11 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
     48,
   ).translate(0, 0.5, 0);
   const gases = cylinders.map((cylinder) => {
-    const material = new MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false });
+    const material = new MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    });
     const mesh = new Mesh(gasShape, material);
     mesh.position.x = cylinderX(cylinder);
     mesh.renderOrder = 2;
@@ -94,7 +100,7 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
         material.color.set(strokeColours[strokeAt(cylinder, crank)]);
       }
     },
-    explode: (amount: number) => {
+    explode: (amount: number, inspection: Inspection = "Assembled") => {
       for (const part of explodedParts) {
         const [x, y, z] = explodedOffset[part];
         assembly.group(part).position.set(x * amount, y * amount, z * amount);
@@ -102,6 +108,11 @@ export function createEngineModel(variantId: VariantId, clip: Plane) {
       pan.gasket.position.y = (pan.gasketLift - explodedOffset["oil-pan"][1]) * amount;
       cover.gasket.position.y = (cover.gasketLift - explodedOffset["valve-cover"][1]) * amount;
       explode(amount);
+      const { coverLift, coilsLift } = inspectionPose(inspection, amount);
+      assembly.group("valve-cover").position.y += coverLift;
+      cover.gasket.position.y -= coverLift;
+      ignition.setAccess(coilsLift, coverLift);
+      cover.highlight(inspection === "CoverGasket");
     },
     cutaway: finishes.setCutaway,
     prominence: (rule: (part: PartId) => Prominence) => finishes.setProminence(rule),

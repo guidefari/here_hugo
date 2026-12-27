@@ -8,6 +8,7 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { cylinders } from "../engine";
 import type { Assembly } from "./assembly";
 import { chainPath, chainPitch } from "./chain-path";
@@ -40,49 +41,67 @@ export function buildOilCircuit({
   const jetsGroup = new Group();
   root.add(housingGroup, pumpGroup, jetsGroup);
 
-  const filterX = -214;
-  const filterY = 122;
-  const filterZ = 104;
-  add(
-    "oil-circuit",
-    merge(
-      new BoxGeometry(78, 92, 24).translate(filterX, filterY - 12, 74),
-      new CylinderGeometry(43, 43, 108, 28).translate(filterX, filterY + 12, filterZ),
-    ),
-    alloy,
-    housingGroup,
+  const filterX = -260;
+  const filterY = 166;
+  const filterZ = 122;
+
+  const ofhBase = new RoundedBoxGeometry(74, 84, 34, 2, 4).translate(
+    filterX + 10,
+    filterY - 14,
+    82,
   );
-  add(
+  const ofhBowl = new CylinderGeometry(39, 37, 84, 28).translate(filterX, filterY + 2, filterZ);
+  const ofhAltBracket = merge(
+    new RoundedBoxGeometry(88, 30, 48, 2, 4).translate(-256, 114, 92),
+    new BoxGeometry(16, 42, 30).translate(-286, 88, 102),
+    new BoxGeometry(16, 42, 30).translate(-226, 88, 102),
+  );
+  const ofhMesh = add("oil-circuit", merge(ofhBase, ofhBowl, ofhAltBracket), alloy, housingGroup);
+  ofhMesh.name = "Oil filter housing, front intake side";
+
+  const capRibs = Array.from({ length: 12 }, (_, index) => {
+    const angle = (index / 12) * Math.PI * 2;
+    return new BoxGeometry(4, 16, 6)
+      .rotateY(-angle)
+      .translate(filterX + Math.cos(angle) * 41, filterY + 52, filterZ + Math.sin(angle) * 41);
+  });
+  const capMesh = add(
     "oil-circuit",
     merge(
-      new CylinderGeometry(45, 45, 22, 28).translate(filterX, filterY + 76, filterZ),
-      new CylinderGeometry(19, 19, 12, 6).translate(filterX, filterY + 92, filterZ),
+      new CylinderGeometry(42, 42, 22, 28).translate(filterX, filterY + 55, filterZ),
+      new CylinderGeometry(34, 41, 8, 28).translate(filterX, filterY + 69, filterZ),
+      new CylinderGeometry(18, 18, 12, 6).translate(filterX, filterY + 78, filterZ),
+      ...capRibs,
     ),
     plastic,
     housingGroup,
   );
+  capMesh.name = "Oil filter cap (36 mm hex)";
+
   add(
     "oil-circuit",
-    new TorusGeometry(43, 2, 8, 28).rotateX(Math.PI / 2).translate(filterX, filterY + 65, filterZ),
+    new TorusGeometry(39.5, 1.5, 8, 28)
+      .rotateX(Math.PI / 2)
+      .translate(filterX, filterY + 45, filterZ),
     gasketSide,
     housingGroup,
   );
   add(
     "oil-circuit",
     merge(
-      new CylinderGeometry(8, 8, 20, 6)
+      new CylinderGeometry(7.5, 7.5, 18, 6)
         .rotateX(Math.PI / 2)
-        .translate(filterX + 18, filterY - 38, filterZ + 22),
-      new CylinderGeometry(7, 7, 16, 12)
+        .translate(filterX + 18, filterY - 26, filterZ + 28),
+      new CylinderGeometry(6.5, 6.5, 14, 12)
         .rotateX(Math.PI / 2)
-        .translate(filterX - 18, filterY - 38, filterZ + 20),
+        .translate(filterX - 18, filterY - 26, filterZ + 26),
     ),
     brass,
     housingGroup,
   );
   const housingGasket = add(
     "oil-circuit",
-    new BoxGeometry(74, 88, 3).translate(filterX, filterY - 12, 61),
+    new BoxGeometry(70, 78, 3).translate(filterX + 10, filterY - 14, 65),
     gasketSide,
     housingGroup,
   );
@@ -116,14 +135,16 @@ export function buildOilCircuit({
 
   const pickupCurve = new CatmullRomCurve3([
     new Vector3(pumpX + 42, pumpY - 12, 0),
-    new Vector3(pumpX + 48, -124, 0),
-    new Vector3(-168, -142, 0),
+    new Vector3(-112, -102, 0),
+    new Vector3(40, -104, 0),
+    new Vector3(112, -146, 0),
+    new Vector3(180, -165, 0),
   ]);
   add(
     "oil-circuit",
     merge(
       new TubeGeometry(pickupCurve, 18, 9.5, 12, false),
-      new CylinderGeometry(28, 34, 14, 24).translate(-156, -146, 0),
+      new CylinderGeometry(28, 34, 14, 24).translate(180, -169, 0),
     ),
     dark,
     pumpGroup,

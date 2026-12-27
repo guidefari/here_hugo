@@ -3,6 +3,9 @@ import { UiSchema } from "effect/ui";
 import { VariantId } from "../engine";
 import { PartId } from "../parts";
 
+export const Inspection = Schema.Literals(["Assembled", "CoverGasket", "Coils"]);
+export type Inspection = typeof Inspection.Type;
+
 export const StageSettings = Schema.Struct({
   part: Schema.NullOr(PartId),
   variant: VariantId,
@@ -11,6 +14,7 @@ export const StageSettings = Schema.Struct({
   rpm: Schema.Number,
   explode: Schema.Number,
   cutaway: Schema.Boolean,
+  inspection: Inspection,
 });
 export type StageSettings = typeof StageSettings.Type;
 

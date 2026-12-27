@@ -992,14 +992,14 @@ export const coreParts: ReadonlyArray<Part> = [
   },
   {
     id: "valve-cover",
-    name: "Valve cover",
-    summary: "Keeps oil in the head, and is where most first leaks appear.",
+    name: "Valve / tappet cover and gasket",
+    summary: "The cover, its outer gasket and the seals around the six plug wells.",
     job: [
       "The cover closes the top of the engine over the camshafts. Inside it, a labyrinth separates oil droplets from crankcase fumes before those fumes go back to the intake.",
-      "It has two seals: one around the outer edge, and one around the spark plug wells in the middle.",
+      "On the early cover shown here, one outer gasket seals the cover to the cylinder head. Two separate three-well seal strips keep valvetrain oil out of the six spark plug wells. These are not the head gasket below the head.",
     ],
     tryThis:
-      "Explode the engine and look at the orange outline. The inner loop is the one that keeps oil off the ignition coils.",
+      "The inspection view lifts the cover but leaves the gaskets on their mating lands. Orange highlights the outer perimeter and the two three-well strips. Use Seat tappet cover to close the joint; real gaskets are black rubber.",
     seal: "A set of moulded rubber gaskets, held by fifteen nuts that each sit on a washer and a rubber seal. The rubber grips, not the nut, so more torque does not cure a leak.",
     failures: [
       {
@@ -1084,6 +1084,12 @@ export const coreParts: ReadonlyArray<Part> = [
         source: "catCover",
       },
     ],
-    sources: ["bmwE46Engines", "ventilation", "catCover"],
+    sources: [
+      "bmwE46Engines",
+      "ventilation",
+      "catCover",
+      "tisCylinderHeadCover",
+      "earlyCoverGasket",
+    ],
   },
 ];
