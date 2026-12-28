@@ -49,3 +49,69 @@ test.each([
     ]);
   },
 );
+
+test("projects only allowlisted failure diagnostics into events and transactions", async () => {
+  const bodies: Array<string> = [];
+  const job = musicJob("spotify.albums", "provider", async (_, options) => {
+    bodies.push(String(options.body));
+    return new Response(null);
+  });
+  const details = {
+    category: "http" as const,
+    httpStatus: 403,
+    message: "PRIVATE_MESSAGE",
+    cause: { token: "PRIVATE_TOKEN", url: "https://PRIVATE_URL" },
+    accountId: "PRIVATE_ACCOUNT",
+    tags: { arbitrary: "PRIVATE_TAG" },
+  };
+  expect(await job.finish(false, "provider", details)).toBe(true);
+  const payloads = bodies.map((body) => {
+    const payload: unknown = JSON.parse(body.split("\n")[2] ?? "null");
+    return payload;
+  });
+  expect(payloads).toMatchObject([
+    { tags: { error_category: "http", http_status: 403 } },
+    { tags: { error_category: "http", http_status: 403 } },
+    { items: [{ attributes: { stage: { value: "provider" } } }, {}] },
+  ]);
+  expect(bodies.join("")).not.toContain("PRIVATE");
+  expect(bodies.join("")).not.toMatch(/exception|accountId|arbitrary|cause/);
+});
+
+test.each([
+  Number.NaN,
+  Number.POSITIVE_INFINITY,
+  Number.NEGATIVE_INFINITY,
+  -1,
+  0,
+  99,
+  600,
+  403.5,
+  "PRIVATE_STATUS",
+])("omits invalid HTTP status %s at the export boundary", async (httpStatus) => {
+  const bodies: Array<string> = [];
+  const job = musicJob("spotify.albums", "provider", async (_, options) => {
+    bodies.push(String(options.body));
+    return new Response(null);
+  });
+  const details = { category: "http" as const, httpStatus: 403 };
+  // Simulate an untyped caller without changing the public typed contract.
+  Object.assign(details, { httpStatus });
+  await job.finish(false, "provider", details);
+  expect(bodies.join("")).toContain('"error_category":"http"');
+  expect(bodies.join("")).not.toContain("http_status");
+  expect(bodies.join("")).not.toContain("PRIVATE");
+});
+
+test("omits unknown categories rather than exporting arbitrary strings", async () => {
+  const bodies: Array<string> = [];
+  const job = musicJob("spotify.albums", "provider", async (_, options) => {
+    bodies.push(String(options.body));
+    return new Response(null);
+  });
+  const details = { category: "unknown" as const };
+  Object.assign(details, { category: "PRIVATE_CATEGORY" });
+  await job.finish(false, "provider", details);
+  expect(bodies.join("")).not.toContain("error_category");
+  expect(bodies.join("")).not.toContain("PRIVATE");
+});

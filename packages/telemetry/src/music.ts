@@ -20,6 +20,10 @@ type Job =
 type Stage =
   | "request"
   | "grant"
+  | "ownership"
+  | "snapshot_read"
+  | "provider"
+  | "snapshot_write"
   | "refresh"
   | "playback"
   | "snapshot"
@@ -32,6 +36,26 @@ const endpoint = `${dsn.origin}/api${dsn.pathname}/envelope/?sentry_key=${dsn.us
 const id = () => crypto.randomUUID().replaceAll("-", "");
 
 type Delivery = (url: string, options: RequestInit) => Promise<Response>;
+const errorCategories = [
+  "storage",
+  "account-mismatch",
+  "network",
+  "http",
+  "schema",
+  "configuration",
+  "rate-limit",
+  "consent-required",
+  "timeout",
+  "unknown",
+] as const;
+type FailureTags = {
+  error_category?: (typeof errorCategories)[number];
+  http_status?: number;
+};
+export type MusicFailureDetails = {
+  category: (typeof errorCategories)[number];
+  httpStatus?: number;
+};
 type Segment = {
   trace_id: string;
   parent_span_id: string;
@@ -86,15 +110,31 @@ export function musicJob(job: Job, first: Stage, send: Delivery = fetch) {
   async function finish(
     ok: boolean,
     reason?: "consent-required" | "provider" | "storage" | "account-mismatch" | "timeout",
+    details?: MusicFailureDetails,
   ) {
     mark(stage);
     const environment = job === "spotify.sync" ? "local" : "production";
     const status = ok ? "ok" : "internal_error";
+    // Project only reviewed scalar fields, including at runtime for untyped callers.
+    const category = errorCategories.find((value) => value === details?.category);
+    const httpStatus = details?.httpStatus;
+    const diagnostics: FailureTags = {};
+    if (category !== undefined) {
+      diagnostics.error_category = category;
+    }
+    if (
+      typeof httpStatus === "number" &&
+      Number.isInteger(httpStatus) &&
+      httpStatus >= 100 &&
+      httpStatus <= 599
+    ) {
+      diagnostics.http_status = httpStatus;
+    }
     const common = {
       environment,
       platform: "javascript",
       timestamp: since / 1000,
-      tags: { application: "spotify", operation: job, stage, reason },
+      tags: { application: "spotify", operation: job, stage, reason, ...diagnostics },
       contexts: { trace: { trace_id, span_id, op: job, status } },
     };
     const transaction = () =>
