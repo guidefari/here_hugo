@@ -3,5 +3,8 @@ export function settleFailedImage(image: HTMLImageElement) {
     image.removeAttribute("srcset");
     return;
   }
-  image.style.visibility = "hidden";
+  const layer = image.parentElement?.hasAttribute("data-image-fallback")
+    ? image.parentElement
+    : image;
+  layer.style.visibility = "hidden";
 }

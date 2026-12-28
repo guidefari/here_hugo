@@ -130,6 +130,33 @@
   font: 800 var(--t-glyph-large) var(--display);
   font-stretch: var(--wide);
 }
+.label-picture {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+.label-logo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: var(--space-4);
+  border-radius: var(--radius-tile);
+  background: var(--logo-stock);
+  box-shadow: var(--shelf);
+}
+.label-logo img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+.label-image-source {
+  color: var(--muted);
+  font-size: var(--t-caption);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+}
 .label-pages {
   display: flex;
   align-items: center;

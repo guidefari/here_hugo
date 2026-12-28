@@ -137,6 +137,8 @@ it.each([
   [small.replace("ab67616d00001e02", "ab6761610000e5eb"), "640", ""],
   [mosaic, "300", ""],
   [apple, "640", ""],
+  ["https://f4.bcbits.com/img/0022633971_10.jpg", "640", ""],
+  ["https://f4.bcbits.com/img/0022633971_21.png", "300", ""],
 ])("picks the variant of %s for size %s", async (source, size, expected) => {
   const provider = upstream();
   expect((await get(image(source, size), provider.source)).status).toBe(200);
@@ -163,6 +165,10 @@ it.each([
   String.raw`https://is1.mzstatic.com\@evil.example/image/a.jpg`,
   "https://cdn.goosebumps.fm/user-content/public/a.jpg",
   "https://f4.bcbits.com/img/a1_10.jpg",
+  "https://f4.bcbits.com/img/0022633971_10.jpg?x=1",
+  "https://f4.bcbits.com/img/0022633971_10.svg",
+  "https://f4.bcbits.com/img/0022633971_99.jpg",
+  "https://f4.bcbits.com.evil.example/img/0022633971_10.jpg",
   "https://127.0.0.1/image/a.jpg",
   "file:///etc/passwd",
   "not a url",

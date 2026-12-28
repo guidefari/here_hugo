@@ -168,4 +168,13 @@ it("keeps reminder sleeves on our copy and leaves the letter when an image fails
   expect(broken.style.visibility).toBe("");
   settleFailedImage(broken);
   expect(broken.style.visibility).toBe("hidden");
+  const logo = document.createElement("span");
+  logo.setAttribute("data-image-fallback", "");
+  const failedLogo = document.createElement("img");
+  failedLogo.setAttribute("srcset", "/logo 300w");
+  logo.append(failedLogo);
+  settleFailedImage(failedLogo);
+  expect(logo.style.visibility).toBe("");
+  settleFailedImage(failedLogo);
+  expect(logo.style.visibility).toBe("hidden");
 });

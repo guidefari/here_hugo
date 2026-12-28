@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { BandcampUrl } from "./bandcamp-labels";
 import { LabelEnrichment } from "./label-enrichment";
+import { isLabelImageSource } from "./cover-source";
 
 export const CreditSource = Schema.String.check(
   Schema.makeFilter((value) => {
@@ -55,10 +56,18 @@ export function factsLine({ type, area, begin, end }: LabelFacts) {
   return [type, area, years].filter(Boolean).join(" · ");
 }
 export const factsSummary = (facts: LabelFacts) => factsLine(facts) || "Links found";
+export const labelImagesKey = "labels:images:v1";
+export const LabelImage = Schema.Struct({
+  url: Schema.String.check(Schema.makeFilter(isLabelImageSource)),
+  source: CreditSource,
+});
+export type LabelImage = typeof LabelImage.Type;
+export const LabelImages = Schema.Record(Schema.String, LabelImage);
 export const LabelPlays = Schema.Struct({ plays: Schema.Int, last: Schema.NullOr(Schema.Int) });
 export const LabelLibrary = Schema.Struct({
   indexing: Schema.Boolean,
   facts: Schema.optionalKey(Schema.Record(Schema.String, LabelFacts)),
+  images: Schema.optionalKey(LabelImages),
   plays: Schema.optionalKey(Schema.Record(Schema.String, LabelPlays)),
   enrichment: Schema.optionalKey(Schema.NullOr(LabelEnrichment)),
   items: Schema.Array(
@@ -83,6 +92,7 @@ export const LabelDirectoryEntry = Schema.Struct({
   roster: Schema.Array(Schema.String),
   plays: Schema.optionalKey(Schema.Int),
   about: Schema.optionalKey(Schema.String),
+  image: Schema.optionalKey(LabelImage),
 });
 export type LabelDirectoryEntry = typeof LabelDirectoryEntry.Type;
 

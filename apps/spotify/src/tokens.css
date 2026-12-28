@@ -2,6 +2,7 @@
   color-scheme: light dark;
   --bg: light-dark(#e9e9e6, #121110);
   --surface: light-dark(#ffffff, #1b1a18);
+  --logo-stock: #ffffff;
   --surface-2: light-dark(#e4e1db, #252321);
   --ink: light-dark(#1c1915, #f2eee8);
   --muted: light-dark(#5c554d, #aaa298);

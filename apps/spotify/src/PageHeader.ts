@@ -27,6 +27,7 @@ export const binOf = (covers: ReadonlyArray<string | null>): Art => {
 type Input = {
   readonly title: string;
   readonly art?: Art | null;
+  readonly picture?: Slot;
   readonly credit?: Slot;
   readonly release?: Slot;
   readonly meta?: string | null;
@@ -37,9 +38,9 @@ type Input = {
 
 export const PageHeader = Room.fragment((h, input: Input) =>
   h.header
-    .class(input.art ? "page-header has-art" : "page-header")
+    .class(input.art || input.picture ? "page-header has-art" : "page-header")
     .children(
-      input.art ? Stack(h, input.art, input.title) : null,
+      input.picture ?? (input.art ? Stack(h, input.art, input.title) : null),
       h.div
         .class("page-text")
         .children(

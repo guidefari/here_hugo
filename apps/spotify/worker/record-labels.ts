@@ -7,7 +7,14 @@ import { appleEdition, spotifyEdition, visible } from "./recording-directory";
 import type { Edition } from "./recording-directory";
 import { listeningVisibility } from "./listening-visibility";
 import type { Store } from "./poll";
-import { factsSummary, LabelDirectory, labelKey, LabelLibrary } from "../shared/labels";
+import {
+  factsSummary,
+  LabelDirectory,
+  LabelImages,
+  labelImagesKey,
+  labelKey,
+  LabelLibrary,
+} from "../shared/labels";
 import { coversOf, labelIndex, rosterOf } from "../src/label-index";
 import { commaNamesIn, optionalArtistCredits } from "./library-artists";
 import { readFacts } from "./label-facts";
@@ -34,6 +41,7 @@ const Index = Schema.Struct({
   turn: Schema.Int,
 });
 const decode = memoizeByRaw(Schema.decodeUnknownSync(Schema.fromJsonString(Index)));
+const decodeImages = memoizeByRaw(Schema.decodeUnknownOption(Schema.fromJsonString(LabelImages)));
 export async function readIndex(store: Store) {
   const raw = await store.get(indexKey);
   return raw
@@ -186,14 +194,17 @@ export async function labelLibrary(
     const view = params.get("view");
     const filterLabel = params.get("label");
     const targetKey = filterLabel ? labelKey(filterLabel) : null;
-    const [{ items: allItems, indexing }, facts, plays, credits] = await Promise.all([
+    const [{ items: allItems, indexing }, facts, plays, credits, imageData] = await Promise.all([
       labelItems(store, db),
       readFacts(store).catch(() => null),
       readLabelPlays(store).catch(() => null),
       view === "directory"
         ? Effect.runPromise(optionalArtistCredits(store))
         : Promise.resolve(null),
+      store.get(labelImagesKey).catch(() => null),
     ]);
+    const parsedImages = imageData ? decodeImages(imageData) : null;
+    const images = parsedImages?._tag === "Some" ? parsedImages.value : {};
     if (view === "directory") {
       const commaNames = commaNamesIn(credits, () => false);
       const grouped = labelIndex(LabelLibrary.make({ items: allItems, indexing }));
@@ -208,6 +219,7 @@ export async function labelLibrary(
         const sourced = facts?.labels[key];
         const entry = {
           ...(sourced && { about: factsSummary(sourced) }),
+          ...(images[key] && { image: images[key] }),
           key,
           name: label.name,
           releases: label.releases.size,
@@ -243,6 +255,11 @@ export async function labelLibrary(
     const enriched = {
       ...body,
       facts: Object.keys(known).length ? known : undefined,
+      images: Object.fromEntries(
+        [...new Set(items.map((item) => labelKey(item.label)))].flatMap((key) =>
+          images[key] ? [[key, images[key]]] : [],
+        ),
+      ),
       plays: filteredPlays,
       enrichment,
     };

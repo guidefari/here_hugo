@@ -89,6 +89,28 @@ it("ranks distinct releases, sorts by name and filters normalized labels", async
   expect(await render("#/labels", "missing")).toContain("No labels match");
 });
 
+it("shows sourced label images in crates and headers with covers underneath and a source link", async () => {
+  const image = {
+    url: "https://f4.bcbits.com/img/0022633971_10.jpg",
+    source: "https://warprecords.bandcamp.com/",
+  };
+  const labels = { indexing: false, items, images: { [labelKey(track.label)]: image } };
+  const directory = await render("#/labels", "", "count", false, items, { labels });
+  expect(directory).toContain('class="label-logo"');
+  expect(directory).toContain(encodeURIComponent(image.url));
+  expect(directory).toContain(encodeURIComponent(track.image));
+  expect(directory).toContain('loading="lazy"');
+  const detail = await render(labelHref(track.label), "", "count", false, items, { labels });
+  expect(detail).toContain('class="page-header has-art"');
+  expect(detail).toContain('class="label-logo"');
+  expect(detail).toContain('fetchpriority="high"');
+  expect(detail).toContain(`href="${image.source}"`);
+  expect(detail).toContain("Image from Bandcamp");
+  const fallback = await render(labelHref("Alpha"), "", "count", false, items, { labels });
+  expect(fallback).not.toContain('class="label-logo"');
+  expect(fallback).toContain('class="cover-stack"');
+});
+
 it("keeps enrichment diagnostics collapsed and separates misses, retry backlogs and provider availability", async () => {
   const now = Date.UTC(2026, 11, 21, 12);
   const enrichment: LabelEnrichment = {

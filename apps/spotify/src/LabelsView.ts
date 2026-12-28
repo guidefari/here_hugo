@@ -1,10 +1,10 @@
 import { factsLine, factsSummary, labelKey } from "../shared/labels";
-import type { LabelDirectoryEntry, LabelFacts, LabelLibrary } from "../shared/labels";
+import type { LabelDirectoryEntry, LabelFacts, LabelImage, LabelLibrary } from "../shared/labels";
 import { coverUrl } from "./cover-url";
 import { MusicLink } from "./MusicLink";
 import { artistCreditHref } from "./credit-links";
 import { CoverImage, Message, Room, number } from "./room";
-import type { Model } from "./room";
+import type { CoverSlot, Model } from "./room";
 import { labelHref } from "./route";
 import { CoverTile, TileGrid } from "./CoverTile";
 import { count, meta } from "./counts";
@@ -35,6 +35,32 @@ const Mosaic = Room.fragment((h, input: { name: string; covers: ReadonlyArray<st
       ...covers.map((cover) => CoverImage(h, cover, covers.length > 1 ? "rack" : "tile")),
     );
 });
+
+const LabelPicture = Room.fragment(
+  (
+    h,
+    input: {
+      name: string;
+      covers: ReadonlyArray<string>;
+      image: LabelImage | undefined;
+      slot: CoverSlot;
+    },
+  ) => {
+    const src = coverUrl(input.image?.url, input.slot === "header" ? 640 : 300);
+    return h.span
+      .class("label-picture")
+      .attr("aria-hidden", "true")
+      .children(
+        Mosaic(h, input),
+        src
+          ? h.span
+              .class("label-logo")
+              .attr("data-image-fallback", "")
+              .children(CoverImage(h, src, input.slot))
+          : null,
+      );
+  },
+);
 
 const pageSize = 40;
 const letters = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -107,6 +133,7 @@ function directoryFromLibrary(
     const sourced = library.facts?.[key];
     const entry: LabelDirectoryEntry = {
       ...(sourced && { about: factsSummary(sourced) }),
+      ...(library.images?.[key] && { image: library.images[key] }),
       key,
       name: label.name,
       releases: label.releases.size,
@@ -260,7 +287,12 @@ const Directory = Room.fragment(
               title: label.name,
               href: labelHref(label.name),
               art: null,
-              picture: Mosaic(h, { name: label.name, covers: label.covers }),
+              picture: LabelPicture(h, {
+                name: label.name,
+                covers: label.covers,
+                image: label.image,
+                slot: "tile",
+              }),
               credit: label.roster.length ? Roster(h, label.roster) : null,
               meta: meta(count(label.releases, "release"), heard > 0 && count(heard, "play")),
               extra: label.about ? h.p.class("label-about").children(label.about) : null,
@@ -337,6 +369,14 @@ const LabelHeader = Room.fragment(
     return PageHeader(h, {
       title: label.name,
       art: binOf(coversOf(label, 5)),
+      picture: source.images?.[key]
+        ? LabelPicture(h, {
+            name: label.name,
+            covers: coversOf(label, 4),
+            image: source.images[key],
+            slot: "header",
+          })
+        : null,
       release: roster.length ? Roster(h, roster) : null,
       meta: meta(
         count(label.releases.size, "release"),
@@ -344,7 +384,17 @@ const LabelHeader = Room.fragment(
         heard ? heard.plays > 0 && count(heard.plays, "play") : null,
         heard?.last ? `last played ${heardDate.format(heard.last)}` : null,
       ),
-      details: Facts(h, source.facts?.[key]),
+      details: [
+        Facts(h, source.facts?.[key]),
+        source.images?.[key]
+          ? h.a
+              .class("label-image-source")
+              .attr("href", source.images[key].source)
+              .attr("target", "_blank")
+              .attr("rel", "noreferrer")
+              .children("Image from Bandcamp")
+          : null,
+      ],
     });
   },
 );

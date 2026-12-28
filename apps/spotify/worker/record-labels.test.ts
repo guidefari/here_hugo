@@ -6,7 +6,7 @@ import { spotifyEdition } from "./recording-directory";
 import { visibleListening } from "../../../packages/spotify-api/listening";
 import { cooldownKeys } from "../../../packages/spotify-api/cooldown";
 import { factsKey } from "./label-facts";
-import { LabelLibrary } from "../shared/labels";
+import { LabelLibrary, labelImagesKey } from "../shared/labels";
 import { Schema } from "effect";
 
 const albumId = "a".repeat(22);
@@ -313,6 +313,11 @@ it("persists a shared Spotify pause without blocking other catalog jobs", async 
 it("serves a compact directory summary and single-label detail slices", async () => {
   const { store, entries } = fixture();
   const albumUrl = `https://open.spotify.com/album/${albumId}`;
+  const image = {
+    url: "https://f4.bcbits.com/img/0022633971_10.jpg",
+    source: "https://warprecords.bandcamp.com/",
+  };
+  entries.set(labelImagesKey, JSON.stringify({ warp: image, "not in library": image }));
   entries.set(
     indexKey,
     JSON.stringify({
@@ -331,19 +336,28 @@ it("serves a compact directory summary and single-label detail slices", async ()
   );
   expect(directory.status).toBe(200);
   expect(await directory.json()).toMatchObject({
-    labels: [{ key: "warp", name: "Warp", releases: 1, roster: ["Artist"] }],
+    labels: [{ key: "warp", name: "Warp", releases: 1, roster: ["Artist"], image }],
   });
   const detail = await labelLibrary(
     new Request("https://example.org/api/listening/labels?label=WARP"),
     store,
   );
   expect(detail.status).toBe(200);
-  expect(await detail.json()).toMatchObject({
+  const detailBody = Schema.decodeUnknownSync(LabelLibrary)(await detail.json());
+  expect(detailBody).toMatchObject({
     items: [{ label: "Warp" }, { label: "Warp" }],
   });
+  expect(detailBody.images).toEqual({ warp: image });
   const other = await labelLibrary(
     new Request("https://example.org/api/listening/labels?label=Missing"),
     store,
   );
-  expect(await other.json()).toMatchObject({ items: [] });
+  expect(await other.json()).toMatchObject({ items: [], images: {} });
+  entries.set(labelImagesKey, "malformed");
+  const withoutImages = await labelLibrary(
+    new Request("https://example.org/api/listening/labels?view=directory"),
+    store,
+  );
+  expect(withoutImages.status).toBe(200);
+  expect(await withoutImages.json()).toMatchObject({ labels: [{ name: "Warp" }] });
 });
