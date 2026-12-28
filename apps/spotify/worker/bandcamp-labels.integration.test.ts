@@ -179,6 +179,7 @@ it("preserves the existing endpoint when evidence is absent and requires D1 when
   expect(await response.json()).toEqual({
     indexing: false,
     items: [],
+    images: {},
     enrichment: {
       observedAt: 1000,
       eligible: 0,
