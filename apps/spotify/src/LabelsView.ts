@@ -392,7 +392,13 @@ const LabelHeader = Room.fragment(
               .attr("href", source.images[key].source)
               .attr("target", "_blank")
               .attr("rel", "noreferrer")
-              .children("Image from Bandcamp")
+              .children(
+                source.images[key].source.startsWith("https://www.wikidata.org/")
+                  ? "Logo from Wikidata"
+                  : source.images[key].source.startsWith("https://musicbrainz.org/")
+                    ? "Logo from MusicBrainz"
+                    : "Image from Bandcamp",
+              )
           : null,
       ],
     });

@@ -41,6 +41,7 @@ export interface CoverUpstream {
     init: {
       readonly signal: AbortSignal;
       readonly redirect?: "manual";
+      readonly headers?: Record<string, string>;
       readonly cf?: object;
     },
   ) => Promise<Response>;
@@ -249,6 +250,8 @@ async function fetchImage(source: string, upstream: CoverUpstream) {
   try {
     const response = await upstream.fetch(source, {
       redirect: "manual",
+      // Wikimedia refuses image requests that do not identify the client.
+      headers: { "User-Agent": "GuidefariListeningRoom/0.2.0 (https://music.guidefari.com)" },
       signal: AbortSignal.timeout(upstream.timeoutMs ?? timeoutMs),
     });
     const contentType = response.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase();

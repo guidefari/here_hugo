@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { LabelFacts, labelKey } from "../shared/labels";
+import { commonsThumbnail } from "../shared/commons-image";
 import {
   CatalogUnavailable,
   MetadataCatalog,
@@ -130,6 +131,12 @@ export function labelFacts(raw: unknown): LabelFacts | null {
     end: label["life-span"]?.end ?? null,
     links: links.filter((link, index) => links.findIndex((l) => l.url === link.url) === index),
     source: `https://musicbrainz.org/label/${label.id}`,
+    image:
+      (label.relations ?? [])
+        .map((relation) =>
+          relation.type === "logo" && relation.url ? commonsThumbnail(relation.url.resource) : null,
+        )
+        .find(Boolean) ?? null,
   };
   const valid = Schema.decodeUnknownOption(LabelFacts)(facts);
   return valid._tag === "Some" ? valid.value : null;
@@ -143,6 +150,9 @@ export function canEnrichLabel(name: string) {
   const key = labelKey(name);
   return !generic.has(key) && !/\(pty\)|\bltd\b|\blimited\b|\binc\b/.test(key);
 }
+
+const unlookedImage = (facts: LabelFacts) =>
+  facts.image === undefined && !facts.source.endsWith(".bandcamp.com/");
 
 export function dueLabels(
   candidates: ReadonlyArray<LabelCandidate>,
@@ -158,10 +168,11 @@ export function dueLabels(
       return false;
     }
     const checked = index.checked[key];
-    if (checked === undefined) {
+    const facts = index.labels[key];
+    if (checked === undefined || (facts && unlookedImage(facts))) {
       return true;
     }
-    return checked <= now - (index.labels[key] ? found : missing);
+    return checked <= now - (facts ? found : missing);
   });
   const deferred = ({ name }: LabelCandidate) => Boolean(index.retry?.[labelKey(name)]);
   const fresh = due.filter((candidate) => !deferred(candidate));
@@ -251,13 +262,16 @@ export const enrichLabelFacts = Effect.fn("Labels.enrichFacts")(function* (
     const primary = yield* resultOf(readMusicBrainz(candidate));
     const fallback = primary.facts ? primary : yield* resultOf(readWikidata(candidate));
     const facts = primary.facts ?? fallback.facts;
-    if (facts) {
-      labels[key] = facts;
-    }
     const deadline = Math.max(primary.retry, fallback.retry);
     if (!facts && deadline > 0) {
       retry[key] = deadline;
       continue;
+    }
+    const previous = labels[key];
+    if (facts) {
+      labels[key] = { ...facts, image: facts.image ?? previous?.image ?? null };
+    } else if (previous && unlookedImage(previous)) {
+      labels[key] = { ...previous, image: null };
     }
     checked[key] = now;
     retry[key] = 0;

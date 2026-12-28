@@ -139,6 +139,11 @@ it.each([
   [apple, "640", ""],
   ["https://f4.bcbits.com/img/0022633971_10.jpg", "640", ""],
   ["https://f4.bcbits.com/img/0022633971_21.png", "300", ""],
+  [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Def_Jam_Recordings.svg/330px-Def_Jam_Recordings.svg.png",
+    "300",
+    "",
+  ],
 ])("picks the variant of %s for size %s", async (source, size, expected) => {
   const provider = upstream();
   expect((await get(image(source, size), provider.source)).status).toBe(200);
@@ -169,6 +174,10 @@ it.each([
   "https://f4.bcbits.com/img/0022633971_10.svg",
   "https://f4.bcbits.com/img/0022633971_99.jpg",
   "https://f4.bcbits.com.evil.example/img/0022633971_10.jpg",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Def_Jam_Recordings.svg/330px-Other.svg.png",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Def_Jam_Recordings.svg/1200px-Def_Jam_Recordings.svg.png",
+  "https://upload.wikimedia.org/wikipedia/commons/6/64/Def_Jam_Recordings.svg",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/a%2F..%2Fb/330px-a%2F..%2Fb",
   "https://127.0.0.1/image/a.jpg",
   "file:///etc/passwd",
   "not a url",

@@ -45,6 +45,9 @@ export const LabelFacts = Schema.Struct({
   end: Schema.NullOr(Schema.String),
   links: Schema.Array(Schema.Struct({ kind: Schema.String, url: CreditSource })),
   source: FactsSource,
+  image: Schema.optionalKey(
+    Schema.NullOr(Schema.String.check(Schema.makeFilter(isLabelImageSource))),
+  ),
 });
 export type LabelFacts = typeof LabelFacts.Type;
 export function factsLine({ type, area, begin, end }: LabelFacts) {

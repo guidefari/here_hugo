@@ -15,6 +15,7 @@ import {
   labelKey,
   LabelLibrary,
 } from "../shared/labels";
+import type { LabelImage } from "../shared/labels";
 import { coversOf, labelIndex, rosterOf } from "../src/label-index";
 import { commaNamesIn, optionalArtistCredits } from "./library-artists";
 import { readFacts } from "./label-facts";
@@ -204,7 +205,14 @@ export async function labelLibrary(
       store.get(labelImagesKey).catch(() => null),
     ]);
     const parsedImages = imageData ? decodeImages(imageData) : null;
-    const images = parsedImages?._tag === "Some" ? parsedImages.value : {};
+    const images: Record<string, LabelImage> = Object.fromEntries(
+      Object.entries(facts?.labels ?? {}).flatMap(([key, value]) =>
+        value?.image ? [[key, { url: value.image, source: value.source }]] : [],
+      ),
+    );
+    if (parsedImages?._tag === "Some") {
+      Object.assign(images, parsedImages.value);
+    }
     if (view === "directory") {
       const commaNames = commaNamesIn(credits, () => false);
       const grouped = labelIndex(LabelLibrary.make({ items: allItems, indexing }));

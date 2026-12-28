@@ -43,6 +43,11 @@ it("keeps sourced facts and only known link kinds over https", () => {
       { type: "bandcamp", url: { resource: "https://iliantape.bandcamp.com/" } },
       { type: "blog", url: { resource: "https://example.org/" } },
       { type: "discogs", url: { resource: "http://www.discogs.com/label/1" } },
+      { type: "logo", url: { resource: "https://example.org/logo.png" } },
+      {
+        type: "logo",
+        url: { resource: "https://commons.wikimedia.org/wiki/File:Ilian_Tape_(logo).svg" },
+      },
     ],
   });
   expect(facts).toEqual({
@@ -56,6 +61,8 @@ it("keeps sourced facts and only known link kinds over https", () => {
       { kind: "Bandcamp", url: "https://iliantape.bandcamp.com/" },
     ],
     source: `https://musicbrainz.org/label/${mbid}`,
+    image:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Ilian_Tape_(logo).svg/330px-Ilian_Tape_(logo).svg.png",
   });
 });
 
@@ -121,7 +128,24 @@ it("requires one exact Wikidata label and an associated known artist", () => {
     area: "Germany",
     begin: "2007-01-01",
     source: "https://www.wikidata.org/entity/Q123",
+    image: null,
   });
+  expect(
+    wikidataFacts(
+      decode(
+        wikidata([
+          binding,
+          {
+            ...binding,
+            logo: { value: "http://commons.wikimedia.org/wiki/Special:FilePath/Ilian%20Tape.svg" },
+          },
+        ]),
+      ),
+      candidate,
+    )?.image,
+  ).toBe(
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Ilian_Tape.svg/330px-Ilian_Tape.svg.png",
+  );
   expect(
     wikidataFacts(
       decode(
@@ -271,3 +295,40 @@ it.effect("negative-caches a completed miss only after both providers respond", 
     ),
   );
 });
+
+it.effect(
+  "rechecks facts saved before label logos once, leaving Bandcamp-sourced facts alone",
+  () => {
+    const f = fixture();
+    const old = labelFacts({ id: mbid, name: candidate.name });
+    const { image: _, ...beforeImages } = old ?? { image: null };
+    const bandcamp = {
+      ...beforeImages,
+      name: "Warp",
+      source: "https://warprecords.bandcamp.com/",
+    };
+    const candidates = [candidate, { name: "Warp", artists: ["A"] }];
+    f.entries.set(
+      factsKey,
+      JSON.stringify({
+        labels: { "ilian tape": beforeImages, warp: bandcamp },
+        checked: { "ilian tape": 9000, warp: 9000 },
+      }),
+    );
+    return Effect.gen(function* () {
+      const before = yield* Effect.promise(() => readFacts(f.store));
+      expect(dueLabels(candidates, before, 10_000).map((row) => row.name)).toEqual(["Ilian Tape"]);
+      yield* enrichLabelFacts(f.store, candidates, 10_000);
+      const saved = yield* Effect.promise(() => readFacts(f.store));
+      expect(saved.labels["ilian tape"]).toEqual({ ...beforeImages, image: null });
+      expect(saved.labels.warp).toEqual(bandcamp);
+      expect(dueLabels(candidates, saved, 11_000)).toEqual([]);
+    }).pipe(
+      Effect.provide(
+        testLayer((url) =>
+          Effect.succeed(url.includes("musicbrainz") ? { releases: [] } : wikidata([])),
+        ),
+      ),
+    );
+  },
+);

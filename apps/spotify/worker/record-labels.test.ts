@@ -318,6 +318,28 @@ it("serves a compact directory summary and single-label detail slices", async ()
     source: "https://warprecords.bandcamp.com/",
   };
   entries.set(labelImagesKey, JSON.stringify({ warp: image, "not in library": image }));
+  const logo = {
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Warp.svg/330px-Warp.svg.png",
+    source: "https://www.wikidata.org/entity/Q1",
+  };
+  entries.set(
+    factsKey,
+    JSON.stringify({
+      labels: {
+        warp: {
+          name: "Warp",
+          type: null,
+          area: null,
+          begin: null,
+          end: null,
+          links: [],
+          source: logo.source,
+          image: logo.url,
+        },
+      },
+      checked: {},
+    }),
+  );
   entries.set(
     indexKey,
     JSON.stringify({
@@ -359,5 +381,5 @@ it("serves a compact directory summary and single-label detail slices", async ()
     store,
   );
   expect(withoutImages.status).toBe(200);
-  expect(await withoutImages.json()).toMatchObject({ labels: [{ name: "Warp" }] });
+  expect(await withoutImages.json()).toMatchObject({ labels: [{ name: "Warp", image: logo }] });
 });

@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { CreditSource, LabelFacts, labelKey } from "../shared/labels";
+import { commonsThumbnail } from "../shared/commons-image";
 import type { LabelCandidate } from "./label-facts";
 
 const value = Schema.Struct({ value: Schema.String });
@@ -24,6 +25,7 @@ export const WikidataLabels = Schema.Struct({
         begin: Schema.optionalKey(value),
         end: Schema.optionalKey(value),
         website: Schema.optionalKey(value),
+        logo: Schema.optionalKey(value),
       }),
     ),
   }),
@@ -31,7 +33,7 @@ export const WikidataLabels = Schema.Struct({
 
 export function wikidataQuery({ name, artists }: LabelCandidate) {
   const query = `
-SELECT DISTINCT ?label ?matchedName ?artistName ?labelLabel ?countryLabel ?begin ?end ?website WHERE {
+SELECT DISTINCT ?label ?matchedName ?artistName ?labelLabel ?countryLabel ?begin ?end ?website ?logo WHERE {
   {
     SELECT ?label (SAMPLE(?matched) AS ?matchedName) (SAMPLE(?artistMatch) AS ?artistName) WHERE {
       VALUES ?matched { ${literal(name)} }
@@ -47,6 +49,7 @@ SELECT DISTINCT ?label ?matchedName ?artistName ?labelLabel ?countryLabel ?begin
   OPTIONAL { ?label wdt:P571 ?begin. }
   OPTIONAL { ?label wdt:P576 ?end. }
   OPTIONAL { ?label wdt:P856 ?website. }
+  OPTIONAL { ?label wdt:P154 ?logo. }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 } LIMIT 100`;
   const url = new URL("https://query.wikidata.org/sparql");
@@ -89,6 +92,7 @@ export function wikidataFacts(
     end: one(rows.map((item) => item.end?.value.slice(0, 10))),
     links,
     source: `https://www.wikidata.org/entity/${[...ids][0]}`,
+    image: rows.map((item) => item.logo && commonsThumbnail(item.logo.value)).find(Boolean) ?? null,
   });
   return parsed._tag === "Some" ? parsed.value : null;
 }
