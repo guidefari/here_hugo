@@ -14,4 +14,6 @@ Would recommend.
 
 My biggest takeaway was just how much you can learn about a web service by inspecting its source in the browser.
 
+The other big takeaway: keep systems off the public internet if they don't need to be there.
+
 Talk by Eaton Zveare, published by [Black Hat](https://www.youtube.com/watch?v=38doGobtS88).
