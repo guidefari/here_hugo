@@ -1,5 +1,5 @@
 ---
-title: "God Mode at the Border: Compromising Global Passport, Visa and Immigration Systems"
+title: "Eaton Zveare - Web Security"
 date: 2026-12-28
 description: "Eaton Zveare's Black Hat talk on flaws in passport, visa and immigration systems, and how much browser source can reveal about a web service."
 media_type: youtube
